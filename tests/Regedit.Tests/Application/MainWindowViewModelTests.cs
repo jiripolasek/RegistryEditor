@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
@@ -218,5 +219,62 @@ internal static class MainWindowViewModelTests
             && tabShell.ActiveBottomTab == panelTab,
             "Close other tabs retains its background target, dirty note drafts and panel tabs without requesting window close");
         tabShell.WindowClosed();
+
+        await CheckActiveReadCancellationAsync(check, closeTab: false);
+        await CheckActiveReadCancellationAsync(check, closeTab: true);
+    }
+
+    private static async Task CheckActiveReadCancellationAsync(Action<bool, string> check, bool closeTab)
+    {
+        var timeout = TimeSpan.FromSeconds(10);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedCancellation = false;
+        Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot> readSnapshot = (_, _, token) =>
+        {
+            started.SetResult();
+            resume.Task.GetAwaiter().GetResult();
+            observedCancellation = token.IsCancellationRequested;
+            token.ThrowIfCancellationRequested();
+            return new RegistrySnapshot([], []);
+        };
+
+        var settings = new AppSettings();
+        var registry = new RegistryService();
+        var shell = new MainWindowViewModel(
+            settings, new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location, new RegistryEntryClipboard(), readSnapshot: readSnapshot),
+            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+        var origin = new RegistryLocation(View: RegistryView.Registry64);
+        var destination = origin with { View = RegistryView.Registry32 };
+        shell.OpenBrowser(destination);
+        var tab = shell.OpenBrowser(origin);
+        var pending = tab.Browser.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software"));
+        try
+        {
+            await started.Task.WaitAsync(timeout);
+            if (closeTab)
+            {
+                shell.CloseTab(tab);
+            }
+            else
+            {
+                await tab.Browser.NavigateAsync(destination).WaitAsync(timeout);
+            }
+
+            resume.SetResult();
+            await pending.WaitAsync(timeout);
+            check(
+                observedCancellation && tab.Browser.Error is null
+                && (closeTab ? !shell.Tabs.Contains(tab) && tab.Browser.Location == origin
+                    : tab.Browser.Location == destination && !tab.Browser.IsLoading),
+                closeTab ? "Closing the tab cancels its active registry read without publishing the key"
+                    : "Navigating away cancels the active registry read and keeps the new location");
+        }
+        finally
+        {
+            resume.TrySetResult();
+            shell.WindowClosed();
+        }
     }
 }

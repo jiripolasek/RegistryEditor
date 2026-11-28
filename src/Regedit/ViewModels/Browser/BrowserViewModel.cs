@@ -53,10 +53,12 @@ public sealed partial class BrowserViewModel : ObservableObject
     private readonly NotesStore? _notes;
     private readonly SettingsViewModel? _preferences;
     private readonly Action<Uri> _launchWebSearch;
+    private readonly Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot> _readSnapshot;
     private readonly RegistryHistoryBroadcaster? _historyBroadcaster;
     private readonly InspectionHistoryStore? _inspectionHistory;
     private readonly RegistryListMetadata _metadata;
     private readonly CancellationTokenSource _editCancellation = new();
+    private readonly Lock _navigationGate = new();
     private IReadOnlyList<RegistrySortColumn> _columns = RegistryColumns.Defaults();
 
     private List<RegistryEntry> _allEntries = [];
@@ -66,6 +68,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     private bool _closed;
     private Task _pendingNavigation = Task.CompletedTask;
+    private CancellationTokenSource? _navigationCancellation;
     private CancellationTokenSource? _filterCancellation;
 
     internal RegistryService Registry { get; }
@@ -236,9 +239,11 @@ public sealed partial class BrowserViewModel : ObservableObject
         Action<Uri>? launchWebSearch = null,
         RegistryHistoryBroadcaster? historyBroadcaster = null,
         InspectionHistoryStore? inspectionHistory = null,
-        NotesStore? notes = null)
+        NotesStore? notes = null,
+        Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
     {
         this.Registry = registry;
+        this._readSnapshot = readSnapshot ?? registry.Read;
         this._metadata = new RegistryListMetadata(registry);
         this._notes = notes;
         this._preferences = preferences;
@@ -474,8 +479,13 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     public void CancelPending()
     {
-        ++this._request;
-        this._closed = true;
+        lock (this._navigationGate)
+        {
+            ++this._request;
+            this._closed = true;
+            this._navigationCancellation?.Cancel();
+        }
+
         this._filterCancellation?.Cancel();
         this._previewCancellation?.Cancel();
         this._metadata.Cancel();
@@ -528,12 +538,26 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     private async Task LoadLocationAsync(RegistryLocation target, Action? commitHistory, bool restoreHistorySelection)
     {
-        var request = ++this._request;
-        this._metadata.Cancel();
-        this.IsLoading = true;
-        this.Error = null;
+        using var cancellation = new CancellationTokenSource();
+        var token = cancellation.Token;
+        int request;
+        lock (this._navigationGate)
+        {
+            if (this._closed)
+            {
+                return;
+            }
+
+            request = ++this._request;
+            this._navigationCancellation?.Cancel();
+            this._navigationCancellation = cancellation;
+        }
+
         try
         {
+            this._metadata.Cancel();
+            this.IsLoading = true;
+            this.Error = null;
             RegistryWorkspace.ValidateLocation(target, true);
             var entries = await Task.Run(() =>
             {
@@ -542,16 +566,30 @@ public sealed partial class BrowserViewModel : ObservableObject
                     return target.GetHives().Select(hive => new RegistryEntry(hive, null)).ToList();
                 }
 
-                var snapshot = this.Registry.Read(target, target.Machine is null);
-                var loaded = snapshot.SubKeys.Select(name => new RegistryEntry(target.Child(name), null)).Concat(
-                    snapshot.Values.Select(value => RegistryEntry.ForValue(value, snapshot.LastWriteTimeUtc, target))).ToList();
-                if (!snapshot.Values.Any(value => value.Name.Length == 0))
+                var snapshot = this._readSnapshot(target, target.Machine is null, token);
+                token.ThrowIfCancellationRequested();
+                var loaded = new List<RegistryEntry>(snapshot.SubKeys.Length + snapshot.Values.Length + 1);
+                foreach (var name in snapshot.SubKeys)
+                {
+                    token.ThrowIfCancellationRequested();
+                    loaded.Add(new RegistryEntry(target.Child(name), null));
+                }
+
+                var hasDefaultValue = false;
+                foreach (var value in snapshot.Values)
+                {
+                    token.ThrowIfCancellationRequested();
+                    loaded.Add(RegistryEntry.ForValue(value, snapshot.LastWriteTimeUtc, target));
+                    hasDefaultValue |= value.Name.Length == 0;
+                }
+
+                if (!hasDefaultValue)
                 {
                     loaded.Add(RegistryEntry.ForValue(null, snapshot.LastWriteTimeUtc, target));
                 }
 
                 return loaded;
-            });
+            }, token);
             if (request != this._request)
             {
                 return;
@@ -604,6 +642,9 @@ public sealed partial class BrowserViewModel : ObservableObject
             this.Navigated?.Invoke(this, EventArgs.Empty);
             await this.LoadSortDetailsAsync();
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
         catch (Exception ex)
         {
             if (request == this._request)
@@ -613,6 +654,14 @@ public sealed partial class BrowserViewModel : ObservableObject
         }
         finally
         {
+            lock (this._navigationGate)
+            {
+                if (ReferenceEquals(this._navigationCancellation, cancellation))
+                {
+                    this._navigationCancellation = null;
+                }
+            }
+
             if (request == this._request)
             {
                 this.IsLoading = false;

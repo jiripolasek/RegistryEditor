@@ -94,6 +94,10 @@ internal static class NavigationHistoryTests
             view.Location == computer && !view.CanGoForward && view.Error is null,
             "Stale menu entries cannot navigate to a replaced history slot");
 
+        view.CancelPending();
+        await view.NavigateAsync(remote);
+        check(view.Location == computer && !view.IsLoading && view.Error is null, "A closed browser ignores later navigation");
+
         if (!registryTests)
         {
             return;

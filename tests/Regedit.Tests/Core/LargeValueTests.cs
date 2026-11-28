@@ -187,6 +187,28 @@ internal static class LargeValueTests
         check(
             new ValueInspectorViewModel(longName.Value!).Name == longName.Name,
             "Inspection exposes the complete value name for keyboard selection and copying");
+
+        using var cancellation = new CancellationTokenSource();
+        var queries = 0;
+        try
+        {
+            _ = RegistryService.ReadValue(null!, value.Name, query: CancelDuringSizeQuery, cancellationToken: cancellation.Token);
+            check(false, "A canceled value read must throw");
+        }
+        catch (OperationCanceledException ex)
+        {
+            check(ex.CancellationToken == cancellation.Token && queries == 1, "Canceling during the size query skips the value payload");
+        }
+
+        int CancelDuringSizeQuery(byte[]? bytes, out uint type, ref uint size)
+        {
+            queries++;
+            cancellation.Cancel();
+            type = (uint)value.Type;
+            size = (uint)value.Data.Length;
+            return 0;
+        }
+
         if (!useRegistry)
         {
             return;
@@ -243,6 +265,17 @@ internal static class LargeValueTests
             check(
                 value.SameData(service.ReadValue(location, value.Name)),
                 "Windows imports the complete large quoted string without truncating its bytes");
+
+            var longestChild = new string('k', 255);
+            var longestValue = new RegistryValue(new string('v', 16_383), RegistryValueType.Binary, [7]);
+            service.CreateKey(location, longestChild);
+            service.Write(location, longestValue, null);
+            using var readCancellation = new CancellationTokenSource();
+            var snapshot = service.Read(location, includeLastWriteTime: true, readCancellation.Token);
+            check(
+                snapshot.SubKeys.SequenceEqual([longestChild]) && snapshot.LastWriteTimeUtc is not null
+                && snapshot.Values.Any(entry => entry.Name == longestValue.Name && longestValue.SameData(entry)),
+                "Cancellable native enumeration retains maximum-length subkey and value names");
         }
         finally
         {
