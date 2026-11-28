@@ -15,6 +15,8 @@ public sealed class InvestigationRow
 {
     private const string MissingValueText = "Value missing";
 
+    private readonly RegistryEntry? _matchIcon;
+
     private string? _before;
 
     private string? _tableSummary;
@@ -74,6 +76,7 @@ public sealed class InvestigationRow
     public string Before => this._before ??= this.Source switch
     {
         RegistrySearchMatch { Value: { } value } => Detail(value),
+        RegistrySearchMatch { ValuePreview: { } preview } => Detail(this.Kind, preview.DataLength, preview.DisplayText, preview.RawBytes),
         RegistrySearchMatch { ValueName: null } match => "Key name: " + match.Location.Name,
         RegistrySearchMatch => this.TableSummary,
         _ => string.Empty
@@ -98,32 +101,32 @@ public sealed class InvestigationRow
     public string TableSummary => this._tableSummary ??= Shorten(
         (this.Source switch
         {
-            RegistrySearchMatch match => match.Value?.DisplayPreview ??
+            RegistrySearchMatch match => match.Value?.DisplayPreview ?? match.ValuePreview?.DisplayText ??
                 (match.ValueName switch { null => "Key", "" => "(value not set)", _ => MissingValueText }),
             JournalEntry entry => JournalSummary(entry),
             WatchObservation observation => WatchSummary(observation),
             _ => this.Subtitle
         }).ReplaceLineEndings(" "), 512);
 
-    public RegistryEntry? MatchEntry { get; }
+    public RegistryEntry? MatchEntry => this.Source is RegistrySearchMatch { Value: null, ValuePreview: not null } ? null : this._matchIcon;
 
-    public bool HasToolIcon => this.MatchEntry is null;
+    public bool HasToolIcon => this._matchIcon is null;
 
-    public bool HasNavigationIcon => this.MatchEntry?.HasNavigationIcon == true;
+    public bool HasNavigationIcon => this._matchIcon?.HasNavigationIcon == true;
 
-    public bool HasStringIcon => this.MatchEntry?.HasStringIcon == true;
+    public bool HasStringIcon => this._matchIcon?.HasStringIcon == true;
 
-    public bool HasLinkIcon => this.MatchEntry?.HasLinkIcon == true;
+    public bool HasLinkIcon => this._matchIcon?.HasLinkIcon == true;
 
-    public bool HasBinaryIcon => this.MatchEntry?.HasBinaryIcon == true;
+    public bool HasBinaryIcon => this._matchIcon?.HasBinaryIcon == true;
 
-    public bool HasDataIcon => this.MatchEntry?.HasDataIcon == true;
+    public bool HasDataIcon => this._matchIcon?.HasDataIcon == true;
 
-    public string Glyph => this.MatchEntry is { } match ? match.Glyph :
+    public string Glyph => this._matchIcon is { } match ? match.Glyph :
         this.Source is JournalEntry entry ? ToolPresentation.JournalGlyph(entry.OperationKind) :
         ToolPresentation.Glyph(this.HasNoteSummary ? "Note" : this.Kind);
 
-    public string IconFontFamily => this.MatchEntry?.IconFontFamily ?? (this.HasNoteSummary
+    public string IconFontFamily => this._matchIcon?.IconFontFamily ?? (this.HasNoteSummary
         ? ToolPresentation.FluentSystemIconsFontFamily
         : "Segoe Fluent Icons, Segoe MDL2 Assets");
 
@@ -169,20 +172,25 @@ public sealed class InvestigationRow
         this._before = before;
         this.After = source is RegistrySearchMatch ? Shorten(after, 512) : after;
         this.Source = source;
-        this.MatchEntry = source is RegistrySearchMatch match
-            ? new RegistryEntry(match.ValueName is null ? match.Location : null, match.Value)
+        if (source is RegistrySearchMatch match)
+        {
+            // The icon only needs the captured name and type.
+            var iconValue = match.Value ?? (match is { ValueName: { } name, ValuePreview: { } preview }
+                ? new RegistryValue(name, preview.Type, []) : null);
+            this._matchIcon = new RegistryEntry(match.ValueName is null ? match.Location : null, iconValue)
             {
                 SourceLocation = match.Location,
-                IsDefaultPlaceholder = match is { ValueName: "", Value: null }
-            }
-            : null;
+                IsDefaultPlaceholder = match.ValueName == "" && iconValue is null
+            };
+        }
         this.Time = time;
         this.Status = status ?? subtitle;
     }
 
     internal InvestigationRow(RegistrySearchMatch match)
         : this(
-            match.Value?.TypeName ?? (match.ValueName switch { null => "Key", "" => "Value", _ => MissingValueText }),
+            (match.Value?.Type ?? match.ValuePreview?.Type) is { } type ? RegistryValue.FormatType(type) :
+                match.ValueName switch { null => "Key", "" => "Value", _ => MissingValueText },
             match.ValueName switch { null => match.Location.Name, "" => "(Default)", var name => name },
             match.Location.Address,
             (match.KeyLastModifiedUtc is { } modified ? $"Key last modified {modified.ToLocalTime():G} · " : string.Empty)
@@ -249,7 +257,13 @@ public sealed class InvestigationRow
     {
         return value is null
             ? fallback
-            : $"{value.TypeName} · {value.Data.Length:N0} bytes\n{value.DisplayPreview}\n\nRaw preview: {Convert.ToHexString(value.Data.AsSpan(0, Math.Min(128, value.Data.Length)))}{(value.Data.Length > 128 ? "…" : string.Empty)}";
+            : Detail(value.TypeName, value.Data.Length, value.DisplayPreview, value.Data);
+    }
+
+    private static string Detail(string typeName, int dataLength, string displayText, ReadOnlySpan<byte> bytes)
+    {
+        var raw = bytes[..Math.Min(128, bytes.Length)];
+        return $"{typeName} · {dataLength:N0} bytes\n{displayText}\n\nRaw preview: {Convert.ToHexString(raw)}{(dataLength > raw.Length ? "…" : string.Empty)}";
     }
 
     private static string Shorten(string text, int limit)

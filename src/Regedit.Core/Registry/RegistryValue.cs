@@ -10,6 +10,8 @@ namespace JPSoftworks.Regedit.Core.Registry;
 
 public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] Data)
 {
+    private const int DisplayPreviewLimit = 256;
+
     public string DisplayName => this.Name.Length == 0 ? "(Default)" : this.Name;
 
     public string TypeName => FormatType(this.Type);
@@ -36,44 +38,56 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
         RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.Link => Encoding.Unicode.GetString(this.Data)
             .TrimEnd('\0'),
         RegistryValueType.MultiString => string.Join(" · ", Encoding.Unicode.GetString(this.Data).TrimEnd('\0').Split('\0')),
-        RegistryValueType.DWord when this.Data.Length == 4 =>
-            $"0x{BinaryPrimitives.ReadUInt32LittleEndian(this.Data):x8} ({BinaryPrimitives.ReadUInt32LittleEndian(this.Data)})",
-        RegistryValueType.DWordBigEndian when this.Data.Length == 4 =>
-            $"0x{BinaryPrimitives.ReadUInt32BigEndian(this.Data):x8} ({BinaryPrimitives.ReadUInt32BigEndian(this.Data)})",
-        RegistryValueType.QWord when this.Data.Length == 8 =>
-            $"0x{BinaryPrimitives.ReadUInt64LittleEndian(this.Data):x16} ({BinaryPrimitives.ReadUInt64LittleEndian(this.Data)})",
-        _ => string.Join(" ", this.Data.Take(256).Select(b => b.ToString("X2"))) + (this.Data.Length > 256 ? " …" : string.Empty)
+        _ => FormatNonTextData(this.Type, this.Data, this.Data.Length)
     };
 
-    public string DisplayPreview
+    public string DisplayPreview => FormatDisplayPreview(
+        this.Type, this.Data, this.Data.Length, GetDisplayPreviewByteCount(this.Type, this.Data));
+
+    internal static int GetDisplayPreviewByteCount(RegistryValueType type, ReadOnlySpan<byte> data)
     {
-        get
-        {
-            const int limit = 256;
-            if (this.Type is not (RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.Link
-                or RegistryValueType.MultiString))
-            {
-                return this.DisplayData;
-            }
-
-            // Match TrimEnd without decoding the full string, including malformed odd byte counts.
-            var data = TrimUtf16Nulls(this.Data);
-
-            var prefix = Encoding.Unicode.GetString(data[..Math.Min(data.Length, (limit + 1) * 2)]);
-            if (this.Type == RegistryValueType.MultiString)
-            {
-                prefix = prefix.Replace("\0", " · ");
-            }
-
-            if (prefix.Length > limit)
-            {
-                var length = char.IsHighSurrogate(prefix[limit - 1]) ? limit - 1 : limit;
-                prefix = prefix[..length] + "…";
-            }
-
-            return prefix.ReplaceLineEndings(" ");
-        }
+        // Match TrimEnd without decoding the full string, including malformed odd byte counts.
+        return IsText(type)
+            ? Math.Min(TrimUtf16Nulls(data).Length, (DisplayPreviewLimit + 1) * sizeof(char))
+            : Math.Min(data.Length, DisplayPreviewLimit);
     }
+
+    internal static string FormatDisplayPreview(RegistryValueType type, byte[] bytes, int dataLength, int previewByteCount)
+    {
+        if (!IsText(type))
+        {
+            return FormatNonTextData(type, bytes, dataLength);
+        }
+
+        var prefix = Encoding.Unicode.GetString(bytes.AsSpan(0, previewByteCount));
+        if (type == RegistryValueType.MultiString)
+        {
+            prefix = prefix.Replace("\0", " · ");
+        }
+
+        if (prefix.Length > DisplayPreviewLimit)
+        {
+            var length = char.IsHighSurrogate(prefix[DisplayPreviewLimit - 1]) ? DisplayPreviewLimit - 1 : DisplayPreviewLimit;
+            prefix = prefix[..length] + "…";
+        }
+
+        return prefix.ReplaceLineEndings(" ");
+    }
+
+    private static bool IsText(RegistryValueType type) =>
+        type is RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.Link or RegistryValueType.MultiString;
+
+    private static string FormatNonTextData(RegistryValueType type, byte[] bytes, int dataLength) => type switch
+    {
+        RegistryValueType.DWord when dataLength == 4 =>
+            $"0x{BinaryPrimitives.ReadUInt32LittleEndian(bytes):x8} ({BinaryPrimitives.ReadUInt32LittleEndian(bytes)})",
+        RegistryValueType.DWordBigEndian when dataLength == 4 =>
+            $"0x{BinaryPrimitives.ReadUInt32BigEndian(bytes):x8} ({BinaryPrimitives.ReadUInt32BigEndian(bytes)})",
+        RegistryValueType.QWord when dataLength == 8 =>
+            $"0x{BinaryPrimitives.ReadUInt64LittleEndian(bytes):x16} ({BinaryPrimitives.ReadUInt64LittleEndian(bytes)})",
+        _ => string.Join(" ", bytes.Take(DisplayPreviewLimit).Select(b => b.ToString("X2"))) +
+            (dataLength > DisplayPreviewLimit ? " …" : string.Empty)
+    };
 
     /// <summary>
     /// Removes trailing UTF-16 null characters. Data with an odd byte count is returned unchanged.

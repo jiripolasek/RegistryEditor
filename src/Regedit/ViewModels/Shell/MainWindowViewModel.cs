@@ -602,7 +602,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             search, this._investigations, (query, token) => Task.Run(() => this.FindRegistryAsync(query, null, token), token),
             (match, select) => this.OpenBrowser(match.Location, match.ValueName, select),
             (match, token) => this.NavigateSearchResultAsync(tab!, match, token),
-            (query, progress, token) => this.FindRegistryAsync(query, progress, token));
+            (query, progress, token) => this.FindRegistryAsync(query, progress, token), this._registry.ReadValue, this.InspectionHistory);
         return tab;
     }
 

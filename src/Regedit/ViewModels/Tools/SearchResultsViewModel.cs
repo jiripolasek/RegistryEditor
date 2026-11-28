@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Infrastructure.Collections;
+using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 
@@ -20,6 +21,8 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
     internal event Action<InvestigationRow>? ResultSelected;
 
+    internal event Func<RegistryEntry, Action, Task>? InspectCurrentValueRequested;
+
     private readonly IDisposable _connection;
     private readonly InvestigationStore _store;
     private readonly Func<SavedSearch, CancellationToken, Task<RegistrySearchResults>> _find;
@@ -28,6 +31,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
     private readonly Func<RegistrySearchMatch, CancellationToken, Task> _navigate;
     private readonly Action<RegistrySearchMatch, bool> _open;
+    private readonly Func<RegistryLocation, string, RegistryValue?>? _readValue;
+    private readonly InspectionHistoryStore? _inspectionHistory;
+    private readonly HashSet<InvestigationRow> _inspecting = [];
     private readonly BulkObservableCollection<InvestigationRow> _filteredRows = [];
     private int _run;
     private int _navigation;
@@ -67,7 +73,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         Func<SavedSearch, CancellationToken, Task<RegistrySearchResults>> find,
         Action<RegistrySearchMatch, bool> open,
         Func<RegistrySearchMatch, CancellationToken, Task>? navigate = null,
-        Func<SavedSearch, Action<RegistrySearchMatch[]>, CancellationToken, Task<RegistrySearchResults>>? findProgressively = null)
+        Func<SavedSearch, Action<RegistrySearchMatch[]>, CancellationToken, Task<RegistrySearchResults>>? findProgressively = null,
+        Func<RegistryLocation, string, RegistryValue?>? readValue = null,
+        InspectionHistoryStore? inspectionHistory = null)
         : base("Find: " + SearchQueryText.Format(search.Options, quotePlainText: false),
             "Scope: " + Scope(search), "Ready to search", "Choose Run search to scan the saved scope.")
     {
@@ -77,6 +85,8 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         this._find = find;
         this._findProgressively = findProgressively;
         this._open = open;
+        this._readValue = readValue;
+        this._inspectionHistory = inspectionHistory;
         this._navigate = navigate
                          ?? ((match, _) =>
                          {
@@ -349,6 +359,66 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     {
         base.SelectionChanged();
         this.OpenNewTabCommand.NotifyCanExecuteChanged();
+        this.InspectCurrentValueCommand.Cancel();
+        this.InspectCurrentValueCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanInspectCurrentValue => !this.IsClosed && this._readValue is not null
+        && this.Selected is [{ Source: RegistrySearchMatch { ValuePreview: not null, ValueName: not null } } row]
+        && !this._inspecting.Contains(row);
+
+    [RelayCommand(CanExecute = nameof(CanInspectCurrentValue), AllowConcurrentExecutions = true)]
+    private async Task InspectCurrentValueAsync(CancellationToken token)
+    {
+        if (this.IsClosed || this._readValue is not { } readValue
+            || this.Selected is not [{ Source: RegistrySearchMatch { ValuePreview: not null, ValueName: { } name } match } row]
+            || !this._inspecting.Add(row))
+        {
+            return;
+        }
+
+        this.InspectCurrentValueCommand.NotifyCanExecuteChanged();
+        try
+        {
+            using var connection = match.Location.Machine is { } machine ? RemoteRegistryCredentials.Retain(machine) : null;
+            var value = await Task.Run(() => readValue(match.Location, name), token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (value is null)
+            {
+                this.Report("Value no longer exists", match.Location.Address, NoticeKind.Warning);
+            }
+            else if (this.InspectCurrentValueRequested is { } show)
+            {
+                Task? recording = null;
+                await show(RegistryEntry.ForValue(value, null, match.Location), () =>
+                {
+                    if (recording is null && !token.IsCancellationRequested && this._inspectionHistory is { } history)
+                    {
+                        recording = history.RecordAsync(match.Location, name);
+                    }
+                });
+                if (recording is not null)
+                {
+                    await recording;
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            if (!token.IsCancellationRequested)
+            {
+                this.Report("Could not inspect current value", error.Message, NoticeKind.Error);
+            }
+        }
+        finally
+        {
+            this._inspecting.Remove(row);
+            this.InspectCurrentValueCommand.NotifyCanExecuteChanged();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(HasSingle), AllowConcurrentExecutions = true)]
@@ -424,6 +494,8 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         ++this._navigation;
         this.RunCommand.Cancel();
         this.OpenCommand.Cancel();
+        this.InspectCurrentValueCommand.Cancel();
+        this.InspectCurrentValueCommand.NotifyCanExecuteChanged();
         this._connection.Dispose();
     }
 }

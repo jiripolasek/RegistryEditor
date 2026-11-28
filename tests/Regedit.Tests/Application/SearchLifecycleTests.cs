@@ -2,6 +2,8 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Security.Principal;
+using System.Text;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Models.Tools;
@@ -39,6 +41,56 @@ internal static class SearchLifecycleTests
         var keyRow = new InvestigationRow(noteHit with { ValueName = null, Fields = "Key note" });
         check(keyRow is { Kind: "Key", TableSummary: "Key" } && keyRow.Before == "Key name: " + root.Name,
             "A key hit retains its key summary and name in the details");
+
+        {
+            var previewed = firstMatch with { Value = null, ValuePreview = new RegistrySearchValuePreview(firstMatch.Value!) };
+            var row = new InvestigationRow(previewed);
+            var original = new InvestigationRow(firstMatch);
+            check(row.Kind == original.Kind && row.Before == original.Before && row.TableSummary == original.TableSummary
+                  && row.After == original.After && row.Glyph == original.Glyph && row.HasDataIcon == original.HasDataIcon
+                  && row.MatchEntry is null && original.MatchEntry?.Value == firstMatch.Value,
+                "A preview-only default value preserves the captured details, match text, and icon");
+
+            var targets = new List<(RegistryLocation Location, string Name)>();
+            RegistryValue? current = firstMatch.Value! with { Data = [0xAB] };
+            var inspected = new List<RegistryValue>();
+            var notices = new List<string>();
+            var view = new SearchResultsViewModel(
+                query, store, (_, _) => Task.FromResult(new RegistrySearchResults([previewed], 0, false)), (_, _) => { },
+                readValue: (location, name) =>
+                {
+                    targets.Add((location, name));
+                    return current;
+                });
+            view.InspectCurrentValueRequested += (entry, opened) =>
+            {
+                inspected.Add(entry.Value!);
+                opened();
+                return Task.CompletedTask;
+            };
+            view.Notice += (title, _, _) => notices.Add(title);
+            await view.RunCommand.ExecuteAsync(null);
+            view.Selected = [original];
+            check(!view.InspectCurrentValueCommand.CanExecute(null), "A captured full value keeps its snapshot inspection action");
+            view.Filter = "01";
+            view.Selected = [view.DisplayRows.Single()];
+            string? copied = null;
+            view.CopyTextRequested += text => copied = text;
+            view.CopyResultsCommand.Execute(null);
+            check(view.InspectCurrentValueCommand.CanExecute(null) && targets.Count == 0 && copied?.EndsWith("\t01") == true,
+                "Filtering, selecting, and copying use the captured preview without reading the registry");
+            await view.InspectCurrentValueCommand.ExecuteAsync(null);
+            check(targets.SequenceEqual([(firstMatch.Location, string.Empty)]) && inspected is [var seen] && seen == current
+                  && view.Selected.Single().Before == row.Before && previewed.Value is null,
+                "Explicit inspection reads the exact current value without replacing the search snapshot");
+            current = null;
+            await view.InspectCurrentValueCommand.ExecuteAsync(null);
+            check(targets.Count == 2 && inspected.Count == 1 && notices is ["Value no longer exists"],
+                "Inspecting a removed value reports it missing and leaves the captured preview available");
+            view.Close();
+        }
+
+        await CheckConcurrentInspectionAsync(check, query, store, firstMatch, secondMatch);
 
         {
             var batches = Enumerable.Range(0, 1024)
@@ -369,6 +421,7 @@ internal static class SearchLifecycleTests
         check(navigated.Count == 1 && opened.Count == 2, "Closed results cannot navigate through any command route");
         if (registryTests)
         {
+            CheckPayloadBudget(check);
             await RunRegistryAsync(check);
         }
     }
@@ -376,6 +429,142 @@ internal static class SearchLifecycleTests
     private static TaskCompletionSource<RegistrySearchResults> Gate()
     {
         return new TaskCompletionSource<RegistrySearchResults>(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private static async Task CheckConcurrentInspectionAsync(
+        Action<bool, string> check, SavedSearch query, InvestigationStore store, RegistrySearchMatch first, RegistrySearchMatch second)
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var sid = identity.User!.Value;
+        var computer = "search-inspection.test";
+        var source = new RegistryLocation(RegistryHive.Users, sid + @"\Software\SearchLifecycleTests", computer, RegistryView.Registry32);
+        var slow = new InvestigationRow(first with
+        {
+            Location = source, Value = null, ValuePreview = new RegistrySearchValuePreview(first.Value!)
+        });
+        var link = new InvestigationRow(second with
+        {
+            Location = source, Value = null, ValuePreview = new RegistrySearchValuePreview(second.Value!)
+        });
+        var liveLink = new RegistryValue(second.ValueName!, RegistryValueType.Link,
+            Encoding.Unicode.GetBytes($@"\Registry\User\{sid}\Software\Target"));
+        var stalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<RegistryValue?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var inspectorOpened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var dismissInspector = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var directory = Directory.CreateTempSubdirectory("regedit-search-inspection-");
+        try
+        {
+            using var history = new InspectionHistoryStore(Path.Combine(directory.FullName, "history.json"),
+                NullLogger<InspectionHistoryStore>.Instance);
+            await history.SetRecordingAsync(true);
+            var view = new SearchResultsViewModel(
+                query with { Roots = [source] }, store, (_, _) => throw new InvalidOperationException(), (_, _) => { },
+                readValue: (_, name) =>
+                {
+                    if (name == second.ValueName)
+                    {
+                        return liveLink;
+                    }
+
+                    stalled.SetResult();
+                    return release.Task.GetAwaiter().GetResult();
+                }, inspectionHistory: history);
+            var presented = new List<ValueInspectorViewModel>();
+            var didOpen = false;
+            view.InspectCurrentValueRequested += (entry, opened) =>
+            {
+                presented.Add(new ValueInspectorViewModel(entry));
+                if (!didOpen)
+                {
+                    return Task.CompletedTask;
+                }
+
+                opened();
+                inspectorOpened.SetResult();
+                return dismissInspector.Task;
+            };
+            view.Selected = [slow];
+            var pending = view.InspectCurrentValueCommand.ExecuteAsync(null);
+            Task? showing = null;
+            int retainedAfterClose;
+            try
+            {
+                await stalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                check(!view.InspectCurrentValueCommand.CanExecute(null), "A pending inspection prevents another read of the same result");
+                view.Selected = [link];
+                check(view.InspectCurrentValueCommand.CanExecute(null), "A stalled registry read leaves a newly selected result actionable");
+                await view.InspectCurrentValueCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
+                check((await history.ReadAsync()).Visits.Length == 0, "A live read whose inspector did not open leaves history untouched");
+                didOpen = true;
+                showing = view.InspectCurrentValueCommand.ExecuteAsync(null);
+                await inspectorOpened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                var recent = await history.ReadAsync();
+                check(!showing.IsCompleted && presented.Count == 2
+                      && presented[^1].LinkLocation == (source with { SubKey = sid + @"\Software\Target" })
+                      && recent.Visits is [var visit] && visit.Location == source && visit.ValueName == second.ValueName,
+                    "A remote link inspector retains the computer and view and records its visit as soon as it opens");
+                view.Selected = [];
+                dismissInspector.SetResult();
+                await showing.WaitAsync(TimeSpan.FromSeconds(5));
+                check((await history.ReadAsync()).Visits is [var recorded] && recorded == recent.Visits[0],
+                    "Clearing the search selection while the inspector is open preserves the original inspection visit");
+            }
+            finally
+            {
+                view.Close();
+                retainedAfterClose = RemoteRegistryCredentials.ConnectionCount(computer);
+                release.TrySetResult(first.Value);
+                dismissInspector.TrySetResult();
+                await Task.WhenAll(pending, showing ?? Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            check(retainedAfterClose == 1 && RemoteRegistryCredentials.ConnectionCount(computer) == 0 && presented.Count == 2
+                  && (await history.ReadAsync()).Visits.Length == 1,
+                "Closing a search preserves credentials until a superseded read returns and suppresses its display and history entry");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static void CheckPayloadBudget(Action<bool, string> check)
+    {
+        var registry = new RegistryService();
+        var root = RegistryLocation.Parse(@"HKCU\Software\Regedit.SearchBudgetTests." + Guid.NewGuid().ToString("N"));
+        using var parent = registry.Open(root.Parent!, true);
+        try
+        {
+            using var fixture = parent.CreateSubKey(root.Name, true, RegistryOptions.Volatile);
+            var data = new byte[256 * 1024];
+            data[0] = 0x12;
+            Convert.FromHexString("DEADBEEF").CopyTo(data, data.Length - 4);
+            var fullCount = RegistrySearch.RetainedValueByteBudget / data.Length;
+            for (var index = 0; index <= fullCount; index++)
+            {
+                fixture.SetValue($"Value{index:D4}", data, RegistryValueKind.Binary);
+            }
+
+            var query = new SavedSearch("Payload budget", [root], new SearchOptions("DEADBEEF", Keys: false, Values: false));
+            var batches = new List<RegistrySearchMatch>();
+            var result = RegistrySearch.FindAll(registry, query, default, progress: batches.AddRange);
+            var last = result.Matches.Last();
+            var preview = last.ValuePreview;
+            check(!result.Truncated && result.Matches.Length == fullCount + 1 && result.Matches.SequenceEqual(batches)
+                  && batches.Take(fullCount).All(match => match.Value is { } value && value.Data.Length == data.Length)
+                  && last.Value is null && preview is { Type: RegistryValueType.Binary } && preview.DataLength == data.Length,
+                "Streaming search retains full data through the exact byte limit and still returns later matches");
+            check(last is { Fields: "Data" } && last.MatchedText.EndsWith("DEADBEEF", StringComparison.Ordinal)
+                  && preview!.RawBytes.SequenceEqual(data.AsSpan(0, 128)) && preview.DisplayText.StartsWith("12 00", StringComparison.Ordinal),
+                "An over-budget data match retains its excerpt and both previews from the search");
+            check(RegistrySearch.FindAll(registry, query, default, limit: 1) is { Truncated: true, Matches: [_] },
+                "Search still enforces the independent row limit");
+        }
+        finally
+        {
+            parent.DeleteSubKeyTree(root.Name, false);
+        }
     }
 
     private static async Task RunRegistryAsync(Action<bool, string> check)
