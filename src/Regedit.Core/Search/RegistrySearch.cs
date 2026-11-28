@@ -14,6 +14,8 @@ namespace JPSoftworks.Regedit.Core.Search;
 
 public static partial class RegistrySearch
 {
+    internal const int RetainedValueByteBudget = 16 * 1024 * 1024;
+
     private static readonly EqualityComparer<RegistryLocation> LocationComparer = EqualityComparer<RegistryLocation>.Create(
         (left, right) => left?.IsSameLocation(right) ?? right is null,
         location => HashCode.Combine(location.Hive, location.View,
@@ -130,6 +132,7 @@ public static partial class RegistrySearch
         var matches = new List<RegistrySearchMatch>();
         var pending = new List<RegistrySearchMatch>();
         var published = Stopwatch.StartNew();
+        var remainingValueBytes = RetainedValueByteBudget;
 
         void Publish(bool final = false)
         {
@@ -349,9 +352,24 @@ public static partial class RegistrySearch
                 }
 
                 var excerpt = textless ? value!.TypeName : Excerpt(note?.Text ?? (dataMatch ? data : name));
+                RegistrySearchValuePreview? preview = null;
+                if (value is not null)
+                {
+                    if (value.Data.Length <= remainingValueBytes)
+                    {
+                        remainingValueBytes -= value.Data.Length;
+                    }
+                    else
+                    {
+                        preview = new RegistrySearchValuePreview(value);
+                        value = null;
+                    }
+                }
+
                 Add(new RegistrySearchMatch(location, name, value, fields, excerpt)
                 {
-                    KeyLastModifiedUtc = lastWriteTime
+                    KeyLastModifiedUtc = lastWriteTime,
+                    ValuePreview = preview
                 });
             }
 

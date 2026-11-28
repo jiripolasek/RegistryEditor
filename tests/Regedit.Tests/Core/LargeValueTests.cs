@@ -5,6 +5,7 @@
 using System.Text;
 using JPSoftworks.Regedit.Core.Export;
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.ViewModels.Browser;
 
@@ -113,7 +114,10 @@ internal static class LargeValueTests
                            || full.Length <= 256
                 ? full
                 : full[..length] + "…";
-            check(sample.DisplayPreview == expected, "Preview matches existing display semantics: " + sample.Name);
+            var captured = new RegistrySearchValuePreview(sample);
+            check(sample.DisplayPreview == expected && captured.DisplayText == expected
+                  && captured.RawBytes.SequenceEqual(sample.Data.AsSpan(0, Math.Min(128, sample.Data.Length))),
+                "Direct and captured previews match existing display semantics: " + sample.Name);
         }
 
         const string multiline = "one\r\ntwo\rthree\nfour\ffive\u0085six\u2028seven\u2029eight";
@@ -148,6 +152,12 @@ internal static class LargeValueTests
             "Flattening a large newline-only prefix keeps the bounded allocation and continuation indicator");
 
         var binary = cases.Single(sample => sample.Name == "Unknown");
+        _ = new RegistrySearchValuePreview(binary);
+        allocated = GC.GetAllocatedBytesForCurrentThread();
+        var capturedBinary = new RegistrySearchValuePreview(binary);
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        check(allocated < 512 && capturedBinary.DisplayText == binary.DisplayPreview,
+            "Capturing a binary search preview stores a compact byte prefix without formatting it eagerly");
         var binaryInspector = new ValueInspectorViewModel(binary);
         var numberInspector = new ValueInspectorViewModel(cases.Single(sample => sample.Name == "Number"));
         check(

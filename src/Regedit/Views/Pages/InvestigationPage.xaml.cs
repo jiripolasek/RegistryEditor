@@ -12,6 +12,7 @@ using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Infrastructure.Input;
+using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
@@ -30,8 +31,11 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class InvestigationPage : Page, IPanelView
 {
+    private const string InspectCurrentValueLabel = "Inspect current value";
+
     private readonly WindowDialogPresenter _dialogs;
     private readonly ToolCommand _inspectCommand;
+    private readonly Button? _inspectCurrentValue;
     private readonly List<ToolCommand> _itemCommands = [];
     private NotificationHandle? _notification;
     private bool _detailsExpanded, _detailsCollapsed;
@@ -150,6 +154,9 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
         if (this.Search is { } search)
         {
+            this._inspectCurrentValue = new Button { Content = InspectCurrentValueLabel, Command = search.InspectCurrentValueCommand };
+            AutomationProperties.SetAutomationId(this._inspectCurrentValue, "InspectCurrentValue");
+            search.InspectCurrentValueRequested += this.ShowCurrentValueAsync;
             search.RunStarted += this.DismissNotification;
             search.ResultSelected += row =>
             {
@@ -401,11 +408,17 @@ public sealed partial class InvestigationPage : Page, IPanelView
     {
         var wide = this.IsWide;
         var visible = selected.Count > 0 && (wide ? !this._detailsCollapsed : this._detailsExpanded);
+        var previewOnly = selected is [{ Source: RegistrySearchMatch { ValuePreview: not null } }];
         this.Details.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        this.Details.RelatedContent = previewOnly ? this._inspectCurrentValue : null;
         this._inspectCommand.IsEnabled = selected.Count > 0;
         this._inspectCommand.IsChecked = visible;
         this._inspectCommand.Label = visible ? "Hide details" : "Show details";
-        if (selected.Count > 1)
+        if (selected.Count == 0)
+        {
+            this.Details.Show(string.Empty, string.Empty, string.Empty);
+        }
+        else if (selected.Count > 1)
         {
             this.Details.Show($"{selected.Count:N0} items selected", string.Empty, "Select one item to inspect its details.");
         }
@@ -429,11 +442,13 @@ public sealed partial class InvestigationPage : Page, IPanelView
                 var comparison = row.Source switch
                 {
                     RegistrySearchMatch match => new ToolComparison(
-                        string.Empty, row.Before, row.After, match.ValueName is null ? "Key" : "Value", "Match", AfterValue: match.Value),
+                        string.Empty, row.Before, row.After,
+                        previewOnly ? "Captured value preview" : match.ValueName is null ? "Key" : "Value", "Match", AfterValue: match.Value),
                     RegistryDifference difference => ToolPresentation.Compare(difference) with { Name = string.Empty },
                     _ => new ToolComparison(string.Empty, row.Before, row.After, "Details", "Contents")
                 };
-                this.Details.Show(row.Title, row.Path, row.Subtitle, (ToolComparison[])[comparison]);
+                this.Details.Show(row.Title, row.Path, row.Subtitle, (ToolComparison[])[comparison],
+                    limit: previewOnly ? "The current value may have changed since the search." : string.Empty);
             }
         }
 
@@ -486,5 +501,19 @@ public sealed partial class InvestigationPage : Page, IPanelView
     private async void InspectValue(RegistryValue value)
     {
         await ValueInspector.ShowDialogAsync(new ValueInspectorViewModel(value), this._dialogs);
+    }
+
+    private Task ShowCurrentValueAsync(RegistryEntry entry, Action opened)
+    {
+        if (!this.IsLoaded)
+        {
+            return Task.CompletedTask;
+        }
+
+        return ValueInspector.ShowDialogAsync(new ValueInspectorViewModel(entry), this._dialogs, (_, dialog) =>
+        {
+            dialog.Title = "Current value";
+            dialog.Opened += (_, _) => opened();
+        });
     }
 }

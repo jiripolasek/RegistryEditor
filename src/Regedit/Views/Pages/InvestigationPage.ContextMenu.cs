@@ -42,6 +42,15 @@ public sealed partial class InvestigationPage
         {
             ListContextMenu.Add(menu, "Inspect value", () => this.InspectValue(value), icon: Symbol.View);
         }
+        else if (this.ViewModel.Selected is [{ Source: RegistrySearchMatch { ValuePreview: not null } }])
+        {
+            menu.Items.Add(new MenuFlyoutItem
+            {
+                Text = InspectCurrentValueLabel,
+                Command = search.InspectCurrentValueCommand,
+                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.View) }
+            });
+        }
 
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(
