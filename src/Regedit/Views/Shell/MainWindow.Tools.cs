@@ -263,13 +263,13 @@ public sealed partial class MainWindow
 
     public WatchSession StartWatch(RegistryLocation location, string? valueName = null)
     {
-        return this.ViewModel.StartWatch(location, valueName, this.DispatchWatchUpdate);
+        return this.ViewModel.StartWatch(location, valueName, this.ViewModel.DispatchWatchUpdate);
     }
 
-    private Task DispatchWatchUpdate(Action action)
+    private static Func<Action, Task> CreateWatchDispatcher(Microsoft.UI.Dispatching.DispatcherQueue dispatcher) => action =>
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!this.DispatcherQueue.TryEnqueue(() =>
+        if (!dispatcher.TryEnqueue(() =>
             {
                 try
                 {
@@ -286,7 +286,7 @@ public sealed partial class MainWindow
         }
 
         return done.Task;
-    }
+    };
 
     private void OpenToolTab_Click(object sender, RoutedEventArgs args)
     {

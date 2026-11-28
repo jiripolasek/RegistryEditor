@@ -71,9 +71,9 @@ public sealed partial class BrowserPage
 
         if (items.Count == 0)
         {
-            var button = this.CreateFavoriteBarButton("Open Favorites sidebar", "\uE728");
+            var button = this.CreateFavoriteBarButton("Show Favorites", "\uE728");
             AutomationProperties.SetAutomationId(button, "FavoriteBarOpenSidebar");
-            button.Click += (_, _) => this._window.ShowTools(ToolKind.Favorites, true);
+            button.Click += (_, _) => this._window.ShowFavorites();
             items.Add(button);
         }
 
@@ -299,9 +299,9 @@ public sealed partial class BrowserPage
         }
         else
         {
-            Add("Open Favorites sidebar", Symbol.DockRight, () =>
+            Add("Show Favorites", Symbol.Favorite, () =>
             {
-                this._window.ShowTools(ToolKind.Favorites, true);
+                this._window.ShowFavorites();
                 return Task.CompletedTask;
             });
         }

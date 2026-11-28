@@ -46,6 +46,7 @@ public sealed partial class BrowserPage : Page
     private bool _closed;
     private NotificationHandle? _notification;
     private Notification? _notificationContent;
+    private IReadOnlyList<RegistryEntry>? _initialSelection;
 
     public BrowserViewModel ViewModel { get; }
 
@@ -55,11 +56,12 @@ public sealed partial class BrowserPage : Page
 
     internal Button MenuButton => this.GlobalMenuButton;
 
-    public BrowserPage(MainWindow window, BrowserViewModel viewModel, string? selectedValue = null)
+    public BrowserPage(MainWindow window, BrowserViewModel viewModel, string? selectedValue = null, bool restoreSelection = false)
     {
         this._window = window;
         this._dialogs = new RegistryDialogs(window);
         this.ViewModel = viewModel;
+        this._initialSelection = restoreSelection && viewModel.HasSnapshot ? viewModel.SelectedEntries : null;
         viewModel.AddFavoriteRequested = this.AddFavoriteAsync;
         this.InitializeComponent();
         this.InitializeToolbar();
@@ -363,6 +365,14 @@ public sealed partial class BrowserPage : Page
 
         this._initialized = true;
         this.UpdateAddressBar();
+        if (this._initialSelection is { } selection)
+        {
+            this._initialSelection = null;
+            this.ViewModel.SetSelection(selection.Intersect(this.ViewModel.Entries));
+            this.FilterArea.Visibility = this.ViewModel.Filter.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            this.FilterCount.Text = $"{this.ViewModel.VisibleEntryCount:N0} shown";
+        }
+
         var navigation = this.ViewModel.NavigationVersion;
         if (!await this.TreePane.InitializeNodesAsync() || navigation != this.ViewModel.NavigationVersion)
         {

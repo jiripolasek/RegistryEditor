@@ -11,6 +11,10 @@ internal sealed class RegistryHistoryBroadcaster
 {
     internal event Func<BrowserViewModel, IReadOnlyList<JournalEntry>, Task>? Changed;
 
+    internal event EventHandler? JournalChanged;
+
+    internal void PublishJournalChange(object source) => this.JournalChanged?.Invoke(source, EventArgs.Empty);
+
     internal async Task PublishAsync(BrowserViewModel source, IReadOnlyList<JournalEntry> changes)
     {
         if (this.Changed is not { } subscribers)

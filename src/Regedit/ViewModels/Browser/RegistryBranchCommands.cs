@@ -34,6 +34,10 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
 
     internal IRegistryBranchDialogs? Dialogs { get; set; }
 
+    internal bool HasRunningCommands => this.ExportCommand.IsRunning || this.SaveHiveCommand.IsRunning
+                                        || this.LoadHiveCommand.IsRunning || this.UnloadHiveCommand.IsRunning
+                                        || this.PermissionsCommand.IsRunning || this.PrintCommand.IsRunning;
+
     private static bool HasTarget(RegistryLocation? location)
     {
         return location is not null;

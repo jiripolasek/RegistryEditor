@@ -222,6 +222,7 @@ internal static class MainWindowViewModelTests
 
         await CheckActiveReadCancellationAsync(check, closeTab: false);
         await CheckActiveReadCancellationAsync(check, closeTab: true);
+        await TestTabTransferAsync(check);
     }
 
     private static async Task CheckActiveReadCancellationAsync(Action<bool, string> check, bool closeTab)
@@ -276,5 +277,87 @@ internal static class MainWindowViewModelTests
             resume.TrySetResult();
             shell.WindowClosed();
         }
+    }
+
+    private static async Task TestTabTransferAsync(Action<bool, string> check)
+    {
+        static MainWindowViewModel CreateWindow(RegistryService registry)
+        {
+            var settings = new AppSettings();
+            return new MainWindowViewModel(
+                settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
+                NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+        }
+
+        var sourceRegistry = new RegistryService();
+        var source = CreateWindow(sourceRegistry);
+        var registry = new RegistryService();
+        var destination = CreateWindow(registry);
+        var computer = new RegistryLocation();
+        var computer32 = computer with { View = RegistryView.Registry32 };
+        var tab = source.OpenBrowser(computer);
+        var oldBrowser = tab.Browser;
+        await oldBrowser.NavigateAsync(computer32);
+        await oldBrowser.NavigateAsync(computer);
+        await oldBrowser.BackCommand.ExecuteAsync(null);
+        oldBrowser.Filter = "KEY";
+        await oldBrowser.PendingFilter;
+        oldBrowser.SetTreeLayout(340, true);
+        oldBrowser.SetSelection(oldBrowser.Entries.Take(2));
+        var selection = oldBrowser.SelectedEntries.Select(row => row.Name).ToArray();
+
+        var failure = new InvalidOperationException("Destination preparation failed");
+        try
+        {
+            source.TryMoveBrowserTabTo(tab, destination, _ => throw failure);
+            check(false, "Preparing a destination must report failure");
+        }
+        catch (InvalidOperationException error) when (error == failure)
+        {
+            check(source.ActiveTab == tab && tab.Browser == oldBrowser && destination.Tabs.Count == 0 && oldBrowser.CanMoveTab,
+                "A failed tab move leaves the original browser attached and usable");
+        }
+
+        var closedTabs = 0;
+        source.TabClosed += _ => closedTabs++;
+        check(source.TryMoveBrowserTabTo(tab, destination, _ => { })
+              && destination.Tabs.SequenceEqual(new[] { tab }) && destination.ActiveTab == tab
+              && source.ActiveTab is null && source.Tabs.Count == 0
+              && closedTabs == 0 && !source.ReopenClosedTabCommand.CanExecute(null),
+            "Moving the only tab transfers its identity and leaves the source ready to close with no close history");
+
+        var moved = tab.Browser;
+        check(moved != oldBrowser && moved.Registry == registry && moved.Location == computer32
+              && moved.HasSnapshot && moved.Filter == "KEY" && moved.Layout.TreeHidden && moved.Layout.TreeWidth == 340
+              && selection.Length == 2 && moved.SelectedEntries.Select(row => row.Name).SequenceEqual(selection)
+              && moved.CanGoBack && moved.CanGoForward,
+            "The destination owns the moved browser and retains its registry view, visible state, and navigation history");
+        var existingBrowser = source.OpenBrowser(computer);
+        check(source.TryBeginDialog() && !destination.TryMoveBrowserTabTo(tab, source, _ => { }) && destination.ActiveTab == tab,
+            "A window with an open dialog cannot receive a tab");
+        source.EndDialog();
+        check(destination.TryMoveBrowserTabTo(tab, source, _ => { }, destinationIndex: 0)
+              && source.Tabs.SequenceEqual(new[] { tab, existingBrowser }) && source.ActiveTab == tab
+              && tab.Browser.Registry == sourceRegistry && tab.Browser.SelectedEntries.Select(row => row.Name).SequenceEqual(selection),
+            "Returning to the original window activates the moved tab at the drop index and keeps the other tab");
+        destination.WindowClosed();
+        var browser = tab.Browser;
+        await browser.ForwardCommand.ExecuteAsync(null);
+        check(browser.Location == computer && browser.CanGoBack && !browser.CanGoForward,
+            "A moved browser still navigates after its source window closes");
+        source.WindowClosed();
+
+        var left = CreateWindow(new RegistryService());
+        var right = CreateWindow(new RegistryService());
+        left.OpenWorkspacesCommand.Execute(null);
+        right.OpenWorkspacesCommand.Execute(null);
+        var outgoing = left.ActiveTab!;
+        var existing = right.ActiveTab!;
+        check(left.TryMoveToolTabTo(outgoing, right, _ => { })
+              && right.Tabs.SequenceEqual(new[] { existing }) && right.ActiveTab == existing
+              && left.Tabs.Count == 0 && left.ActiveTab is null,
+            "Moving Workspaces into a window with Workspaces reuses the existing singleton tab");
+        left.WindowClosed();
+        right.WindowClosed();
     }
 }

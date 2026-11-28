@@ -47,7 +47,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     public event EventHandler? Navigated;
 
-    private readonly NavigationHistory _history;
+    private NavigationHistory _history;
     private readonly RegistryEntryClipboard _clipboard;
     private readonly FavoritesStore? _favorites;
     private readonly NotesStore? _notes;
@@ -1313,11 +1313,16 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     internal void RestoreLayout(BrowserLayout? layout)
     {
+        this.RestoreLayoutOptions(layout);
+        this.ApplyFilter();
+    }
+
+    private void RestoreLayoutOptions(BrowserLayout? layout)
+    {
         this.Layout = (layout ?? new BrowserLayout()).Normalize();
         var saved = Enum.Parse<RegistrySortColumn>(this.Layout.SortColumn);
         this.SortColumn = this._columns.Contains(saved) ? saved : this._columns[0];
         this.SortDescending = this.SortColumn == saved && this.Layout.SortDescending;
-        this.ApplyFilter();
     }
 
     internal BrowserLayout CaptureLayout()

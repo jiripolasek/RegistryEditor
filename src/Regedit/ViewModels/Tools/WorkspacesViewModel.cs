@@ -16,6 +16,8 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
 
     internal event Func<string[], Task<bool>>? ConfirmRemote;
 
+    internal event Func<RegistryWorkspace, WorkspaceRestoreOptions, CancellationToken, Task>? OpenInNewWindowRequested;
+
     private readonly InvestigationStore _store;
     private readonly Func<string, RegistryWorkspace> _capture;
 
@@ -31,7 +33,7 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
         Func<RegistryWorkspace, WorkspaceRestoreOptions, CancellationToken, Task<WorkspaceRestoreResult>> restore)
         : base(
             "Workspaces",
-            "Save groups of registry tabs, search definitions, and watched branches or values for an investigation. Preview a workspace before adding or replacing tabs and choosing whether to start its saved searches and watches.",
+            "Save groups of registry tabs, search definitions, and watched branches or values for an investigation. Preview a workspace and choose where to open it and whether to start its saved searches and watches.",
             "No saved workspaces", "Save your current tabs, searches, and watches to return to this investigation later.")
     {
         this._store = store;
@@ -57,6 +59,19 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
     internal static string CountSummary(int tabs, int searches, int watches)
     {
         return $"{Count(tabs, "tab", "tabs")} · {Count(searches, "search", "searches")} · {Count(watches, "watch", "watches")}";
+    }
+
+    internal static (string Title, string Message, NoticeKind Kind) RestoreNotice(WorkspaceRestoreResult result, WorkspaceRestoreOptions options)
+    {
+        var summary
+            = $"{Count(result.Tabs, "tab", "tabs")} added · {Count(result.Searches, "search", "searches")} started · {Count(result.Watches, "watch", "watches")} requested"
+              + (options.ReplaceTabs
+                  ? result.Replaced ? " · Previous browser/search tabs replaced" : " · Existing tabs kept"
+                  : string.Empty)
+              + (!options.StartInvestigations ? "\nSaved searches are ready to run; saved watches were not started." : string.Empty);
+        return result.Errors.Length == 0
+            ? ("Workspace opened", summary, NoticeKind.Success)
+            : ("Some workspace items couldn't be opened", summary + "\n\n" + string.Join("\n", result.Errors), NoticeKind.Warning);
     }
 
     private void Refresh()
@@ -129,22 +144,22 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
                 return;
             }
 
+            if (options.OpenInNewWindow)
+            {
+                var openInNewWindow = this.OpenInNewWindowRequested
+                                      ?? throw new InvalidOperationException("A new window is unavailable.");
+                await openInNewWindow(workspace, options, token);
+                return;
+            }
+
             var result = await this._restore(workspace, options, token);
             if (this.IsClosed || open != this._open)
             {
                 return;
             }
 
-            var summary
-                = $"{Count(result.Tabs, "tab", "tabs")} added · {Count(result.Searches, "search", "searches")} started · {Count(result.Watches, "watch", "watches")} requested"
-                  + (options.ReplaceTabs
-                      ? result.Replaced ? " · Previous browser/search tabs replaced" : " · Existing tabs kept"
-                      : string.Empty)
-                  + (!options.StartInvestigations ? "\nSaved searches are ready to run; saved watches were not started." : string.Empty);
-            this.Report(
-                result.Errors.Length == 0 ? "Workspace opened" : "Some workspace items couldn't be opened",
-                summary + (result.Errors.Length == 0 ? string.Empty : "\n\n" + string.Join("\n", result.Errors)),
-                result.Errors.Length == 0 ? NoticeKind.Success : NoticeKind.Warning);
+            var (title, message, kind) = RestoreNotice(result, options);
+            this.Report(title, message, kind);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

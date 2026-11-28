@@ -23,7 +23,7 @@ public sealed partial class AppSettings
 #else
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RegeditModern");
 #endif
-    private static readonly string FilePath = Path.Combine(Folder, "settings.json");
+    internal static readonly string FilePath = Path.Combine(Folder, "settings.json");
 
 #if REGEDIT_UI_TESTS
     private static string GetTestFolder()

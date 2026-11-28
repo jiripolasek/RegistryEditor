@@ -265,11 +265,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         return tab;
     }
 
-    private void AttachBrowser(BrowserTab tab, bool select)
+    private void AttachBrowser(BrowserTab tab, bool select, int? index = null)
     {
         tab.Browser.Search.ResultsRequested += this.StartSearch;
         tab.Browser.WatchRequested += this.ProposeWatch;
-        this.Tabs.Add(tab);
+        this.Tabs.Insert(index ?? this.Tabs.Count, tab);
         if (this._contextTab is null)
         {
             this.SetContextTab(tab);
@@ -394,17 +394,23 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             this.OpenBrowser(new RegistryLocation());
         }
 
-        if (this.ActiveTab == tab)
-        {
-            this.ActiveTab = this.Tabs[index + 1 < this.Tabs.Count ? index + 1 : index - 1];
-        }
-
         if (tab is BrowserTab closedBrowser)
         {
             this.RememberClosedTab(closedBrowser, index);
         }
 
-        this.Tabs.Remove(tab);
+        this.RemoveTopTab(tab, index);
+        this.CancelTab(tab);
+    }
+
+    private void RemoveTopTab(WindowTab tab, int index)
+    {
+        if (this.ActiveTab == tab)
+        {
+            this.ActiveTab = this.Tabs.Count == 1 ? null : this.Tabs[index + 1 < this.Tabs.Count ? index + 1 : index - 1];
+        }
+
+        this.Tabs.RemoveAt(index);
         if (tab is BrowserTab browser)
         {
             this._recentBrowsers.Remove(browser);
@@ -413,8 +419,6 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 this.SetContextTab(this._recentBrowsers.LastOrDefault() ?? this.Tabs.OfType<BrowserTab>().FirstOrDefault());
             }
         }
-
-        this.CancelTab(tab);
     }
 
     private void CancelTab(WindowTab tab)
@@ -432,8 +436,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
         if (tab is BrowserTab browser)
         {
-            browser.Browser.Search.ResultsRequested -= this.StartSearch;
-            browser.Browser.WatchRequested -= this.ProposeWatch;
+            this.DetachBrowser(browser.Browser);
             browser.Browser.CancelPending();
             browser.Close();
         }
@@ -443,10 +446,16 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
         else if (tab is RegistryUsageTab usage)
         {
-            usage.ScanCommand.Cancel();
+            usage.Close();
         }
 
         this.TabClosed?.Invoke(tab);
+    }
+
+    private void DetachBrowser(BrowserViewModel browser)
+    {
+        browser.Search.ResultsRequested -= this.StartSearch;
+        browser.WatchRequested -= this.ProposeWatch;
     }
 
     [RelayCommand]
@@ -653,18 +662,18 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void OpenSavedSearches()
     {
-        this.SelectTab(
-            this.Tabs.OfType<SavedSearchesViewModel>().FirstOrDefault()
-            ?? new SavedSearchesViewModel(this._investigations, this.StartSearch));
+        this.SelectTab(this.Tabs.OfType<SavedSearchesViewModel>().FirstOrDefault() ?? this.CreateSavedSearches());
     }
+
+    private SavedSearchesViewModel CreateSavedSearches() => new(this._investigations, this.StartSearch);
 
     [RelayCommand]
     private void OpenWorkspaces()
     {
-        this.SelectTab(
-            this.Tabs.OfType<WorkspacesViewModel>().FirstOrDefault()
-            ?? new WorkspacesViewModel(this._investigations, this.CaptureWorkspace, this.RestoreWorkspaceAsync));
+        this.SelectTab(this.Tabs.OfType<WorkspacesViewModel>().FirstOrDefault() ?? this.CreateWorkspaces());
     }
+
+    private WorkspacesViewModel CreateWorkspaces() => new(this._investigations, this.CaptureWorkspace, this.RestoreWorkspaceAsync);
 
     internal async Task<WorkspaceRestoreResult> RestoreWorkspaceAsync(
         RegistryWorkspace workspace,
@@ -980,11 +989,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     internal bool RemoveWatch(WatchSession session)
     {
-        if (session.IsRunning || !this.Watches.Contains(session))
-        {
-            return false;
-        }
+        return !session.IsRunning && this.Watches.Contains(session) && this.DetachWatch(session);
+    }
 
+    private bool DetachWatch(WatchSession session)
+    {
         session.PropertyChanged -= this.WatchStateChanged;
         this._reportedWatchFailures.Remove(session);
         return this.Watches.Remove(session);

@@ -26,7 +26,7 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
 
     internal event Action<RegistryLocation>? SelectionRequested;
 
-    private readonly NavigationHistory _history = new(scope);
+    private NavigationHistory _history = new(scope);
     private RegistryUsageEntry[] _subkeys = [];
 
     public RegistryLocation Scope { get; } = scope;
@@ -51,6 +51,7 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
     public partial string CoverageWarning { get; private set; } = string.Empty;
 
     private bool _scanning;
+    private IDisposable? _connection = scope.Machine is { } computer ? RemoteRegistryCredentials.Retain(computer) : null;
 
     public override bool IsBusy => this._scanning;
     public override string Tooltip => this.Scope.Address;
@@ -73,6 +74,25 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
         {
             this.PublishRows(this.SelectedSubkey);
         }
+    }
+
+    internal RegistryUsageTab CopyForWindow(RegistryService destination) => new(destination, this.Scope)
+    {
+        _history = this._history.Copy(),
+        _subkeys = this._subkeys,
+        Location = this.Location,
+        ShowParentKeyInList = this.ShowParentKeyInList,
+        Rows = this.Rows,
+        SelectedSubkey = this.SelectedSubkey,
+        Summary = this.Summary,
+        EmptyMessage = this.EmptyMessage,
+        CoverageWarning = this.CoverageWarning
+    };
+
+    internal void Close()
+    {
+        this.ScanCommand.Cancel();
+        Interlocked.Exchange(ref this._connection, null)?.Dispose();
     }
 
     internal static string FormatCount(long count, string unit) => $"{count:N0} {unit}{(count == 1 ? string.Empty : "s")}";

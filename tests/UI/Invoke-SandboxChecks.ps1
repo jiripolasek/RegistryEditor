@@ -78,8 +78,9 @@ try {
         [IO.File]::WriteAllText("$pidFile.tmp", [string]$PID)
         [IO.File]::Move("$pidFile.tmp", $pidFile)
         $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-        if ((New-Object Security.Principal.WindowsPrincipal $identity).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-            throw 'The UI checks require a standard-user token.'
+        $isAdministrator = [Security.Principal.WindowsPrincipal]::new($identity).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        if ($isAdministrator -ne [bool]$request.Elevated) {
+            throw 'The UI worker does not have the requested administrator or standard-user token.'
         }
         if ($ExpectedAppSid) {
             if ($identity.User.Value -ne $ExpectedAppSid) { throw 'The isolated UI worker SID does not match its disposable account.' }
@@ -130,7 +131,7 @@ try {
             Get-ChildItem -LiteralPath $profile -Filter '*.json' -File | Copy-Item -Destination $output
             exit $code
         }
-        & "$Base-input\Investigations.Ui.Tests.ps1" -Executable $executable -ArtifactDirectory $output -TestDataDirectory $profile -ExpectedAppSid $ExpectedAppSid -ExpectedPreviewPrinter ('Regedit preview ' + $Run.ToString('N')) -TestFilter $request.Filter *> $log
+        & "$Base-input\Investigations.Ui.Tests.ps1" -Executable $executable -ArtifactDirectory $output -TestDataDirectory $profile -ExpectedAppSid $ExpectedAppSid -ExpectedPreviewPrinter ('Regedit preview ' + $Run.ToString('N')) -ExpectAdministrator:$isAdministrator -TestFilter $request.Filter *> $log
         $code = $LASTEXITCODE
         if ($ExpectedAppSid) { [IO.File]::WriteAllText("$output\shipping.exit", [string]$code) }
         exit $code
@@ -161,6 +162,11 @@ try {
         $shellExecutable = Join-Path $shellCache 'pwsh.exe'
     }
     $arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File $PSCommandPath -Base $Base -Run $Run -UiWorker"
+    if ($request.Elevated) {
+        if ($request.Suite -ne 'Ui') { throw 'Elevation is supported by the isolated Ui build.' }
+        $worker = Start-Process -FilePath $shellExecutable -ArgumentList $arguments -WorkingDirectory $env:WINDIR -WindowStyle Hidden -PassThru -Wait
+        exit $worker.ExitCode
+    }
     $isDebugPrint = $request.Suite -eq 'Ui' -and $isPrintPreview
     if ($request.Suite -in 'NativeUi', 'Notifications', 'NativeNotifications' -or $isDebugPrint) {
         # A disposable standard profile gives UI tests their own desktop identity.

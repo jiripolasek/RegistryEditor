@@ -11,15 +11,19 @@ public sealed record WindowPlacement(WindowBounds Bounds, WindowBounds WorkArea,
                              && double.IsFinite(this.Scale)
                              && this.Scale is >= 0.5 and <= 8;
 
-    internal WindowBounds Restore(WindowBounds workArea, double scale)
+    internal WindowBounds Restore(WindowBounds workArea, double scale, (int X, int Y)? position = null, bool enforceMinimumSize = true)
     {
         var ratio = scale / this.Scale;
-        var width = (int)Math.Clamp(Math.Round(this.Bounds.Width * ratio), Math.Min(640 * scale, workArea.Width), workArea.Width);
-        var height = (int)Math.Clamp(Math.Round(this.Bounds.Height * ratio), Math.Min(480 * scale, workArea.Height), workArea.Height);
+        var minimumWidth = Math.Min(enforceMinimumSize ? 640 * scale : 1, workArea.Width);
+        var minimumHeight = Math.Min(enforceMinimumSize ? 480 * scale : 1, workArea.Height);
+        var width = (int)Math.Clamp(Math.Round(this.Bounds.Width * ratio), minimumWidth, workArea.Width);
+        var height = (int)Math.Clamp(Math.Round(this.Bounds.Height * ratio), minimumHeight, workArea.Height);
         var x = (int)Math.Clamp(
-            Math.Round(workArea.X + (this.Bounds.X - this.WorkArea.X) * ratio), workArea.X, (double)workArea.X + workArea.Width - width);
+            position?.X ?? Math.Round(workArea.X + (this.Bounds.X - this.WorkArea.X) * ratio),
+            workArea.X, (double)workArea.X + workArea.Width - width);
         var y = (int)Math.Clamp(
-            Math.Round(workArea.Y + (this.Bounds.Y - this.WorkArea.Y) * ratio), workArea.Y, (double)workArea.Y + workArea.Height - height);
+            position?.Y ?? Math.Round(workArea.Y + (this.Bounds.Y - this.WorkArea.Y) * ratio),
+            workArea.Y, (double)workArea.Y + workArea.Height - height);
         return new WindowBounds(x, y, width, height);
     }
 }

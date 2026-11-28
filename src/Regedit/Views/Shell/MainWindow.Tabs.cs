@@ -3,13 +3,21 @@
 // ------------------------------------------------------------
 
 using JPSoftworks.Regedit.Controls.Shared;
+using JPSoftworks.Regedit.Core.Workspaces;
+using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
+using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.ViewModels.Tools;
+using JPSoftworks.Regedit.Views.Pages;
+using JPSoftworks.Regedit.Views.Tools;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Windows.Graphics;
 
 namespace JPSoftworks.Regedit.Views.Shell;
 
@@ -27,12 +35,23 @@ public sealed partial class MainWindow
 
     private void Tab_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
-        if (sender is not TabViewItem { DataContext: WindowTab tab } item || !this.ViewModel.Tabs.Contains(tab))
+        if (sender is not TabViewItem { DataContext: WindowTab tab } item)
+        {
+            return;
+        }
+
+        var inMainTabs = this.ViewModel.Tabs.Contains(tab);
+        if (!inMainTabs && (!this.ViewModel.BottomTabs.Contains(tab) || !MainWindowViewModel.IsMovableToolTab(tab)))
         {
             return;
         }
 
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        if (tab is BrowserTab or ToolTab { Tool: ToolKind.Favorites } || MainWindowViewModel.IsMovableToolTab(tab))
+        {
+            menu.Items.Add(this.CreateMoveTabMenu(menu, tab));
+        }
+
         if (tab is BrowserTab browser)
         {
             ListContextMenu.Add(
@@ -41,20 +60,31 @@ public sealed partial class MainWindow
                 {
                     FontFamily = new("/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"), Glyph = "\uEBE9"
                 });
-            menu.Items.Add(new MenuFlyoutSeparator());
         }
-        else if (tab is SearchResultsViewModel or ToolTab { Tool: ToolKind.Journal or ToolKind.Watches })
+        else if (inMainTabs && tab is (SearchResultsViewModel or ToolTab { Tool: ToolKind.Journal or ToolKind.Watches }))
         {
             ListContextMenu.Add(menu, "Move to bottom panel", () => this.ViewModel.DockTab(tab), icon: Symbol.DockBottom);
+        }
+
+        if (menu.Items.Count > 0)
+        {
             menu.Items.Add(new MenuFlyoutSeparator());
         }
 
-        ListContextMenu.Add(
-            menu, "Reopen closed tab", () => this.ViewModel.ReopenClosedTabCommand.Execute(null),
-            this.ViewModel.ReopenClosedTabCommand.CanExecute(null), icon: Symbol.Undo);
+        if (inMainTabs)
+        {
+            ListContextMenu.Add(
+                menu, "Reopen closed tab", () => this.ViewModel.ReopenClosedTabCommand.Execute(null),
+                this.ViewModel.ReopenClosedTabCommand.CanExecute(null), icon: Symbol.Undo);
+        }
+
         ListContextMenu.Add(menu, "Close tab", () => this.ViewModel.CloseTab(tab), icon: Symbol.Cancel);
-        ListContextMenu.Add(menu, "Close other tabs", () => this.ViewModel.CloseOtherTabs(tab), this.ViewModel.Tabs.Count > 1);
-        ListContextMenu.Add(menu, "Close tabs to the right", () => this.ViewModel.CloseTabsToRight(tab), this.ViewModel.Tabs[^1] != tab);
+        if (inMainTabs)
+        {
+            ListContextMenu.Add(menu, "Close other tabs", () => this.ViewModel.CloseOtherTabs(tab), this.ViewModel.Tabs.Count > 1);
+            ListContextMenu.Add(menu, "Close tabs to the right", () => this.ViewModel.CloseTabsToRight(tab), this.ViewModel.Tabs[^1] != tab);
+        }
+
         if (args.TryGetPosition(item, out var point))
         {
             menu.ShowAt(item, new FlyoutShowOptions { Position = point });
@@ -65,5 +95,236 @@ public sealed partial class MainWindow
         }
 
         args.Handled = true;
+    }
+
+    private MenuFlyoutSubItem CreateMoveTabMenu(MenuFlyout menu, WindowTab tab)
+    {
+        var move = new MenuFlyoutSubItem { Text = "Move tab to", IsEnabled = this.CanMoveTab(tab) };
+        var windows = ((App)Application.Current).MainWindows.ToArray();
+        for (var index = 0; index < windows.Length; index++)
+        {
+            var window = windows[index];
+            if (window != this && !window.IsClosed && window.AppWindow.IsVisible)
+            {
+                var title = window.ViewModel.ActiveTab?.Title ?? "Registry Editor";
+                AddDestination($"{title} (Window {index + 1})", window);
+            }
+        }
+
+        if (move.Items.Count > 0)
+        {
+            move.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        AddDestination("New window", null);
+        return move;
+
+        void AddDestination(string label, MainWindow? destination)
+        {
+            var item = new MenuFlyoutItem { Text = label, IsEnabled = destination?.CanReceiveTab(tab) ?? true };
+            item.Click += (_, _) => this.RunAfterMenuCloses(menu, () => _ = this.MoveTabToWindowAsync(tab, destination));
+            move.Items.Add(item);
+        }
+    }
+
+    private bool CanMoveTab(WindowTab tab) => tab switch
+    {
+        BrowserTab browser => this.ViewModel.CanMoveBrowserTab(browser),
+        ToolTab { Tool: ToolKind.Favorites } => this.ViewModel.Tabs.Contains(tab) && this.CanReceiveTab(tab),
+        _ => this.CanMoveToolTab(tab)
+    };
+
+    private bool CanReceiveTab(WindowTab tab)
+    {
+        if (this.IsClosed || !this.ViewModel.CanReceiveTab)
+        {
+            return false;
+        }
+
+        return this.ViewModel.FindMatchingToolTab(tab) switch
+        {
+            ToolTab { Tool: ToolKind.Favorites } existing =>
+                this._views.GetValueOrDefault(existing) is not FavoritesView { ViewModel.IsBusy: true },
+            { } existing => this.CanMoveToolTab(existing),
+            null => true
+        };
+    }
+
+    private bool CanMoveToolTab(WindowTab tab) =>
+        this.ViewModel.CanMoveToolTab(tab) && this._views.GetValueOrDefault(tab) is not ToolView { CanMoveToNewWindow: false };
+
+    private async Task MoveTabToWindowAsync(
+        WindowTab tab, MainWindow? destination, int? destinationIndex = null, PointInt32? newWindowPosition = null)
+    {
+        if (!this.CanMoveTab(tab) || destination is not null && !destination.CanReceiveTab(tab))
+        {
+            return;
+        }
+
+        if (tab is ToolTab { Tool: ToolKind.Favorites })
+        {
+            this.MoveFavoritesToWindow(this._views.GetValueOrDefault(tab) as FavoritesView, destination);
+            return;
+        }
+
+        var newWindow = destination is null;
+        var moved = false;
+        try
+        {
+            if (tab is BrowserTab && newWindow && newWindowPosition is { } position
+                && this.ViewModel.Tabs.Count == 1 && this.ViewModel.BottomTabs.Count == 0)
+            {
+                this._windowPlacement.MoveToDropPoint(position);
+                return;
+            }
+
+            if (tab is ToolTab { Tool: ToolKind.Notes })
+            {
+                if (!this.ViewModel.NoteStore.Flush())
+                {
+                    this.ShowApplicationNotice("Couldn't move Notes", "Retry saving the pending notes, then move the tab again.", NoticeKind.Warning);
+                    return;
+                }
+
+                if (destination is not null && this.GetView(tab) is ToolView { Notes.Selected: { } note }
+                    && destination.ViewModel.NoteStore.Find(note.Target) is { IsDirty: true } draft && draft.Text != note.Text)
+                {
+                    this.ShowApplicationNotice("Couldn't move Notes", "The destination window has unsaved edits to this note.", NoticeKind.Warning);
+                    return;
+                }
+
+                destination?.ViewModel.NoteStore.ReloadSavedNotes(AppSettings.Load());
+            }
+
+            destination ??= this.CreateTabWindow(newWindowPosition);
+            if (tab is BrowserTab browser)
+            {
+                moved = this.ViewModel.TryMoveBrowserTabTo(
+                    browser, destination.ViewModel, model => destination._views.Add(
+                        tab, new BrowserPage(destination, model, model.HasSnapshot ? null : browser.InitialValue, restoreSelection: true)),
+                    destinationIndex);
+                if (moved)
+                {
+                    this.ReleaseView(tab);
+                    destination.ActivateTabWindow();
+                }
+
+                return;
+            }
+
+            if (tab is ToolTab { Tool: ToolKind.Journal })
+            {
+                await destination.JournalHistory.RefreshAsync();
+            }
+
+            if (!this.CanMoveTab(tab) || !destination.CanReceiveTab(tab))
+            {
+                return;
+            }
+
+            var source = this.GetView(tab);
+            moved = this.ViewModel.TryMoveToolTabTo(tab, destination.ViewModel, replacement =>
+            {
+                switch (source, destination.GetView(replacement))
+                {
+                    case (IToolSurface from, IToolSurface to):
+                        to.CopyContextFrom(from);
+                        to.RequestFocus(true);
+                        break;
+                    case (InvestigationPage from, InvestigationPage to):
+                        to.CopyContextFrom(from);
+                        break;
+                }
+
+                destination.ActivateTabWindow();
+            });
+        }
+        catch (Exception error)
+        {
+            this.Logger.LogFailure(LogLevel.Warning, "Move tab", error);
+            this.ShowApplicationNotice("Couldn't move the tab", error.Message, NoticeKind.Error);
+        }
+        finally
+        {
+            if (moved)
+            {
+                this.CloseAfterTabMove();
+            }
+            else if (destination is { IsClosed: false })
+            {
+                if (tab is BrowserTab)
+                {
+                    destination.ReleaseView(tab);
+                }
+
+                if (newWindow)
+                {
+                    destination.Close();
+                }
+            }
+        }
+    }
+
+    private void CloseAfterTabMove()
+    {
+        if (this.ViewModel.Tabs.Count == 0 && this.ViewModel.BottomTabs.Count == 0)
+        {
+            this.ViewModel.ExitCommand.Execute(null);
+        }
+    }
+
+    private void ActivateTabWindow()
+    {
+        if (this.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+
+        this.Activate();
+    }
+
+    private async Task OpenWorkspaceInNewWindowAsync(RegistryWorkspace workspace, WorkspaceRestoreOptions options, CancellationToken token)
+    {
+        var destination = this.CreateTabWindow();
+        var opened = false;
+        try
+        {
+            var result = await destination.ViewModel.RestoreWorkspaceAsync(workspace, options, token);
+            token.ThrowIfCancellationRequested();
+            if (result is { Tabs: 0, Watches: 0 } && result.Errors.Length > 0)
+            {
+                throw new InvalidOperationException(string.Join("\n", result.Errors));
+            }
+
+            if (destination.ViewModel.Tabs.Count == 0)
+            {
+                destination.ViewModel.NewTabCommand.Execute(null);
+            }
+
+            destination.Activate();
+            opened = true;
+            var (title, message, kind) = WorkspacesViewModel.RestoreNotice(result, options);
+            destination.ShowApplicationNotice(title, message, kind);
+        }
+        finally
+        {
+            if (!opened && !destination.IsClosed)
+            {
+                destination.Close();
+            }
+        }
+    }
+
+    private MainWindow CreateTabWindow(PointInt32? position = null)
+    {
+        var placement = this.ViewModel.CapturePlacement?.Invoke();
+        if (placement is not null)
+        {
+            var bounds = placement.Bounds;
+            var offset = position is null ? (int)(32 * placement.Scale) : 0;
+            placement = placement with { Bounds = bounds with { X = bounds.X + offset, Y = bounds.Y + offset }, Maximized = false };
+        }
+
+        return ((App)Application.Current).CreateMainWindow(empty: true, placement: placement, position: position);
     }
 }

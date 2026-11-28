@@ -25,29 +25,57 @@ internal sealed class WindowPlacementController
         }
     }
 
-    internal WindowPlacementController(AppWindow window, nint handle, WindowPlacement? saved)
+    internal WindowPlacementController(AppWindow window, nint handle, WindowPlacement? saved, PointInt32? position)
     {
         this._window = window;
         this._handle = handle;
-        var area = saved is { IsValid: true }
-            ? DisplayArea.GetFromRect(Rect(saved.Bounds), DisplayAreaFallback.Nearest)
-            : DisplayArea.GetFromWindowId(window.Id, DisplayAreaFallback.Primary);
-        var work = Bounds(area.WorkArea);
-        // Move the hidden window first so its DPI belongs to the actual destination display.
-        window.Move(new PointInt32(work.X, work.Y));
+        var area = position is { } point
+            ? DisplayArea.GetFromPoint(point, DisplayAreaFallback.Nearest)
+            : saved is { IsValid: true }
+                ? DisplayArea.GetFromRect(Rect(saved.Bounds), DisplayAreaFallback.Nearest)
+                : DisplayArea.GetFromWindowId(window.Id, DisplayAreaFallback.Primary);
+        var work = ScreenWorkArea(area);
+        // Keep the hidden window wholly on the destination display when sampling its DPI.
+        var size = window.Size;
+        window.MoveAndResize(new RectInt32(work.X, work.Y, Math.Min(size.Width, work.Width), Math.Min(size.Height, work.Height)));
         var scale = this.Scale;
         saved = saved is { IsValid: true }
             ? saved
             : new WindowPlacement(new WindowBounds(work.X + 40, work.Y + 40, (int)(1380 * scale), (int)(900 * scale)), work, scale);
-        var restored = saved.Restore(work, scale);
+        var restored = saved.Restore(work, scale, position is { } origin ? (origin.X, origin.Y) : null);
         window.MoveAndResize(Rect(restored));
-        this._normal = new WindowPlacement(restored, work, scale, saved.Maximized);
-        if (saved.Maximized)
+        var maximized = position is null && saved.Maximized;
+        this._normal = new WindowPlacement(restored, work, scale, maximized);
+        if (maximized)
         {
             var presenter = OverlappedPresenter.Create();
             window.SetPresenter(presenter);
             presenter.Maximize();
         }
+    }
+
+    internal void MoveToDropPoint(PointInt32 position)
+    {
+        var saved = this.Capture();
+        var work = ScreenWorkArea(DisplayArea.GetFromPoint(position, DisplayAreaFallback.Nearest));
+        if (this._window.Presenter is OverlappedPresenter { State: not OverlappedPresenterState.Restored } presenter)
+        {
+            presenter.Restore();
+        }
+
+        var origin = (position.X, position.Y);
+        var scale = this.Scale;
+        var bounds = saved.Restore(work, scale, origin, enforceMinimumSize: false);
+        this._window.MoveAndResize(Rect(bounds));
+
+        var targetScale = this.Scale;
+        if (targetScale != scale)
+        {
+            bounds = saved.Restore(work, targetScale, origin, enforceMinimumSize: false);
+            this._window.MoveAndResize(Rect(bounds));
+        }
+
+        this._normal = new WindowPlacement(bounds, work, targetScale);
     }
 
     internal WindowPlacement Capture()
@@ -59,7 +87,7 @@ internal sealed class WindowPlacementController
         }
 
         var area = DisplayArea.GetFromWindowId(this._window.Id, DisplayAreaFallback.Nearest);
-        var work = area.WorkArea;
+        var work = ScreenWorkArea(area);
         var screen = area.OuterBounds;
         // A top-level window's restore rectangle uses workspace coordinates, including while maximized.
         var bounds = new WindowBounds(
@@ -70,15 +98,17 @@ internal sealed class WindowPlacementController
             var maximized = placement.ShowCommand == WindowPlacementNative.ShowMaximized
                             || placement.ShowCommand == WindowPlacementNative.ShowMinimized
                             && (placement.Flags & WindowPlacementNative.RestoreToMaximized) != 0;
-            this._normal = new WindowPlacement(bounds, Bounds(work), this.Scale, maximized);
+            this._normal = new WindowPlacement(bounds, work, this.Scale, maximized);
         }
 
         return this._normal;
     }
 
-    private static WindowBounds Bounds(RectInt32 rect)
+    private static WindowBounds ScreenWorkArea(DisplayArea area)
     {
-        return new WindowBounds(rect.X, rect.Y, rect.Width, rect.Height);
+        var display = area.OuterBounds;
+        var work = area.WorkArea;
+        return new WindowBounds(display.X + work.X, display.Y + work.Y, work.Width, work.Height);
     }
 
     private static RectInt32 Rect(WindowBounds bounds)

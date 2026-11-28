@@ -143,6 +143,7 @@ internal static class NotesStoreTests
 
             CheckValueNotes(Path.Combine(directory.FullName, "values.json"), check);
             CheckConcurrentScopeChanges(directory.FullName, check);
+            CheckRefreshPreservesDrafts(directory.FullName, check);
         }
         finally
         {
@@ -296,6 +297,32 @@ internal static class NotesStoreTests
                     $"A concurrent {operation} keeps the saved notes and the unsaved draft at its original scope");
             }
         }
+    }
+
+    private static void CheckRefreshPreservesDrafts(string directory, Action<bool, string> check)
+    {
+        var path = Path.Combine(directory, "move-window.json");
+        var target = new KeyNote(RegistryLocation.Parse(@"HKCU\Software\ArrivingNote"), "Old text");
+        var other = new KeyNote(target.Location.Child("Other"), "Original draft baseline");
+        new AppSettings { Notes = [target, other] }.Save(path);
+        var destination = AppSettings.Load(path);
+        using var notes = CreateStore(destination, move => destination.Save(path, move));
+        var arriving = notes.Get(target);
+        var dirty = notes.Get(other);
+        dirty.Text = "Unsaved local text";
+
+        var writer = AppSettings.Load(path);
+        writer.Notes = [target with { Text = "Saved in another window" }, other with { Text = "Another window edited this" }];
+        writer.Save(path);
+        notes.ReloadSavedNotes(AppSettings.Load(path));
+        check(arriving.Text == "Saved in another window" && !arriving.IsDirty
+              && ReferenceEquals(notes.Get(target), arriving) && dirty.Text == "Unsaved local text" && dirty.IsDirty,
+            "Opening a moved Notes tab refreshes saved text without losing another draft");
+        arriving.Text = "Continued in destination";
+        check(notes.TrySave(arriving) && !notes.TrySave(dirty) && dirty.IsDirty
+              && AppSettings.Load(path).Notes.Select(note => note.Text).Order()
+                  .SequenceEqual(new[] { "Another window edited this", "Continued in destination" }),
+            "Refresh preserves both the current save baseline and the original conflict check for dirty notes");
     }
 
     private static async Task Until(Func<bool> condition)

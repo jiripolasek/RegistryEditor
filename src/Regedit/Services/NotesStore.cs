@@ -25,7 +25,7 @@ internal sealed class NotesStore : IDisposable
     private readonly ObservableCollection<NoteDraft> _drafts = [];
     private readonly Dictionary<NoteDraft, CancellationTokenSource> _pending = [];
     private KeyNote[] _savedNotes;
-    private bool _paused, _disposed;
+    private bool _paused, _disposed, _reloading;
 
     internal ReadOnlyObservableCollection<NoteDraft> Notes { get; }
 
@@ -85,6 +85,48 @@ internal sealed class NotesStore : IDisposable
     internal NoteDraft? Find(KeyNote target)
     {
         return this._drafts.FirstOrDefault(note => note.Target.HasSameTarget(target));
+    }
+
+    internal void ReloadSavedNotes(AppSettings latest)
+    {
+        if (latest.LoadError is { } error)
+        {
+            throw new IOException(error);
+        }
+
+        var drafts = this._drafts.Where(draft => draft.IsDirty).ToArray();
+        bool HasDraft(KeyNote note) => drafts.Any(draft => draft.Target.HasSameTarget(note));
+        // Keep the original saved version of each dirty draft for the next conflict check.
+        var saved = latest.Notes.Where(note => !HasDraft(note)).Concat(this._settings.Notes.Where(HasDraft)).ToList();
+        if (saved.SequenceEqual(this.SavedNotes))
+        {
+            return;
+        }
+
+        this._settings.UpdateNotesBaseline(saved);
+        Volatile.Write(ref this._savedNotes, saved.ToArray());
+        this._reloading = true;
+        try
+        {
+            foreach (var draft in this._drafts.Where(draft => !draft.IsDirty))
+            {
+                draft.ReloadSaved(saved.FirstOrDefault(note => note.HasSameTarget(draft.Target)));
+            }
+
+            foreach (var note in saved)
+            {
+                if (this.Find(note) is null)
+                {
+                    this.Add(new NoteDraft(note));
+                }
+            }
+        }
+        finally
+        {
+            this._reloading = false;
+        }
+
+        this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     internal IEnumerable<NoteDraft> ForValue(RegistryLocation location, string name, RegistryValue? value)
@@ -200,6 +242,11 @@ internal sealed class NotesStore : IDisposable
 
     private void DraftChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (this._reloading)
+        {
+            return;
+        }
+
         var note = (NoteDraft)sender!;
         if (args.PropertyName == nameof(NoteDraft.Text) && !note.IsSaving)
         {

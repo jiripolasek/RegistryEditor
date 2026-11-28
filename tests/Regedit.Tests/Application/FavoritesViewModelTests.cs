@@ -25,14 +25,14 @@ internal static class FavoritesViewModelTests
             var settings = AppSettings.Load(file);
             var failSave = false;
             var store = new FavoritesStore(
-                settings, () =>
+                settings, current =>
                 {
                     if (failSave)
                     {
                         throw new IOException("Simulated save failure");
                     }
 
-                    settings.Save(file);
+                    current.Save(file);
                 });
             var parent = store.AddFolder("Investigations", null);
             var nested = store.AddFolder("Nested", parent);
@@ -149,6 +149,26 @@ internal static class FavoritesViewModelTests
             check(
                 dialogs.RemoveCounts == (2, 0) && store.Favorites.Count == 2,
                 "Canceling a multi-selection removal preserves every bookmark");
+            dialogs.ConfirmRemove = () =>
+            {
+                store.Add("Added in another view", @"HKCU\Software\New", false, nested);
+                return true;
+            };
+            var removalRejected = false;
+            try
+            {
+                await FavoritesViewModel.RemoveItemsAsync(store, dialogs, [new FavoriteItemId(nested, true)]);
+            }
+            catch (InvalidOperationException)
+            {
+                removalRejected = true;
+            }
+
+            check(removalRejected && store.Favorites.Count == 3 && store.Folders.Any(folder => folder.Id == nested),
+                "A folder removal cannot delete a bookmark added while confirmation was open");
+            dialogs.ConfirmRemove = null;
+            store.Remove([new FavoriteItemId(store.Favorites.Single(item => item.Name == "Added in another view").Id, false)]);
+
             var target = panel.Location(remote);
             check(
                 target.Machine == "SERVER"
@@ -316,6 +336,8 @@ internal static class FavoritesViewModelTests
 
         internal (int Favorites, int Folders) RemoveCounts { get; private set; }
 
+        internal Func<bool>? ConfirmRemove { get; set; }
+
         internal Func<Favorite, bool, string?, Favorite?>? Edit { get; set; }
 
         public Task<Favorite?> EditFavoriteAsync(Favorite draft, bool fixedLocation, FavoriteFolder[] folders, string? error)
@@ -331,7 +353,7 @@ internal static class FavoritesViewModelTests
         public Task<bool> ConfirmRemoveAsync(int favorites, int folders)
         {
             this.RemoveCounts = (favorites, folders);
-            return Task.FromResult(false);
+            return Task.FromResult(this.ConfirmRemove?.Invoke() ?? false);
         }
 
         public Task<(string Name, string? ParentId)?> NewFolderAsync(FavoriteFolder[] folders, string? parentId)

@@ -148,7 +148,7 @@ internal static class FavoriteFolderTests
                 && nested.ParentId == firstFolder.Id, "Folder reordering stays within its parent");
 
             var orderFile = Path.Combine(directory, "order.json");
-            var store = new FavoritesStore(order, () => order.Save(orderFile));
+            var store = new FavoritesStore(order, current => current.Save(orderFile));
             var firstId = new FavoriteItemId(first.Id, false);
             var secondId = new FavoriteItemId(second.Id, false);
             var firstFolderId = new FavoriteItemId(firstFolder.Id, true);

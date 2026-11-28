@@ -4,4 +4,4 @@
 
 namespace JPSoftworks.Regedit.Models.Tools;
 
-internal sealed record WorkspaceRestoreOptions(bool ReplaceTabs = false, bool StartInvestigations = false);
+internal sealed record WorkspaceRestoreOptions(bool ReplaceTabs = false, bool StartInvestigations = false, bool OpenInNewWindow = false);

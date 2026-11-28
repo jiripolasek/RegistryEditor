@@ -5,6 +5,7 @@ param(
     [string] $TestFilter,
     [string[]] $ManagedSuite = @(),
     [switch] $ListManagedSuites,
+    [switch] $Elevated,
     [switch] $NoBuild
 )
 
@@ -42,6 +43,7 @@ try {
     $run = [guid]::NewGuid().ToString('N')
     $output = New-Item -ItemType Directory -Path (Join-Path $resultsDir $run)
     $isUi = $Suite -in 'Ui', 'NativeUi', 'NoteClose', 'Launch', 'TreeActions', 'Notifications', 'NativeNotifications'
+    if ($Elevated -and $Suite -ne 'Ui') { throw 'Elevated is supported by the isolated Ui build.' }
     if ($isUi -and ($ManagedSuite.Count -gt 0 -or $ListManagedSuites)) {
         throw 'ManagedSuite and ListManagedSuites apply only to Fast, Edits and Registry.'
     }
@@ -129,7 +131,10 @@ try {
         $session | ConvertTo-Json | Set-Content -LiteralPath $cache
     }
     $base = $session.Base
-    @{ Suite = $Suite; Filter = $TestFilter; ManagedSuites = $ManagedSuite; ListManagedSuites = [bool]$ListManagedSuites } | ConvertTo-Json | Set-Content -LiteralPath "$output/request.json"
+    @{
+        Suite = $Suite; Filter = $TestFilter; ManagedSuites = $ManagedSuite
+        ListManagedSuites = [bool]$ListManagedSuites; Elevated = [bool]$Elevated
+    } | ConvertTo-Json | Set-Content -LiteralPath "$output/request.json"
     $command = "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File $base-input\Invoke-SandboxChecks.ps1 -Base $base -Run $run"
 
     Write-Host "Windows Sandbox $id, $Suite. Results in $output"

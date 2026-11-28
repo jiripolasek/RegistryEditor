@@ -4,6 +4,7 @@
 
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
+using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.Views.Pages;
 using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,66 @@ namespace JPSoftworks.Regedit.Views.Shell;
 
 public sealed partial class MainWindow
 {
+    internal void ShowFavorites()
+    {
+        if (!(this.ViewModel.IsPaneOpen && this.ToolContent.Content is FavoritesView)
+            && this.ViewModel.Tabs.OfType<ToolTab>().Any(tab => tab.Tool == ToolKind.Favorites))
+        {
+            this.OpenToolTab(ToolKind.Favorites);
+            return;
+        }
+
+        this.ShowTools(ToolKind.Favorites, true);
+    }
+
+    private void MoveFavoritesToWindow(FavoritesView? source, MainWindow? destination = null)
+    {
+        if (this.IsClosed || this.ViewModel.IsClosing || this.ViewModel.CanCloseWindow || this.Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        var tab = this.ViewModel.Tabs.OfType<ToolTab>().FirstOrDefault(item => item.Tool == ToolKind.Favorites);
+        var panel = this._toolPanels.GetValueOrDefault(ToolKind.Favorites) as FavoritesView;
+        var organizer = tab is null ? null : this._views.GetValueOrDefault(tab) as FavoritesView;
+        var panelOpen = panel is not null && this.ViewModel.IsPaneOpen && ReferenceEquals(this.ToolContent.Content, panel);
+        source ??= panelOpen ? panel : organizer ?? panel;
+        if (source?.ViewModel.IsBusy == true || organizer?.ViewModel.IsBusy == true || panel?.ViewModel.IsBusy == true)
+        {
+            return;
+        }
+
+        var newWindow = destination is null;
+        try
+        {
+            destination ??= this.CreateTabWindow();
+            destination.OpenToolTab(ToolKind.Favorites, source);
+            destination.ActivateTabWindow();
+        }
+        catch (Exception ex)
+        {
+            if (newWindow)
+            {
+                destination?.Close();
+            }
+
+            this.Logger.LogFailure(LogLevel.Warning, "Move Favorites", ex);
+            this.ShowApplicationNotice("Couldn't open Favorites", ex.Message, NoticeKind.Error);
+            return;
+        }
+
+        if (panelOpen)
+        {
+            this.CloseTools(false);
+        }
+
+        if (tab is not null)
+        {
+            this.ViewModel.RemoveMovedToolTab(tab);
+            this.CloseAfterTabMove();
+        }
+    }
+
     private void AddFavoritesMenuActions(MenuFlyout menu, FavoritesView? panel = null)
     {
         var separator = new MenuFlyoutSeparator();
@@ -33,14 +94,21 @@ public sealed partial class MainWindow
             Icon = new FontIcon { Glyph = "\uE8A7" }
         };
         manage.Click += (_, _) => this.OpenToolTab(ToolKind.Favorites, panel);
+        var popOut = new MenuFlyoutItem
+        {
+            Text = "Open Favorites in new window",
+            Icon = new FontIcon { Glyph = "\uE8A7" }
+        };
+        popOut.Click += (_, _) => this.RunAfterMenuCloses(menu, () => this.MoveFavoritesToWindow(panel));
         menu.Items.Add(separator);
         menu.Items.Add(showBar);
         menu.Items.Add(manage);
+        menu.Items.Add(popOut);
 
         menu.Opening += (_, _) =>
         {
             showBar.IsChecked = this.Preferences.ShowFavoritesBar;
-            separator.Visibility = showBar.Visibility = manage.Visibility =
+            separator.Visibility = showBar.Visibility = manage.Visibility = popOut.Visibility =
                 panel is null || menu.Target is Button ? Visibility.Visible : Visibility.Collapsed;
         };
     }
@@ -58,7 +126,7 @@ public sealed partial class MainWindow
 
     private void FavoritesSidebar_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        this.ShowTools(ToolKind.Favorites, true);
+        this.ShowFavorites();
         args.Handled = true;
     }
 
@@ -90,11 +158,11 @@ public sealed partial class MainWindow
                 menu.Items.Add(new MenuFlyoutSeparator());
                 var sidebar = new MenuFlyoutItem
                 {
-                    Text = "Open Favorites sidebar",
+                    Text = "Show Favorites",
                     Icon = new SymbolIcon(Symbol.DockRight),
                     KeyboardAcceleratorTextOverride = "Ctrl+Shift+O"
                 };
-                sidebar.Click += (_, _) => this.ShowTools(ToolKind.Favorites, true);
+                sidebar.Click += (_, _) => this.ShowFavorites();
                 menu.Items.Add(sidebar);
             }
 

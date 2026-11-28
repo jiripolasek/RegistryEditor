@@ -35,7 +35,7 @@ internal static class JumpListTests
         {
             var file = Path.Combine(directory.FullName, "settings.json");
             var settings = AppSettings.Load(file);
-            var store = new FavoritesStore(settings, () => settings.Save(file));
+            var store = new FavoritesStore(settings, current => current.Save(file));
             var remote = new Favorite("Remote", "\\\\SERVER\\HKLM\\Quoted \"key\"\\Tail ", true);
             settings.Favorites.Add(remote);
             settings.Favorites.Add(remote with { Id = "duplicate", Name = "Same destination" });
@@ -67,7 +67,7 @@ internal static class JumpListTests
             check(
                 reloaded.Favorites.Count == 3 && JumpListEntries.Create(reloaded.Favorites, reloaded.HiddenJumpListFavorites).Length == 3,
                 "Removed Jump List entries stay hidden after restart while favorites remain saved");
-            new FavoritesStore(stale, () => stale.Save(file)).Rename(new FavoriteItemId(remote.Id, false), "Renamed");
+            new FavoritesStore(stale, current => current.Save(file)).Rename(new FavoriteItemId(remote.Id, false), "Renamed");
             reloaded = AppSettings.Load(file);
             check(
                 reloaded.Favorites[0].Name == "Renamed"

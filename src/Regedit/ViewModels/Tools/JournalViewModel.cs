@@ -7,11 +7,12 @@ using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
+using JPSoftworks.Regedit.Services;
 using Microsoft.Extensions.Logging;
 
 namespace JPSoftworks.Regedit.ViewModels.Tools;
 
-internal sealed partial class JournalViewModel
+internal sealed partial class JournalViewModel : IDisposable
 {
     internal event EventHandler? Changed;
 
@@ -21,6 +22,7 @@ internal sealed partial class JournalViewModel
 
     private readonly ILogger<JournalViewModel> _logger;
     private readonly JournalHistoryReader _reader;
+    private readonly RegistryHistoryBroadcaster? _broadcaster;
     private readonly object _eligibilityGate = new();
     private readonly Dictionary<object, Guid> _selections = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Guid, Eligibility> _eligibility = [];
@@ -53,12 +55,26 @@ internal sealed partial class JournalViewModel
     internal JournalViewModel(
         RegistryJournal journal,
         ILogger<JournalViewModel> logger,
-        Func<IReadOnlyList<JournalEntry>, JournalEntry, IReadOnlySet<Guid>, JournalConflict?>? findConflict = null)
+        Func<IReadOnlyList<JournalEntry>, JournalEntry, IReadOnlySet<Guid>, JournalConflict?>? findConflict = null,
+        RegistryHistoryBroadcaster? broadcaster = null)
     {
         this.Journal = journal;
         this._reader = new JournalHistoryReader(journal);
         this._logger = logger;
         this._findConflict = findConflict ?? RegistryJournal.FindLaterConflict;
+        this._broadcaster = broadcaster;
+        if (broadcaster is not null)
+        {
+            broadcaster.JournalChanged += this.OtherJournalChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (this._broadcaster is { } broadcaster)
+        {
+            broadcaster.JournalChanged -= this.OtherJournalChanged;
+        }
     }
 
     internal JournalEntry? FindEntry(Guid id)
@@ -80,6 +96,7 @@ internal sealed partial class JournalViewModel
         {
             await Task.Run(() => this.Journal.SetArchived(entry.Id, archived, token));
             await this.RefreshAsync();
+            this._broadcaster?.PublishJournalChange(this);
             this.Notice?.Invoke(
                 archived ? "Edit archived" : "Edit unarchived",
                 archived
@@ -128,6 +145,7 @@ internal sealed partial class JournalViewModel
         finally
         {
             await this.RefreshAsync();
+            this._broadcaster?.PublishJournalChange(this);
         }
 
         this.Notice?.Invoke(
@@ -301,11 +319,13 @@ internal sealed partial class JournalViewModel
         {
             this._logger.LogFailure(LogLevel.Warning, "Revert journal edit", ex);
             await this.RefreshAsync();
+            this._broadcaster?.PublishJournalChange(this);
             this.Notice?.Invoke("Could not revert edit", ex.Message, NoticeKind.Error);
             return;
         }
 
         await this.RefreshAsync();
+        this._broadcaster?.PublishJournalChange(this);
         try
         {
             if (this.RefreshBrowser is { } refresh)
@@ -398,9 +418,23 @@ internal sealed partial class JournalViewModel
 
     public void RegistryActivityCompleted()
     {
+        this.RefreshOpenJournal();
+        this._broadcaster?.PublishJournalChange(this);
+    }
+
+    internal void RefreshOpenJournal()
+    {
         if (this.Changed is not null)
         {
             _ = this.RefreshAsync();
+        }
+    }
+
+    private void OtherJournalChanged(object? sender, EventArgs args)
+    {
+        if (!ReferenceEquals(this, sender))
+        {
+            this.RefreshOpenJournal();
         }
     }
 

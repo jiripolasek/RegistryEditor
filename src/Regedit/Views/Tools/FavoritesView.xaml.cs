@@ -153,8 +153,13 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
 
     void IToolSurface.CopyContextFrom(IToolSurface source)
     {
-        this.ViewModel.CopyFrom(((FavoritesView)source).ViewModel);
-        this.LocalControls.ShowColumns = ((FavoritesView)source).LocalControls.ShowColumns;
+        var favorites = (FavoritesView)source;
+        this.ViewModel.CopyFrom(favorites.ViewModel);
+        this.LocalControls.ShowColumns = favorites.LocalControls.ShowColumns;
+        if (this.ViewModel.Compact && this.ViewModel.Query.Length > 0)
+        {
+            this.ShowSearch(true);
+        }
     }
 
     public void RequestFocus(bool preferSelection = false)

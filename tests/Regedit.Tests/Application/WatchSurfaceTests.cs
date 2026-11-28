@@ -314,11 +314,57 @@ internal static class WatchSurfaceTests
             check(
                 ReferenceEquals(revealed, restartedBranch) && shell.RunningWatchCount == 2,
                 "The running count routes to a concrete running session and excludes stopped sessions");
-            shell.WindowClosed();
-            await Task.WhenAll(shell.Watches.Select(session => session.Completion)).WaitAsync(TimeSpan.FromSeconds(10));
-            check(
-                shell.RunningWatchCount == 0 && failures.Count == 1,
-                "Window closure stops every session without generating unexpected-stop notices");
+            var movedSettings = new AppSettings();
+            var destination = new MainWindowViewModel(
+                movedSettings, new InvestigationStore(movedSettings, () => { }), registry,
+                location => new BrowserViewModel(registry, location),
+                NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(movedSettings));
+            try
+            {
+                destination.OpenBottomTool(ToolKind.Watches);
+                var existingTab = destination.ActiveBottomTab!;
+                var existingSession = destination.StartWatch(root, "Destination value", destination.DispatchWatchUpdate);
+                await Ready(existingSession);
+                var watchTab = shell.ActiveBottomTab!;
+                var sessions = shell.Watches.ToArray();
+                var moveFailed = false;
+                try
+                {
+                    shell.TryMoveToolTabTo(watchTab, destination, _ => throw new IOException("Could not load the tool view"));
+                }
+                catch (IOException)
+                {
+                    moveFailed = true;
+                }
+
+                check(moveFailed && shell.Watches.SequenceEqual(sessions) && shell.BottomTabs.Contains(watchTab)
+                      && destination.Watches.SequenceEqual(new[] { existingSession }) && destination.ActiveBottomTab == existingTab,
+                    "A failed move keeps the two windows' existing Watches tabs and sessions");
+
+                check(shell.TryMoveToolTabTo(watchTab, destination, _ => { })
+                      && !shell.BottomTabs.Contains(watchTab)
+                      && shell.Watches.Count == 0
+                      && destination.BottomTabs.SequenceEqual(new[] { existingTab })
+                      && destination.ActiveBottomTab == existingTab
+                      && destination.Watches.SequenceEqual(new[] { existingSession }.Concat(sessions)),
+                    "Moving Watches reuses the destination panel and adds the transferred sessions");
+                shell.WindowClosed();
+
+                var observed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                restarted.Observations.CollectionChanged += (_, _) => observed.TrySetResult();
+                registry.Write(root, new RegistryValue(string.Empty, RegistryValueType.Binary, [42]), null);
+                await observed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                check(restarted.IsRunning && destination.RunningWatchCount == 3,
+                    "The moved watch and the destination's existing sessions keep recording after the original window closes");
+            }
+            finally
+            {
+                destination.WindowClosed();
+                await Task.WhenAll(destination.Watches.Select(session => session.Completion)).WaitAsync(TimeSpan.FromSeconds(10));
+            }
+
+            check(destination.RunningWatchCount == 0 && failures.Count == 1,
+                "Closing the destination stops its transferred sessions without generating unexpected-stop notices");
         }
         finally
         {
