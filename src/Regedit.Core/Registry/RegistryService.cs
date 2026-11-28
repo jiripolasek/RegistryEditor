@@ -97,9 +97,16 @@ public sealed partial class RegistryService
 
     public RegistryKey Open(RegistryLocation location, bool writable = false)
     {
+        return this.Open(location, writable, CancellationToken.None);
+    }
+
+    private RegistryKey Open(RegistryLocation location, bool writable, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         return RemoteRegistryCredentials.Run(
             location.Machine, () =>
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var root = OpenRoot(location);
                 // Remote hive handles already identify the root; reopening an empty path can be denied by the server.
                 if (location.Machine is not null && location.SubKey.Length == 0)
@@ -109,6 +116,7 @@ public sealed partial class RegistryService
 
                 using (root)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     return root.OpenSubKey(location.SubKey, writable)
                            ?? throw new FileNotFoundException($"The key no longer exists: {location.Address}");
                 }
@@ -212,12 +220,41 @@ public sealed partial class RegistryService
 
     public RegistrySnapshot Read(RegistryLocation location, bool includeLastWriteTime)
     {
-        using var key = this.Open(location);
-        var names = key.GetSubKeyNames();
-        Array.Sort(names, StringComparer.OrdinalIgnoreCase);
-        var values = key.GetValueNames().Order(StringComparer.OrdinalIgnoreCase).Select(name => ReadValue(key, name))
-            .OfType<RegistryValue>().ToArray();
-        return new RegistrySnapshot(names, values) { LastWriteTimeUtc = includeLastWriteTime ? ReadLastWriteTime(key) : null };
+        return this.Read(location, includeLastWriteTime, CancellationToken.None);
+    }
+
+    public RegistrySnapshot Read(RegistryLocation location, bool includeLastWriteTime, CancellationToken cancellationToken)
+    {
+        using var key = this.Open(location, writable: false, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        string[] names;
+        string[] valueNames;
+        if (cancellationToken.CanBeCanceled)
+        {
+            names = ReadNames(key, location, subKeys: true, cancellationToken: cancellationToken);
+            valueNames = ReadNames(key, location, subKeys: false, cancellationToken: cancellationToken);
+        }
+        else
+        {
+            names = key.GetSubKeyNames();
+            Array.Sort(names, StringComparer.OrdinalIgnoreCase);
+            valueNames = key.GetValueNames();
+            Array.Sort(valueNames, StringComparer.OrdinalIgnoreCase);
+        }
+
+        var values = new List<RegistryValue>(valueNames.Length);
+        foreach (var name in valueNames)
+        {
+            if (ReadValue(key, name, cancellationToken: cancellationToken) is { } value)
+            {
+                values.Add(value);
+            }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var lastWriteTime = includeLastWriteTime ? ReadLastWriteTime(key) : null;
+        cancellationToken.ThrowIfCancellationRequested();
+        return new RegistrySnapshot(names, values.ToArray()) { LastWriteTimeUtc = lastWriteTime };
     }
 
     internal RegistrySnapshot Read(RegistryLocation location, JournalCaptureBudget budget)
@@ -238,21 +275,31 @@ public sealed partial class RegistryService
         return new RegistrySnapshot(names, values.ToArray());
     }
 
-    private static string[] ReadNames(RegistryKey key, RegistryLocation location, bool subKeys, JournalCaptureBudget budget)
+    private static string[] ReadNames(
+        RegistryKey key,
+        RegistryLocation location,
+        bool subKeys,
+        JournalCaptureBudget? budget = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        var handle = key.Handle;
         var fixedBytes = subKeys
             ? JournalCaptureBudget.KeyBytes + JournalCaptureBudget.TextBytes(location.SubKey) + sizeof(char)
             : JournalCaptureBudget.ValueBytes;
         // A child name also occurs in its queued full path, before PushChildren constructs it.
         var characterBytes = subKeys ? 2 * sizeof(char) : sizeof(char);
-        var buffer = new char[(int)Math.Min(256, Math.Max(0, budget.Remaining - fixedBytes) / characterBytes + 1)];
+        var maxCapacity = subKeys ? 256 : 16_384;
+        var buffer = new char[budget is null ? 256 : (int)Math.Min(256, Math.Max(0, budget.Remaining - fixedBytes) / characterBytes + 1)];
         var names = new List<string>();
         for (uint index = 0;;)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var length = (uint)buffer.Length;
             var error = subKeys
-                ? RegistryNative.EnumKey(key.Handle, index, buffer, ref length, 0, 0, 0, 0)
-                : RegistryNative.EnumValue(key.Handle, index, buffer, ref length, 0, 0, 0, 0);
+                ? RegistryNative.EnumKey(handle, index, buffer, ref length, 0, 0, 0, 0)
+                : RegistryNative.EnumValue(handle, index, buffer, ref length, 0, 0, 0, 0);
+            cancellationToken.ThrowIfCancellationRequested();
             if (error == 259)
             {
                 break;
@@ -260,20 +307,31 @@ public sealed partial class RegistryService
 
             if (error == 234 || error == 0 && length >= buffer.Length)
             {
-                budget.Check(fixedBytes + (long)buffer.Length * characterBytes);
-                var capacity = Math.Min((long)buffer.Length * 2, (budget.Remaining - fixedBytes) / characterBytes + 1);
-                buffer = new char[checked((int)capacity)];
+                if (buffer.Length == maxCapacity)
+                {
+                    throw new Win32Exception(234);
+                }
+
+                var capacity = Math.Min(buffer.Length * 2, maxCapacity);
+                if (budget is not null)
+                {
+                    budget.Check(fixedBytes + (long)buffer.Length * characterBytes);
+                    capacity = (int)Math.Min(capacity, (budget.Remaining - fixedBytes) / characterBytes + 1);
+                }
+
+                buffer = new char[capacity];
                 continue;
             }
 
             Check(error);
-            budget.Charge(fixedBytes + (long)length * characterBytes);
+            budget?.Charge(fixedBytes + (long)length * characterBytes);
             names.Add(new string(buffer, 0, checked((int)length)));
             index++;
         }
 
         var result = names.ToArray();
         Array.Sort(result, StringComparer.OrdinalIgnoreCase);
+        cancellationToken.ThrowIfCancellationRequested();
         return result;
     }
 
@@ -314,15 +372,18 @@ public sealed partial class RegistryService
         RegistryKey key,
         string name,
         JournalCaptureBudget? budget = null,
-        QueryRegistryValue? query = null)
+        QueryRegistryValue? query = null,
+        CancellationToken cancellationToken = default)
     {
         for (var attempt = 0; attempt < 6; attempt++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             uint size = 0;
             uint type;
             var error = query is null
                 ? RegistryNative.QueryValue(key.Handle, name, 0, out type, null, ref size)
                 : query(null, out type, ref size);
+            cancellationToken.ThrowIfCancellationRequested();
             if (error == 2)
             {
                 return null;
@@ -331,9 +392,11 @@ public sealed partial class RegistryService
             Check(error);
             budget?.Check(size);
             var bytes = new byte[checked((int)size)];
+            cancellationToken.ThrowIfCancellationRequested();
             error = query is null
                 ? RegistryNative.QueryValue(key.Handle, name, 0, out type, bytes, ref size)
                 : query(bytes, out type, ref size);
+            cancellationToken.ThrowIfCancellationRequested();
             if (error == 234 || error == 0 && size > bytes.Length)
             {
                 continue;
