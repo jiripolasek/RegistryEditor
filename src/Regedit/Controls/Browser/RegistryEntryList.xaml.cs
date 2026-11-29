@@ -81,6 +81,13 @@ public sealed partial class RegistryEntryList : UserControl
     {
         this.ViewModel = viewModel;
         viewModel.NavigationRowsReplacing += () => this.Entries.SelectFirstOnNextItemsSourceChange = true;
+        viewModel.PropertyChanging += (_, args) =>
+        {
+            if (args.PropertyName == nameof(viewModel.Entries))
+            {
+                this.Entries.CaptureFocusBeforeRowsChange();
+            }
+        };
         this._preferences = preferences;
         this.EntriesList.ItemContainerStyle = new Style(typeof(ListViewItem))
         {
@@ -101,6 +108,11 @@ public sealed partial class RegistryEntryList : UserControl
 
         this.ViewModel.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName == nameof(viewModel.Entries))
+            {
+                this.Entries.RestoreFocusAfterRowsChange();
+            }
+
             if (args.PropertyName is nameof(this.ViewModel.IsInspectorOpen) or nameof(this.ViewModel.IsPreviewCurrent))
             {
                 this.SetPreview(this._showPreview);

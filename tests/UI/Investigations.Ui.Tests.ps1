@@ -2466,7 +2466,9 @@ try {
         $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subKey\Child", $true)
         try { $key.SetValue('FocusFixture', 'disposable') } finally { $key.Dispose() }
         $inspectorWasOpen = (Read-Ui).automationId -contains 'CloseValueInspector'
+        $showKeys = (Get-Content $settingsFile -Raw | ConvertFrom-Json).ShowKeysInList
         try {
+            if (-not $showKeys) { View-Option 'Show keys in list' }
             foreach ($inspectorOpen in $true, $false) {
                 if (((Read-Ui).automationId -contains 'CloseValueInspector') -ne $inspectorOpen) {
                     Ui @('invoke', 'ToggleValueInspector') | Out-Null
@@ -2519,6 +2521,7 @@ try {
             $focused = (Ui @('get-focused', '--json') | ConvertFrom-Json).element
             if ($focused.automationId -ne 'EntriesList') { throw "The empty registry list left focus on '$($focused.name)'." }
         } finally {
+            if (-not $showKeys -and (Get-Content $settingsFile -Raw | ConvertFrom-Json).ShowKeysInList) { View-Option 'Show keys in list' }
             if (((Read-Ui).automationId -contains 'CloseValueInspector') -ne $inspectorWasOpen) {
                 Ui @('invoke', 'ToggleValueInspector') | Out-Null
             }
@@ -3604,6 +3607,9 @@ try {
 
     Test-Ui 'History menus shortcuts and mouse buttons share active-tab navigation' {
         Browser
+        $tabCount = @(Read-Ui -All | Where-Object type -eq 'TabItem').Count
+        Open-Menu 'New tab'
+        Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq $tabCount + 1 } -All
         Go-ToKey ($address + '\Child')
         Expect-HistoryLocation ($address + '\Child')
         Press 'Up'; Expect-HistoryLocation $address
@@ -3643,6 +3649,7 @@ try {
         Open-Menu 'Close tab'
         Expect-HistoryLocation $address
         if ((Pick 'Button' 'Forward').isEnabled) { throw 'Mouse navigation changed an inactive registry tab.' }
+        Open-Menu 'Close tab'
     }
 
     Test-Ui 'Registry context menus distinguish items from empty space' {

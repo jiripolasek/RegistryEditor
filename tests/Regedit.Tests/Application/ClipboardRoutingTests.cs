@@ -116,7 +116,8 @@ internal static class ClipboardRoutingTests
             await browser.NavigateAsync(list);
             browser.SelectedEntry = browser.Entries.Single(row => row.Value?.Name == "ListSelection");
             var selected = browser.SelectedEntry;
-            var entries = browser.Entries;
+            var listUpdates = 0;
+            browser.Entries.CollectionChanged += (_, _) => listUpdates++;
             var branches = new List<RegistryLocation>();
             var rebuilds = 0;
             browser.TreeBranchChanged += (destination, _) =>
@@ -156,7 +157,7 @@ internal static class ClipboardRoutingTests
             check(
                 branches.SequenceEqual([tree])
                 && rebuilds == 0
-                && ReferenceEquals(browser.Entries, entries)
+                && listUpdates == 0
                 && ReferenceEquals(browser.SelectedEntry, selected)
                 && browser.Location == list,
                 "Divergent tree key Paste refreshes only its destination branch and preserves the unrelated list");
@@ -197,12 +198,12 @@ internal static class ClipboardRoutingTests
                 && registry.ReadValue(tree, name) is null
                 && browser.Entries.Any(row => row.Value?.Name == name),
                 "List Paste still targets and refreshes the current container with the copied type and bytes");
-            entries = browser.Entries;
+            listUpdates = 0;
             name = "CaseAliasPaste";
             await browser.PasteIntoCommand.ExecuteAsync(list with { SubKey = list.SubKey.ToLowerInvariant() });
             check(
                 registry.ReadValue(list, name)!.SameData(raw)
-                && !ReferenceEquals(browser.Entries, entries)
+                && listUpdates == 1
                 && browser.Entries.Any(row => row.Value?.Name == name),
                 "Pasting through a differently cased address refreshes the same visible registry key");
             browser.CancelPending();
