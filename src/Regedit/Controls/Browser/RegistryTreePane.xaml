@@ -2,7 +2,6 @@
     x:Class="JPSoftworks.Regedit.Controls.Browser.RegistryTreePane"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:JPSoftworks.Regedit.Controls.Browser"
     xmlns:core="using:JPSoftworks.Regedit.Core.Registry">
     <TreeView
         x:Name="RegistryTree"
@@ -23,12 +22,13 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <FontIcon
+                        x:Name="ComputerIcon"
                         FontSize="15"
-                        Glyph="{x:Bind controls:RegistryTreePane.TreeGlyph((core:RegistryLocation)Content), Mode=OneWay}"
-                        Visibility="{x:Bind ((core:RegistryLocation)Content).IsComputer, Mode=OneWay}" />
+                        x:Load="{x:Bind ((core:RegistryLocation)Content).IsComputer, Mode=OneWay}"
+                        Glyph="&#xE7F4;" />
                     <FontIcon
                         FontSize="15"
-                        Glyph="{x:Bind controls:RegistryTreePane.TreeGlyph((core:RegistryLocation)Content), Mode=OneWay}"
+                        Glyph="&#xE8B7;"
                         Style="{ThemeResource RegistryNavigationIconStyle}"
                         Visibility="{x:Bind ((core:RegistryLocation)Content).Hive.HasValue, Mode=OneWay, FallbackValue=Collapsed}" />
                     <TextBlock

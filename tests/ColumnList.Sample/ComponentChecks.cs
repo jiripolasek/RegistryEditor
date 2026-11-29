@@ -54,6 +54,18 @@ internal static partial class ComponentChecks
             await Task.Delay(150);
 
             var selectAllBox = registry.SelectAllBox;
+            var idleBox = registry.VisibleItems
+                .Select(item => RowOf(registry, item))
+                .SelectMany(row => row.Children.OfType<CheckBox>())
+                .First(box => box.Opacity == 0);
+            var peer = FrameworkElementAutomationPeer.CreatePeerForElement(idleBox);
+            Check(idleBox.Template != selectAllBox.Template && !peer.IsOffscreen() && peer.GetBoundingRectangle().Width > 0,
+                "An untouched overlay has accessible bounds before loading its check mark");
+            Invoke(idleBox);
+            await WaitAsync(() => idleBox.IsChecked == true && idleBox.Opacity == 1 && idleBox.Template == selectAllBox.Template);
+            Check(registry.ListView.SelectedItems.Contains(idleBox.DataContext), "Automation selects the row and reveals the standard check box");
+            Invoke(idleBox);
+
             var originalTheme = selectAllBox.RequestedTheme;
             var selectAllTemplate = (Grid)VisualTreeHelper.GetChild(selectAllBox, 0);
             var selectAllOutline = selectAllTemplate.Children.OfType<Grid>().Single().Children.OfType<Rectangle>().Single();
