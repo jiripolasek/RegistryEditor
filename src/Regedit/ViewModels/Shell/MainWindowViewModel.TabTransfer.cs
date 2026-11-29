@@ -84,10 +84,7 @@ internal sealed partial class MainWindowViewModel
         }
 
         previous.CancelPending();
-        foreach (var search in this._searchDestinations.Where(pair => pair.Value.Tab == tab).Select(pair => pair.Key).ToArray())
-        {
-            this._searchDestinations.Remove(search);
-        }
+        this.RemoveSearchDestinations(tab);
 
         return true;
     }

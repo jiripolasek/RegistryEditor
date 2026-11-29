@@ -1095,6 +1095,7 @@
                                                 KeyboardAcceleratorTextOverride="Ctrl+Shift+F"
                                                 Text="Advanced search…" />
                                             <MenuFlyoutItem
+                                                x:Name="FindNextResultItem"
                                                 Command="{x:Bind _window.ViewModel.FindNextResultCommand}"
                                                 Icon="Forward"
                                                 KeyboardAcceleratorTextOverride="F3"

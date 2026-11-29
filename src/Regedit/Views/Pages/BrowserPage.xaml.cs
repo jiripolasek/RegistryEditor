@@ -657,10 +657,13 @@ public sealed partial class BrowserPage : Page
     internal void CancelWork()
     {
         this._closed = true;
+        this.Bindings.StopTracking();
         this.ViewModel.InspectorRequested -= this.ShowValueInspectorAsync;
         this._notification?.Dismiss();
         this._exportNotification.Dispose();
         this._snapshotNotification.Dispose();
+        this.AccessModeLaunchButton.Command = null;
+        this.FindNextResultItem.Command = null;
         this.ToolbarShortcuts.SetCommands(null);
         this.TreePane.Cancel();
     }

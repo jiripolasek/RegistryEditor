@@ -436,6 +436,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
         if (tab is BrowserTab browser)
         {
+            this.RemoveSearchDestinations(browser);
             this.DetachBrowser(browser.Browser);
             browser.Browser.CancelPending();
             browser.Close();
@@ -450,6 +451,17 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
 
         this.TabClosed?.Invoke(tab);
+    }
+
+    private void RemoveSearchDestinations(BrowserTab tab)
+    {
+        foreach (var (search, destination) in this._searchDestinations)
+        {
+            if (destination.Tab == tab)
+            {
+                this._searchDestinations.Remove(search);
+            }
+        }
     }
 
     private void DetachBrowser(BrowserViewModel browser)

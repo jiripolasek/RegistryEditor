@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using System.Security.Principal;
 using System.Text;
 using JPSoftworks.Regedit.Core.Registry;
@@ -678,6 +679,12 @@ internal static class SearchLifecycleTests
             check(
                 scan.Description.StartsWith("Search canceled") && scan.Rows.Count == 0 && !scan.RunCancelCommand.CanExecute(null),
                 "The results Cancel command stops a real local registry scan and leaves stable canceled state");
+
+            var closed = CloseSharedSearchDestination(shell, root);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            check(!closed.IsAlive, "Two open result sets release their shared browser tab when it closes");
         }
         finally
         {
@@ -688,5 +695,16 @@ internal static class SearchLifecycleTests
             using var parent = registry.Open(root.Parent!, true);
             parent.DeleteSubKeyTree(root.Name, false);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CloseSharedSearchDestination(MainWindowViewModel shell, RegistryLocation root)
+    {
+        var browser = shell.OpenBrowser(root);
+        var query = new SavedSearch("Shared destination", [root], new SearchOptions("Named"));
+        shell.StartSearch(query);
+        shell.StartSearch(query);
+        shell.CloseTab(browser);
+        return new WeakReference(browser);
     }
 }

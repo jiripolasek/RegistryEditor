@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using JPSoftworks.Regedit.Controls.Lists;
 using JPSoftworks.Regedit.Models.Lists;
 using Microsoft.UI.Dispatching;
@@ -15,7 +16,7 @@ internal sealed class ColumnLayoutPersistence
     private readonly Action<string, ColumnLayout> _save;
     private readonly DispatcherQueueTimer _timer;
     private readonly Dictionary<string, ColumnLayout> _pending = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, List<WeakReference<ColumnListView>>> _lists = new(StringComparer.Ordinal);
+    private readonly ConditionalWeakTable<ColumnListView, string> _listIds = new();
 
     internal ColumnLayoutPersistence(DispatcherQueue dispatcher, Func<string, ColumnLayout?> load, Action<string, ColumnLayout> save)
     {
@@ -30,20 +31,13 @@ internal sealed class ColumnLayoutPersistence
     internal void Attach(ColumnListView list, string listId)
     {
         list.Layout = this._pending.GetValueOrDefault(listId) ?? this._load(listId);
-        if (!this._lists.TryGetValue(listId, out var peers))
-        {
-            peers = [];
-            this._lists.Add(listId, peers);
-        }
-
-        peers.Add(new WeakReference<ColumnListView>(list));
+        this._listIds.Add(list, listId);
         list.LayoutChanged += (_, layout) =>
         {
             this._pending[listId] = layout;
-            peers.RemoveAll(reference => !reference.TryGetTarget(out var target));
-            foreach (var reference in peers)
+            foreach (var (peer, peerId) in this._listIds)
             {
-                if (reference.TryGetTarget(out var peer) && !ReferenceEquals(peer, list))
+                if (peerId == listId && !ReferenceEquals(peer, list))
                 {
                     peer.Layout = layout;
                 }
