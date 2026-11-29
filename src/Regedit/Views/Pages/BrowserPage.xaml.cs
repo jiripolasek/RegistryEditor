@@ -452,7 +452,12 @@ public sealed partial class BrowserPage : Page
         }
 
         breadcrumbs[^1] = breadcrumbs[^1] with { HasChildren = this.ViewModel.HasSubKeys };
-        this.AddressBar.LocationIconSource = new FontIconSource { Glyph = RegistryTreePane.TreeGlyph(location), FontSize = 16 };
+        var glyph = RegistryTreePane.TreeGlyph(location);
+        if (this.AddressBar.LocationIconSource is not FontIconSource icon || icon.Glyph != glyph)
+        {
+            this.AddressBar.LocationIconSource = new FontIconSource { Glyph = glyph, FontSize = 16 };
+        }
+
         this.AddressBar.SetLocation(location.Address, breadcrumbs);
         this.QuickSearch.PlaceholderText = location.IsComputer ? "Search all hives" : $"Search {location.Name} and subkeys";
         ToolTipService.SetToolTip(this.QuickSearch, $"{location.Address} · {this.ViewModel.Connection}");

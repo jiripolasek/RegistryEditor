@@ -107,7 +107,7 @@ public sealed partial class Omnibox : UserControl
         set
         {
             this._childrenProvider = value;
-            this.RebuildBreadcrumbs();
+            this.RebuildBreadcrumbs(reuseSegments: false);
         }
     }
 
@@ -1304,24 +1304,44 @@ public sealed partial class Omnibox : UserControl
         });
     }
 
-    private void RebuildBreadcrumbs()
+    private void RebuildBreadcrumbs(bool reuseSegments = true)
     {
         this.CloseChildrenMenu();
         this.OverflowMenu.Hide();
-        this.Trail.Children.Clear();
-        this._segments.Clear();
         this.TrailViewport.Visibility = this.IsTextMode ? Visibility.Collapsed : Visibility.Visible;
         this.AddressText.Visibility = this.IsTextMode ? Visibility.Visible : Visibility.Collapsed;
         this.RootButton.Visibility = this.IsTextMode || this.ChildrenProvider is null || !this.IsRootSelectorVisible
             ? Visibility.Collapsed
             : Visibility.Visible;
-        if (this.IsTextMode)
+        var items = this.IsTextMode ? [] : this.Breadcrumbs?.ToArray() ?? [];
+        var previousLast = this._segments.LastOrDefault().Label;
+        var shared = 0;
+        while (reuseSegments && shared < items.Length && shared < this._segments.Count)
         {
-            this.UpdateOverflow();
-            return;
+            var segment = this._segments[shared];
+            var item = items[shared];
+            if (segment.Item.Label != item.Label || segment.Item.Address != item.Address)
+            {
+                break;
+            }
+
+            if (segment.Item.HasChildren != item.HasChildren)
+            {
+                segment.Children.Visibility = this.ChildrenProvider is not null && item.HasChildren != false
+                    ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            this._segments[shared] = (item, segment.Panel, segment.Label, segment.Children);
+            shared++;
         }
 
-        foreach (var item in this.Breadcrumbs ?? [])
+        for (var index = this._segments.Count - 1; index >= shared; index--)
+        {
+            this.Trail.Children.RemoveAt(index);
+            this._segments.RemoveAt(index);
+        }
+
+        foreach (var item in items.AsSpan(shared))
         {
             var label = new Button
             {
@@ -1361,9 +1381,18 @@ public sealed partial class Omnibox : UserControl
             this._segments.Add((item, panel, label, children));
         }
 
-        if (this._segments.Count > 0)
+        var last = this._segments.LastOrDefault().Label;
+        if (previousLast != last)
         {
-            AutomationProperties.SetItemStatus(this._segments[^1].Label, "Current location");
+            if (previousLast is not null)
+            {
+                AutomationProperties.SetItemStatus(previousLast, string.Empty);
+            }
+
+            if (last is not null)
+            {
+                AutomationProperties.SetItemStatus(last, "Current location");
+            }
         }
 
         this.UpdateOverflow();
@@ -1408,7 +1437,10 @@ public sealed partial class Omnibox : UserControl
         var last = this._segments[^1];
         var preceding = widths.Skip(this._firstVisible).Take(widths.Length - this._firstVisible - 1).Sum();
         var available = this.TrailViewport.ActualWidth - (this._firstVisible > 0 ? this.OverflowButton.Width : 0) - preceding;
-        last.Label.MaxWidth = Math.Max(0, available - (widths[^1] - last.Label.DesiredSize.Width));
+        if (widths[^1] > available)
+        {
+            last.Label.MaxWidth = Math.Max(0, available - (widths[^1] - last.Label.DesiredSize.Width));
+        }
     }
 
     private void OverflowMenu_Opening(object sender, object args)

@@ -156,17 +156,26 @@ internal static class ComponentChecks
                 && AutomationProperties.GetName(row) == "Projects");
             var projectRow = (ListViewItem)Locations(menu).ContainerFromIndex(0);
             Check(Equals(ToolTipService.GetToolTip(projectRow), App.Projects.Address), "Filtered rows show the full child address on hover");
+            var projectsCrumb = Button(first, "Breadcrumb1");
+            var workspaceCrumb = Button(first, "Breadcrumb0");
             Invoke(projectRow);
             await WaitAsync(() => first.Address == App.Projects.Address);
             Check(requests == 1 && second.Address == App.Notes.Address, "Selecting a child navigates only its own instance");
             Check(
                 Button(first, "BreadcrumbChildren1").Visibility == Visibility.Visible,
                 "A current location with children keeps its trailing chevron");
+            Check(ReferenceEquals(projectsCrumb, Button(first, "Breadcrumb1")) &&
+                  AutomationProperties.GetItemStatus(projectsCrumb) == "Current location",
+                "Navigating to an ancestor reuses its button and marks it current");
             Invoke(Button(first, "Breadcrumb1"));
             await Task.Delay(30);
             Check(requests == 1, "The current breadcrumb does not request navigation");
 
             first.SetLocation(App.Notes.Address, (OmniboxItem[])[App.Workspace, App.Notes with { HasChildren = null }]);
+            Check(ReferenceEquals(workspaceCrumb, Button(first, "Breadcrumb0")) &&
+                  AutomationProperties.GetItemStatus(workspaceCrumb) != "Current location" &&
+                  Button(first, "Breadcrumb1").Content is TextBlock { Text: "Notes" },
+                "Switching branches keeps the shared ancestor and displays the new leaf");
             childButton = Button(first, "BreadcrumbChildren1");
             Check(childButton.Visibility == Visibility.Visible, "Unknown child availability preserves on-demand discovery");
             menu = OpenChildrenMenu(childButton);
