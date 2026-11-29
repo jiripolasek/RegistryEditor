@@ -10,6 +10,7 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Watching;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
@@ -40,6 +41,7 @@ public sealed partial class MainWindow : Window
     private const double TitleBarDragWidth = 48;
     private readonly Dictionary<WindowTab, FrameworkElement> _views = [];
     private readonly OperationNotification _exportNotification;
+    private readonly WindowPlacementController _windowPlacement;
 
     private string? _startupError;
     private NotificationHandle? _preferenceNotice;
@@ -88,7 +90,10 @@ public sealed partial class MainWindow : Window
         MainWindowViewModel viewModel,
         Func<WatchSurfaceViewModel> createWatchSurface,
         RegistryLocation? initialLocation,
-        string? startupError)
+        string? startupError,
+        bool empty,
+        WindowPlacement? initialPlacement,
+        PointInt32? initialPosition)
     {
         this.Logger = logger;
         this.Settings = settings;
@@ -98,7 +103,7 @@ public sealed partial class MainWindow : Window
         this.Preferences = preferences;
         this.ViewModel = viewModel;
         this.CreateWatchSurface = createWatchSurface;
-        viewModel.DispatchWatchUpdate = this.DispatchWatchUpdate;
+        viewModel.DispatchWatchUpdate = CreateWatchDispatcher(this.DispatcherQueue);
         viewModel.WatchProposed += this.ShowWatchProposal;
         viewModel.WatchOpened += session =>
         {
@@ -156,6 +161,7 @@ public sealed partial class MainWindow : Window
         }
 
         this.InitializeComponent();
+        this.RegisterTabDragInput();
         this.NotificationOverlay.Attach(this.Notifications);
         this.NotificationOverlay.ShadowReceiver = this.Shell;
         this.NotificationOverlay.ActionFailed += error => this.Logger.LogFailure(LogLevel.Warning, "Notification action", error);
@@ -179,7 +185,11 @@ public sealed partial class MainWindow : Window
         this.Shell.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(this.Shell_PointerReleased), true);
         this.Shell.AddHandler(UIElement.DragOverEvent, new DragEventHandler(this.RegistryFile_DragOver), true);
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
-        this.ViewModel.Initialize(initialLocation);
+        if (!empty)
+        {
+            this.ViewModel.Initialize(initialLocation);
+        }
+
         this.InitializeTools();
         this.AdministratorShield.Visibility = this.IsAdministrator ? Visibility.Visible : Visibility.Collapsed;
         this.ExtendsContentIntoTitleBar = true;
@@ -187,8 +197,8 @@ public sealed partial class MainWindow : Window
         this.WindowIconArea.LayoutUpdated += this.UpdateTitleBarRegions;
         this.Activated += this.UpdateTitleBarRegions;
         titleBarInput.WindowRectChanged += this.UpdateTitleBarRegions;
-        var placement = new WindowPlacementController(this.AppWindow, this.Handle, viewModel.Placement);
-        viewModel.CapturePlacement = placement.Capture;
+        this._windowPlacement = new WindowPlacementController(this.AppWindow, this.Handle, initialPlacement ?? viewModel.Placement, initialPosition);
+        viewModel.CapturePlacement = this._windowPlacement.Capture;
         this.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         this.ApplyTheme(this.Settings.Theme);
         this.ApplyBackdrop();
@@ -253,6 +263,7 @@ public sealed partial class MainWindow : Window
         this.Closed += (_, _) =>
         {
             this.IsClosed = true;
+            this.CancelTabDrag();
             foreach (var browser in this._views.Values.OfType<BrowserPage>())
             {
                 browser.CancelWork();
@@ -284,7 +295,11 @@ public sealed partial class MainWindow : Window
 
     private void ApplicationEscape_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (this.RegistryMenu.ExportAllCommand.IsRunning)
+        if (this.CancelTabDrag())
+        {
+            args.Handled = true;
+        }
+        else if (this.RegistryMenu.ExportAllCommand.IsRunning)
         {
             this.CancelApplicationExport();
             args.Handled = true;
@@ -361,6 +376,7 @@ public sealed partial class MainWindow : Window
         // Reserve caption and drag space before TabView measures its tabs.
         this.Tabs.Margin = new Thickness(
             CaptionLayout.InsetWidth(titleBar.LeftInset, scale), 0, rightInset + TitleBarDragWidth, 0);
+        this.TabDropIndicator.Margin = new Thickness(this.Tabs.Margin.Left, 0, rightInset, 0);
         this.TitleBarDragRegion.Margin = new Thickness(0, 0, rightInset, 0);
     }
 
@@ -477,6 +493,11 @@ public sealed partial class MainWindow : Window
         };
         if (view is InvestigationPage page)
         {
+            if (tab is WorkspacesViewModel workspaces)
+            {
+                workspaces.OpenInNewWindowRequested += this.OpenWorkspaceInNewWindowAsync;
+            }
+
             if (tab is SearchResultsViewModel)
             {
                 page.SetDockAction(() => this.ViewModel.DockTab(tab));
@@ -535,10 +556,11 @@ public sealed partial class MainWindow : Window
             }
         }
 
-        if (args.PropertyName == nameof(this.ViewModel.ActiveTab) && this.ViewModel.ActiveTab is { } tab)
+        if (args.PropertyName == nameof(this.ViewModel.ActiveTab))
         {
+            var tab = this.ViewModel.ActiveTab;
             this.Tabs.SelectedItem = tab;
-            this.ActiveTabContent.Content = this.GetView(tab);
+            this.ActiveTabContent.Content = tab is null ? null : this.GetView(tab);
             (this.SelectedTabContent as BrowserPage)?.RefreshFavoritesBar();
             this.ConfigureDockedView(this.ActiveTabContent.Content, false);
             this.UpdateToolContext();
@@ -615,6 +637,12 @@ public sealed partial class MainWindow : Window
 
     private async void Shortcuts_KeyDown(object sender, KeyRoutedEventArgs args)
     {
+        if (args.Key == VirtualKey.Escape && this.CancelTabDrag())
+        {
+            args.Handled = true;
+            return;
+        }
+
         static bool Down(VirtualKey key)
         {
             return (InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;

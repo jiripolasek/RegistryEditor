@@ -29,6 +29,12 @@ public sealed partial class AppSettings
     private SavedWindowSession[] _sessions = [];
     private WindowLayout? _windowLayout;
 
+    internal void UpdateNotesBaseline(List<KeyNote> notes)
+    {
+        this.Notes = notes;
+        this._baseline[nameof(Notes)] = JsonSerializer.SerializeToNode(notes, SettingsJsonContext.Default.ListKeyNote);
+    }
+
     private JsonObject Capture()
     {
         return JsonSerializer.SerializeToNode(

@@ -26,6 +26,12 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
     [ObservableProperty]
     public partial string Query { get; set; } = string.Empty;
 
+    internal void CopyTabStateFrom(BrowserSearchViewModel source)
+    {
+        this.Query = source.Query;
+        this._search = source._search;
+    }
+
     private void StartSearch(SavedSearch search, string? input = null)
     {
         RegistrySearch.Validate(search);

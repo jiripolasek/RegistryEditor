@@ -30,6 +30,14 @@ public sealed class NavigationHistory
         this._items = [new Visit(initial)];
     }
 
+    private NavigationHistory(NavigationHistory source)
+    {
+        this._items = source._items.Select(visit => new Visit(visit.Location) { Selection = visit.Selection }).ToList();
+        this._index = source._index;
+    }
+
+    public NavigationHistory Copy() => new(this);
+
     public IReadOnlyList<(int Index, RegistryLocation Location)> GetEntries(bool forward)
     {
         var entries = this._items.Select((visit, index) => (Index: index, Location: visit.Location));

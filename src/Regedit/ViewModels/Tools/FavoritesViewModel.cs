@@ -289,9 +289,18 @@ internal sealed partial class FavoritesViewModel(
 
     internal static async Task RenameItemAsync(FavoritesStore store, IFavoriteDialogs dialogs, FavoriteItemId item)
     {
-        var name = item.IsFolder ? store.Folders.First(folder => folder.Id == item.Id).Name : store.Bookmark(item.Id).Name;
+        string? CurrentName() => item.IsFolder
+            ? store.Folders.FirstOrDefault(folder => folder.Id == item.Id)?.Name
+            : store.Favorites.FirstOrDefault(favorite => favorite.Id == item.Id)?.Name;
+
+        var name = CurrentName() ?? throw new ArgumentException("This item no longer exists.");
         if (await dialogs.RenameAsync(name, item.IsFolder) is { } renamed)
         {
+            if (CurrentName() != name)
+            {
+                throw new InvalidOperationException("This item changed while the dialog was open. Review it and try again.");
+            }
+
             store.Rename(item, renamed);
         }
     }
@@ -355,12 +364,18 @@ internal sealed partial class FavoritesViewModel(
             return;
         }
 
-        var folders = store.Subtree(FavoritesStore.FolderIds(items));
+        var roots = FavoritesStore.FolderIds(items);
+        var folders = store.Subtree(roots);
         var bookmarks = items.Where(item => !item.IsFolder).Select(item => item.Id).ToHashSet();
-        var count = store.Favorites.Count(item =>
-            bookmarks.Contains(item.Id) || item.FolderId is { } id && folders.Contains(id));
-        if (await dialogs.ConfirmRemoveAsync(count, folders.Count))
+        bool IsAffected(Favorite item) => bookmarks.Contains(item.Id) || item.FolderId is { } id && folders.Contains(id);
+        var affected = store.Favorites.Where(IsAffected).ToHashSet();
+        if (await dialogs.ConfirmRemoveAsync(affected.Count, folders.Count))
         {
+            if (!folders.SetEquals(store.Subtree(roots)) || !affected.SetEquals(store.Favorites.Where(IsAffected)))
+            {
+                throw new InvalidOperationException("The items to remove changed while the dialog was open. Review them and try again.");
+            }
+
             store.Remove(items);
         }
     }

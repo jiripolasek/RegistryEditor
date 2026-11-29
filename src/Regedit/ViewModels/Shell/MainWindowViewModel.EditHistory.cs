@@ -11,7 +11,7 @@ internal sealed partial class MainWindowViewModel
 {
     private Task RegistryHistoryChangedAsync(BrowserViewModel source, IReadOnlyList<JournalEntry> changes)
     {
-        this._journalHistory?.RegistryActivityCompleted();
+        this._journalHistory?.RefreshOpenJournal();
         var computers = changes.SelectMany(entry => entry.Before).Select(state => state.Scope.Location.Machine)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         return Task.WhenAll(

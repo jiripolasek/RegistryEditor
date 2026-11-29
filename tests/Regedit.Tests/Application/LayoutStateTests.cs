@@ -121,6 +121,18 @@ internal static class LayoutStateTests
             check(
                 normal.Restore(new WindowBounds(-1366, -768, 1366, 728), 1.5) == new WindowBounds(-1366, -768, 1366, 728),
                 "A removed monitor and smaller work area clamp the entire scaled window to visible negative coordinates");
+            var dropWorkArea = new WindowBounds(-1880, -170, 1880, 1010);
+            check(
+                normal.Restore(dropWorkArea, 1.25, (-1750, -135)) == new WindowBounds(-1750, -135, 1250, 875),
+                "A drop on a higher-DPI monitor scales the window size and uses the absolute drop coordinates");
+            check(
+                normal.Restore(dropWorkArea, 1.25, (-10, 830)) == new WindowBounds(-1250, -35, 1250, 875),
+                "A drop near a monitor edge clamps the window within that monitor's work area");
+            var compact = normal with { Bounds = new WindowBounds(100, 100, 620, 400) };
+            check(
+                compact.Restore(normal.WorkArea, 1, (200, 200), enforceMinimumSize: false) == new WindowBounds(200, 200, 620, 400)
+                && compact.Restore(dropWorkArea, 1.25, (-10, 830), enforceMinimumSize: false) == new WindowBounds(-775, 340, 775, 500),
+                "Moving a compact window preserves its size, scaling and clamping it on the target monitor as needed");
             foreach (var firstClosesFirst in new[] { true, false })
             {
                 var concurrentFile = Path.Combine(directory.FullName, firstClosesFirst + ".json");

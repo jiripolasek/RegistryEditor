@@ -4,6 +4,7 @@
 
 using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
@@ -90,14 +91,17 @@ internal static class AppServicesTests
 
             var settings = first.GetRequiredService<AppSettings>();
             var otherSettings = second.GetRequiredService<AppSettings>();
-            check(
-                ReferenceEquals(first.GetRequiredService<FavoritesStore>(), first.GetRequiredService<FavoritesStore>())
-                && !ReferenceEquals(first.GetRequiredService<FavoritesStore>(), second.GetRequiredService<FavoritesStore>()),
-                "The Favorites store is shared within one window scope");
-            check(
-                ReferenceEquals(first.GetRequiredService<InvestigationStore>(), first.GetRequiredService<InvestigationStore>())
-                && !ReferenceEquals(first.GetRequiredService<InvestigationStore>(), second.GetRequiredService<InvestigationStore>()),
-                "Saved search and workspace changes share a store within one window");
+            var favorites = first.GetRequiredService<FavoritesStore>();
+            check(ReferenceEquals(favorites, second.GetRequiredService<FavoritesStore>()), "Window scopes share one live Favorites store");
+            var investigations = first.GetRequiredService<InvestigationStore>();
+            check(ReferenceEquals(investigations, second.GetRequiredService<InvestigationStore>()),
+                "Saved searches and workspaces share a live store across window scopes");
+            var otherWindow = second.GetRequiredService<MainWindowViewModel>();
+            otherWindow.OpenWorkspacesCommand.Execute(null);
+            var workspace = new RegistryWorkspace("Shared workspace", [initial], [], []);
+            investigations.SaveWorkspace(workspace);
+            check(otherWindow.ActiveTab is WorkspacesViewModel list && ReferenceEquals(list.Rows.Single().Source, workspace),
+                "A workspace saved in one window appears in the already open page of another");
             check(
                 ReferenceEquals(settings, first.GetRequiredService<AppSettings>()) && !ReferenceEquals(settings, otherSettings),
                 "Each window scope owns its settings");
@@ -118,7 +122,12 @@ internal static class AppServicesTests
                 ReferenceEquals(jumpList, second.GetRequiredService<JumpListService>())
                 && ReferenceEquals(backend, app.GetRequiredService<IJumpListBackend>()),
                 "DI shares one Jump List coordinator across windows and uses the supplied backend");
-            first.GetRequiredService<FavoritesStore>().Add("Saved", "HKCU\\Software", false, null);
+            var otherBrowser = second.GetRequiredService<Func<RegistryLocation, BrowserViewModel>>()(initial);
+            favorites.Add("Saved", "HKCU\\Software", false, null);
+            favorites.Add("Root", "HKCU", false, null);
+            check(right.IsFavorite && otherBrowser.IsFavorite && settings.Favorites.Count == 0,
+                "Changes update browsers in both windows immediately without changing their settings snapshots");
+            favorites.RemoveLocation(initial);
             settings.Favorites.Add(new Favorite("Unsaved", "HKLM"));
             var previousReads = reads;
             await jumpList.UpdateAsync();
@@ -126,9 +135,24 @@ internal static class AppServicesTests
                 reads == previousReads + 1 && published?.Count(entry => entry.FavoriteId is not null) == 1,
                 "Jump List resolves the overridden settings factory afresh instead of capturing a window's unsaved state");
             check(
-                AppSettings.Load(path).HiddenJumpListFavorites.Contains(settings.Favorites[0].Id)
+                AppSettings.Load(path).HiddenJumpListFavorites.Contains(favorites.Favorites[0].Id)
                 && settings.HiddenJumpListFavorites.Count == 0,
                 "Jump List removals use the configured profile without mutating a scoped settings snapshot");
+
+            var external = AppSettings.Load(path);
+            new FavoritesStore(external, current => current.Save(path)).Add("External", "HKLM", false, null);
+            var notifications = 0;
+            favorites.Changed += (_, _) => notifications++;
+            favorites.Reload(AppSettings.Load(path));
+            favorites.Reload(AppSettings.Load(path));
+            check(favorites.Favorites.Select(favorite => favorite.Name).SequenceEqual(["Saved", "External"]) && notifications == 1,
+                "Reloading a changed profile publishes once and keeps every favorite");
+            favorites.RemoveLocation(RegistryLocation.Parse("HKLM"));
+            check(AppSettings.Load(path).Favorites.Select(favorite => favorite.Name).SequenceEqual(["Saved"]),
+                "A live reload becomes the baseline for later saves");
+            left.CancelPending();
+            right.CancelPending();
+            otherBrowser.CancelPending();
 
             var history = first.GetRequiredService<SearchHistoryStore>();
             var stale = AppSettings.Load(path);

@@ -174,6 +174,34 @@ internal static class NetworkRegistryLifetimeTests
             RemoteRegistryCredentials.ConnectionCount(computer) == 0 && RemoteRegistryCredentials.ConnectionCount(other.Machine!) == 0,
             "Closing windows releases their final remote connections");
 
+        var moveFrom = CreateWindow();
+        var moveTo = CreateWindow();
+        try
+        {
+            try
+            {
+                var moved = moveFrom.OpenBrowser(remote);
+                await moved.Browser.NavigateAsync(other);
+                await moved.Browser.NavigateAsync(new RegistryLocation());
+                check(moveFrom.TryMoveBrowserTabTo(moved, moveTo, _ => { }) && moveTo.ActiveTab == moved,
+                    "A browser with remote history can move to a new window");
+            }
+            finally
+            {
+                moveFrom.WindowClosed();
+            }
+
+            check(RemoteRegistryCredentials.ConnectionCount(computer) == 1 && RemoteRegistryCredentials.ConnectionCount(other.Machine!) == 1,
+                "Closing the source of a moved tab preserves the connections in its history");
+        }
+        finally
+        {
+            moveTo.WindowClosed();
+        }
+
+        check(RemoteRegistryCredentials.ConnectionCount(computer) == 0 && RemoteRegistryCredentials.ConnectionCount(other.Machine!) == 0,
+            "Closing the moved tab's destination releases its remote connections");
+
         using var canceled = new CancellationTokenSource();
         var workspaceWindow = CreateWindow(location =>
         {

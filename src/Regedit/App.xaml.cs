@@ -7,6 +7,7 @@ using System.Diagnostics;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Infrastructure.Interop;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
@@ -15,18 +16,25 @@ using JPSoftworks.Regedit.ViewModels.Tools;
 using JPSoftworks.Regedit.Views.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Windows.ApplicationModel.Activation;
+using Windows.Graphics;
 
 namespace JPSoftworks.Regedit;
 
 public partial class App : Application
 {
-    private readonly HashSet<Window> _windows = [];
+    private readonly List<Window> _windows = [];
+
+    internal IEnumerable<MainWindow> MainWindows => this._windows.OfType<MainWindow>();
     private readonly ServiceProvider _services;
     private readonly ILogger<App> _logger;
     private readonly JumpListService _jumpList;
+    private readonly FavoritesStore _favorites;
+    private FileSystemWatcher? _favoritesWatcher;
+    private int _favoritesReloadPending;
     private int _servicesStopped;
 
     public App()
@@ -34,6 +42,10 @@ public partial class App : Application
         this._services = AppServices.Configure(new WindowsJumpListBackend()).BuildServiceProvider(true);
         this._logger = this._services.GetRequiredService<ILogger<App>>();
         this._jumpList = this._services.GetRequiredService<JumpListService>();
+        this._favorites = this._services.GetRequiredService<FavoritesStore>();
+#if !REGEDIT_UI_TESTS
+        this._favorites.Changed += this.UpdateJumpListFavorites;
+#endif
         AppDomain.CurrentDomain.ProcessExit += (_, _) => this.StopServices();
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
@@ -132,7 +144,11 @@ public partial class App : Application
             }
 #endif
 
-            this.OpenWindow(location, startupError);
+            this.CreateMainWindow(location, startupError).Activate();
+            this.WatchFavorites();
+#if !REGEDIT_UI_TESTS
+            _ = this._jumpList.UpdateAsync();
+#endif
         }
         catch (Exception ex)
         {
@@ -141,19 +157,20 @@ public partial class App : Application
         }
     }
 
-    private void OpenWindow(RegistryLocation? location, string? startupError)
+    internal MainWindow CreateMainWindow(
+        RegistryLocation? location = null, string? startupError = null, bool empty = false,
+        WindowPlacement? placement = null, PointInt32? position = null)
     {
         var scope = this._services.CreateScope();
         MainWindow? window = null;
         try
         {
             var services = scope.ServiceProvider;
-            var favorites = services.GetRequiredService<FavoritesStore>();
             window = new MainWindow(
                 services.GetRequiredService<ILogger<MainWindow>>(), services.GetRequiredService<AppSettings>(),
-                services.GetRequiredService<RegistryService>(), services.GetRequiredService<JournalViewModel>(), favorites,
+                services.GetRequiredService<RegistryService>(), services.GetRequiredService<JournalViewModel>(), this._favorites,
                 services.GetRequiredService<SettingsViewModel>(), services.GetRequiredService<MainWindowViewModel>(),
-                services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location, startupError);
+                services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location, startupError, empty, placement, position);
             this._windows.Add(window);
 #if !REGEDIT_UI_TESTS
             try
@@ -179,15 +196,9 @@ public partial class App : Application
             {
                 this._logger.LogFailure(LogLevel.Warning, "Set taskbar identity", ex);
             }
-
-            EventHandler favoritesChanged = (_, _) => _ = this._jumpList.UpdateAsync();
-            favorites.Changed += favoritesChanged;
 #endif
             window.Closed += (_, _) =>
             {
-#if !REGEDIT_UI_TESTS
-                favorites.Changed -= favoritesChanged;
-#endif
                 this._windows.Remove(window);
                 scope.Dispose();
                 if (this._windows.Count == 0)
@@ -195,10 +206,7 @@ public partial class App : Application
                     this.StopServices();
                 }
             };
-            window.Activate();
-#if !REGEDIT_UI_TESTS
-            _ = this._jumpList.UpdateAsync();
-#endif
+            return window;
         }
         catch
         {
@@ -212,6 +220,54 @@ public partial class App : Application
         }
     }
 
+    private void WatchFavorites()
+    {
+        var dispatcher = DispatcherQueue.GetForCurrentThread();
+        try
+        {
+            this._favoritesWatcher = new FileSystemWatcher(AppSettings.Folder, Path.GetFileName(AppSettings.FilePath))
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite
+            };
+            this._favoritesWatcher.Changed += QueueReload;
+            this._favoritesWatcher.Created += QueueReload;
+            this._favoritesWatcher.Renamed += QueueReload;
+            this._favoritesWatcher.Error += QueueReload;
+            this._favoritesWatcher.EnableRaisingEvents = true;
+            this.ReloadFavorites();
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            this._favoritesWatcher?.Dispose();
+            this._favoritesWatcher = null;
+            this._logger.LogFailure(LogLevel.Warning, "Watch favorites", ex);
+        }
+
+        void QueueReload(object? sender, EventArgs args)
+        {
+            if (Interlocked.Exchange(ref this._favoritesReloadPending, 1) == 0)
+            {
+                dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                {
+                    Interlocked.Exchange(ref this._favoritesReloadPending, 0);
+                    this.ReloadFavorites();
+                });
+            }
+        }
+    }
+
+    private void ReloadFavorites()
+    {
+        if (Volatile.Read(ref this._servicesStopped) == 0 && File.Exists(AppSettings.FilePath))
+        {
+            this._favorites.Reload(AppSettings.Load());
+        }
+    }
+
+#if !REGEDIT_UI_TESTS
+    private void UpdateJumpListFavorites(object? sender, EventArgs args) => _ = this._jumpList.UpdateAsync();
+#endif
+
     private void StopServices()
     {
         if (Interlocked.Exchange(ref this._servicesStopped, 1) != 0)
@@ -220,6 +276,10 @@ public partial class App : Application
         }
 
         this._logger.LogInformation("Registry Editor stopped");
+        this._favoritesWatcher?.Dispose();
+#if !REGEDIT_UI_TESTS
+        this._favorites.Changed -= this.UpdateJumpListFavorites;
+#endif
         this._services.Dispose();
     }
 }

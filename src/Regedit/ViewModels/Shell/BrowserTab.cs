@@ -11,7 +11,7 @@ internal sealed class BrowserTab : WindowTab
 {
     private readonly Dictionary<string, IDisposable> _connections = new(StringComparer.OrdinalIgnoreCase);
 
-    internal BrowserViewModel Browser { get; }
+    internal BrowserViewModel Browser { get; private set; }
 
     internal string? InitialValue { get; }
 
@@ -39,6 +39,13 @@ internal sealed class BrowserTab : WindowTab
 
         this.OnPropertyChanged(nameof(this.Title));
         this.OnPropertyChanged(nameof(this.Tooltip));
+    }
+
+    internal void ReplaceBrowser(BrowserViewModel browser)
+    {
+        this.Browser.Navigated -= this.BrowserNavigated;
+        this.Browser = browser;
+        browser.Navigated += this.BrowserNavigated;
     }
 
     internal void Close()

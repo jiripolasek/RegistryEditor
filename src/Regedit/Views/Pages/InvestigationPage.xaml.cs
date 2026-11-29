@@ -193,6 +193,46 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
     public PanelSearch? PanelSearch { get; }
 
+    internal void CopyContextFrom(InvestigationPage source)
+    {
+        this._detailsExpanded = source._detailsExpanded;
+        this._detailsCollapsed = source._detailsCollapsed;
+        this.LocalControls.ShowColumns = source.LocalControls.ShowColumns;
+        this.ViewModel.Query = source.ViewModel.Query;
+        var names = source.ViewModel.Selected.Select(row => row.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (this.Results.IsLoaded)
+        {
+            Restore();
+        }
+        else
+        {
+            this.Results.Loaded += RestoreSelection;
+        }
+
+        void RestoreSelection(object sender, RoutedEventArgs args)
+        {
+            this.Results.Loaded -= RestoreSelection;
+            Restore();
+        }
+
+        void Restore()
+        {
+            var selected = this.ViewModel.DisplayRows.Where(row => names.Contains(row.Title)).ToArray();
+            this._restoringSelection = true;
+            try
+            {
+                this.ResultColumns.RestoreSelection(selected);
+            }
+            finally
+            {
+                this._restoringSelection = false;
+            }
+
+            this.ViewModel.Selected = selected;
+            this.ShowSelection(selected);
+        }
+    }
+
     public void SetDocked(bool docked)
     {
         this._docked = docked;
@@ -326,10 +366,15 @@ public sealed partial class InvestigationPage : Page, IPanelView
     private async Task<WorkspaceRestoreOptions?> PreviewWorkspaceAsync(RegistryWorkspace workspace)
     {
         var form = new WorkspaceRestoreForm(workspace);
-        var dialog = new AppDialog("Open workspace", form, "Add workspace");
+        var dialog = new AppDialog("Open workspace", form, "Add workspace") { SecondaryButtonText = "Open in new window" };
         form.ReplaceTabs.Checked += (_, _) => dialog.PrimaryButtonText = "Replace tabs";
         form.ReplaceTabs.Unchecked += (_, _) => dialog.PrimaryButtonText = "Add workspace";
-        return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? form.Options : null;
+        return await this._dialogs.ShowAsync(dialog) switch
+        {
+            ContentDialogResult.Primary => form.Options,
+            ContentDialogResult.Secondary => form.Options with { ReplaceTabs = false, OpenInNewWindow = true },
+            _ => null
+        };
     }
 
     private async Task<bool> ConfirmRemoteAsync(string[] computers)

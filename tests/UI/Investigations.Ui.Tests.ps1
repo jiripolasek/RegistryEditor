@@ -5,6 +5,7 @@ param(
     [string] $TestFilter,
     [string] $ExpectedAppSid,
     [string] $ExpectedPreviewPrinter,
+    [switch] $ExpectAdministrator,
     [string] $ArtifactDirectory = (Join-Path $PSScriptRoot "../../artifacts/investigations-ui/$([guid]::NewGuid().ToString('N'))")
 )
 
@@ -543,6 +544,16 @@ function Read-ToolbarTools {
     $menu = Read-ContextMenu 'Customize toolbar…' -Types @('MenuItem', 'Button')
     $menu.Items = @($menu.Items | Where-Object { $_.type -eq 'MenuItem' -or $_.automationId -like 'ToolsMenuPin*' })
     $menu
+}
+function Move-Tab([string] $Selector, [string] $Destination = 'New window') {
+    $menu = Context-Menu $Selector -Keyboard
+    $move = $menu.Items | Where-Object name -eq 'Move tab to'
+    if (-not $move -or -not $move.isEnabled) { throw 'Move tab to is unavailable.' }
+    Ui @('invoke', $move.selector, '--action', 'expand') -Window $menu.Window | Out-Null
+    $menu = Read-ContextMenu $Destination
+    $item = $menu.Items | Where-Object name -eq $Destination
+    if (-not $item.isEnabled) { throw "Moving to '$Destination' is unavailable." }
+    Ui @('invoke', $item.selector) -Window $menu.Window | Out-Null
 }
 function File-Picker([string] $Action, [string] $Path) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -3047,7 +3058,9 @@ try {
 
         Open-Menu 'Close tab'
         Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
-        View-Option 'Show parent key in list'
+        $showKeys = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowKeysInList
+        if (-not $showKeys) { View-Option 'Show keys in list' }
+        View-Option 'Show parent key ..'
         Open-Menu 'Registry Usage' 'Tools'
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Drill,*' }).Count -eq 1 }
         Ui @('send-keys', 'f6 enter', '--via', 'send-input', '--target', 'RegistryUsageRefresh') | Out-Null
@@ -3058,7 +3071,8 @@ try {
         Assert-UsageRowFocus 'Drill,*'
         Open-Menu 'Close tab'
         Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
-        View-Option 'Show parent key in list'
+        View-Option 'Show parent key ..'
+        if (-not $showKeys) { View-Option 'Show keys in list' }
         Go-ToKey $address
     }
 
@@ -6872,6 +6886,53 @@ try {
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'workspace.png')) | Out-Null
     }
 
+    Test-Ui 'Saved workspace opens in a new shell with its own tabs' {
+        Browser
+        Fill 'Search registry' 'workspace window fixture'; Start-SearchInMainTab
+        Wait-Ui { param($items) $items.name -contains 'No matches found' }
+        Open-Menu 'Workspaces' -Group 'Tools'; Press 'Save workspace…'
+        Fill 'Workspace name' 'Separate window workspace'; Primary
+        Wait-Ui { param($items) $items.name -contains 'Workspace saved' }
+
+        Browser; Go-ToKey "$address\Child"
+        Open-Menu 'Workspaces' -Group 'Tools'
+        $null = Select-Row 'Separate window workspace'
+        $sourceTabs = @((Read-Ui -All | Where-Object type -eq 'TabItem').name)
+        $destination = 0
+        try {
+            Press 'Open workspace'
+            Wait-Ui { param($items) $items.automationId -contains 'WorkspaceReplaceTabs' -and $items.name -contains 'Open in new window' }
+            Ui @('invoke', 'WorkspaceReplaceTabs', '--action', 'toggle-on') | Out-Null
+            Press 'Open in new window'
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            do {
+                $window = Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json | Where-Object {
+                    $_.processId -eq $appProcess.Id -and $_.hwnd -ne $mainWindow -and $_.className -eq 'WinUIDesktopWin32WindowClass'
+                } | Select-Object -First 1
+                if ($window) { $destination = [long]$window.hwnd; break }
+                Start-Sleep -Milliseconds 100
+            } while ($timer.Elapsed.TotalSeconds -lt 10)
+            if (-not $destination) { throw 'The workspace did not open a second shell window.' }
+            Wait-Ui {
+                param($items)
+                $tabs = @($items | Where-Object type -eq 'TabItem')
+                $items.automationId -contains 'AddButton' -and $tabs.Count -eq 2 -and
+                    $tabs.name -contains $fixtureName -and $tabs.name -contains 'Find: workspace window fixture' -and
+                    $items.name -contains 'Ready to search'
+            } -Window $destination -All
+            $remainingTabs = @((Read-Ui -All | Where-Object type -eq 'TabItem').name)
+            if (($sourceTabs -join '|') -cne ($remainingTabs -join '|')) { throw 'Opening in a new window altered the source tabs.' }
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'workspace-new-window.png')) -Window $destination | Out-Null
+        } finally {
+            if ($destination) { [UxTestWindow]::CloseWindow($destination) }
+        }
+        Open-Menu 'Close tab'
+        $search = Pick 'TabItem' 'Find: workspace window fixture' -All
+        Ui @('invoke', $search.selector, '--action', 'select') | Out-Null
+        Open-Menu 'Close tab'
+        Go-ToKey $address
+    }
+
     Test-Ui 'Default value watch starts unset and retains creation changes and deletion' {
         Browser; Press 'Refresh'
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '(Default),*(value not set)*' }).Count -eq 1 }
@@ -7543,8 +7604,509 @@ try {
         }
     }
 
+    function Get-TestEditorWindows {
+        Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json | Where-Object {
+            $_.processId -eq $appProcess.Id -and $_.className -eq 'WinUIDesktopWin32WindowClass'
+        }
+    }
+    function Wait-TestEditorWindow([long[]] $Existing) {
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            $window = Get-TestEditorWindows | Where-Object { $_.hwnd -notin $Existing } | Select-Object -First 1
+            if ($window) { return [long]$window.hwnd }
+            Start-Sleep -Milliseconds 100
+        } while ($timer.Elapsed.TotalSeconds -lt 10)
+        throw 'No new Registry Editor shell window appeared.'
+    }
+    function Use-TestEditorWindow([long] $Window) {
+        $script:mainWindow = $Window
+        [UxTestWindow]::TargetWindow = [IntPtr]$Window
+    }
+
+    Test-Ui 'Favorites pops out into the full shell and shares live bookmarks' {
+        function Invoke-FavoritesTestMenu([string] $Name) {
+            $menu = Read-ContextMenu $Name
+            Ui @('invoke', ($menu.Items | Where-Object name -eq $Name).selector) -Window $menu.Window | Out-Null
+        }
+
+        $source = $mainWindow
+        $childAddress = "$address\Child"
+        try {
+            Browser; Go-ToKey $childAddress
+            Press 'Add favorite'; Fill 'Name' 'Pop-out favorite'; Primary
+            Wait-Ui { param($items) $items.automationId -notcontains 'PrimaryButton' }
+            Go-ToKey $address
+            Tool-Option 'Favorites'
+            Fill 'Search tool items' 'Pop-out'
+            $null = Select-Row 'Pop-out favorite'
+            Press 'Favorite actions'
+            Invoke-FavoritesTestMenu 'Open Favorites in new window'
+            $first = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $first
+            Wait-Ui { param($items) $items.automationId -contains 'ShowInPanelButton' -and $items.name -like '*Pop-out favorite*' -and $items.automationId -contains 'AddButton' }
+            $null = Pick 'TabItem' 'Favorites'
+            if ((Pick 'Edit' 'Search tool items').value -ne 'Pop-out' -or -not (Pick 'Button' 'Open').isEnabled) {
+                throw 'The pop-out lost the sidebar search or selection.'
+            }
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'favorites-window.png')) | Out-Null
+
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -notcontains 'ToolSelector' }
+            Set-TestWindowForeground
+            Tool-Option 'Favorites'
+            Press 'Open tool in tab'
+            Wait-Ui { param($items) $items.automationId -contains 'ShowInPanelButton' }
+            Fill 'Search tool items' ''
+            Browser
+            Ui @('send-keys', 'ctrl+shift+o', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ShowInPanelButton' }
+            $null = Pick 'TabItem' 'Favorites'
+            $row = Select-Row 'Pop-out favorite'
+            Ui @('send-keys', 'f2', '--via', 'send-input', '--target', $row.selector) | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'PrimaryButton' }
+            Fill 'Name' 'Pop-out renamed'; Primary
+            Wait-Ui { param($items) $items.name -like '*Pop-out renamed*' } -Window $first
+            if ((Pick 'Edit' 'Search tool items' -Window $first).value -ne 'Pop-out') { throw 'Live refresh cleared the search in the first window.' }
+
+            $external = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+            ($external.Favorites | Where-Object Name -eq 'Pop-out renamed').Name = 'Pop-out external'
+            [IO.File]::WriteAllText("$settingsFile.external", ($external | ConvertTo-Json -Depth 40))
+            [IO.File]::Move("$settingsFile.external", $settingsFile, $true)
+            Wait-Ui { param($items) $items.name -like '*Pop-out external*' } -Window $first
+            Wait-Ui { param($items) $items.name -like '*Pop-out external*' }
+        } finally {
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+            Use-TestEditorWindow $source
+        }
+    }
+
+    Test-Ui 'Moving Favorites reuses the destination tab and keeps the incoming view' {
+        $source = $mainWindow
+        $childAddress = "$address\Child"
+        try {
+            Browser; Go-ToKey $childAddress
+            Press 'Add favorite'; Fill 'Name' 'Move favorite'; Primary
+            Wait-Ui { param($items) $items.automationId -notcontains 'PrimaryButton' }
+            Go-ToKey $address
+            Open-Menu 'Favorites' -Group 'Tools' -MainTab
+            Move-Tab (Pick 'TabItem' 'Favorites').selector
+            $destination = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $destination
+            Fill 'Search tool items' 'Different filter'
+
+            Use-TestEditorWindow $source
+            Open-Menu 'Favorites' -Group 'Tools' -MainTab
+            Fill 'Search tool items' 'Move favorite'
+            $null = Select-Row 'Move favorite'
+            Move-Tab (Pick 'TabItem' 'Favorites').selector 'Favorites (Window 2)'
+            Wait-Ui { param($items) $items.type -notcontains 'TabItem' -or ($items | Where-Object type -eq 'TabItem').name -notcontains 'Favorites' }
+            Use-TestEditorWindow $destination
+            Wait-Ui { param($items) $items.automationId -contains 'ShowInPanelButton' -and $items.name -like '*Move favorite*' }
+            $null = Pick 'TabItem' 'Favorites'
+            if (@(Get-TestEditorWindows).Count -ne 2) { throw 'Moving into an existing window created another window.' }
+            if ((Pick 'Edit' 'Search tool items').value -ne 'Move favorite' -or -not (Pick 'Button' 'Open').isEnabled) {
+                throw 'Moving the Favorites tab lost its search or selection.'
+            }
+            Press 'Open'
+            Expect-HistoryLocation $childAddress
+            Ui @('send-keys', 'ctrl+shift+o', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ShowInPanelButton' }
+            $null = Pick 'TabItem' 'Favorites'
+            Press 'Show in panel'
+            Wait-Ui {
+                param($items)
+                $items.automationId -contains 'ToolSelector' -and $items.name -like '*Move favorite*' -and
+                    ($items | Where-Object { $_.type -eq 'Edit' -and $_.name -eq 'Search tool items' })
+            }
+            if ((Pick 'Edit' 'Search tool items').value -ne 'Move favorite') { throw 'Showing Favorites in the panel lost the moved search.' }
+            Press 'Close tool panel'
+        } finally {
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+            Use-TestEditorWindow $source
+        }
+    }
+
+    function Move-ToolPage([string] $Name, [scriptblock] $Check) {
+        Move-Tab (Pick 'TabItem' $Name -All).selector
+        $destination = 0
+        try {
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            do {
+                $window = Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json | Where-Object {
+                    $_.processId -eq $appProcess.Id -and $_.hwnd -ne $mainWindow -and
+                        $_.className -eq 'WinUIDesktopWin32WindowClass' -and $_.title -eq "$Name - Registry Editor"
+                } | Select-Object -First 1
+                if ($window) { $destination = [long]$window.hwnd; break }
+                Start-Sleep -Milliseconds 100
+            } while ($timer.Elapsed.TotalSeconds -lt 10)
+            if (-not $destination) { throw "Moving $Name did not open a shell window." }
+            Wait-Ui { param($items) $items.automationId -contains 'AddButton' -and @($items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $Name }).Count -eq 1 } -Window $destination
+            Wait-Ui { param($items) -not ($items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $Name }) } -All
+            & $Check $destination
+        } finally {
+            if ($destination) { [UxTestWindow]::CloseWindow($destination) }
+        }
+    }
+
+    Test-Ui 'Tool pages move into full shell windows with their own controls' {
+        Browser; Press 'Notes for this key'
+        Fill 'Local note' 'Moved Notes fixture'
+        Ui @('invoke', 'ExpandToolButton', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'NoteEditor' }
+        Move-ToolPage 'Notes' {
+            param($destination)
+            if ((Pick 'Edit' 'Local note' -Window $destination).value -ne 'Moved Notes fixture') { throw 'Moving Notes lost the selected note.' }
+        }
+
+        Browser; Open-Menu 'Workspaces' -Group 'Tools'; Press 'Save workspace…'
+        Fill 'Workspace name' 'Moved workspace fixture'; Primary
+        Wait-Ui { param($items) $items.name -contains 'Workspace saved' }
+        Fill 'Filter tool items' 'Moved workspace'
+        $null = Select-Row 'Moved workspace fixture'
+        Move-ToolPage 'Workspaces' {
+            param($destination)
+            Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Open workspace' -and $_.isEnabled } } -Window $destination
+            if ((Pick 'Edit' 'Filter tool items' -Window $destination).value -ne 'Moved workspace') { throw 'Moving Workspaces lost the filter.' }
+        }
+
+        Browser; Fill 'Search registry' 'tool transfer'; Start-SearchInMainTab
+        Wait-Ui { param($items) $items.name -contains 'No matches found' }
+        Press 'Save search'; Fill 'Search name' 'Moved search fixture'; Primary
+        Wait-Ui { param($items) $items.name -contains 'Search saved' }
+        Open-Menu 'Close tab'
+        Browser; Open-Menu 'Saved searches' -Group 'Tools'
+        $null = Select-Row 'Moved search fixture'
+        Move-ToolPage 'Saved searches' {
+            param($destination)
+            $run = Pick 'Button' 'Run search' -Window $destination
+            if (-not $run.isEnabled) { throw 'Moving Saved searches lost the selected search.' }
+            Ui @('invoke', $run.selector, '--action', 'invoke') -Window $destination | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and $items.name -contains 'Find: tool transfer' } -Window $destination -All
+        }
+
+        function Edit-MoveFixtureValue([string] $Name, [string] $Text) {
+            Browser
+            $row = Select-Row $Name
+            Ui @('send-keys', 'enter', '--via', 'send-input', '--target', $row.selector) | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ValueDataEditor' }
+            Ui @('set-value', 'ValueDataEditor', $Text) | Out-Null
+            Primary
+            Wait-Ui { param($items) $items.name -contains "$Name, REG_SZ, $Text" }
+        }
+
+        $journalKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($subKey, $true)
+        try {
+            $journalKey.SetValue('ToolMoveJournalOne', 'fixture data')
+            $journalKey.SetValue('ToolMoveJournalTwo', 'fixture data')
+            Browser; Press 'Refresh'
+            Wait-Ui { param($items) $items.name -contains 'ToolMoveJournalOne, REG_SZ, fixture data' }
+            Edit-MoveFixtureValue 'ToolMoveJournalOne' 'journal before move'
+            Open-Menu 'Change journal' -Group 'Tools'
+            Fill 'Search tool items' 'ToolMoveJournal'
+            Move-ToolPage 'Change journal' {
+                param($destination)
+                if ((Pick 'Edit' 'Search tool items' -Window $destination).value -ne 'ToolMoveJournal') { throw 'Moving the journal lost its filter.' }
+                Wait-Ui { param($items) $items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*ToolMoveJournalOne*' } } -Window $destination
+                Edit-MoveFixtureValue 'ToolMoveJournalTwo' 'journal after move'
+                Wait-Ui { param($items) $items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*ToolMoveJournalTwo*' } } -Window $destination
+            }
+        } finally {
+            $journalKey.DeleteValue('ToolMoveJournalOne', $false)
+            $journalKey.DeleteValue('ToolMoveJournalTwo', $false)
+            $journalKey.Dispose()
+        }
+
+        Browser; Press 'Refresh'; Open-Menu 'Watches' -Group 'Tools'
+        Move-ToolPage 'Watches' {
+            param($destination)
+            Wait-Ui { param($items) $items.name -contains 'No watches yet' } -Window $destination
+        }
+    }
+
+    Test-Ui 'Moving Registry Usage keeps its selected row and navigation history' {
+        $mainSubkey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$subKey\UsageTransfer\First")
+        try { $mainSubkey.SetValue('Bytes', [byte[]](0..7)) } finally { $mainSubkey.Dispose() }
+        [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$subKey\UsageTransfer\Leaf").Dispose()
+        Browser; Go-ToKey "$address\UsageTransfer"; Open-Menu 'Registry Usage' -Group 'Tools'
+        Wait-Ui { param($items) $items.automationId -contains 'RegistryUsageSubkeys' -and $items.name -like 'Leaf,*' }
+        $leaf = Select-Row 'Leaf'
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', $leaf.selector) | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'This key has no subkeys.' }
+        Ui @('invoke', 'RegistryUsageBack', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.name -like 'Leaf,*' }
+        Move-ToolPage 'Registry Usage' {
+            param($destination)
+            Wait-Ui {
+                param($items)
+                $row = $items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Leaf,*' }
+                $row -and ($items | Where-Object { $_.automationId -eq 'RegistryUsageForward' -and $_.isEnabled }) -and
+                    (Ui @('get-property', $row.selector, '--property', 'IsSelected', '--json') -Window $destination | ConvertFrom-Json).properties.IsSelected -eq 'True'
+            } -Window $destination
+            Ui @('invoke', 'RegistryUsageForward', '--action', 'invoke') -Window $destination | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'This key has no subkeys.' } -Window $destination
+        }
+        Go-ToKey $address
+    }
+
+    Test-Ui 'Dragging the only registry tab moves the existing window' {
+        $original = $mainWindow
+        if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 620, 540, 0x14)) {
+            throw 'Could not position the single-tab editor window.'
+        }
+        $tab = Pick 'TabItem' $fixtureName
+        $fromX = [int]($tab.x + $tab.width / 3)
+        $fromY = [int]($tab.y + $tab.height / 2)
+        [UxTestWindow]::ActivateAt($fromX, $fromY)
+        [UxTestWindow]::DragAt($fromX, $fromY, 210, 175, $original, $true, $true)
+        [UxTestWindow]::AssertWindowAtDropPoint($original, 40, 80, 620, 540)
+
+        [UxTestWindow]::DragAt($fromX, $fromY, 210, 175, $original, $false, $true)
+        [UxTestWindow]::AssertWindowAtDropPoint($original, 210, 175, 620, 540)
+
+        $desktop = [UxTestWindow]::GetShellWindow()
+        $desktopX = [UxTestWindow]::FindDesktopDropX($desktop, 150)
+        $tab = Pick 'TabItem' $fixtureName
+        $fromX = [int]($tab.x + $tab.width / 3)
+        $fromY = [int]($tab.y + $tab.height / 2)
+        [UxTestWindow]::DragAt($fromX, $fromY, $desktopX, 150, $desktop, $false, $true)
+        [UxTestWindow]::AssertWindowAtDropPoint($original, $desktopX, 150, 620, 540)
+        $windows = @(Get-TestEditorWindows)
+        if ($windows.Count -ne 1 -or $windows[0].hwnd -ne $original) { throw 'The drop replaced the single-tab window.' }
+        $null = Pick 'TabItem' $fixtureName
+        if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 980, 650, 0x14)) {
+            throw 'Could not restore the editor position for the remaining tests.'
+        }
+    }
+
+    Test-Ui 'Dragging a registry tab over the source content tears it out and allows dropping it back on the title bar' {
+        $original = $mainWindow
+        try {
+            Activate-Editor
+            Ui @('send-keys', 'ctrl+t', '--via', 'send-input', '--target', 'ToolsButton') | Out-Null
+            Go-ToKey 'Computer'
+            if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 800, 630, 0x14)) {
+                throw 'Could not position the source window for the tear-out.'
+            }
+            $tab = Pick 'TabItem' 'Computer'
+            $first = Pick 'TabItem' $fixtureName
+            $fromX = [int]($tab.x + $tab.width / 3)
+            $fromY = [int]($tab.y + $tab.height / 2)
+            [UxTestWindow]::ActivateAt($fromX, $fromY)
+            [UxTestWindow]::DragAt($fromX, $fromY, [int]($first.x + $first.width / 4), $fromY, $original, $false)
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "Computer,$fixtureName" }
+
+            $tab = Pick 'TabItem' 'Computer'
+            $fromX = [int]($tab.x + $tab.width / 3)
+            $fromY = [int]($tab.y + $tab.height / 2)
+            [UxTestWindow]::DragAt($fromX, $fromY, 260, 180, $original, $true, $true)
+            if (@(Get-TestEditorWindows).Count -ne 1) { throw 'Canceling over the source content opened another window.' }
+
+            [UxTestWindow]::DragAt($fromX, $fromY, 260, 180, $original, $false, $true)
+            $detached = Wait-TestEditorWindow @($original)
+            [UxTestWindow]::AssertWindowAtDropPoint($detached, 260, 180)
+            if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 620, 630, 0x14) -or
+                -not [UxTestWindow]::SetWindowPos($detached, 0, 680, 80, 630, 630, 0x14)) {
+                throw 'Could not arrange the editor windows side by side.'
+            }
+
+            $drop = Get-TestActivationPoint
+            Use-TestEditorWindow $detached
+            Wait-Ui { param($items) $items.name -like 'HKEY_CURRENT_USER, Hive,*' }
+            $tab = Pick 'TabItem' 'Computer'
+            $label = @(Elements $tab.children | Where-Object { $_.type -eq 'Text' -and $_.name -eq 'Computer' })[0]
+            if (-not $label -or $label.x -le $tab.x + 2) { throw 'Could not locate the tab body beside the label.' }
+            $fromX = [int](($tab.x + $label.x) / 2)
+            $fromY = [int]($label.y + $label.height / 2)
+            [UxTestWindow]::ActivateAt($fromX, $fromY)
+            [UxTestWindow]::DragAt($fromX, $fromY, $drop.X, $drop.Y, $original, $true, $true)
+            $null = Pick 'TabItem' 'Computer' -Window $detached
+            if ((Read-Ui -Window $original -All | Where-Object type -eq 'TabItem').name -contains 'Computer') {
+                throw 'Escape did not keep the tab in the source window.'
+            }
+
+            [UxTestWindow]::ActivateAt($fromX, $fromY)
+            [UxTestWindow]::DragAt($fromX, $fromY, $drop.X, $drop.Y, $original, $false, $true)
+
+            Use-TestEditorWindow $original
+            Wait-Ui {
+                param($items)
+                (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Computer" -and
+                    -not (Get-TestEditorWindows | Where-Object hwnd -eq $detached)
+            }
+            $tab = Pick 'TabItem' 'Computer'
+            Set-TestWindowForeground
+
+            $desktop = [UxTestWindow]::GetShellWindow()
+            $desktopX = [UxTestWindow]::FindDesktopDropX($desktop, 150)
+            $fromX = [int]($tab.x + $tab.width / 3)
+            $fromY = [int]($tab.y + $tab.height / 2)
+            [UxTestWindow]::DragAt($fromX, $fromY, $desktopX, 150, $desktop, $true, $true)
+            $null = Pick 'TabItem' 'Computer'
+            if (@(Get-TestEditorWindows).Count -ne 1) { throw 'Canceling over the desktop opened another window.' }
+
+            [UxTestWindow]::DragAt($fromX, $fromY, $desktopX, 150, $desktop, $false, $true)
+            $desktopWindow = Wait-TestEditorWindow @($original)
+            [UxTestWindow]::AssertWindowAtDropPoint($desktopWindow, $desktopX, 150)
+            Use-TestEditorWindow $desktopWindow
+            $tab = Pick 'TabItem' 'Computer'
+            $close = @(Elements $tab.children | Where-Object automationId -eq 'CloseButton')[0]
+            if (-not $close) { throw 'The moved tab has no close button.' }
+            Set-TestWindowForeground
+            [UxTestWindow]::LeftClickAt([int]($close.x + $close.width / 2), [int]($close.y + $close.height / 2))
+            Use-TestEditorWindow $original
+            Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq 1 -and
+                -not (Get-TestEditorWindows | Where-Object hwnd -eq $desktopWindow) }
+        } finally {
+            Use-TestEditorWindow $original
+            Get-TestEditorWindows | Where-Object hwnd -ne $original | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Dragging a registry tab preserves state and Escape cancels on the desktop and between windows' {
+        Browser
+        if ([bool]$ExpectAdministrator -ne ((Read-Ui).name -contains 'Running as administrator')) {
+            throw 'The Registry Editor window does not show the requested privilege mode.'
+        }
+        Ui @('send-keys', 'ctrl+t', '--via', 'send-input', '--target', 'ToolsButton') | Out-Null
+        Go-ToKey 'Computer'
+        Browser
+        Go-ToKey 'HKEY_CURRENT_USER\Software'
+        Go-ToKey $address
+        Go-ToKey "$address\Child"
+        Press 'Back'
+        Expect-HistoryLocation $address
+
+        $expectedRow = 'NeedleOne, REG_SZ, needle one'
+        # The elevated run uses read-only data because the Sandbox volume fails secure journal validation.
+        if (-not $ExpectAdministrator) {
+            $row = Select-Row 'NeedleOne'
+            Set-TestWindowForeground
+            [UxTestWindow]::DoubleClickAt([int]($row.x + $row.width / 3), [int]($row.y + $row.height / 2))
+            Wait-Ui { param($items) $items.automationId -contains 'ValueDataEditor' }
+            Ui @('set-value', 'ValueDataEditor', 'needle moved') | Out-Null
+            Primary
+            $expectedRow = 'NeedleOne, REG_SZ, needle moved'
+            Wait-Ui { param($items) $items.name -contains $expectedRow }
+        }
+        Press 'Filter' -CommandBarId 'Commands'
+        Wait-Ui { param($items) $items.automationId -contains 'FilterBox' }
+        Ui @('set-value', 'FilterBox', 'Needle') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'NeedleTwo, REG_SZ, needle two' -and $items.name -notcontains 'Counter, REG_DWORD, 0x00000001 (1)' }
+        $null = Select-Row 'NeedleOne'
+
+        $original = $mainWindow
+        try {
+            if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 620, 630, 0x14)) {
+                throw 'Could not position the editor beside the desktop drop point.'
+            }
+            $tab = Pick 'TabItem' $fixtureName
+            $fromX = [int]($tab.x + $tab.width / 3)
+            $fromY = [int]($tab.y + $tab.height / 2)
+            $desktop = [UxTestWindow]::GetShellWindow()
+            $desktopX = [UxTestWindow]::FindDesktopDropX($desktop, 150)
+
+            [UxTestWindow]::ActivateAt($fromX, $fromY)
+            [UxTestWindow]::DragAt($fromX, $fromY, $desktopX, 150, $desktop, $true, $true)
+            $null = Pick 'TabItem' $fixtureName
+            if (@(Get-TestEditorWindows).Count -ne 1) { throw 'Canceling the desktop drop opened another window.' }
+
+            [UxTestWindow]::DragAt($fromX, $fromY, $desktopX, 150, $desktop, $false, $true)
+            $detached = Wait-TestEditorWindow @($original)
+            if ((Read-Ui -Window $original -All | Where-Object type -eq 'TabItem').name -contains $fixtureName) {
+                throw 'The desktop drop left the tab in the source window.'
+            }
+            if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 620, 630, 0x14) -or
+                -not [UxTestWindow]::SetWindowPos($detached, 0, 680, 80, 630, 630, 0x14)) {
+                throw 'Could not arrange the two test windows side by side.'
+            }
+            Use-TestEditorWindow $detached
+            Set-TestWindowForeground
+            $tab = Pick 'TabItem' $fixtureName
+            $label = @(Elements $tab.children | Where-Object { $_.type -eq 'Text' -and $_.name -eq $fixtureName })[0]
+            if (-not $label) { throw 'The registry tab has no visible label for the drag.' }
+            $target = Pick 'TabItem' 'Computer' -Window $original
+            $fromX = [int]($label.x + $label.width / 2)
+            $fromY = [int]($label.y + $label.height / 2)
+            $toX = [int]($target.x + $target.width / 4)
+            $toY = [int]($target.y + $target.height / 2)
+
+            [UxTestWindow]::ActivateAt($fromX, $fromY)
+            [UxTestWindow]::DragAt($fromX, $fromY, $toX, $toY, $original, $true)
+            $null = Pick 'TabItem' $fixtureName
+            $null = Pick 'TabItem' 'Computer' -Window $original
+            if (@(Get-TestEditorWindows).Count -ne 2 -or (Read-Ui -Window $original -All | Where-Object type -eq 'TabItem').name -contains $fixtureName) {
+                throw 'Escape did not leave the tab in its original window.'
+            }
+
+            [UxTestWindow]::ActivateAt($fromX, $fromY)
+            [UxTestWindow]::DragAt($fromX, $fromY, $toX, $toY, $original, $false)
+            Use-TestEditorWindow $original
+            Wait-Ui {
+                param($items)
+                $row = $items | Where-Object { $_.type -eq 'ListItem' -and $_.name -eq $expectedRow }
+                $row -and ($items | Where-Object { $_.automationId -eq 'FilterBox' -and $_.value -eq 'Needle' }) -and
+                    (Ui @('get-property', $row.selector, '--property', 'IsSelected', '--json') | ConvertFrom-Json).properties.IsSelected -eq 'True' -and
+                    -not (Get-TestEditorWindows | Where-Object hwnd -eq $detached)
+            }
+            if ((@((Read-Ui | Where-Object type -eq 'TabItem').name) -join ',') -cne "$fixtureName,Computer") {
+                throw 'The moved tab did not land before the destination tab.'
+            }
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'moved-registry-tab.png')) | Out-Null
+            Expect-HistoryLocation $address
+            if (-not $ExpectAdministrator) {
+                Press 'Undo'
+                Wait-Ui { param($items) $items.name -contains 'NeedleOne, REG_SZ, needle one' }
+            }
+            Press 'Forward'
+            Expect-HistoryLocation "$address\Child"
+            Press 'Back'
+            Expect-HistoryLocation $address
+            Press 'Back'
+            Expect-HistoryLocation 'HKEY_CURRENT_USER\Software'
+            $null = Context-Menu (Pick 'TabItem' 'Computer').selector -Keyboard
+            $menu = Read-ContextMenu 'Close tab'
+            Ui @('invoke', ($menu.Items | Where-Object name -eq 'Close tab').selector) -Window $menu.Window | Out-Null
+            Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq 1 }
+        } finally {
+            Use-TestEditorWindow $original
+            Get-TestEditorWindows | Where-Object hwnd -ne $original | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Dragging the title bar after a registry tab switch moves the same window' {
+        Go-ToKey $address
+        Set-TestWindowForeground
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 80, 80, 950, 680, 0x14)) {
+            throw 'Could not position the fixture window.'
+        }
+        Ui @('send-keys', 'ctrl+t', '--via', 'send-input', '--target', 'ToolsButton') | Out-Null
+        Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq 2 }
+        Go-ToKey 'HKEY_CURRENT_USER\Software'
+
+        $tab = Pick 'TabItem' $fixtureName
+        [UxTestWindow]::LeftClickAt([int]($tab.x + $tab.width / 3), [int]($tab.y + $tab.height / 2))
+        Wait-Ui { param($items) $items.name -contains 'NeedleTwo, REG_SZ, needle two' }
+
+        $items = Read-Ui
+        $add = $items | Where-Object automationId -eq 'AddButton'
+        $minimize = $items | Where-Object automationId -eq 'Minimize'
+        $x = [int](($add.x + $add.width + $minimize.x) / 2)
+        $y = [int]($add.y + $add.height / 2)
+        [UxTestWindow]::DescribeMouse($mainWindow, $x, $y) | Set-Content (Join-Path $ArtifactDirectory 'caption-hit-test.txt')
+        Ui @('drag', "$x,$y", "$($x + 72),$($y + 49)", '--hold-ms', '120', '--dwell-ms', '200') | Out-Null
+        $after = Read-Ui | Where-Object automationId -eq 'AddButton'
+        if ([Math]::Abs($after.x - $add.x - 72) -gt 5 -or [Math]::Abs($after.y - $add.y - 49) -gt 5 -or
+            @(Get-TestEditorWindows).Count -ne 1) {
+            Get-TestEditorWindows | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $ArtifactDirectory 'caption-drag-windows.json')
+            Get-TestEditorWindows | Where-Object hwnd -ne $mainWindow | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+            throw "Dragging blank caption space moved the source by $($after.x - $add.x),$($after.y - $add.y) or opened a second window."
+        }
+
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'title-bar-drag.png')) | Out-Null
+    }
+
     Test-Ui 'Favorites bar switches between open folder menus on hover' {
-        $appProcess.CloseMainWindow() | Out-Null
+        Get-TestEditorWindows | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
         if (-not $appProcess.WaitForExit(15000)) { throw 'The editor did not close for Favorites setup.' }
         $settings = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json -AsHashtable
         $settings.ShowFavoritesBar = $true
@@ -7565,7 +8127,7 @@ try {
         Ui @('hover', 'FavoriteBarFolder_hover-second') | Out-Null
         [void](Read-ContextMenu 'Second folder key')
         Ui @('hover', 'FavoriteBarOverflowButton') | Out-Null
-        [void](Read-ContextMenu 'Open Favorites sidebar')
+        [void](Read-ContextMenu 'Show Favorites')
         Ui @('hover', 'FavoriteBarFolder_hover-first') | Out-Null
         $menu = Read-ContextMenu 'First folder key'
         Ui @('send-keys', 'esc', '--via', 'send-input') -Window $menu.Window | Out-Null

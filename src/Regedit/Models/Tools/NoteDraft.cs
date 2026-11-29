@@ -76,12 +76,34 @@ public sealed class NoteDraft : ObservableObject
                 this._deletedText = null;
             }
 
-            if (this.SetProperty(ref this._text, value))
-            {
-                this.OnPropertyChanged(nameof(this.IsDirty));
-                this.OnPropertyChanged(nameof(this.HasContent));
-                this.OnPropertyChanged(nameof(this.CanUndoDelete));
-            }
+            this.SetText(value);
+        }
+    }
+
+    private void SetText(string text)
+    {
+        if (this.SetProperty(ref this._text, text, nameof(this.Text)))
+        {
+            this.OnPropertyChanged(nameof(this.IsDirty));
+            this.OnPropertyChanged(nameof(this.HasContent));
+            this.OnPropertyChanged(nameof(this.CanUndoDelete));
+        }
+    }
+
+    internal void ReloadSaved(KeyNote? note)
+    {
+        if (note is not null)
+        {
+            this.Target = note with { Text = string.Empty };
+        }
+
+        var text = note?.Text ?? string.Empty;
+        if (this._text != text)
+        {
+            this._savedText = text;
+            this._deletedText = null;
+            this.SaveError = null;
+            this.SetText(text);
         }
     }
 

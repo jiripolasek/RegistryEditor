@@ -84,12 +84,27 @@ public sealed partial class RegistryUsagePage : Page
         AutomationProperties.SetName(list, "Subkeys by value data size");
         AutomationProperties.SetAutomationId(list, "RegistryUsageSubkeys");
         list.Loaded += this.ResultsList_FirstLoaded;
+        if (viewModel.SelectedSubkey is { } selected)
+        {
+            list.Loaded += RestoreSelection;
+
+            void RestoreSelection(object sender, RoutedEventArgs args)
+            {
+                list.Loaded -= RestoreSelection;
+                this.SelectSubkey(selected);
+            }
+        }
+
         list.SelectionChanged += (_, _) => this.ViewModel.SelectedSubkey = (list.SelectedItem as RegistryUsageEntry)?.Location;
-        viewModel.SelectionRequested += location =>
-            list.SelectedItem = viewModel.Rows.FirstOrDefault(row => location.IsSameLocation(row.Location));
+        viewModel.SelectionRequested += this.SelectSubkey;
         list.DoubleTapped += this.Subkey_DoubleTapped;
         list.PreviewKeyDown += this.Subkey_PreviewKeyDown;
         ListContextMenu.Attach(list, this.CreateSubkeyMenu);
+    }
+
+    private void SelectSubkey(RegistryLocation location)
+    {
+        this.ResultsList.SelectedItem = this.ViewModel.Rows.FirstOrDefault(row => location.IsSameLocation(row.Location));
     }
 
     private void SubkeyIcon_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)

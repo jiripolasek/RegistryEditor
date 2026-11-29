@@ -32,8 +32,8 @@ public sealed partial class MainWindow
                 {
                     IconSource = new FontIconSource { Glyph = "\uE728", FontSize = 16 },
                     AutomationId = "ToolbarFavorites",
-                    ToolTip = "Open Favorites in the right sidebar",
-                    Command = new RelayCommand(() => this.ShowTools(ToolKind.Favorites, true)),
+                    ToolTip = "Show Favorites",
+                    Command = new RelayCommand(this.ShowFavorites),
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Favorites)
                 }),
             (ToolbarButtons.Notes,
@@ -117,7 +117,7 @@ public sealed partial class MainWindow
                 command.Flyout = this.Settings.OpenFavoritesMenu ? this._favoritesMenu : null;
                 command.ToolTip = this.Settings.OpenFavoritesMenu
                     ? "Show favorites menu"
-                    : "Open Favorites in the right sidebar";
+                    : "Show Favorites";
             }
 
             command.IsChecked = button switch

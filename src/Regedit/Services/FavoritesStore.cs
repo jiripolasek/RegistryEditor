@@ -13,17 +13,32 @@ internal sealed class FavoritesStore
 {
     internal event EventHandler? Changed;
 
-    private readonly AppSettings _settings;
-    private readonly Action _save;
+    private AppSettings _settings;
+    private readonly Action<AppSettings> _save;
 
     internal IReadOnlyList<Favorite> Favorites => this._settings.Favorites;
 
     internal IReadOnlyList<FavoriteFolder> Folders => this._settings.FavoriteFolders;
 
-    internal FavoritesStore(AppSettings settings, Action save)
+    internal FavoritesStore(AppSettings settings, Action<AppSettings> save)
     {
         this._settings = settings;
         this._save = save;
+    }
+
+    internal void Reload(AppSettings settings)
+    {
+        if (settings.LoadError is not null)
+        {
+            return;
+        }
+
+        var changed = !this.Folders.SequenceEqual(settings.FavoriteFolders) || !this.Favorites.SequenceEqual(settings.Favorites);
+        this._settings = settings;
+        if (changed)
+        {
+            this.Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     internal string FolderPath(string? id)
@@ -161,7 +176,7 @@ internal sealed class FavoritesStore
         try
         {
             change();
-            this._save();
+            this._save(this._settings);
         }
         catch
         {

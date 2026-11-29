@@ -58,12 +58,28 @@ internal static class WorkspaceRestoreTests
         check(
             restored == 1 && captured is { ReplaceTabs: false, StartInvestigations: false },
             "Workspace preview defaults to Add and does not start investigations");
+
+        var openedInNewWindow = 0;
+        view.OpenInNewWindowRequested += (target, options, _) =>
+        {
+            check(
+                ReferenceEquals(target, workspace) && options is { OpenInNewWindow: true, ReplaceTabs: false, StartInvestigations: true },
+                "Opening a new window preserves the saved targets and Start option");
+            openedInNewWindow++;
+            return Task.CompletedTask;
+        };
+        preview = new TaskCompletionSource<WorkspaceRestoreOptions?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var opened = view.OpenCommand.ExecuteAsync(null);
+        preview.SetResult(new WorkspaceRestoreOptions(StartInvestigations: true, OpenInNewWindow: true));
+        await opened;
+        check(restored == 1 && openedInNewWindow == 1, "Opening in a new window does not restore into the source window");
+
         preview = new TaskCompletionSource<WorkspaceRestoreOptions?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var closed = view.OpenCommand.ExecuteAsync(null);
         view.Close();
-        preview.SetResult(new WorkspaceRestoreOptions(true, true));
+        preview.SetResult(new WorkspaceRestoreOptions(OpenInNewWindow: true));
         await closed;
-        check(restored == 1, "Closing a workspace tab while preview is pending cannot install a late restore");
+        check(restored == 1 && openedInNewWindow == 1, "Closing a workspace tab while preview is pending cannot install a late restore");
         if (registryTests)
         {
             await RunRegistryAsync(check);

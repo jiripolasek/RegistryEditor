@@ -22,6 +22,13 @@ public sealed record RegistryEntry(
     private string? _accessibleName;
     private string? _data;
 
+    internal RegistryEntry CopyForTransfer()
+    {
+        var copy = this with { };
+        copy.PropertyChanged = null;
+        return copy;
+    }
+
     public RegistryValue? Value { get => this._value; init => this._value = value; }
 
     public bool IsDefaultPlaceholder { get => this._isDefaultPlaceholder; init => this._isDefaultPlaceholder = value; }

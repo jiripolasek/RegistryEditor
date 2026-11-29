@@ -18,6 +18,9 @@ public static class UxTestWindow {
     public static extern nint GetForegroundWindow();
 
     [DllImport("user32.dll")]
+    public static extern nint GetShellWindow();
+
+    [DllImport("user32.dll")]
     public static extern uint GetDpiForWindow(nint hwnd);
 
     [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true)]
@@ -64,9 +67,20 @@ public static class UxTestWindow {
         public nuint ExtraInfo;
     }
     [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardInput {
+        public ushort Key, Scan;
+        public uint Flags, Time;
+        public nuint ExtraInfo;
+    }
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputData {
+        [FieldOffset(0)] public MouseInput Mouse;
+        [FieldOffset(0)] public KeyboardInput Keyboard;
+    }
+    [StructLayout(LayoutKind.Sequential)]
     private struct Input {
         public uint Type;
-        public MouseInput Mouse;
+        public InputData Data;
     }
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, [In] Input[] inputs, int size);
@@ -80,10 +94,51 @@ public static class UxTestWindow {
 
     [StructLayout(LayoutKind.Sequential)]
     private struct ScreenPoint { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScreenRect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public ScreenRect Monitor, Work; public uint Flags; }
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint window, out ScreenRect bounds);
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromPoint(ScreenPoint point, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+
+    public static void AssertWindowAtDropPoint(nint window, int x, int y, int expectedWidth = 0, int expectedHeight = 0) {
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        var monitor = MonitorFromPoint(new ScreenPoint { X = x, Y = y }, 0);
+        if (!GetMonitorInfo(monitor, ref info))
+            throw new System.InvalidOperationException("Could not measure the drop monitor.");
+        var work = info.Work;
+        ScreenRect bounds = default;
+        var atDropPoint = System.Threading.SpinWait.SpinUntil(() => {
+            if (!GetWindowRect(window, out bounds)) return false;
+            int width = bounds.Right - bounds.Left, height = bounds.Bottom - bounds.Top;
+            if (width > work.Right - work.Left || height > work.Bottom - work.Top) return false;
+            return bounds.Left == System.Math.Clamp(x, work.Left, work.Right - width) &&
+                bounds.Top == System.Math.Clamp(y, work.Top, work.Bottom - height) &&
+                (expectedWidth == 0 || width == expectedWidth) && (expectedHeight == 0 || height == expectedHeight);
+        }, 1500);
+        if (!atDropPoint)
+            throw new System.InvalidOperationException($"Window {window} did not reach the expected bounds for drop {x},{y}. Its bounds were {bounds.Left},{bounds.Top} to {bounds.Right},{bounds.Bottom}.");
+    }
+
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(ScreenPoint point);
     [DllImport("user32.dll")]
     private static extern nint GetAncestor(nint hwnd, uint flags);
+
+    public static nint GetRootWindowAt(int x, int y) => GetAncestor(WindowFromPoint(new ScreenPoint { X = x, Y = y }), 2);
+
+    public static int FindDesktopDropX(nint desktop, int y) {
+        if (desktop != 0 && GetWindowRect(desktop, out var bounds)) {
+            for (int x = 840; x < bounds.Right - 120; x += 40) {
+                if (GetRootWindowAt(x, y) == desktop) return x;
+            }
+        }
+        throw new System.InvalidOperationException("Could not locate an exposed desktop drop point.");
+    }
 
     [DllImport("user32.dll")]
     private static extern nint GetWindow(nint hwnd, uint command);
@@ -160,22 +215,22 @@ public static class UxTestWindow {
         System.Math.Abs((int)(a >> 8 & 255) - (int)(b >> 8 & 255)) +
         System.Math.Abs((int)(a >> 16 & 255) - (int)(b >> 16 & 255));
 
-    private static void MoveCursor(int x, int y) {
-        if (SetCursorPos(x, y)) return;
+    private static void MoveCursor(int x, int y, bool inject = false) {
+        if (!inject && SetCursorPos(x, y)) return;
         // SendInput takes absolute coordinates from 0 to 65535 over the entire virtual screen.
         const int virtualLeft = 76, virtualTop = 77, virtualWidth = 78, virtualHeight = 79;
         const uint moveAbsoluteOnVirtualDesktop = 0x0001 | 0x8000 | 0x4000;
-        var move = new Input { Mouse = new MouseInput {
+        var move = new Input { Data = new InputData { Mouse = new MouseInput {
             X = (int)System.Math.Round((x - GetSystemMetrics(virtualLeft)) * 65535d / System.Math.Max(1, GetSystemMetrics(virtualWidth) - 1)),
             Y = (int)System.Math.Round((y - GetSystemMetrics(virtualTop)) * 65535d / System.Math.Max(1, GetSystemMetrics(virtualHeight) - 1)),
             Flags = moveAbsoluteOnVirtualDesktop
-        } };
+        } } };
         if (SendInput(1, new[] { move }, Marshal.SizeOf<Input>()) != 1 ||
             !System.Threading.SpinWait.SpinUntil(() => GetCursorPos(out var point) && point.X == x && point.Y == y, 500))
             throw new System.InvalidOperationException("Windows did not move the cursor to the test window.");
     }
 
-    private static void MoveToTestPoint(int x, int y) {
+    private static void MoveToTestPoint(int x, int y, bool inject = false) {
         RequireForeground();
         var point = new ScreenPoint { X = x, Y = y };
         var hit = GetAncestor(WindowFromPoint(point), 2);
@@ -183,7 +238,7 @@ public static class UxTestWindow {
         GetWindowThreadProcessId(TargetWindow, out var targetProcess);
         if (hit == 0 || hitProcess != targetProcess)
             throw new System.InvalidOperationException($"Another window covers the test target at {x},{y}.");
-        MoveCursor(x, y);
+        MoveCursor(x, y, inject);
         // Moving away from a tab can dismiss its tooltip before the click.
         if (!System.Threading.SpinWait.SpinUntil(() => GetAncestor(WindowFromPoint(point), 2) == TargetWindow, 5000))
             throw new System.InvalidOperationException($"A popup covers the test target at {x},{y}.");
@@ -230,6 +285,60 @@ public static class UxTestWindow {
         MoveToTestPoint(x, y);
         Click(0, 0x0002, 0x0004);
     }
+    private static uint ScreenColor(int x, int y) {
+        var dc = GetDC(0);
+        try { return GetPixel(dc, x, y); }
+        finally { ReleaseDC(0, dc); }
+    }
+
+    public static void DragAt(int fromX, int fromY, int toX, int toY, nint destination, bool cancel, bool checkPreview = false) {
+        MoveToTestPoint(fromX, fromY, inject: true);
+        var initialDestination = GetRootWindowAt(toX, toY);
+        var scale = GetDpiForWindow(TargetWindow) / 96d;
+        var previewX = toX + (int)(22 * scale);
+        var previewY = toY + (int)(32 * scale);
+        var background = checkPreview ? ScreenColor(previewX, previewY) : 0;
+        uint previewColor = 0;
+        SendMouseButton(0x0002);
+        try {
+            System.Threading.Thread.Sleep(120);
+            for (var step = 1; step <= 12; step++) {
+                MoveCursor(fromX + (toX - fromX) * step / 12, fromY + (toY - fromY) * step / 12, inject: true);
+                System.Threading.Thread.Sleep(20);
+            }
+            var hit = GetRootWindowAt(toX, toY);
+            if (hit != destination)
+                throw new System.InvalidOperationException($"The drag destination {destination} at {toX},{toY} is covered. Window before press: {initialDestination}, window during drag: {hit}.");
+            if (checkPreview) {
+                if (!System.Threading.SpinWait.SpinUntil(() => ColorDistance(ScreenColor(previewX, previewY), background) > 60, 1000))
+                    throw new System.InvalidOperationException("The drag preview did not follow the cursor to the destination.");
+                previewColor = ScreenColor(previewX, previewY);
+            }
+            if (cancel) {
+                if (GetForegroundWindow() != TargetWindow)
+                    throw new System.InvalidOperationException($"The source lost foreground during the drag to window {GetForegroundWindow()}.");
+                var escape = new Input { Type = 1, Data = new InputData { Keyboard = new KeyboardInput { Key = 0x1B } } };
+                var up = escape;
+                up.Data.Keyboard.Flags = 0x0002;
+                if (SendInput(2, new[] { escape, up }, Marshal.SizeOf<Input>()) != 2)
+                    throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Escape input was not accepted.");
+                if (checkPreview && !System.Threading.SpinWait.SpinUntil(() => ColorDistance(ScreenColor(previewX, previewY), previewColor) > 60, 1000))
+                    throw new System.InvalidOperationException("Escape did not dismiss the drag preview while the mouse was held.");
+            }
+            System.Threading.Thread.Sleep(150);
+        } finally {
+            SendMouseButton(0x0004);
+        }
+        if (checkPreview && !cancel && !System.Threading.SpinWait.SpinUntil(() => ColorDistance(ScreenColor(previewX, previewY), previewColor) > 60, 1000))
+            throw new System.InvalidOperationException("Releasing the mouse did not dismiss the drag preview.");
+    }
+
+    private static void SendMouseButton(uint flags) {
+        var input = new Input { Data = new InputData { Mouse = new MouseInput { Flags = flags } } };
+        if (SendInput(1, new[] { input }, Marshal.SizeOf<Input>()) != 1)
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Drag input was not accepted.");
+    }
+
     public static void RightClickAt(int x, int y) {
         MoveToTestPoint(x, y);
         Click(0, 0x0008, 0x0010);
@@ -270,9 +379,9 @@ public static class UxTestWindow {
         SendMouse(data, downFlags, upFlags);
     }
     private static void SendMouse(uint data, uint downFlags, uint upFlags) {
-        var down = new Input { Type = 0, Mouse = new MouseInput { X = 0, Y = 0, Data = data, Flags = downFlags, Time = 0, ExtraInfo = 0 } };
+        var down = new Input { Data = new InputData { Mouse = new MouseInput { Data = data, Flags = downFlags } } };
         var up = down;
-        up.Mouse.Flags = upFlags;
+        up.Data.Mouse.Flags = upFlags;
         var inputs = new[] { down, up };
         if (SendInput(2, inputs, Marshal.SizeOf<Input>()) != 2)
             throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Mouse input was not accepted.");

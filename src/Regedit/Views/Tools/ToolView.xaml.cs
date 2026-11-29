@@ -68,6 +68,10 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
 
     internal JournalSurfaceViewModel? JournalSurface { get; }
 
+    internal bool CanMoveToNewWindow => !this._busy && (this.JournalSurface is null
+        || !this.JournalSurface.ToggleArchiveCommand.IsRunning && !this.JournalHistory.ArchiveAllCommand.IsRunning
+        && !this.JournalHistory.RevertCommand.IsRunning);
+
     private InvestigationRow[] Selected => this.Results.SelectedItems.OfType<InvestigationRow>().ToArray();
 
     private NoteDraft? SelectedNoteRow => (this.Results.SelectedItem as InvestigationRow)?.Source as NoteDraft;
@@ -304,7 +308,9 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         }
 
         this.LocalControls.ShowColumns = source.LocalControls.ShowColumns;
-        this.Search.Text = source.Search.Text;
+        this._detailsExpanded = source._detailsExpanded;
+        this._detailsCollapsed = source._detailsCollapsed;
+        this.LocalControls.SearchText = source.Search.Text;
         this._refreshing = false;
         if (this.Notes is { } notes)
         {
@@ -313,7 +319,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                 notes.CurrentLocation = this._window.ViewModel.ContextLocation;
             }
 
-            notes.Selected = source.Notes?.Selected;
+            notes.Selected = source.Notes?.Selected is { } note ? this._window.ViewModel.NoteStore.Get(note.Target) : null;
         }
 
         if (this.WatchSurface is { } watches && source.WatchSurface is { } sourceWatches)

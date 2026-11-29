@@ -21,7 +21,7 @@ internal static class AppServices
 {
     internal static ServiceCollection Configure(IJumpListBackend jumpListBackend, string? settingsPath = null)
     {
-        settingsPath = Path.GetFullPath(settingsPath ?? Path.Combine(AppSettings.Folder, "settings.json"));
+        settingsPath = Path.GetFullPath(settingsPath ?? AppSettings.FilePath);
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(_ => AppLogging.Open());
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
@@ -36,14 +36,11 @@ internal static class AppServices
         services.AddSingleton(provider => new JumpListService(
             provider.GetRequiredService<Func<AppSettings>>(), provider.GetRequiredService<IJumpListBackend>(), settingsPath,
             provider.GetRequiredService<ILogger<JumpListService>>()));
-        services.AddScoped(provider =>
+        services.AddSingleton(provider => new FavoritesStore(
+            provider.GetRequiredService<Func<AppSettings>>()(), settings => settings.Save(settingsPath)));
+        services.AddSingleton(provider =>
         {
-            var settings = provider.GetRequiredService<AppSettings>();
-            return new FavoritesStore(settings, () => settings.Save(settingsPath));
-        });
-        services.AddScoped(provider =>
-        {
-            var settings = provider.GetRequiredService<AppSettings>();
+            var settings = provider.GetRequiredService<Func<AppSettings>>()();
             return new InvestigationStore(settings, () => settings.Save(settingsPath));
         });
         services.AddScoped(provider =>
@@ -58,7 +55,8 @@ internal static class AppServices
         });
         services.AddScoped(_ => CreateJournal());
         services.AddScoped(provider => new JournalViewModel(
-            provider.GetRequiredService<RegistryJournal>(), provider.GetRequiredService<ILogger<JournalViewModel>>()));
+            provider.GetRequiredService<RegistryJournal>(), provider.GetRequiredService<ILogger<JournalViewModel>>(),
+            broadcaster: provider.GetRequiredService<RegistryHistoryBroadcaster>()));
         services.AddScoped(provider => new RegistryService { Journal = provider.GetRequiredService<RegistryJournal>() });
         services.AddSingleton<RegistryEntryClipboard>();
         services.AddSingleton<RegistryHistoryBroadcaster>();
