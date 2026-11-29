@@ -23,6 +23,8 @@ public sealed partial class ColumnRow : Grid
     private INotifyPropertyChanged? _observedItem;
     private CheckBox? _selectionBox;
     private Border? _leadingCell;
+    private readonly PointerEventHandler _rowEntered;
+    private readonly PointerEventHandler _rowExited;
     private ListViewItem? _container;
     private bool _pointerOver;
 
@@ -31,6 +33,8 @@ public sealed partial class ColumnRow : Grid
 
     public ColumnRow()
     {
+        this._rowEntered = this.RowEntered;
+        this._rowExited = this.RowExited;
         this.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         this.Loaded += this.RowLoaded;
         this.Unloaded += this.RowUnloaded;
@@ -298,8 +302,8 @@ public sealed partial class ColumnRow : Grid
             if (parent is ListViewItem container && this._container is null)
             {
                 this._container = container;
-                container.AddHandler(PointerEnteredEvent, new PointerEventHandler(this.RowEntered), true);
-                container.AddHandler(PointerExitedEvent, new PointerEventHandler(this.RowExited), true);
+                container.AddHandler(PointerEnteredEvent, this._rowEntered, true);
+                container.AddHandler(PointerExitedEvent, this._rowExited, true);
             }
 
             if (parent is ColumnListView owner)
@@ -327,8 +331,8 @@ public sealed partial class ColumnRow : Grid
     {
         if (this._container is { } container)
         {
-            container.RemoveHandler(PointerEnteredEvent, new PointerEventHandler(this.RowEntered));
-            container.RemoveHandler(PointerExitedEvent, new PointerEventHandler(this.RowExited));
+            container.RemoveHandler(PointerEnteredEvent, this._rowEntered);
+            container.RemoveHandler(PointerExitedEvent, this._rowExited);
             this._container = null;
         }
 

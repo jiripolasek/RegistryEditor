@@ -35,6 +35,8 @@ public sealed partial class RegistryUsagePage : Page
 
     internal void FocusResults() => this.ResultsList.Focus(FocusState.Keyboard);
 
+    internal void StopTrackingBindings() => this.Bindings.StopTracking();
+
     internal RegistryUsagePage(MainWindow window, RegistryUsageTab viewModel)
     {
         this.ViewModel = viewModel;

@@ -23,6 +23,15 @@ public sealed partial class SettingsPage : Page
 
     internal Button MenuButton => this.PageHeader.MenuButton;
 
+    internal void StopTrackingBindings()
+    {
+        this.Bindings.StopTracking();
+        foreach (var preset in this.WebSearchPresets.Items.OfType<MenuFlyoutItem>())
+        {
+            preset.Command = null;
+        }
+    }
+
     private string AppVersion => $"Version {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}";
 
     private Visibility TerminalSettingsVisibility => Visibility.Visible;

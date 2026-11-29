@@ -536,6 +536,12 @@ public sealed partial class MainWindow : Window
             case BrowserPage browser:
                 browser.CancelWork();
                 break;
+            case SettingsPage settings:
+                settings.StopTrackingBindings();
+                break;
+            case RegistryUsagePage usage:
+                usage.StopTrackingBindings();
+                break;
             case InvestigationPage investigation:
                 investigation.DismissNotification();
                 break;

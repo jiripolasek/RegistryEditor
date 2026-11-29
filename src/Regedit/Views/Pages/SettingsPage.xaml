@@ -423,7 +423,7 @@
                         </toolkit:SettingsExpander.HeaderIcon>
                         <DropDownButton Content="Use preset">
                             <DropDownButton.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                <MenuFlyout x:Name="WebSearchPresets" Placement="BottomEdgeAlignedLeft">
                                     <MenuFlyoutItem
                                         Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
                                         CommandParameter="{x:Bind services:RegistryWebSearch.Bing}"

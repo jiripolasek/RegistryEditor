@@ -236,11 +236,13 @@ public sealed partial class MainWindow
             var hide = new MenuFlyoutItem
             {
                 Text = "Hide from toolbar",
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) },
-                Command = this.Preferences.HideToolbarButtonCommand,
-                CommandParameter = button
+                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) }
             };
-            hide.Click += (_, _) => this.DispatcherQueue.TryEnqueue(() => (this.SelectedTabContent as BrowserPage)?.FocusToolsButton());
+            hide.Click += (_, _) =>
+            {
+                this.Preferences.HideToolbarButtonCommand.Execute(button);
+                this.DispatcherQueue.TryEnqueue(() => (this.SelectedTabContent as BrowserPage)?.FocusToolsButton());
+            };
             menu.Items.Add(hide);
         }
 
