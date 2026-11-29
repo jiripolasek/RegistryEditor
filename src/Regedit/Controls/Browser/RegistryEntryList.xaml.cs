@@ -33,6 +33,7 @@ public sealed partial class RegistryEntryList : UserControl
 
     internal event Action<string>? RenameRejected;
 
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _loadingDelay;
     private bool _showPreview;
     private bool _syncingSelection;
     private bool _publishingLayout;
@@ -47,6 +48,19 @@ public sealed partial class RegistryEntryList : UserControl
     public RegistryEntryList()
     {
         this.InitializeComponent();
+        this._loadingDelay = this.DispatcherQueue.CreateTimer();
+        this._loadingDelay.Interval = TimeSpan.FromMilliseconds(200);
+        this._loadingDelay.IsRepeating = false;
+        this.Loaded += (_, _) =>
+        {
+            this._loadingDelay.Tick += this.LoadingDelay_Tick;
+            this.ShowLoading(this.ViewModel?.IsLoading == true);
+        };
+        this.Unloaded += (_, _) =>
+        {
+            this.ShowLoading(false);
+            this._loadingDelay.Tick -= this.LoadingDelay_Tick;
+        };
         this.Entries.KeepFocusOnItemsSourceChange = true;
         var list = this.EntriesList;
         AutomationProperties.SetName(list, "Registry keys and values");
@@ -67,6 +81,25 @@ public sealed partial class RegistryEntryList : UserControl
         MiddleClick.Attach(
             this.EntriesList, args => MiddleClick.Container<ListViewItem>(this.EntriesList, args)?.Content as RegistryEntry,
             entry => this.OpenInBackground?.Invoke(entry));
+    }
+
+    private void LoadingDelay_Tick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        this.LoadingRing.IsActive = this.IsLoaded && this.ViewModel.IsLoading;
+    }
+
+    private void ShowLoading(bool loading)
+    {
+        if (loading)
+        {
+            // Fast registry reads finish before an animated indicator would be useful.
+            this._loadingDelay.Start();
+        }
+        else
+        {
+            this._loadingDelay.Stop();
+            this.LoadingRing.IsActive = false;
+        }
     }
 
     private void NoteMarker_Click(object sender, RoutedEventArgs args)
@@ -108,6 +141,11 @@ public sealed partial class RegistryEntryList : UserControl
 
         this.ViewModel.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName == nameof(viewModel.IsLoading))
+            {
+                this.ShowLoading(this.IsLoaded && viewModel.IsLoading);
+            }
+
             if (args.PropertyName == nameof(viewModel.Entries))
             {
                 this.Entries.RestoreFocusAfterRowsChange();
