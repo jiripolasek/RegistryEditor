@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Collections.Specialized;
 using System.Text.Json;
 using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
@@ -127,9 +128,9 @@ internal static class ComputerRootTests
             "Computer title and status describe the hive overview");
         var previousEntries = viewModel.Entries;
         var entryUpdates = 0;
-        viewModel.PropertyChanged += (_, args) =>
+        previousEntries.CollectionChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(viewModel.Entries))
+            if (args.Action == NotifyCollectionChangedAction.Reset)
             {
                 entryUpdates++;
             }
@@ -139,8 +140,8 @@ internal static class ComputerRootTests
             viewModel.Error is null && viewModel.Title == "SERVER01 · 32-bit" && viewModel.Entries.Count == 2,
             "Server overview loads without querying a remote registry");
         check(
-            entryUpdates == 1 && previousEntries.Count == 5 && !ReferenceEquals(previousEntries, viewModel.Entries),
-            "Navigation publishes one complete list without mutating the previous contents");
+            entryUpdates == 1 && ReferenceEquals(previousEntries, viewModel.Entries),
+            "Navigation publishes the new rows with one reset of the same collection");
         entryUpdates = 0;
         viewModel.SelectedEntry = viewModel.Entries[0];
         viewModel.Filter = "LOC";
@@ -166,6 +167,12 @@ internal static class ComputerRootTests
         check(viewModel.Location == local, "Back restores the previous computer root");
         await viewModel.ForwardCommand.ExecuteAsync(null);
         check(viewModel.Location == remote, "Forward restores the server root");
+        var oldRow = viewModel.Entries[0];
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        check(
+            ReferenceEquals(previousEntries, viewModel.Entries) && !ReferenceEquals(oldRow, viewModel.Entries[0])
+            && oldRow.Key == viewModel.Entries[0].Key,
+            "Refreshing the same key publishes fresh row objects in the existing collection");
         await viewModel.NavigateAsync(remote with { View = RegistryView.Registry64 });
         check(
             !viewModel.Is32Bit

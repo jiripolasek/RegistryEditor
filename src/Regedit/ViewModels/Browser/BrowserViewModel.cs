@@ -10,6 +10,7 @@ using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Core.Workspaces;
+using JPSoftworks.Regedit.Infrastructure.Collections;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Persistence;
@@ -108,8 +109,9 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     internal bool IsAdministrator { get; set; }
 
-    [ObservableProperty]
-    public partial ObservableCollection<RegistryEntry> Entries { get; private set; } = [];
+    private readonly BulkObservableCollection<RegistryEntry> _entries = [];
+
+    public ObservableCollection<RegistryEntry> Entries => this._entries;
 
     public int VisibleEntryCount => this.Entries.Count(entry => !entry.IsParent);
 
@@ -1497,7 +1499,10 @@ public sealed partial class BrowserViewModel : ObservableObject
                 this.SelectedEntry = null;
             }
 
-            this.Entries = new ObservableCollection<RegistryEntry>(entries);
+            // The view captures keyboard focus before WinUI recycles the rows on Reset.
+            this.OnPropertyChanging(nameof(this.Entries));
+            this._entries.ReplaceAll(entries);
+            this.OnPropertyChanged(nameof(this.Entries));
             if (selection.Count > 0)
             {
                 this.SetSelection(entries.Intersect(selection));

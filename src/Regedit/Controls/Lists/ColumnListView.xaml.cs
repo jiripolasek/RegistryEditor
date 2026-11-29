@@ -130,6 +130,8 @@ public sealed partial class ColumnListView : UserControl
 
     internal bool KeepFocusOnItemsSourceChange { get; set; }
 
+    private XamlRoot? _focusedListRoot;
+
     internal bool SelectFirstOnNextItemsSourceChange { get; set; }
 
     public ListViewSelectionMode SelectionMode
@@ -852,14 +854,25 @@ public sealed partial class ColumnListView : UserControl
 
     private void SetItemsSource(object? source)
     {
-        var selectFirst = this.SelectFirstOnNextItemsSourceChange;
-        this.SelectFirstOnNextItemsSourceChange = false;
+        this.CaptureFocusBeforeRowsChange();
+        this.Items.ItemsSource = source;
+        this.RestoreFocusAfterRowsChange();
+    }
+
+    internal void CaptureFocusBeforeRowsChange()
+    {
         var root = this.KeepFocusOnItemsSourceChange ? this.Items.XamlRoot : null;
         var previous = root is not null ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
-        var hadListFocus = previous == this.Items || this.IsFocusInRow(previous);
-        this.Items.ItemsSource = source;
+        this._focusedListRoot = previous == this.Items || this.IsFocusInRow(previous) ? root : null;
+    }
 
-        if (!hadListFocus || root is null || FocusManager.GetFocusedElement(root) is not UIElement fallback)
+    internal void RestoreFocusAfterRowsChange()
+    {
+        var root = this._focusedListRoot;
+        this._focusedListRoot = null;
+        var selectFirst = this.SelectFirstOnNextItemsSourceChange;
+        this.SelectFirstOnNextItemsSourceChange = false;
+        if (root is null || FocusManager.GetFocusedElement(root) is not UIElement fallback)
         {
             return;
         }

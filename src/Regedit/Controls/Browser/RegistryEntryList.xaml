@@ -140,7 +140,7 @@
             EditCommitting="Entries_EditCommitting"
             EditEnded="Entries_EditEnded"
             EditOnF2="False"
-            ItemsSource="{x:Bind ViewModel.Entries, Mode=OneWay}"
+            ItemsSource="{x:Bind ViewModel.Entries}"
             LayoutChanged="Entries_LayoutChanged"
             SelectionCheckBoxes="Overlay"
             SortRequested="Entries_SortRequested"
