@@ -199,9 +199,9 @@ public sealed class InvestigationRow
     internal InvestigationRow(RegistrySearchMatch match)
         : this(
             (match.AnomalousValueType ?? match.Value?.Type ?? match.ValuePreview?.Type) is { } type ? RegistryValue.FormatType(type) :
-                match.ValueName switch { null => "Key", "" => "Value", _ => MissingValueText },
-            match.MalformedKey?.DisplayName ?? (match.ValueName switch { null => match.Location.Name, "" => "(Default)", var name => name }),
-            match.MalformedKey?.DisplayPath ?? match.Location.Address,
+                match.ValueName switch { null => "Key", "" => "Value", _ when match.IsAnomaly => "Value", _ => MissingValueText },
+            match.ValueName == "" ? "(Default)" : match.IsAnomaly ? match.AnomalyDisplayName : match.ValueName ?? match.Location.Name,
+            match.IsAnomaly ? match.AnomalyDisplayPath : match.Location.Address,
             match.IsAnomaly ? match.MatchedText :
                 (match.KeyLastModifiedUtc is { } modified ? $"Key last modified {modified.ToLocalTime():G} · " : string.Empty)
                 + match.Fields + " · " + match.MatchedText, null, match.MatchedText, match)

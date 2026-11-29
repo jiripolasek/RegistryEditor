@@ -163,6 +163,10 @@ internal static class RegistryLinkTests
                     var inaccessible = new ValueInspectorViewModel(liveRow);
                     await inaccessible.LoadTargetStatusAsync(registry);
                     check(inaccessible.TargetStatus == "Inaccessible", "Inspector distinguishes a target with denied read access");
+                    var scan = RegistrySearch.FindAll(registry,
+                        new SavedSearch("Anomalies", [owner], new SearchOptions(string.Empty) { FindAnomalies = true }), default);
+                    check(scan is { Matches.Length: 0, SkippedKeys: 1, Truncated: false },
+                        "Find anomalies counts an inaccessible link target as incomplete without reporting it missing");
                 }
                 finally
                 {

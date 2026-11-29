@@ -47,6 +47,11 @@ internal static class RegistryKeyDetailsTests
             check(
                 service.ReadKeyDetails(link, false) == source with { LinkTarget = null },
                 "Hiding the link target keeps the link's own counts and timestamp");
+            using (var anomalyKey = service.OpenAnomalyKey(link, default)!)
+            {
+                check(anomalyKey.SubKeyCount == 0 && RegistryService.ReadNames(anomalyKey, link, subKeys: false).Contains("SymbolicLinkValue"),
+                    "Find anomalies reads the symbolic link's stored value without walking into its target");
+            }
             var target = RegistryLocation.Parse(@"HKLM\" + source.LinkTarget![@"\Registry\Machine\".Length..]);
             check(
                 service.Read(link, true).LastWriteTimeUtc == service.ReadKeyDetails(target, false).LastWriteTimeUtc,

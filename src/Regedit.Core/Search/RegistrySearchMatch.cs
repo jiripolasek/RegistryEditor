@@ -21,11 +21,38 @@ public sealed record RegistrySearchMatch(
 
     public EmbeddedNulKey? MalformedKey { get; init; }
 
-    public bool IsAnomaly => this.AnomalousValueType is not null || this.MalformedKey is not null;
+    public bool IsAnomaly => this.IsFinding || this.AnomalousValueType is not null || this.MalformedKey is not null;
+
+    private bool IsFinding { get; init; }
+    private bool IsDisplayOnly { get; init; }
+
+    public bool CanNavigate => !this.IsDisplayOnly && this.MalformedKey is null && this.ValueName?.Contains('\0') != true;
+
+    public string AnomalyDisplayName => RegistrySearch.EscapeAnomalyName(
+        this.MalformedKey?.DisplayName ?? this.ValueName ?? this.Location.Name, escapeEdgeWhitespace: true);
+
+    public string AnomalyDisplayPath => RegistrySearch.EscapeAnomalyName(this.MalformedKey?.DisplayPath ?? this.Location.Address);
+
+    internal static RegistrySearchMatch ForAnomaly(
+        RegistryLocation key, string? name, string finding, RegistryValueType? type = null, bool displayOnly = false)
+    {
+        return new RegistrySearchMatch(key, name, null, name is null ? "Key anomaly" : "Value anomaly", finding)
+        {
+            IsFinding = true,
+            AnomalousValueType = type,
+            IsDisplayOnly = displayOnly
+        };
+    }
 
     internal static RegistrySearchMatch ForEmbeddedNulKey(RegistryLocation scope, EmbeddedNulKey key)
     {
-        return new RegistrySearchMatch(scope, null, null, "Key anomaly", "Embedded NUL in key name.") { MalformedKey = key };
+        var finding = "Embedded NUL in key name.";
+        if (RegistrySearch.FindNameAnomaly(key.DisplayName) is { } nameFinding)
+        {
+            finding += " " + nameFinding;
+        }
+
+        return ForAnomaly(scope, null, finding) with { MalformedKey = key };
     }
 }
 

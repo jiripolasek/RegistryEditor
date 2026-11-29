@@ -59,9 +59,9 @@ internal sealed partial class MainWindowViewModel
             return;
         }
 
-        if (match.MalformedKey is { } key)
+        if (!match.CanNavigate)
         {
-            browser.Search.ReportStatus($"{key.DisplayPath} · {match.MatchedText}");
+            browser.Search.ReportStatus($"{match.AnomalyDisplayPath} · {match.MatchedText}");
             return;
         }
 
