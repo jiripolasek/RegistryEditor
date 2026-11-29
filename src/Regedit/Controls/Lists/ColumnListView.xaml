@@ -4,6 +4,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:JPSoftworks.Regedit.Controls.Lists">
     <UserControl.Resources>
+        <ControlTemplate x:Key="IdleOverlayCheckBoxTemplate" TargetType="CheckBox">
+            <Rectangle
+                Width="{StaticResource CheckBoxSize}"
+                Height="{StaticResource CheckBoxSize}"
+                Fill="Transparent" />
+        </ControlTemplate>
         <Style
             x:Key="ColumnHeaderButtonStyle"
             BasedOn="{StaticResource SubtleButtonStyle}"

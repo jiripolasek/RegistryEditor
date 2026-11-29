@@ -849,6 +849,12 @@
             </Grid>
         </Border>
         <Grid x:Name="ContentGrid" Grid.Row="2">
+            <Grid.Resources>
+                <!-- Limit the off-screen row controls each browser tab creates. -->
+                <Style TargetType="ItemsStackPanel">
+                    <Setter Property="CacheLength" Value="1" />
+                </Style>
+            </Grid.Resources>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition
                     x:Name="TreeColumn"

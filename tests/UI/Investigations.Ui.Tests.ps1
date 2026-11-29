@@ -5105,9 +5105,9 @@ try {
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'journal-context-menu.png')) -Window $mainWindow | Out-Null
         Close-ContextMenu $menu
-        $before = @(Read-Ui | Where-Object automationId -eq 'ToolColumn2')[0]
-        Ui @('send-keys', 'left', '--via', 'send-input', '--target', 'ToolColumnResize1') | Out-Null
-        Wait-Ui { param($items) @($items | Where-Object automationId -eq 'ToolColumn2')[0].x -lt $before.x - 15 }
+        $before = @(Read-Ui | Where-Object automationId -eq 'SummaryHeader')[0]
+        Ui @('send-keys', 'left', '--via', 'send-input', '--target', 'SubjectResize') | Out-Null
+        Wait-Ui { param($items) @($items | Where-Object automationId -eq 'SummaryHeader')[0].x -lt $before.x - 15 }
         Browser; Press 'Watch this branch' -CommandBarId 'Commands' -CommandBarChildId 'PermissionsButton'; Start-WatchPreview $address
         Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'Context' -and $_.name -like 'Watching*' }).Count -eq 1 }
         Press 'Show in panel'

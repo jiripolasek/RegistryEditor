@@ -240,6 +240,12 @@ public sealed partial class ColumnRow : Grid
         if (this._selectionBox is null)
         {
             this._selectionBox = owner.CreateRowCheckBox();
+            if (owner.EffectiveCheckBoxes == SelectionCheckBoxMode.Overlay)
+            {
+                // Preserve the toggle's automation bounds while deferring its animated glyph until first shown.
+                this._selectionBox.Template = owner.IdleOverlayCheckBoxTemplate;
+            }
+
             this._selectionBox.RegisterPropertyChangedCallback(CheckBox.IsCheckedProperty, (_, _) => this.UpdateOverlay());
             this.Children.Add(this._selectionBox);
             this.UpdateAutomationName();
@@ -264,6 +270,12 @@ public sealed partial class ColumnRow : Grid
             var covered = overlay && show;
             cell.Opacity = covered ? 0 : 1;
             cell.IsHitTestVisible = !covered;
+        }
+
+        if (show && box.Visibility == Visibility.Visible && box.ReadLocalValue(Control.TemplateProperty) is ControlTemplate template
+            && template == owner.IdleOverlayCheckBoxTemplate)
+        {
+            box.ClearValue(Control.TemplateProperty);
         }
 
         box.Opacity = show ? 1 : 0;

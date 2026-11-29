@@ -19,6 +19,8 @@ public sealed partial class ColumnListView
 
     private bool _updatingSelectAll;
 
+    internal ControlTemplate IdleOverlayCheckBoxTemplate => (ControlTemplate)this.Resources["IdleOverlayCheckBoxTemplate"];
+
     private bool SupportsMultipleSelection => this.Items.SelectionMode is ListViewSelectionMode.Extended or ListViewSelectionMode.Multiple;
 
     internal SelectionCheckBoxMode EffectiveCheckBoxes
