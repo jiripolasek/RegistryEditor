@@ -20,6 +20,9 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
     public string TypeText => this._entry.Type;
     public string SizeText => this._entry.Value is { } value ? $"{value.Data.Length:N0} bytes" : string.Empty;
 
+    public string Warning => this._entry.Warning;
+    public bool HasWarning => this._entry.HasWarning;
+
     public string Heading => this.HasStoredValue ? $"{this.TypeText} · {this.SizeText}" :
         this._entry.IsDefaultPlaceholder ? $"{this.TypeText} · Value not set" : this.TypeText;
 

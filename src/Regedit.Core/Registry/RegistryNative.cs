@@ -19,6 +19,58 @@ internal static partial class RegistryNative
         int length,
         out int required);
 
+    [LibraryImport("ntdll.dll")]
+    private static unsafe partial int NtOpenKeyEx(out SafeRegistryHandle key, uint access, ObjectAttributes* attributes, uint options);
+
+    internal static unsafe int OpenCountedKey(
+        SafeRegistryHandle parent, string name, uint options, uint access, out SafeRegistryHandle key)
+    {
+        var retained = false;
+        try
+        {
+            parent.DangerousAddRef(ref retained);
+            fixed (char* buffer = name)
+            {
+                var bytes = checked((ushort)(name.Length * sizeof(char)));
+                var counted = new UnicodeString { Length = bytes, MaximumLength = bytes, Buffer = buffer };
+                var attributes = new ObjectAttributes
+                {
+                    Length = (uint)sizeof(ObjectAttributes),
+                    RootDirectory = parent.DangerousGetHandle(),
+                    ObjectName = &counted,
+                    Attributes = 0x40 // OBJ_CASE_INSENSITIVE
+                };
+                return NtOpenKeyEx(out key, access, &attributes, options);
+            }
+        }
+        finally
+        {
+            if (retained)
+            {
+                parent.DangerousRelease();
+            }
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe struct UnicodeString
+    {
+        public ushort Length;
+        public ushort MaximumLength;
+        public char* Buffer;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe struct ObjectAttributes
+    {
+        public uint Length;
+        public nint RootDirectory;
+        public UnicodeString* ObjectName;
+        public uint Attributes;
+        public nint SecurityDescriptor;
+        public nint SecurityQualityOfService;
+    }
+
     [LibraryImport("advapi32.dll", EntryPoint = "RegNotifyChangeKeyValue")]
     internal static partial int NotifyChange(SafeRegistryHandle key, int subtree, uint filter, SafeWaitHandle signal, int asynchronous);
 

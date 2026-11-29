@@ -59,8 +59,6 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
     public override bool IsBusy => this.RunCommand.IsRunning;
 
-    public bool IsIdle => !this.IsBusy;
-
     internal SavedSearch Search { get; }
 
     public string ScopeDescription => Scope(this.Search);
@@ -105,7 +103,6 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             if (args.PropertyName == nameof(this.RunCommand.IsRunning))
             {
                 this.OnPropertyChanged(nameof(this.IsBusy));
-                this.OnPropertyChanged(nameof(this.IsIdle));
             }
         };
         this.PropertyChanged += (_, args) =>
@@ -238,16 +235,26 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             var journalStatus = result.SkippedJournalEntries == 0 ? string.Empty : $"{result.SkippedJournalEntries:N0} unreadable journal entries skipped · ";
             var timestampStatus = result.SkippedUnknownTimestamps == 0 ? string.Empty
                 : $"{result.SkippedUnknownTimestamps:N0} keys without timestamps skipped · ";
-            this.Description = $"{result.Matches.Length:N0} matches · {result.SkippedKeys:N0} inaccessible keys skipped · {journalStatus}{timestampStatus}{scope}";
-            this.EmptyTitle = "No matches found";
-            this.EmptyDescription = this.Search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either
+            var anomalies = this.Search.Options.FindAnomalies;
+            var coverage = anomalies ? this.DescribeAnomalyCoverage(result) : $"{result.SkippedKeys:N0} inaccessible keys skipped";
+            var coverageStatus = coverage.Length == 0 ? string.Empty : coverage + " · ";
+            this.Description = $"{result.Matches.Length:N0} matches · {coverageStatus}{journalStatus}{timestampStatus}{scope}";
+            this.EmptyTitle = anomalies ? "No anomalies found" : "No matches found";
+            this.EmptyDescription = anomalies
+                ? coverage
+                : this.Search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either
                 ? "Try a wider scope or time window. Manage inspection recording in Tools → Recently inspected."
                 : "Try different search text or adjust the scope and filters.";
             if (result.Truncated)
             {
                 this.Report(
-                    "Result limit reached", "Showing the first 100,000 matches. Narrow the search scope or type filters.",
+                    "Result limit reached", anomalies ? "Showing the first 100,000 matches. Choose a smaller scope."
+                        : "Showing the first 100,000 matches. Narrow the search scope or type filters.",
                     NoticeKind.Warning);
+            }
+            else if (anomalies && (result.SkippedKeys > 0 || result.SkippedKeyNameBranches > 0))
+            {
+                this.Report("Anomaly scan incomplete", coverage, NoticeKind.Warning);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -285,6 +292,27 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             this.EmptyDescription = "Review the error below before trying again.";
             this.Report("Search failed", ex.Message, NoticeKind.Error);
         }
+    }
+
+    private string DescribeAnomalyCoverage(RegistrySearchResults result)
+    {
+        var messages = new List<string>(3);
+        if (result.SkippedKeys > 0)
+        {
+            messages.Add($"{result.SkippedKeys:N0} {(result.SkippedKeys == 1 ? "key" : "keys")} could not be fully checked for value anomalies.");
+        }
+
+        if (result.SkippedKeyNameBranches > 0)
+        {
+            messages.Add($"{result.SkippedKeyNameBranches:N0} {(result.SkippedKeyNameBranches == 1 ? "branch" : "branches")} could not be fully checked for embedded NULs.");
+        }
+
+        if (this.Search.Roots.Any(root => root.Machine is not null))
+        {
+            messages.Add(ToolPresentation.RemoteKeyNameScanCoverage);
+        }
+
+        return string.Join(" ", messages);
     }
 
     private async Task<(RegistrySearchResults Result, bool Published)> FindAsync(int run, CancellationToken token)
@@ -421,10 +449,15 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasSingle), AllowConcurrentExecutions = true)]
+    private RegistrySearchMatch? SelectedNavigableMatch =>
+        this.Selected is [{ Source: RegistrySearchMatch { MalformedKey: null } match }] ? match : null;
+
+    private bool CanOpenSelected() => !this.IsClosed && this.SelectedNavigableMatch is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenSelected), AllowConcurrentExecutions = true)]
     private async Task OpenAsync(CancellationToken token)
     {
-        if (this.IsClosed || this.Selected is not [{ Source: RegistrySearchMatch match }])
+        if (this.IsClosed || this.SelectedNavigableMatch is not { } match)
         {
             return;
         }
@@ -446,10 +479,10 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasSingle))]
+    [RelayCommand(CanExecute = nameof(CanOpenSelected))]
     private void OpenNewTab()
     {
-        if (!this.IsClosed && this.Selected is [{ Source: RegistrySearchMatch match }])
+        if (!this.IsClosed && this.SelectedNavigableMatch is { } match)
         {
             this._open(match, true);
         }
@@ -458,7 +491,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     [RelayCommand]
     private void OpenInBackground(InvestigationRow? row)
     {
-        if (!this.IsClosed && row?.Source is RegistrySearchMatch match)
+        if (!this.IsClosed && row?.Source is RegistrySearchMatch { MalformedKey: null } match)
         {
             this._open(match, false);
         }

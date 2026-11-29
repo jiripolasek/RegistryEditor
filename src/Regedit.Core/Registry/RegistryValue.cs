@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace JPSoftworks.Regedit.Core.Registry;
@@ -32,6 +33,54 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
         RegistryValueType.QWord => "REG_QWORD",
         _ => $"REG_TYPE_{(uint)type}"
     };
+
+    public string? GetAnomaly()
+    {
+        var metadataWarning = GetMetadataAnomaly(this.Type, (uint)this.Data.Length);
+        if (metadataWarning is not null || !RequiresStringTerminator(this.Type))
+        {
+            return metadataWarning;
+        }
+
+        ReadOnlySpan<char> text = MemoryMarshal.Cast<byte, char>(this.Data.AsSpan());
+        if (this.Type != RegistryValueType.MultiString)
+        {
+            return text[^1] == '\0' ? null : $"{this.TypeName} is missing its terminating NUL.";
+        }
+
+        if (text is ['\0'])
+        {
+            return null;
+        }
+
+        if (!text.EndsWith("\0\0".AsSpan()))
+        {
+            return "REG_MULTI_SZ is missing its final double NUL.";
+        }
+
+        return text.Length > 2 && (text[0] == '\0' || text[..^1].IndexOf("\0\0".AsSpan()) >= 0)
+            ? "REG_MULTI_SZ contains data after an empty item."
+            : null;
+    }
+
+    internal static bool RequiresStringTerminator(RegistryValueType type)
+    {
+        return type is RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.MultiString;
+    }
+
+    internal static string? GetMetadataAnomaly(RegistryValueType type, uint size)
+    {
+        return type switch
+        {
+            RegistryValueType.DWord or RegistryValueType.DWordBigEndian when size != 4 =>
+                $"{FormatType(type)} requires 4 bytes. Found {size:N0}.",
+            RegistryValueType.QWord when size != 8 => $"REG_QWORD requires 8 bytes. Found {size:N0}.",
+            _ when !Enum.IsDefined(type) => $"Unknown registry value type ({(uint)type}).",
+            _ when RequiresStringTerminator(type) && size % 2 != 0 => $"{FormatType(type)} has an odd byte count ({size:N0}).",
+            _ when RequiresStringTerminator(type) && size == 0 => $"{FormatType(type)} is missing its terminating NUL.",
+            _ => null
+        };
+    }
 
     public string DisplayData => this.Type switch
     {

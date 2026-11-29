@@ -16,6 +16,17 @@ public sealed record RegistrySearchMatch(
     public DateTimeOffset? KeyLastModifiedUtc { get; init; }
 
     public RegistrySearchValuePreview? ValuePreview { get; init; }
+
+    public RegistryValueType? AnomalousValueType { get; init; }
+
+    public EmbeddedNulKey? MalformedKey { get; init; }
+
+    public bool IsAnomaly => this.AnomalousValueType is not null || this.MalformedKey is not null;
+
+    internal static RegistrySearchMatch ForEmbeddedNulKey(RegistryLocation scope, EmbeddedNulKey key)
+    {
+        return new RegistrySearchMatch(scope, null, null, "Key anomaly", "Embedded NUL in key name.") { MalformedKey = key };
+    }
 }
 
 public sealed class RegistrySearchValuePreview

@@ -265,6 +265,12 @@
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
+                x:Name="EntryFindAnomaliesMenu"
+                AutomationProperties.AutomationId="EntryFindAnomalies"
+                Command="{x:Bind ViewModel.Search.FindAnomaliesCommand}"
+                Icon="Find"
+                Text="Find anomalies…" />
+            <MenuFlyoutItem
                 x:Name="EntryPermissionsMenu"
                 Command="{x:Bind ViewModel.Branches.PermissionsCommand}"
                 CommandParameter="{x:Bind ViewModel.SelectedEntry.Key, Mode=OneWay}"
@@ -377,6 +383,12 @@
                     <FontIcon Glyph="&#xEB05;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                x:Name="TreeFindAnomaliesMenu"
+                AutomationProperties.AutomationId="TreeFindAnomalies"
+                Command="{x:Bind ViewModel.Search.FindAnomaliesCommand}"
+                Icon="Find"
+                Text="Find anomalies…" />
             <MenuFlyoutItem
                 x:Name="TreePermissionsMenu"
                 Command="{x:Bind ViewModel.Branches.PermissionsCommand}"
@@ -1100,6 +1112,11 @@
                                                 Icon="Find"
                                                 KeyboardAcceleratorTextOverride="Ctrl+Shift+F"
                                                 Text="Advanced search…" />
+                                            <MenuFlyoutItem
+                                                AutomationProperties.AutomationId="FindAnomalies"
+                                                Command="{x:Bind ViewModel.Search.FindAnomaliesCommand}"
+                                                Icon="Find"
+                                                Text="Find anomalies…" />
                                             <MenuFlyoutItem
                                                 x:Name="FindNextResultItem"
                                                 Command="{x:Bind _window.ViewModel.FindNextResultCommand}"

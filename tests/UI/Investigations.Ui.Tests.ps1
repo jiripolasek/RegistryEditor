@@ -286,6 +286,10 @@ function Fill([string] $Name, [string] $Text) {
     if ([string](Pick 'Edit' $Name).value -cne $Text) { throw "The text field '$Name' did not accept the test value." }
 }
 function Primary { Ui @('invoke', 'PrimaryButton', '--action', 'invoke') | Out-Null }
+function Expand-SearchFilters {
+    Ui @('invoke', 'SearchMoreFilters', '--action', 'expand') | Out-Null
+    Wait-Ui { param($items) $items.automationId -contains 'SearchValueTypes' }
+}
 function Assert-ToolToolbar {
     $items = @(Read-Ui)
     $bar = @($items | Where-Object { $_.type -eq 'AppBar' -and $_.automationId -in 'Commands','ItemCommands' })[0]
@@ -4297,15 +4301,40 @@ try {
         Browser
     }
 
+    Test-Ui 'The Search menu opens one anomaly scan for key names and values' {
+        Browser
+        Press 'Search' 'Commands'
+        $menu = Read-ContextMenu 'Find anomalies…' -Types @('Button', 'MenuItem')
+        $command = @($menu.Items | Where-Object automationId -eq 'FindAnomalies')
+        if ($command.Count -ne 1 -or @($menu.Items | Where-Object name -like '*embedded NULs*').Count) {
+            throw 'The Search menu should show a single anomaly command.'
+        }
+        Ui @('invoke', $command[0].selector, '--action', 'invoke') -Window $menu.Window | Out-Null
+        Wait-Ui {
+            param($items)
+            $items.automationId -contains 'AnomalySearchScope' -and $items.name -contains "$address · 64-bit" -and
+                @($items | Where-Object { $_.name -like '*embedded NULs*DWORD and QWORD sizes*' }).Count -gt 0 -and
+                @($items | Where-Object { $_.automationId -eq 'PrimaryButton' -and $_.name -eq 'Scan' }).Count -eq 1
+        }
+        Press 'Cancel'
+        Wait-Ui { param($items) $items.automationId -notcontains 'AnomalySearchScope' }
+    }
+
     Test-Ui 'Quick search transfers its query to advanced search and retains results' {
         Fill 'Search registry' 'needle'
         if (@(Read-Ui | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'Find: needle' }).Count) { throw 'Typing started a scan.' }
         Press 'Advanced search'
         if ((Pick 'Edit' 'Find what').value -ne 'needle') { throw 'Advanced search lost the quick query.' }
+        $collapsed = @(Read-Ui)
+        if ($collapsed.automationId -notcontains 'SearchMoreFilters' -or
+            @($collapsed | Where-Object automationId -in @('SearchValueTypes', 'SearchActivity', 'SearchKeyModified')).Count) {
+            throw 'Advanced search did not start with the additional filters collapsed.'
+        }
+        Expand-SearchFilters
         $form = @(Read-Ui)
         $activity = @($form | Where-Object automationId -eq 'SearchActivity')[0]
         $modified = @($form | Where-Object automationId -eq 'SearchKeyModified')[0]
-        if (-not $activity -or -not $modified -or $form.name -notcontains 'Filters' -or
+        if (-not $activity -or -not $modified -or
             [Math]::Abs($activity.y - $modified.y) -gt 2 -or ($activity.x + $activity.width) -gt $modified.x) {
             throw 'The activity and modification filters are not grouped side by side.'
         }
@@ -5219,6 +5248,7 @@ try {
         Ui @('send-keys', 'shift+tab', '--via', 'send-input') | Out-Null
         Assert-SearchFocus 'QueryInput'
 
+        Expand-SearchFilters
         Ui @('send-keys', 'vk=0x12', '--via', 'send-input') | Out-Null
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'advanced-search-keytips.png')) | Out-Null
         Ui @('send-keys', 'vk=0x41', '--via', 'send-input') | Out-Null
@@ -5267,6 +5297,7 @@ try {
             $focused.hasFocus -and $focused.element.automationId -eq 'QueryInput'
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'find-dialog.png')) | Out-Null
+        Expand-SearchFilters
         Fill 'Find what' 'needle'; Fill 'Value types (blank for all)' 'not-a-type'; Primary
         Wait-Ui { param($items) $items.automationId -contains 'PrimaryButton' -and $items.automationId -contains 'DialogError' }
         Fill 'Value types (blank for all)' 'REG_SZ'
@@ -6507,9 +6538,9 @@ try {
         Press 'Advanced search'
         Wait-Ui {
             param($items)
-            $items.automationId -contains 'SearchActivity' -and $items.name -contains 'Query and scope' -and
-                $items.name -contains 'Filters' -and $items.name -contains 'My activity' -and $items.name -contains 'Match options'
+            $items.automationId -contains 'SearchMoreFilters' -and $items.name -contains 'Match text in'
         }
+        Expand-SearchFilters
         Ui @('send-keys', 'ctrl+a backspace', '--via', 'send-input', '--target', 'QueryInput') | Out-Null
         Ui @('invoke', 'SearchScope', '--action', 'expand') | Out-Null
         $scope = Read-ContextMenu 'All hives on this computer · 64-bit' -Types @('ListItem')
@@ -6545,6 +6576,7 @@ try {
 
         Fill 'Search registry' 'ActivityFixture'
         Press 'Advanced search'
+        Expand-SearchFilters
         Select-SearchOption 'SearchActivity' 'Either'
         Fill 'Activity within' '7d'
         Select-SearchOption 'SearchKeyModified' 'Last 24 hours'
@@ -6598,9 +6630,10 @@ try {
         Press 'Advanced search'
         Wait-Ui {
             param($items)
-            $items.automationId -contains 'SearchKeyModified' -and $items.automationId -contains 'DialogError' -and
+            $items.automationId -contains 'SearchMoreFilters' -and $items.automationId -contains 'DialogError' -and
                 @($items | Where-Object { $_.automationId -eq 'QueryInput' -and -not $_.value }).Count -eq 1
         }
+        Expand-SearchFilters
         Ui @('invoke', 'SearchKeyModified', '--action', 'expand') | Out-Null
         $options = Read-ContextMenu 'Last 24 hours' -Types @('ListItem')
         $preset = @($options.Items | Where-Object name -eq 'Last 24 hours')[0]
@@ -6616,6 +6649,8 @@ try {
         Assert-ModificationResults "Counter $custom" 'Counter'
 
         Press 'Advanced search'
+        Wait-Ui { param($items) $items.name -contains 'More filters (1 active)' }
+        Expand-SearchFilters
         Wait-Ui {
             param($items)
             $items.automationId -contains 'SearchModifiedFrom' -and $items.automationId -contains 'SearchModifiedThrough' -and

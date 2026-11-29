@@ -30,6 +30,15 @@ public sealed partial class BrowserPage
             this.ConfigureInspectorNotes(content);
             this.ValueInspectorContent.Content = content;
         }
+        else if (this.ViewModel.SelectedEntries is [{ MalformedKey: { } warning }])
+        {
+            this.ValueInspectorContent.Content = new TextBlock
+            {
+                Text = "Key name contains embedded NULs.\n\n" + warning.DisplayPath,
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true
+            };
+        }
         else
         {
             this.ValueInspectorContent.Content = new TextBlock
