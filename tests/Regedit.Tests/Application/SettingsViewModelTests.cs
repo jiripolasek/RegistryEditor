@@ -208,6 +208,22 @@ internal static class SettingsViewModelTests
                 "Breadcrumb mode can be restored and survives reload");
             var legacy = Path.Combine(directory.FullName, "legacy.json");
             File.WriteAllText(legacy, "{}");
+            check(!AppSettings.Load(legacy).ConfirmCloseMultipleTabs && !model.ConfirmCloseMultipleTabs,
+                "Profiles without a close confirmation preference retain the existing close behavior");
+            model.ConfirmCloseMultipleTabs = true;
+            check(AppSettings.Load(path).ConfirmCloseMultipleTabs, "The window close preference survives a reload");
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                model.ConfirmCloseMultipleTabs = false;
+                check(model.ConfirmCloseMultipleTabs && model.IsSaveErrorOpen, "A failed save keeps the accepted close preference");
+            }
+
+            var otherWindow = AppSettings.Load(path);
+            otherWindow.UpdatePreferences(s => s.ConfirmCloseMultipleTabs = false, path);
+            model.ReloadCloseConfirmation(otherWindow);
+            model.ConfirmCloseMultipleTabs = true;
+            check(AppSettings.Load(path).ConfirmCloseMultipleTabs && !model.IsSaveErrorOpen,
+                "An open window can change a close preference that another window saved");
             check(!AppSettings.Load(legacy).AlwaysShowAddressAsText, "Legacy settings retain breadcrumbs");
             check(AppSettings.Load(legacy).ToolbarButtons == ToolbarButtons.None, "Existing settings keep every new toolbar button off");
             check(

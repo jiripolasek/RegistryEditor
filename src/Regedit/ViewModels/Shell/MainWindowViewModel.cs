@@ -71,6 +71,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     public ObservableCollection<WindowTab> Tabs { get; } = [];
 
+    internal int OpenTabCount => this.Tabs.Count + this.BottomTabs.Count;
+
     public ObservableCollection<WatchSession> Watches { get; } = [];
 
     internal NotesStore NoteStore { get; }
@@ -107,6 +109,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     public bool IsClosing { get; private set; }
 
     public bool CanCloseWindow { get; private set; }
+
+    [ObservableProperty]
+    internal partial bool IsStoppingWatches { get; private set; }
 
     internal bool IsDialogOpen { get; private set; }
 
@@ -298,7 +303,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void NewTab()
     {
-        this.OpenBrowser(this.ContextLocation ?? new RegistryLocation());
+        if (this.CanReceiveTab)
+        {
+            this.OpenBrowser(this.ContextLocation ?? new RegistryLocation());
+        }
     }
 
     [RelayCommand]
@@ -1077,7 +1085,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    internal async Task<bool> TryCloseAsync(Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
+    internal async Task<bool> TryCloseAsync(Func<int, Task<bool>> confirmCloseTabs, Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
     {
         if (this.IsClosing || this.CanCloseWindow || this.IsDialogOpen)
         {
@@ -1085,8 +1093,26 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
 
         this.IsClosing = true;
-        this.NoteStore.Pause();
+        try
+        {
+            var tabLimit = this._settings.ConfirmCloseMultipleTabs ? Math.Max(1, this.OpenTabCount) : (int?)null;
+            if (tabLimit is > 1 && !await confirmCloseTabs(tabLimit.Value))
+            {
+                return false;
+            }
+
+            return await this.FinishCloseAsync(tabLimit, confirmDirtyNotes);
+        }
+        finally
+        {
+            this.IsClosing = false;
+        }
+    }
+
+    private async Task<bool> FinishCloseAsync(int? tabLimit, Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
+    {
         var files = this._registryFiles.ToArray();
+        this.NoteStore.Pause();
         try
         {
             if (!await PrepareRegistryFilesAsync(files))
@@ -1116,6 +1142,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
             void CheckDrafts()
             {
+                if (this.OpenTabCount > tabLimit)
+                {
+                    throw new InvalidOperationException("Another tab opened while closing. Review the tabs and close the window again.");
+                }
+
                 if (files.Any(model => !model.CanCompleteClose))
                 {
                     throw new InvalidOperationException("A registry file changed while closing. Review your changes and close again.");
@@ -1129,12 +1160,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
             CheckDrafts();
             this.SaveLayout();
+            var watchesStopped = Task.WhenAll(this.Watches.Select(watch => watch.Completion));
+            this.IsStoppingWatches = !watchesStopped.IsCompleted;
             foreach (var watch in this.Watches)
             {
                 watch.Stop();
             }
 
-            await Task.WhenAll(this.Watches.Select(watch => watch.Completion));
+            await watchesStopped;
             CheckDrafts();
             foreach (var model in files)
             {
@@ -1146,7 +1179,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
         finally
         {
-            this.IsClosing = false;
+            this.IsStoppingWatches = false;
             if (!this.CanCloseWindow)
             {
                 foreach (var model in files)

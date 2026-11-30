@@ -387,6 +387,15 @@
                             AutomationProperties.Name="Show panel tabs at bottom"
                             IsOn="{x:Bind ViewModel.PanelTabsAtBottom, Mode=TwoWay}" />
                     </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Description="Includes tabs in the bottom panel." Header="Ask before closing a window with multiple tabs">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <SymbolIcon Symbol="ClosePane" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ToggleSwitch
+                            x:Name="ConfirmCloseMultipleTabsSwitch"
+                            AutomationProperties.Name="Ask before closing a window with multiple tabs"
+                            IsOn="{x:Bind ViewModel.ConfirmCloseMultipleTabs, Mode=TwoWay}" />
+                    </toolkit:SettingsCard>
                     <toolkit:SettingsExpander
                         Description="Choose which entries and details appear in registry tabs."
                         Header="Registry list"

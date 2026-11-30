@@ -17,6 +17,8 @@ namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class MainWindowViewModelTests
 {
+    private static Task<bool> UnexpectedTabPrompt(int tabCount) => throw new InvalidOperationException($"Unexpected prompt for {tabCount} tabs.");
+
     internal static async Task RunAsync(Action<bool, string> check)
     {
         var settings = new AppSettings { Tabs = [new SavedTab("HKCU"), new SavedTab("InvalidHive"), new SavedTab("HKLM", true)] };
@@ -102,9 +104,9 @@ internal static class MainWindowViewModelTests
         note.Text = "Keep my draft";
         var active = shell.ActiveTab;
         var reply = new TaskCompletionSource<NoteCloseChoice>();
-        var pendingClose = shell.TryCloseAsync(_ => reply.Task);
+        var pendingClose = shell.TryCloseAsync(UnexpectedTabPrompt, _ => reply.Task);
         shell.CloseCurrentTabCommand.Execute(null);
-        var duplicate = await shell.TryCloseAsync(_ => throw new InvalidOperationException("Duplicate close prompt"));
+        var duplicate = await shell.TryCloseAsync(UnexpectedTabPrompt, _ => throw new InvalidOperationException("Duplicate close prompt"));
         reply.SetResult(NoteCloseChoice.Cancel);
         check(
             !duplicate
@@ -117,7 +119,7 @@ internal static class MainWindowViewModelTests
         var beginPrompt = new TaskCompletionSource();
         var promptShown = new TaskCompletionSource();
         var dismiss = new TaskCompletionSource();
-        var coordinatedClose = shell.TryCloseAsync(async _ =>
+        var coordinatedClose = shell.TryCloseAsync(UnexpectedTabPrompt, async _ =>
         {
             await beginPrompt.Task;
             check(shell.TryBeginDialog(true), "The closing window can present its own confirmation");
@@ -198,8 +200,25 @@ internal static class MainWindowViewModelTests
             tabShell.Tabs.SequenceEqual(new[] { tail, source }) && tabCloses.Count == toRight.Length,
             "Tab actions ignore a removed target and closing to the right of the last tab does nothing");
 
+        tabSettings.ConfirmCloseMultipleTabs = true;
+        var confirmTabs = new TaskCompletionSource<bool>();
+        var promptCount = 0;
+        var cancelClose = tabShell.TryCloseAsync(count =>
+        {
+            promptCount++;
+            check(count == 3, "Window close counts both main tabs and the docked tool");
+            return confirmTabs.Task;
+        }, _ => throw new InvalidOperationException("Notes prompted before tabs were confirmed"));
+        tabShell.NewTabCommand.Execute(null);
+        check(!await tabShell.TryCloseAsync(UnexpectedTabPrompt, _ => throw new InvalidOperationException("Duplicate notes prompt")),
+            "Another close cannot open a second prompt");
+        confirmTabs.SetResult(false);
+        check(!await cancelClose && promptCount == 1 && !tabShell.IsClosing && !tabShell.NoteStore.IsPaused
+            && tabShell.Tabs.Count == 2 && tabShell.ActiveBottomTab == panelTab && draft.IsDirty,
+            "New tab is ignored while closing and Cancel leaves all tabs and unsaved work available");
+
         var tabReply = new TaskCompletionSource<NoteCloseChoice>();
-        var closingTabs = tabShell.TryCloseAsync(_ => tabReply.Task);
+        var closingTabs = tabShell.TryCloseAsync(_ => Task.FromResult(true), _ => tabReply.Task);
         tabShell.DuplicateTab(source);
         tabShell.CloseOtherTabs(source);
         tabShell.CloseTabsToRight(tail);
@@ -218,6 +237,25 @@ internal static class MainWindowViewModelTests
             && draft.Text == "Keep this draft after closing tabs"
             && tabShell.ActiveBottomTab == panelTab,
             "Close other tabs retains its background target, dirty note drafts and panel tabs without requesting window close");
+        tabShell.CloseBottomTab(panelTab!);
+        check(!await tabShell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Cancel)),
+            "A single tab skips tab confirmation and still checks the unsaved draft");
+        tabShell.OpenSettingsCommand.Execute(null);
+        confirmTabs = new TaskCompletionSource<bool>();
+        var changedClose = tabShell.TryCloseAsync(_ => confirmTabs.Task, _ => Task.FromResult(NoteCloseChoice.Discard));
+        tabShell.OpenBrowser(RegistryLocation.Parse("HKCU"));
+        confirmTabs.SetResult(true);
+        try
+        {
+            await changedClose;
+            check(false, "Approving an earlier tab count must keep a newly opened tab");
+        }
+        catch (InvalidOperationException error) when (error.Message.StartsWith("Another tab opened", StringComparison.Ordinal))
+        {
+            check(!tabShell.CanCloseWindow && !tabShell.IsClosing && tabShell.OpenTabCount == 3 && draft.IsDirty,
+                "A tab opened from a preview invalidates the close decision and preserves the unsaved draft");
+        }
+
         tabShell.WindowClosed();
 
         await CheckActiveReadCancellationAsync(check, closeTab: false);

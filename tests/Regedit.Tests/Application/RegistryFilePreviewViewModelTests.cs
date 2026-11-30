@@ -491,6 +491,8 @@ internal static class RegistryFilePreviewViewModelTests
         check(discard.IsClosed && discard.Document is null && !discard.IsParsing, "A canceled parse cannot publish a document after close");
     }
 
+    private static Task<bool> UnexpectedTabPrompt(int tabCount) => throw new InvalidOperationException($"Unexpected prompt for {tabCount} tabs.");
+
     private static async Task ShellCloseAsync(string directory, Action<bool, string> check)
     {
         var settings = AppSettings.Load(Path.Combine(directory, "shell-settings.json"));
@@ -508,7 +510,7 @@ internal static class RegistryFilePreviewViewModelTests
         shell.RegisterRegistryFile(first);
         shell.RegisterRegistryFile(second);
         check(
-            !await shell.TryCloseAsync(_ => Task.FromResult(NoteCloseChoice.Discard))
+            !await shell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Discard))
             && !shell.CanCloseWindow
             && !second.IsClosed
             && shell.CanOpenRegistryFile
@@ -516,15 +518,39 @@ internal static class RegistryFilePreviewViewModelTests
 
         var reply = new TaskCompletionSource<RegistryFileSaveChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
         firstDialogs.CloseReply = reply.Task;
-        var closing = shell.TryCloseAsync(_ => Task.FromResult(NoteCloseChoice.Discard));
+        var releaseWatch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        shell.StartWatch(RegistryLocation.Parse(@"HKCU\Software"), "RegeditCloseTest", async update =>
+        {
+            await releaseWatch.Task;
+            update();
+        });
+        var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        shell.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(shell.IsStoppingWatches) && shell.IsStoppingWatches)
+            {
+                stopping.TrySetResult();
+            }
+        };
+        var closing = shell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Discard));
         check(
             shell.IsClosing
             && !shell.CanOpenRegistryFile
-            && !await shell.TryCloseAsync(_ => throw new InvalidOperationException("Duplicate shell close")),
+            && !await shell.TryCloseAsync(UnexpectedTabPrompt, _ => throw new InvalidOperationException("Duplicate shell close")),
             "Application close owns reentrancy and blocks opening more file windows");
         reply.SetResult(RegistryFileSaveChoice.Discard);
+        try
+        {
+            await stopping.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            check(!closing.IsCompleted && !shell.CanCloseWindow, "Window input is guarded while watch shutdown is pending");
+        }
+        finally
+        {
+            releaseWatch.TrySetResult();
+        }
+
         check(
-            await closing && first.IsClosed && second.IsClosed && shell.CanCloseWindow,
+            await closing && first.IsClosed && second.IsClosed && shell.CanCloseWindow && !shell.IsStoppingWatches,
             "Application shutdown closes registered document models without native Window dependencies");
         shell.UnregisterRegistryFile(first);
         shell.UnregisterRegistryFile(second);
@@ -567,7 +593,7 @@ internal static class RegistryFilePreviewViewModelTests
         first.CloseRequested += () => closed++;
         second.CloseRequested += () => closed++;
         check(
-            !await shell.TryCloseAsync(_ => Task.FromResult(NoteCloseChoice.Discard))
+            !await shell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Discard))
             && !first.IsClosed
             && !second.IsClosed
             && first.IsDirty
@@ -580,7 +606,7 @@ internal static class RegistryFilePreviewViewModelTests
         var note = shell.GetNote(RegistryLocation.Parse("HKCU\\Software\\BatchClose"));
         note.Text = "Unsaved note";
         check(
-            !await shell.TryCloseAsync(_ => Task.FromResult(NoteCloseChoice.Cancel))
+            !await shell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Cancel))
             && !first.IsClosed
             && !second.IsClosed
             && first.IsDirty
@@ -591,7 +617,7 @@ internal static class RegistryFilePreviewViewModelTests
             && second.CanInteract, "Canceling the notes prompt preserves every approved preview and its unsaved edits");
 
         var noteReply = new TaskCompletionSource<NoteCloseChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var closing = shell.TryCloseAsync(_ => noteReply.Task);
+        var closing = shell.TryCloseAsync(UnexpectedTabPrompt, _ => noteReply.Task);
         check(
             first.IsClosePending
             && second.IsClosePending
@@ -623,7 +649,7 @@ internal static class RegistryFilePreviewViewModelTests
         }
 
         check(
-            await shell.TryCloseAsync(_ => Task.FromResult(NoteCloseChoice.Discard))
+            await shell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Discard))
             && first.IsClosed
             && second.IsClosed
             && closed == 2
