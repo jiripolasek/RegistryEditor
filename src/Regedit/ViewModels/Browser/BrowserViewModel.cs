@@ -115,6 +115,8 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     public int VisibleEntryCount => this.Entries.Count(entry => !entry.IsParent);
 
+    private bool IncludesKeyRows => this.Location.IsComputer || this.ShowKeysInList;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(Connection), nameof(Is32Bit), nameof(CanGoUp), nameof(IsKeyLocation))]
     [NotifyCanExecuteChangedFor(
@@ -130,7 +132,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedEntry), nameof(HasSelection), nameof(ActivateEntryCommand))]
+    [NotifyPropertyChangedFor(nameof(SelectedEntry), nameof(HasSelection), nameof(StatusBarText), nameof(ActivateEntryCommand))]
     [NotifyCanExecuteChangedFor(
         nameof(NavigateEntryCommand), nameof(EditValueCommand), nameof(EditBinaryCommand), nameof(DuplicateValueCommand),
         nameof(RenameCommand), nameof(DeleteCommand), nameof(CopyCommand), nameof(InspectCommand), nameof(WatchValueCommand),
@@ -138,6 +140,8 @@ public sealed partial class BrowserViewModel : ObservableObject
     public partial IReadOnlyList<RegistryEntry> SelectedEntries { get; private set; } = [];
 
     public bool HasSelection => this.SelectedEntries.Count > 0;
+
+    internal string SelectionSummary => this.SelectedEntries.Count == 1 ? "1 item selected" : $"{this.SelectedEntries.Count:N0} items selected";
 
     public IAsyncRelayCommand ActivateEntryCommand =>
         this.EntryDestination is not null ? this.NavigateEntryCommand : this.EditValueCommand;
@@ -170,7 +174,10 @@ public sealed partial class BrowserViewModel : ObservableObject
     public partial bool ShowParentKeyInList { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusBarText))]
     public partial string Status { get; private set; } = "Ready";
+
+    public string StatusBarText => this.HasSelection ? $"{this.Status} · {this.SelectionSummary}" : this.Status;
 
     [ObservableProperty]
     public partial string? Error { get; private set; }
@@ -1408,7 +1415,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     {
         if (!this._closed
             && this.SortColumn.NeedsKeyDetails()
-            && (this.Location.IsComputer || this.ShowKeysInList)
+            && this.IncludesKeyRows
             && await this._metadata.LoadAsync(this.Entries, this._columns.Contains(RegistrySortColumn.LinkTarget)))
         {
             this.ApplyFilter(true);
@@ -1470,7 +1477,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     private IEnumerable<RegistryEntry> OrderedRows(CancellationToken token = default)
     {
         var text = this.Filter;
-        var includeKeys = this.Location.IsComputer || this.ShowKeysInList;
+        var includeKeys = this.IncludesKeyRows;
         var visible = this._allEntries.Where(item =>
         {
             token.ThrowIfCancellationRequested();
@@ -1521,19 +1528,28 @@ public sealed partial class BrowserViewModel : ObservableObject
     {
         this.OnPropertyChanged(nameof(this.VisibleEntryCount));
         var keys = this._allEntries.Count(item => item.IsKey);
-        var values = this._allEntries.Count(item => !item.IsKey && !item.IsDefaultPlaceholder);
-        this.Status = this.Location.IsComputer
-            ? $"{keys:N0} {(keys == 1 ? "hive" : "hives")}"
-            : $"{keys:N0} {(keys == 1 ? "key" : "keys")} · {values:N0} {(values == 1 ? "value" : "values")}";
+        string status;
+        if (this.Filter.Length > 0)
+        {
+            var total = this.IncludesKeyRows ? this._allEntries.Count : this._allEntries.Count - keys;
+            status = $"{this.VisibleEntryCount:N0} of {total:N0} shown";
+        }
+        else if (this.Location.IsComputer)
+        {
+            status = $"{keys:N0} {(keys == 1 ? "hive" : "hives")}";
+        }
+        else
+        {
+            var values = this._allEntries.Count(item => !item.IsKey && !item.IsDefaultPlaceholder);
+            status = $"{keys:N0} {(keys == 1 ? "key" : "keys")} · {values:N0} {(values == 1 ? "value" : "values")}";
+        }
+
         var embeddedNuls = this._allEntries.Count(item => item.HasEmbeddedNul);
         if (embeddedNuls > 0)
         {
-            this.Status += $" · {embeddedNuls:N0} {(embeddedNuls == 1 ? "name" : "names")} with embedded NULs";
+            status += $" · {embeddedNuls:N0} {(embeddedNuls == 1 ? "name" : "names")} with embedded NULs";
         }
 
-        if (!string.IsNullOrEmpty(this.Filter))
-        {
-            this.Status += $" · {this.Entries.Count(item => !item.IsParent):N0} shown";
-        }
+        this.Status = status;
     }
 }

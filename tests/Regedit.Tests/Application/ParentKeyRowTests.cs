@@ -160,13 +160,18 @@ internal static class ParentKeyRowTests
             view.Filter = "Marker";
             await view.PendingFilter;
             check(
-                view.Entries.Count == 2 && view.Entries[0].IsParent && view.Status == "2 keys · 1 value · 1 shown",
+                view.Entries.Count == 2 && view.Entries[0].IsParent && view.Status == "1 of 4 shown",
                 "Filtered counts exclude the pinned parent row");
+            view.ShowKeysInList = false;
+            check(view.Status == "1 of 2 shown", "Values-only totals include the visible default placeholder and exclude keys");
+            view.ShowKeysInList = true;
             view.Filter = "no matches";
             await view.PendingFilter;
             check(
-                view.Entries.Count == 1 && view.Entries[0].IsParent && view.Status.EndsWith("0 shown"),
+                view.Entries.Count == 1 && view.Entries[0].IsParent && view.Status == "0 of 4 shown",
                 "Parent navigation remains available with no filter matches");
+            view.Filter = string.Empty;
+            check(view.Status == "2 keys · 1 value", "Clearing the filter restores the key and value counts");
             await view.NavigateAsync(fixture.Child("Child"));
             check(
                 view.Entries[0].ParentLocation == fixture && !view.HasSubKeys && view.Status == "0 keys · 0 values",

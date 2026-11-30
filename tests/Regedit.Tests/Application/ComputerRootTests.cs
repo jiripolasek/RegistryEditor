@@ -152,7 +152,8 @@ internal static class ComputerRootTests
             "Typing leaves the current list in place and invalidates edit selection immediately");
         await Task.WhenAll(firstFilter, viewModel.PendingFilter);
         check(
-            entryUpdates == 1 && viewModel.Entries.Count == 1 && viewModel.Entries[0].Key!.Hive == RegistryHive.LocalMachine,
+            entryUpdates == 1 && viewModel.Entries.Count == 1 && viewModel.Entries[0].Key!.Hive == RegistryHive.LocalMachine
+            && viewModel.Status == "1 of 2 shown",
             "A typing burst publishes only the final matching list");
         viewModel.Filter = "USERS";
         var clearedFilter = viewModel.PendingFilter;

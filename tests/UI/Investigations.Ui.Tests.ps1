@@ -835,6 +835,45 @@ try {
     Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
     if ($ExpectedAppSid) { Activate-Editor }
 
+    Test-Ui 'Browser selection count updates the status bar and value preview' {
+        Browser
+        $previewWasEnabled = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowValuePreview
+        $inspectorWasOpen = (Read-Ui | Where-Object automationId -eq 'ToggleValueInspector').name -eq 'Close detail panel'
+        if ($inspectorWasOpen) { Ui @('invoke', 'ToggleValueInspector') | Out-Null }
+        if (-not $previewWasEnabled) { View-Option 'Value preview' }
+        try {
+            Press 'Filter'; Fill 'Filter this key' 'Needle'
+            Wait-Ui { param($items) ($items | Where-Object automationId -eq 'BrowserStatusText').name -eq '2 of 5 shown' }
+            $row = Select-Row 'NeedleOne'
+            Wait-Ui { param($items) ($items | Where-Object automationId -eq 'BrowserStatusText').name -eq '2 of 5 shown · 1 item selected' }
+            Ui @('send-keys', 'shift+down', '--via', 'send-input', '--target', $row.selector) | Out-Null
+            Wait-Ui {
+                param($items)
+                ($items | Where-Object automationId -eq 'BrowserStatusText').name -eq '2 of 5 shown · 2 items selected' -and
+                    ($items | Where-Object automationId -eq 'PreviewName').name -eq '2 items selected' -and
+                    $items.automationId -notcontains 'PreviewData' -and $items.automationId -notcontains 'EditPreviewValue'
+            }
+            Select-Row 'NeedleTwo' | Out-Null
+            Wait-Ui {
+                param($items)
+                ($items | Where-Object automationId -eq 'BrowserStatusText').name -like '* · 1 item selected' -and
+                    ($items | Where-Object automationId -eq 'PreviewName').name -eq 'NeedleTwo' -and
+                    ($items | Where-Object automationId -eq 'PreviewData').name -eq 'needle two' -and
+                    $items.automationId -contains 'EditPreviewValue'
+            }
+            Fill 'Filter this key' 'NoMatchingFixtureRows'
+            Wait-Ui {
+                param($items)
+                ($items | Where-Object automationId -eq 'BrowserStatusText').name -eq '0 of 5 shown' -and
+                    $items.automationId -notcontains 'PreviewName'
+            }
+        } finally {
+            if ((Read-Ui).automationId -contains 'FilterBox') { Ui @('send-keys', 'esc', '--via', 'send-input', '--target', 'FilterBox') | Out-Null }
+            if (-not $previewWasEnabled) { View-Option 'Value preview' }
+            if ($inspectorWasOpen) { Ui @('invoke', 'ToggleValueInspector') | Out-Null }
+        }
+    }
+
     Test-Ui 'Binary icons render in registry rows and the inspector after session restore' {
         Restart-Editor
         Browser
@@ -1000,7 +1039,14 @@ try {
         }
         foreach ($width in 1380, 900) {
             [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, $width, 900, 0x16) | Out-Null
-            Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'ValueNameHeading' -and $_.value -eq 'Counter' }).Count -eq 1 }
+            Ui @('send-keys', 'shift+down', '--via', 'send-input', '--target', $row.selector) | Out-Null
+            Wait-Ui { param($items) ($items | Where-Object automationId -eq 'InspectorSelectionHeading').name -eq '2 items selected' }
+            $row = Select-Row 'Counter'
+            Wait-Ui {
+                param($items)
+                ($items | Where-Object automationId -eq 'ValueNameHeading').value -eq 'Counter' -and
+                    $items.automationId -notcontains 'InspectorSelectionHeading'
+            }
             Ui @('send-keys', 'f6', '--via', 'send-input', '--target', $row.selector) | Out-Null
             Assert-FocusedPane 'Value inspector'
             $focus = Ui @('get-focused', '--json') | ConvertFrom-Json
