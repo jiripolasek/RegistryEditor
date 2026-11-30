@@ -241,6 +241,21 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         set => this.Update(this.PanelTabsAtBottom, value, s => s.PanelTabsAtBottom = value);
     }
 
+    public bool ConfirmCloseMultipleTabs
+    {
+        get => settings.ConfirmCloseMultipleTabs;
+        set => this.Update(this.ConfirmCloseMultipleTabs, value, s => s.ConfirmCloseMultipleTabs = value);
+    }
+
+    internal void ReloadCloseConfirmation(AppSettings saved)
+    {
+        if (saved.LoadError is null && this.ConfirmCloseMultipleTabs != saved.ConfirmCloseMultipleTabs)
+        {
+            settings.ReloadCloseConfirmation(saved.ConfirmCloseMultipleTabs);
+            this.OnPropertyChanged(nameof(this.ConfirmCloseMultipleTabs));
+        }
+    }
+
     public double ListRowPadding
     {
         get => settings.ListRowPadding;

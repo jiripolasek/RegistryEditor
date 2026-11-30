@@ -275,6 +275,21 @@ try {
         Wait-Ui { param($items) $items.name -contains 'Unsaved notes' }
         Finish-Case $false
     }
+    Test-Ui 'Multiple tabs ask before closing the window when enabled in Settings' {
+        Start-Case 'MultipleTabs' $false
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        Ui @('invoke', 'ConfirmCloseMultipleTabsSwitch', '--action', 'toggle') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ConfirmCloseMultipleTabs }
+        $appProcess.CloseMainWindow() | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'All 2 tabs in this window will close.' }
+        Press 'Cancel'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' -and @($items | Where-Object type -eq 'TabItem').Count -eq 2 }
+        $appProcess.CloseMainWindow() | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'Close this window?' }
+        Press 'Close window'
+        if (-not $appProcess.WaitForExit(15000)) { throw 'Confirming did not close the window.' }
+    }
     Test-Ui 'Clean window close preserves its open dialog and remains retryable' {
         Start-Case 'CleanOtherDialog' $false
         Ui @('invoke', 'FavoriteButton', '--action', 'invoke') | Out-Null

@@ -35,6 +35,12 @@ public sealed partial class AppSettings
         this._baseline[nameof(Notes)] = JsonSerializer.SerializeToNode(notes, SettingsJsonContext.Default.ListKeyNote);
     }
 
+    internal void ReloadCloseConfirmation(bool enabled)
+    {
+        this.ConfirmCloseMultipleTabs = enabled;
+        this._baseline[nameof(ConfirmCloseMultipleTabs)] = enabled;
+    }
+
     private JsonObject Capture()
     {
         return JsonSerializer.SerializeToNode(
@@ -49,7 +55,7 @@ public sealed partial class AppSettings
                 this.HiddenJumpListFavorites.ToArray(), this.WebSearchUrl, this.RegistryFileLayout, this.EditorFont,
                 this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
                 this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize,
-                this.ExperimentalTerminalEnabled),
+                this.ExperimentalTerminalEnabled, this.ConfirmCloseMultipleTabs),
             SettingsJsonContext.Default.SavedSettings)!.AsObject();
     }
 

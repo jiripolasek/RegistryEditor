@@ -33,8 +33,8 @@ public partial class App : Application
     private readonly ILogger<App> _logger;
     private readonly JumpListService _jumpList;
     private readonly FavoritesStore _favorites;
-    private FileSystemWatcher? _favoritesWatcher;
-    private int _favoritesReloadPending;
+    private FileSystemWatcher? _settingsWatcher;
+    private int _settingsReloadPending;
     private int _servicesStopped;
 
     public App()
@@ -145,7 +145,7 @@ public partial class App : Application
 #endif
 
             this.CreateMainWindow(location, startupError).Activate();
-            this.WatchFavorites();
+            this.WatchSharedSettings();
 #if !REGEDIT_UI_TESTS
             _ = this._jumpList.UpdateAsync();
 #endif
@@ -220,47 +220,52 @@ public partial class App : Application
         }
     }
 
-    private void WatchFavorites()
+    private void WatchSharedSettings()
     {
         var dispatcher = DispatcherQueue.GetForCurrentThread();
         try
         {
-            this._favoritesWatcher = new FileSystemWatcher(AppSettings.Folder, Path.GetFileName(AppSettings.FilePath))
+            this._settingsWatcher = new FileSystemWatcher(AppSettings.Folder, Path.GetFileName(AppSettings.FilePath))
             {
                 NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite
             };
-            this._favoritesWatcher.Changed += QueueReload;
-            this._favoritesWatcher.Created += QueueReload;
-            this._favoritesWatcher.Renamed += QueueReload;
-            this._favoritesWatcher.Error += QueueReload;
-            this._favoritesWatcher.EnableRaisingEvents = true;
-            this.ReloadFavorites();
+            this._settingsWatcher.Changed += QueueReload;
+            this._settingsWatcher.Created += QueueReload;
+            this._settingsWatcher.Renamed += QueueReload;
+            this._settingsWatcher.Error += QueueReload;
+            this._settingsWatcher.EnableRaisingEvents = true;
+            this.ReloadSharedSettings();
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
         {
-            this._favoritesWatcher?.Dispose();
-            this._favoritesWatcher = null;
-            this._logger.LogFailure(LogLevel.Warning, "Watch favorites", ex);
+            this._settingsWatcher?.Dispose();
+            this._settingsWatcher = null;
+            this._logger.LogFailure(LogLevel.Warning, "Watch shared settings", ex);
         }
 
         void QueueReload(object? sender, EventArgs args)
         {
-            if (Interlocked.Exchange(ref this._favoritesReloadPending, 1) == 0)
+            if (Interlocked.Exchange(ref this._settingsReloadPending, 1) == 0)
             {
                 dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
                 {
-                    Interlocked.Exchange(ref this._favoritesReloadPending, 0);
-                    this.ReloadFavorites();
+                    Interlocked.Exchange(ref this._settingsReloadPending, 0);
+                    this.ReloadSharedSettings();
                 });
             }
         }
     }
 
-    private void ReloadFavorites()
+    private void ReloadSharedSettings()
     {
         if (Volatile.Read(ref this._servicesStopped) == 0 && File.Exists(AppSettings.FilePath))
         {
-            this._favorites.Reload(AppSettings.Load());
+            var settings = AppSettings.Load();
+            this._favorites.Reload(settings);
+            foreach (var window in this.MainWindows)
+            {
+                window.Preferences.ReloadCloseConfirmation(settings);
+            }
         }
     }
 
@@ -276,7 +281,7 @@ public partial class App : Application
         }
 
         this._logger.LogInformation("Registry Editor stopped");
-        this._favoritesWatcher?.Dispose();
+        this._settingsWatcher?.Dispose();
 #if !REGEDIT_UI_TESTS
         this._favorites.Changed -= this.UpdateJumpListFavorites;
 #endif

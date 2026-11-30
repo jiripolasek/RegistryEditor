@@ -107,6 +107,8 @@ public sealed partial class AppSettings
     /// <summary>Places the bottom panel tab strip below its content instead of above it.</summary>
     public bool PanelTabsAtBottom { get; set; }
 
+    public bool ConfirmCloseMultipleTabs { get; set; }
+
     public bool ShowBackButton { get; set; } = true;
 
     private const ForwardButtonMode DefaultForwardButtonMode = ForwardButtonMode.WhenAvailable;
@@ -232,6 +234,7 @@ public sealed partial class AppSettings
             settings.TerminalFontSize = Math.Clamp(saved.TerminalFontSize, 8, 32);
             settings.ShowListToolbar = saved.ShowListToolbar;
             settings.PanelTabsAtBottom = saved.PanelTabsAtBottom;
+            settings.ConfirmCloseMultipleTabs = saved.ConfirmCloseMultipleTabs;
             settings.ToolbarButtons = saved.ToolbarButtons & ToolbarButtons.All;
             settings.ShowFavoritesBar = saved.ShowFavoritesBar;
             settings.OpenFavoritesMenu = saved.OpenFavoritesMenu;
@@ -306,7 +309,7 @@ public sealed partial class AppSettings
             this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl, this.RegistryFileLayout,
             this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
             this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled,
-            this.TerminalFontFamily, this.TerminalFontSize);
+            this.TerminalFontFamily, this.TerminalFontSize, this.ConfirmCloseMultipleTabs);
         try
         {
             change(this);
@@ -384,7 +387,7 @@ public sealed partial class AppSettings
                 this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl,
                 this.RegistryFileLayout, this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
                 this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled,
-                this.TerminalFontFamily, this.TerminalFontSize) = previous;
+                this.TerminalFontFamily, this.TerminalFontSize, this.ConfirmCloseMultipleTabs) = previous;
             throw;
         }
     }
@@ -438,5 +441,6 @@ public sealed partial class AppSettings
         bool OfferWindowsPowerShellFallback = true,
         string? TerminalFontFamily = null,
         int TerminalFontSize = DefaultTerminalFontSize,
-        bool ExperimentalTerminalEnabled = false);
+        bool ExperimentalTerminalEnabled = false,
+        bool ConfirmCloseMultipleTabs = false);
 }

@@ -6,6 +6,7 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
+using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.Views.Pages;
@@ -463,6 +464,13 @@ public sealed partial class MainWindow
         this.DispatcherQueue.TryEnqueue(() => this.ViewModel.ExitCommand.Execute(null));
     }
 
+    private async Task<bool> ConfirmCloseMultipleTabsAsync(int tabCount)
+    {
+        var dialog = new AppDialog(
+            "Close this window?", $"All {tabCount:N0} tabs in this window will close.", "Close window", defaultButton: ContentDialogButton.Close);
+        return await this.Dialogs.ShowCloseConfirmationAsync(dialog) == ContentDialogResult.Primary;
+    }
+
     private async Task<NoteCloseChoice> ConfirmDirtyNotesAsync(string? error)
     {
         var dialog = new AppDialog(
@@ -488,7 +496,12 @@ public sealed partial class MainWindow
                 return;
             }
 
-            if (await this.ViewModel.TryCloseAsync(this.ConfirmDirtyNotesAsync))
+            if (this.ViewModel.OpenTabCount > 1)
+            {
+                this.Preferences.ReloadCloseConfirmation(AppSettings.Load());
+            }
+
+            if (await this.ViewModel.TryCloseAsync(this.ConfirmCloseMultipleTabsAsync, this.ConfirmDirtyNotesAsync))
             {
                 this.Close();
             }

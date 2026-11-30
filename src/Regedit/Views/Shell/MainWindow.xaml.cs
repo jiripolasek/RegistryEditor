@@ -587,6 +587,10 @@ public sealed partial class MainWindow : Window
         {
             this.UpdateTerminalVisibility();
         }
+        else if (args.PropertyName == nameof(MainWindowViewModel.IsStoppingWatches))
+        {
+            Windows.Win32.PInvoke.EnableWindow(new(this.Handle), !this.ViewModel.IsStoppingWatches);
+        }
     }
 
     private void UpdateTitle()

@@ -12,3 +12,4 @@ PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE
 CreateProcessW
 STARTUPINFOEXW
 TerminateProcess
+EnableWindow
