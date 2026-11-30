@@ -20,6 +20,9 @@ public sealed partial class BrowserPage
         AutomationProperties.SetName(this.ToggleValueInspector, action);
         ToolTipService.SetToolTip(this.ToggleValueInspector, action + " (Alt+P)");
         this.ValueInspectorButtonIcon.Glyph = this.ViewModel.IsInspectorOpen ? "\uE89F" : "\uE8A0";
+        var multipleSelected = this.ViewModel.SelectedEntries.Count > 1;
+        this.InspectorSelectionHeading.Text = multipleSelected ? this.ViewModel.SelectionSummary : string.Empty;
+        this.InspectorSelectionHeading.Visibility = multipleSelected ? Visibility.Visible : Visibility.Collapsed;
         if (!this.ViewModel.IsInspectorOpen)
         {
             this.ValueInspectorContent.Content = null;

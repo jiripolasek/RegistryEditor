@@ -435,6 +435,7 @@ internal static class BrowserEditTests
                 && tab.Inspector?.RawBytes == "FF"
                 && sortedSiblings.All(entry => tab.Entries.Any(current => ReferenceEquals(current, entry))),
                 "Editing data moves only the changed row without changing selection or flashing the key inspector");
+            var unfilteredCount = tab.VisibleEntryCount;
             tab.Filter = "FF";
             await tab.PendingFilter;
             var filteredEntries = tab.Entries;
@@ -445,7 +446,7 @@ internal static class BrowserEditTests
                 ReferenceEquals(tab.Entries, filteredEntries)
                 && tab.Entries.All(entry => entry.IsParent)
                 && !tab.HasSelection
-                && tab.Status.EndsWith("0 shown", StringComparison.Ordinal),
+                && tab.Status == $"0 of {unfilteredCount:N0} shown",
                 $"An edit that stops matching the filter removes only that row and clears its selection "
                 + $"(same list: {ReferenceEquals(tab.Entries, filteredEntries)}, rows: {string.Join(", ", tab.Entries.Select(entry => entry.Name))}, "
                 + $"selected: {tab.SelectedEntry?.Name}, status: {tab.Status})");

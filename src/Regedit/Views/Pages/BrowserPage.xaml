@@ -1348,11 +1348,20 @@
                                     Padding="16"
                                     AutomationProperties.Name="Value inspector"
                                     VerticalScrollBarVisibility="Auto">
-                                    <ContentControl
-                                        x:Name="ValueInspectorContent"
-                                        HorizontalContentAlignment="Stretch"
-                                        AutomationProperties.AutomationId="ValueInspectorContent"
-                                        IsEnabled="{x:Bind ViewModel.IsPreviewCurrent, Mode=OneWay}" />
+                                    <StackPanel Spacing="8">
+                                        <TextBlock
+                                            x:Name="InspectorSelectionHeading"
+                                            AutomationProperties.HeadingLevel="Level2"
+                                            FontSize="18"
+                                            FontWeight="SemiBold"
+                                            TextWrapping="Wrap"
+                                            Visibility="Collapsed" />
+                                        <ContentControl
+                                            x:Name="ValueInspectorContent"
+                                            HorizontalContentAlignment="Stretch"
+                                            AutomationProperties.AutomationId="ValueInspectorContent"
+                                            IsEnabled="{x:Bind ViewModel.IsPreviewCurrent, Mode=OneWay}" />
+                                    </StackPanel>
                                 </ScrollViewer>
                             </Grid>
                         </Border>
@@ -1376,7 +1385,7 @@
                             AutomationProperties.AutomationId="BrowserStatusText"
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+                            Text="{x:Bind ViewModel.StatusBarText, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis" />
                         <Button
                             x:Name="RegistryViewStatus"

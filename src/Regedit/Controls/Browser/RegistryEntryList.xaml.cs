@@ -322,16 +322,19 @@ public sealed partial class RegistryEntryList : UserControl
             return;
         }
 
-        var entry = this.ViewModel.SelectedEntries.Count == 1 ? this.ViewModel.SelectedEntry : null;
-        if (entry is not { IsKey: false, IsParent: false })
+        var selected = this.ViewModel.SelectedEntries;
+        var entry = selected is [{ IsKey: false, IsParent: false } value] ? value : null;
+        if (entry is null && selected.Count <= 1)
         {
             this.PreviewPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
         this.PreviewPanel.Visibility = Visibility.Visible;
-        this.PreviewName.Text = entry.NamePreview;
-        this.PreviewData.Text = entry.DataPreview;
+        this.PreviewName.Text = entry?.NamePreview ?? this.ViewModel.SelectionSummary;
+        this.PreviewData.Text = entry?.DataPreview ?? string.Empty;
+        this.PreviewData.Visibility = entry is null ? Visibility.Collapsed : Visibility.Visible;
+        this.EditPreviewValue.Visibility = this.PreviewData.Visibility;
     }
 
     internal void FocusList(FocusState state)
