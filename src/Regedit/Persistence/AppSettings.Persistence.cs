@@ -45,7 +45,7 @@ public sealed partial class AppSettings
                 this.DataFont, this.ShowListToolbar, this.ListColumns.Select(column => column.ToString()).ToArray(), this.ListRowPadding,
                 this.ToolbarButtons, this.PanelTabsAtBottom,
                 new Dictionary<string, ColumnLayout>(this.ColumnLayouts, StringComparer.Ordinal), this.ShowBackButton,
-                this.ShowForwardButton, this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop,
+                this.ForwardButtonMode, this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop,
                 this.HiddenJumpListFavorites.ToArray(), this.WebSearchUrl, this.RegistryFileLayout, this.EditorFont,
                 this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
                 this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize,
@@ -84,6 +84,12 @@ public sealed partial class AppSettings
                         = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(index + ":" + favorite.ToJsonString())))[..32];
                 }
             }
+        }
+
+        if (document[nameof(ForwardButtonMode)] is null && document["ShowForwardButton"] is { } showForward)
+        {
+            document[nameof(ForwardButtonMode)] = (int)(showForward.Deserialize(SettingsJsonContext.Default.Boolean)
+                ? ForwardButtonMode.Always : ForwardButtonMode.Never);
         }
 
         return document.Deserialize(SettingsJsonContext.Default.SavedSettings);

@@ -411,6 +411,7 @@ public sealed partial class BrowserPage : Page
             this._notification?.Dismiss();
         }
 
+        this.UpdateForwardButton();
         this.UpdateAddressBar();
     }
 

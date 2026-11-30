@@ -109,7 +109,9 @@ public sealed partial class AppSettings
 
     public bool ShowBackButton { get; set; } = true;
 
-    public bool ShowForwardButton { get; set; } = true;
+    private const ForwardButtonMode DefaultForwardButtonMode = ForwardButtonMode.WhenAvailable;
+
+    public ForwardButtonMode ForwardButtonMode { get; set; } = DefaultForwardButtonMode;
 
     public bool ShowUpButton { get; set; } = true;
 
@@ -234,7 +236,7 @@ public sealed partial class AppSettings
             settings.ShowFavoritesBar = saved.ShowFavoritesBar;
             settings.OpenFavoritesMenu = saved.OpenFavoritesMenu;
             settings.ShowBackButton = saved.ShowBackButton;
-            settings.ShowForwardButton = saved.ShowForwardButton;
+            settings.ForwardButtonMode = Enum.IsDefined(saved.ForwardButtonMode) ? saved.ForwardButtonMode : DefaultForwardButtonMode;
             settings.ShowUpButton = saved.ShowUpButton;
             settings.ShowRefreshButton = saved.ShowRefreshButton;
             settings.ShowSearchBox = saved.ShowSearchBox;
@@ -300,7 +302,7 @@ public sealed partial class AppSettings
     {
         var previous = (this.Theme, this.FontFamily, this.FontSize, this.ShowStatusBar, this.ShowKeysInList, this.ShowParentKeyInList,
             this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
-            this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ShowForwardButton, this.ShowUpButton,
+            this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode, this.ShowUpButton,
             this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl, this.RegistryFileLayout,
             this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
             this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled,
@@ -365,6 +367,11 @@ public sealed partial class AppSettings
                 throw new ArgumentException("Choose supported toolbar buttons.");
             }
 
+            if (!Enum.IsDefined(this.ForwardButtonMode))
+            {
+                throw new ArgumentException("Choose when to show the Forward button.");
+            }
+
             this.FontFamily = this.FontFamily.Trim();
             this.WebSearchUrl = RegistryWebSearch.ValidateTemplate(this.WebSearchUrl);
             this.Save(filePath ?? FilePath);
@@ -373,7 +380,7 @@ public sealed partial class AppSettings
         {
             (this.Theme, this.FontFamily, this.FontSize, this.ShowStatusBar, this.ShowKeysInList, this.ShowParentKeyInList,
                 this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
-                this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ShowForwardButton,
+                this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode,
                 this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl,
                 this.RegistryFileLayout, this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
                 this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled,
@@ -414,7 +421,7 @@ public sealed partial class AppSettings
         bool PanelTabsAtBottom = false,
         Dictionary<string, ColumnLayout>? ColumnLayouts = null,
         bool ShowBackButton = true,
-        bool ShowForwardButton = true,
+        ForwardButtonMode ForwardButtonMode = DefaultForwardButtonMode,
         bool ShowUpButton = true,
         bool ShowRefreshButton = true,
         bool AlwaysShowAddressAsText = false,

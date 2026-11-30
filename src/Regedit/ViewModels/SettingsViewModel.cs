@@ -190,10 +190,17 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         set => this.Update(this.ShowBackButton, value, s => s.ShowBackButton = value);
     }
 
-    public bool ShowForwardButton
+    public int ForwardButtonModeIndex
     {
-        get => settings.ShowForwardButton;
-        set => this.Update(this.ShowForwardButton, value, s => s.ShowForwardButton = value);
+        get => (int)settings.ForwardButtonMode;
+        set
+        {
+            var mode = (ForwardButtonMode)value;
+            if (Enum.IsDefined(mode))
+            {
+                this.Update(this.ForwardButtonModeIndex, value, s => s.ForwardButtonMode = mode);
+            }
+        }
     }
 
     public bool ShowUpButton

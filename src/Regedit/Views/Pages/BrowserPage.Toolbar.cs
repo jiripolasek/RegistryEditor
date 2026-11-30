@@ -45,16 +45,9 @@ public sealed partial class BrowserPage
         }
 
         this.BackButton.Visibility = this.Settings.ShowBackButton ? Visibility.Visible : Visibility.Collapsed;
-        this.ForwardButton.Visibility = this.Settings.ShowForwardButton ? Visibility.Visible : Visibility.Collapsed;
         this.UpButton.Visibility = this.Settings.ShowUpButton ? Visibility.Visible : Visibility.Collapsed;
         this.RefreshButton.Visibility = this.Settings.ShowRefreshButton ? Visibility.Visible : Visibility.Collapsed;
-        this.NavigationButtons.Visibility
-            = this.Settings.ShowBackButton
-              || this.Settings.ShowForwardButton
-              || this.Settings.ShowUpButton
-              || this.Settings.ShowRefreshButton
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        this.UpdateForwardButton();
         var showSearch = this.Settings.ShowSearchBox;
         this.SearchArea.Visibility = this.SearchSplitter.Visibility = showSearch ? Visibility.Visible : Visibility.Collapsed;
         this.SearchColumn.MinWidth = showSearch ? 180 : 0;
@@ -69,6 +62,16 @@ public sealed partial class BrowserPage
             width <= this.ToolbarShortcuts.MaxWidth
                 ? int.MaxValue
                 : (int)((this.ToolbarShortcuts.MaxWidth - buttonWidth - spacing) / (buttonWidth + spacing)));
+    }
+
+    private void UpdateForwardButton()
+    {
+        var showForward = this.Settings.ForwardButtonMode == ForwardButtonMode.Always
+            || this.Settings.ForwardButtonMode == ForwardButtonMode.WhenAvailable && this.ViewModel.CanGoForward;
+        this.ForwardButton.Visibility = showForward ? Visibility.Visible : Visibility.Collapsed;
+        this.NavigationButtons.Visibility =
+            this.Settings.ShowBackButton || showForward || this.Settings.ShowUpButton || this.Settings.ShowRefreshButton
+                ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ToolsMenu_Opening(object sender, object args)

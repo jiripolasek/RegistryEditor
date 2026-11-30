@@ -114,10 +114,15 @@
                                 <toolkit:SettingsCard.HeaderIcon>
                                     <FontIcon Glyph="&#xE72A;" />
                                 </toolkit:SettingsCard.HeaderIcon>
-                                <ToggleSwitch
+                                <ComboBox
+                                    Width="200"
                                     AutomationProperties.AutomationId="ToolbarForwardOption"
                                     AutomationProperties.Name="Forward toolbar button"
-                                    IsOn="{x:Bind ViewModel.ShowForwardButton, Mode=TwoWay}" />
+                                    SelectedIndex="{x:Bind ViewModel.ForwardButtonModeIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="Always" />
+                                    <ComboBoxItem Content="When available" />
+                                    <ComboBoxItem Content="Never" />
+                                </ComboBox>
                             </toolkit:SettingsCard>
                             <toolkit:SettingsCard Header="Up">
                                 <toolkit:SettingsCard.HeaderIcon>
