@@ -45,6 +45,7 @@ public sealed partial class BrowserPage
             Command("Open Keyboard shortcuts", window.OpenShortcutsCommand, "Ctrl+/", Symbol.Keyboard, "Application"),
             Command("Refresh the current key", this.ViewModel.RefreshCommand, "F5", Symbol.Refresh, "Registry"),
             Command("Search the registry", this.ViewModel.Search.FindCommand, "Ctrl+Shift+F", Symbol.Find, "Registry"),
+            Command("Find anomalies…", this.ViewModel.Search.FindAnomaliesCommand, string.Empty, Symbol.Find, "Registry"),
             Command("Go back", this.ViewModel.BackCommand, "Alt+Left", Symbol.Back, "Registry"),
             Command("Go forward", this.ViewModel.ForwardCommand, "Alt+Right", Symbol.Forward, "Registry"),
             ..this._window.ToolbarCommands.Select(entry => new OmniboxItem(

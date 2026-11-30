@@ -59,7 +59,8 @@ public sealed partial class InvestigationPage
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = this.ViewModel.Selected.Any(row => row.Source is RegistrySearchMatch { MalformedKey: not null })
+                Text = this.ViewModel.Selected.Any(row => row.Source is RegistrySearchMatch { IsAnomaly: true } match
+                                                         && row.Path != match.Location.Address)
                     ? "Copy displayed path" : "Copy path",
                 Command = this.ViewModel.CopyPathsCommand,
                 Icon = new FontIcon { Glyph = "\uE62F" }

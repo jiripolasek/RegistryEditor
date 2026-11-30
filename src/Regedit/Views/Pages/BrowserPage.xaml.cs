@@ -746,7 +746,7 @@ public sealed partial class BrowserPage : Page
         body.Children.Add(new TextBlock
         {
             Text = location.Machine is null ? ToolPresentation.AnomalyScanDescription
-                : ToolPresentation.ValueAnomalyScanDescription + " " + ToolPresentation.RemoteKeyNameScanCoverage,
+                : ToolPresentation.AnomalyScanDescription + " " + ToolPresentation.RemoteKeyNameScanCoverage,
             TextWrapping = TextWrapping.Wrap
         });
         var layout = new DialogLayout("Find anomalies", body, "Scan")

@@ -4313,9 +4313,24 @@ try {
         Wait-Ui {
             param($items)
             $items.automationId -contains 'AnomalySearchScope' -and $items.name -contains "$address · 64-bit" -and
-                @($items | Where-Object { $_.name -like '*embedded NULs*DWORD and QWORD sizes*' }).Count -gt 0 -and
+                @($items | Where-Object { $_.name -like '*embedded NULs*broken links*VirtualStore copies*' }).Count -gt 0 -and
                 @($items | Where-Object { $_.automationId -eq 'PrimaryButton' -and $_.name -eq 'Scan' }).Count -eq 1
         }
+        Press 'Cancel'
+        Wait-Ui { param($items) $items.automationId -notcontains 'AnomalySearchScope' }
+    }
+
+    Test-Ui 'Find anomalies is an omnibox command for the current branch' {
+        Browser
+        Ui @('invoke', 'EditAddressButton', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'OmniboxInput' }
+        Ui @('set-value', 'OmniboxInput', '>find anomalies') | Out-Null
+        Wait-Ui {
+            param($items)
+            @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -eq 'Find anomalies…' }).Count -eq 1
+        }
+        Ui @('send-keys', 'enter', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'AnomalySearchScope' -and $items.name -contains "$address · 64-bit" }
         Press 'Cancel'
         Wait-Ui { param($items) $items.automationId -notcontains 'AnomalySearchScope' }
     }

@@ -13,9 +13,9 @@ namespace JPSoftworks.Regedit.Models.Tools;
 
 internal static class ToolPresentation
 {
-    internal const string ValueAnomalyScanDescription = "Checks DWORD and QWORD sizes, unknown value types, string terminators, and multi-string structure.";
-    internal const string AnomalyScanDescription = "Checks key names for embedded NULs. " + ValueAnomalyScanDescription;
-    internal const string RemoteKeyNameScanCoverage = "Embedded NUL checks are available on local branches.";
+    internal const string AnomalyScanDescription =
+        "Checks names for embedded NULs, edge spaces, and control characters, and finds malformed values, broken links, and VirtualStore copies.";
+    internal const string RemoteKeyNameScanCoverage = "Embedded NUL checks in key names are available on local branches.";
 
     internal const string FluentSystemIconsFontFamily = "/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular";
 

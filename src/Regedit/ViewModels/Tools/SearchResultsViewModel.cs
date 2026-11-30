@@ -299,7 +299,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         var messages = new List<string>(3);
         if (result.SkippedKeys > 0)
         {
-            messages.Add($"{result.SkippedKeys:N0} {(result.SkippedKeys == 1 ? "key" : "keys")} could not be fully checked for value anomalies.");
+            messages.Add($"{result.SkippedKeys:N0} {(result.SkippedKeys == 1 ? "key" : "keys")} could not be fully checked.");
         }
 
         if (result.SkippedKeyNameBranches > 0)
@@ -450,7 +450,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     }
 
     private RegistrySearchMatch? SelectedNavigableMatch =>
-        this.Selected is [{ Source: RegistrySearchMatch { MalformedKey: null } match }] ? match : null;
+        this.Selected is [{ Source: RegistrySearchMatch { CanNavigate: true } match }] ? match : null;
 
     private bool CanOpenSelected() => !this.IsClosed && this.SelectedNavigableMatch is not null;
 
@@ -491,7 +491,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     [RelayCommand]
     private void OpenInBackground(InvestigationRow? row)
     {
-        if (!this.IsClosed && row?.Source is RegistrySearchMatch { MalformedKey: null } match)
+        if (!this.IsClosed && row?.Source is RegistrySearchMatch { CanNavigate: true } match)
         {
             this._open(match, false);
         }

@@ -136,6 +136,44 @@ public sealed partial class RegistryService
             : RemoteRegistryCredentials.OpenBaseKey(hive, location.Machine, location.View);
     }
 
+    internal RegistryKey? OpenAnomalyKey(RegistryLocation location, CancellationToken token, bool followLink = false)
+    {
+        return RemoteRegistryCredentials.Run<RegistryKey?>(location.Machine, () =>
+        {
+            token.ThrowIfCancellationRequested();
+            const RegistryRights read = RegistryRights.QueryValues | RegistryRights.EnumerateSubKeys;
+            var hive = OpenRoot(location);
+            if (location.Machine is not null && location.SubKey.Length == 0)
+            {
+                return hive;
+            }
+
+            using (hive)
+            {
+                // A predefined hive handle can reopen the hive for writing when Handle is requested.
+                using var localRoot = location.Machine is null
+                    ? hive.OpenSubKey(string.Empty, read) ?? throw new UnauthorizedAccessException("Could not read the registry hive.")
+                    : null;
+                token.ThrowIfCancellationRequested();
+                var error = RegistryNative.OpenKey((localRoot ?? hive).Handle, location.SubKey, followLink ? 0 : OpenRegistryLink,
+                    (uint)read | (uint)location.View, out var handle);
+                if (error != 0 || token.IsCancellationRequested)
+                {
+                    handle.Dispose();
+                    token.ThrowIfCancellationRequested();
+                    if (error is 2 or 3)
+                    {
+                        return null;
+                    }
+
+                    Check(error);
+                }
+
+                return RegistryKey.FromHandle(handle, location.View);
+            }
+        });
+    }
+
     /// <summary>Reads the key's modification time and immediate subkey and value counts.</summary>
     /// <remarks>For local symbolic links, the metadata describes the link itself. Its target is available on request.</remarks>
     public RegistryKeyDetails ReadKeyDetails(RegistryLocation location, bool includeLink)
@@ -275,7 +313,7 @@ public sealed partial class RegistryService
         return new RegistrySnapshot(names, values.ToArray());
     }
 
-    private static string[] ReadNames(
+    internal static string[] ReadNames(
         RegistryKey key,
         RegistryLocation location,
         bool subKeys,

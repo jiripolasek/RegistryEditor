@@ -109,18 +109,25 @@ internal static class SearchResultNavigationTests
             var anomalies = new SearchResultsViewModel(
                 new SavedSearch("Anomalies", [root], new SearchOptions(string.Empty) { FindAnomalies = true }), store,
                 (_, _) => throw new InvalidOperationException("F3 must not restart the scan"), (_, _) => opened++);
-            var finding = new InvestigationRow(malformed);
-            anomalies.Rows.ReplaceAll([finding]);
+            var findings = new[]
+            {
+                new InvestigationRow(malformed),
+                new InvestigationRow(RegistrySearch.FindValueNameAnomaly(root, "Sibling\0Tail")!)
+            };
+            anomalies.Rows.ReplaceAll(findings);
             shell.SelectBottomTab(anomalies);
             var navigation = browser.Browser.NavigationVersion;
-            await shell.FindNextResultCommand.ExecuteAsync(null);
-            var cannotOpen = !anomalies.OpenCommand.CanExecute(null) && !anomalies.OpenNewTabCommand.CanExecute(null);
-            await anomalies.OpenCommand.ExecuteAsync(null);
-            anomalies.OpenNewTabCommand.Execute(null);
-            anomalies.OpenInBackgroundCommand.Execute(finding);
-            check(anomalies.Selected is [var row] && row == finding && cannotOpen && opened == 0
-                  && browser.Browser.NavigationVersion == navigation && browser.Browser.Status.Contains(malformed.MatchedText),
-                "F3 reveals an embedded-NUL finding, and no Open command navigates to an ordinary key");
+            foreach (var finding in findings)
+            {
+                await shell.FindNextResultCommand.ExecuteAsync(null);
+                var cannotOpen = !anomalies.OpenCommand.CanExecute(null) && !anomalies.OpenNewTabCommand.CanExecute(null);
+                await anomalies.OpenCommand.ExecuteAsync(null);
+                anomalies.OpenNewTabCommand.Execute(null);
+                anomalies.OpenInBackgroundCommand.Execute(finding);
+                check(anomalies.Selected is [var row] && row == finding && cannotOpen && opened == 0
+                      && browser.Browser.NavigationVersion == navigation && browser.Browser.Status.Contains(finding.Subtitle),
+                    "F3 reveals " + finding.Subtitle + " and Open commands cannot navigate through a truncated name");
+            }
         }
         finally
         {

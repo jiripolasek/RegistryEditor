@@ -3,12 +3,14 @@
 // ------------------------------------------------------------
 
 using System.ComponentModel;
+using System.Security.Principal;
 using System.Text;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.ViewModels.Browser;
+using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
@@ -39,6 +41,33 @@ internal static class ValueAnomalySearchTests
         };
 
         var location = RegistryLocation.Parse(@"HKCU\Software");
+        var nulValue = "Prefix\0Suffix\0End";
+        var valueNameMatch = RegistrySearch.FindValueNameAnomaly(location, nulValue)!;
+        var valueNameRow = new InvestigationRow(valueNameMatch);
+        check(valueNameMatch is { IsAnomaly: true, CanNavigate: false, Value: null }
+              && valueNameMatch.ValueName == nulValue && valueNameRow is { Title: @"Prefix\0Suffix\0End", Kind: "Value" }
+              && valueNameRow.TableSummary == "Embedded NUL in value name."
+              && ResultText.Table([valueNameRow], row => row.Title).StartsWith(@"Prefix\0Suffix\0End", StringComparison.Ordinal)
+              && RegistrySearch.FindValueNameAnomaly(location, "Prefix") is null,
+            "A counted value name preserves each embedded NUL and cannot open a same-prefix value");
+
+        var controlledName = RegistrySearch.FindValueNameAnomaly(location, " Name\tPart ")!;
+        check(controlledName is { CanNavigate: true, AnomalyDisplayName: @"\u0020Name\u0009Part\u0020" }
+              && controlledName.MatchedText.Contains("whitespace and contains control characters", StringComparison.Ordinal)
+              && RegistrySearch.FindValueNameAnomaly(location, string.Empty) is null
+              && RegistrySearch.FindValueNameAnomaly(location, "Interior space") is null,
+            "Name findings show edge spaces and control characters while accepting default values and interior spaces");
+
+        var virtualStore = RegistryLocation.Parse(@"HKCU\Software\Classes\VirtualStore\MACHINE\SOFTWARE\WOW6432Node\App");
+        var perUser = RegistryLocation.Parse(@"HKU\S-1-5-21-1-2-3-1001_Classes\VirtualStore\Machine\Software\App", RegistryView.Registry32)
+            with { Machine = "server" };
+        check(RegistrySearch.VirtualStoreSource(virtualStore) == RegistryLocation.Parse(@"HKLM\SOFTWARE\WOW6432Node\App")
+              && RegistrySearch.VirtualStoreSource(perUser) == new RegistryLocation(RegistryHive.LocalMachine, @"Software\App", "server", RegistryView.Registry32)
+              && RegistrySearch.VirtualStoreSource(RegistryLocation.Parse(@"HKLM\Software\Classes\VirtualStore\Machine\Software\App")) is null
+              && RegistrySearch.VirtualStoreSource(RegistryLocation.Parse(@"HKU\Unknown_Classes\VirtualStore\Machine\Software\App")) is null
+              && RegistrySearch.VirtualStoreSource(RegistryLocation.Parse(@"HKCU\Software\Classes\VirtualStore\Machine\SoftwareOther\App")) is null,
+            "VirtualStore recognizes the per-user classes roots and maps their machine path without matching similar prefixes");
+
         foreach (var (value, finding) in fixtures)
         {
             var row = RegistryEntry.ForValue(value, null, location);
@@ -144,6 +173,25 @@ internal static class ValueAnomalySearchTests
             check(limited is { Truncated: true, Matches.Length: 1 }
                   && stored.All(item => item.Value.SameData(registry.ReadValue(item.Location, item.Value.Name))),
                 "The scan honors the result limit and preserves the exact stored data");
+
+            var spaced = root.Child(" Spaced key ");
+            registry.CreateKey(root, spaced.Name);
+            var controlName = new RegistryValue("Line\nBreak", RegistryValueType.Binary, [42]);
+            registry.Write(spaced, controlName, null);
+            using var identity = WindowsIdentity.GetCurrent();
+            var targetPath = $@"\Registry\User\{identity.User!.Value}\{root.SubKey}";
+            var present = new RegistryValue("PresentLink", RegistryValueType.Link, Encoding.Unicode.GetBytes(targetPath));
+            var missing = new RegistryValue("MissingLink", RegistryValueType.Link, Encoding.Unicode.GetBytes(targetPath + @"\Absent"));
+            registry.Write(spaced, present, null);
+            registry.Write(spaced, missing, null);
+            var namesAndLinks = RegistrySearch.FindAll(registry, selected with { Roots = [spaced] }, default);
+            check(namesAndLinks is { SkippedKeys: 0, Truncated: false, Matches.Length: 3 }
+                  && namesAndLinks.Matches.All(match => match.Location == spaced && match.IsAnomaly)
+                  && namesAndLinks.Matches.Any(match => match is { ValueName: null, AnomalyDisplayName: @"\u0020Spaced key\u0020" })
+                  && namesAndLinks.Matches.Any(match => match.ValueName == controlName.Name && match.AnomalyDisplayName == @"Line\u000ABreak")
+                  && namesAndLinks.Matches.Any(match => match.ValueName == missing.Name && match.MatchedText.Contains(@"HKCU\" + root.SubKey + @"\Absent", StringComparison.Ordinal))
+                  && registry.ReadValue(spaced, missing.Name)?.SameData(missing) == true,
+                "The same read-only branch scan finds unusual key and value names and reports only the missing link");
         }
         finally
         {

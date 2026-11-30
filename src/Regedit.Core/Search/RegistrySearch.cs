@@ -164,11 +164,20 @@ public static partial class RegistrySearch
             }
         }
 
+        var options = search.Options;
+        if (options.FindAnomalies)
+        {
+            var result = ScanAnomalies(registry, search.Roots, token, limit, Add);
+            Publish(true);
+            return new RegistrySearchResults(matches.ToArray(), result.SkippedKeys, result.Truncated)
+            {
+                SkippedKeyNameBranches = result.SkippedKeyNameBranches
+            };
+        }
+
         var skipped = 0;
-        var skippedKeyNameBranches = 0;
         var skippedJournalEntries = 0;
         var skippedTimestamps = new HashSet<RegistryLocation>();
-        var options = search.Options;
         var textless = options.Text.Length == 0;
         var searchData = !textless && options.Data;
         var comparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
@@ -209,7 +218,6 @@ public static partial class RegistrySearch
             Publish(true);
             return new RegistrySearchResults(matches.ToArray(), skipped, truncated)
             {
-                SkippedKeyNameBranches = skippedKeyNameBranches,
                 SkippedJournalEntries = skippedJournalEntries,
                 SkippedUnknownTimestamps = skippedTimestamps.Count
             };
@@ -248,70 +256,6 @@ public static partial class RegistrySearch
             return true;
         }
 
-        bool FindAnomalousValues(RegistryLocation location, RegistryKey key, string[] names)
-        {
-            var incomplete = false;
-            try
-            {
-                foreach (var name in names)
-                {
-                    token.ThrowIfCancellationRequested();
-                    // A NUL-terminated lookup can return a different value for a counted name.
-                    if (name.Contains('\0'))
-                    {
-                        incomplete = true;
-                        continue;
-                    }
-
-                    RegistryValueType type;
-                    string? warning;
-                    try
-                    {
-                        if (RegistryService.ReadValueMetadata(key, name) is not { } metadata)
-                        {
-                            continue;
-                        }
-
-                        type = metadata.Type;
-                        warning = RegistryValue.GetMetadataAnomaly(type, metadata.Size);
-                        if (warning is null && RegistryValue.RequiresStringTerminator(type)
-                            && RegistryService.ReadValue(key, name, cancellationToken: token) is { } value)
-                        {
-                            type = value.Type;
-                            warning = value.GetAnomaly();
-                        }
-                    }
-                    catch (Exception ex) when (IsReadFailure(ex))
-                    {
-                        incomplete = true;
-                        continue;
-                    }
-
-                    token.ThrowIfCancellationRequested();
-                    if (warning is null)
-                    {
-                        continue;
-                    }
-
-                    if (matches.Count == limit)
-                    {
-                        return false;
-                    }
-
-                    Add(new RegistrySearchMatch(location, name, null, "Value anomaly", warning) { AnomalousValueType = type });
-                }
-
-                return true;
-            }
-            finally
-            {
-                if (incomplete)
-                {
-                    skipped++;
-                }
-            }
-        }
-
         bool FindValues(RegistryLocation location, RegistryKey key, Dictionary<string, SearchActivity>? activities = null,
             List<KeyNote>? exactAtKey = null, List<KeyNote>? rulesAtKey = null)
         {
@@ -346,11 +290,6 @@ public static partial class RegistrySearch
             {
                 skipped++;
                 return true;
-            }
-
-            if (options.FindAnomalies)
-            {
-                return FindAnomalousValues(location, key, names);
             }
 
             foreach (var name in names)
@@ -643,42 +582,6 @@ public static partial class RegistrySearch
             }
 
             Publish();
-        }
-
-        if (options.FindAnomalies)
-        {
-            // The counted-name scan can descend through keys that the value search cannot open by path.
-            foreach (var root in search.Roots.Where(root => root.Machine is null))
-            {
-                var remaining = limit - matches.Count;
-                EmbeddedNulKeySearchResult result;
-                try
-                {
-                    result = registry.FindEmbeddedNulKeys(root, token, Math.Max(1, remaining));
-                }
-                catch (Exception ex) when (IsReadFailure(ex))
-                {
-                    skippedKeyNameBranches++;
-                    continue;
-                }
-
-                skippedKeyNameBranches += result.SkippedBranches;
-                foreach (var key in result.Matches)
-                {
-                    token.ThrowIfCancellationRequested();
-                    if (matches.Count == limit)
-                    {
-                        return Finish(truncated: true);
-                    }
-
-                    Add(RegistrySearchMatch.ForEmbeddedNulKey(root, key));
-                }
-
-                if (result.Truncated)
-                {
-                    return Finish(truncated: true);
-                }
-            }
         }
 
         return Finish();
