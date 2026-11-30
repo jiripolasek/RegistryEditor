@@ -18,6 +18,7 @@ internal static class SettingsViewModelTests
         await CheckDefaultDataFontAsync(check);
         await CheckFontFamiliesAsync(check);
         CheckBackdrop(check);
+        CheckForwardButtonMode(check);
         var directory = Directory.CreateTempSubdirectory("RegeditPreferences.");
         try
         {
@@ -154,7 +155,6 @@ internal static class SettingsViewModelTests
             var toolbar = new (string Name, Func<bool> Get, Action<bool> Set, Func<AppSettings, bool> Saved)[]
             {
                 ("Back", () => model.ShowBackButton, value => model.ShowBackButton = value, value => value.ShowBackButton),
-                ("Forward", () => model.ShowForwardButton, value => model.ShowForwardButton = value, value => value.ShowForwardButton),
                 ("Up", () => model.ShowUpButton, value => model.ShowUpButton = value, value => value.ShowUpButton),
                 ("Refresh", () => model.ShowRefreshButton, value => model.ShowRefreshButton = value, value => value.ShowRefreshButton),
                 ("separate search box", () => model.ShowSearchBox, value => model.ShowSearchBox = value,
@@ -217,6 +217,44 @@ internal static class SettingsViewModelTests
             check(
                 AppSettings.Load(legacy).ToolbarButtons == ToolbarButtons.Favorites,
                 "Unsupported toolbar buttons are ignored while valid choices survive");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static void CheckForwardButtonMode(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditForwardButton.");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "New profiles show Forward when available");
+            File.WriteAllText(path, "{}");
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "A missing Forward preference uses the default");
+            File.WriteAllText(path, """{"ForwardButtonMode":99}""");
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "An unknown Forward mode uses the default");
+            File.WriteAllText(path, """{"ShowForwardButton":true}""");
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.Always, "A previously enabled Forward stays visible");
+            File.WriteAllText(path, """{"ShowForwardButton":false}""");
+            var settings = AppSettings.Load(path);
+            var model = new SettingsViewModel(settings, change => settings.UpdatePreferences(change, path));
+            check(model.ForwardButtonModeIndex == (int)ForwardButtonMode.Never, "A previously disabled Forward stays hidden");
+
+            model.ForwardButtonModeIndex = (int)ForwardButtonMode.WhenAvailable;
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "Conditional Forward survives a reload");
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                model.ForwardButtonModeIndex = (int)ForwardButtonMode.Never;
+                check(model.IsSaveErrorOpen && model.ForwardButtonModeIndex == (int)ForwardButtonMode.WhenAvailable,
+                    "A failed save restores the previous Forward choice");
+            }
+
+            model.ForwardButtonModeIndex = (int)ForwardButtonMode.Never;
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.Never, "Never show Forward survives a reload");
+            model.ForwardButtonModeIndex = (int)ForwardButtonMode.Always;
+            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.Always, "Always show Forward survives a reload");
         }
         finally
         {

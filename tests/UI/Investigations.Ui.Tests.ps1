@@ -3655,6 +3655,37 @@ try {
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'browser.png')) | Out-Null
     }
 
+    Test-Ui 'Forward button follows the active tab history when available' {
+        function Set-ForwardMode([string] $name) {
+            Tool-Option 'Customize toolbar…'
+            Wait-Ui { param($items) $items.automationId -contains 'ToolbarForwardOption' }
+            Ui @('invoke', 'ToolbarForwardOption', '--action', 'expand') | Out-Null
+            $options = Read-ContextMenu $name -Types @('ListItem')
+            $item = $options.Items | Where-Object name -eq $name
+            Ui @('invoke', $item.selector, '--action', 'select') -Window $options.Window | Out-Null
+            Browser
+        }
+
+        Browser
+        Go-ToKey ($address + '\Child')
+        Wait-Ui { param($items) $items.automationId -notcontains 'ForwardButton' }
+        Press 'Back'
+        Wait-Ui { param($items) ($items | Where-Object automationId -eq 'ForwardButton').isEnabled }
+        Open-Menu 'New tab'
+        Wait-Ui { param($items) $items.automationId -contains 'BackButton' -and $items.automationId -notcontains 'ForwardButton' }
+        Open-Menu 'Close tab'
+        Browser
+        Wait-Ui { param($items) ($items | Where-Object automationId -eq 'ForwardButton').isEnabled }
+        Press 'Forward'
+        Expect-HistoryLocation ($address + '\Child')
+        Wait-Ui { param($items) $items.automationId -notcontains 'ForwardButton' }
+        Go-ToKey $address
+        Set-ForwardMode 'Always'
+        Wait-Ui { param($items) $items.automationId -contains 'ForwardButton' -and -not ($items | Where-Object automationId -eq 'ForwardButton').isEnabled }
+        Set-ForwardMode 'When available'
+        Wait-Ui { param($items) $items.automationId -notcontains 'ForwardButton' }
+    }
+
     Test-Ui 'History menus shortcuts and mouse buttons share active-tab navigation' {
         Browser
         $tabCount = @(Read-Ui -All | Where-Object type -eq 'TabItem').Count
@@ -3671,7 +3702,7 @@ try {
         $menu = Context-Menu 'ForwardButton' -Keyboard
         if ($menu.Items.Count -ne 2 -or $menu.Items[0].name -ne "$address\Child · 64-bit" -or $menu.Items[1].name -ne "$address · 64-bit") { throw 'Forward history lost skipped visits.' }
         Ui @('invoke', $menu.Items[1].selector, '--action', 'invoke') -Window $menu.Window | Out-Null
-        Wait-Ui { param($items) -not ($items | Where-Object automationId -eq 'ForwardButton').isEnabled }
+        Wait-Ui { param($items) $items.automationId -notcontains 'ForwardButton' }
         Ui @('send-keys', 'alt+left', '--via', 'send-input', '--target', (Pick 'Edit' 'Search registry').selector) | Out-Null
         Expect-HistoryLocation ($address + '\Child')
         Ui @('send-keys', 'alt+right', '--via', 'send-input', '--target', (Pick 'Edit' 'Search registry').selector) | Out-Null
@@ -3688,7 +3719,7 @@ try {
         Start-Sleep -Milliseconds 150
         Press 'Cancel'
         Expect-HistoryLocation $address
-        if ((Pick 'Button' 'Forward').isEnabled) { throw 'Mouse navigation changed history behind a dialog.' }
+        if ((Read-Ui).automationId -contains 'ForwardButton') { throw 'Mouse navigation changed history behind a dialog.' }
 
         Tool-Option 'Right sidebar'
         Ui @('invoke', 'ExpandToolButton', '--action', 'invoke') | Out-Null
@@ -3698,7 +3729,7 @@ try {
         Start-Sleep -Milliseconds 150
         Open-Menu 'Close tab'
         Expect-HistoryLocation $address
-        if ((Pick 'Button' 'Forward').isEnabled) { throw 'Mouse navigation changed an inactive registry tab.' }
+        if ((Read-Ui).automationId -contains 'ForwardButton') { throw 'Mouse navigation changed an inactive registry tab.' }
         Open-Menu 'Close tab'
     }
 
