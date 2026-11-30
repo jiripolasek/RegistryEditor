@@ -85,7 +85,6 @@ public sealed partial class ColumnListView
             }
         };
         this.Items.PreviewKeyUp += (_, args) => this.SelectionModifierChanged(args.Key, false);
-        this.HorizontalScroll.ViewChanged += (_, _) => this.UpdateSelectionDrag();
     }
 
     private void SelectionPressed(object sender, PointerRoutedEventArgs args)
@@ -143,18 +142,17 @@ public sealed partial class ColumnListView
         }
 
         var position = point.Position;
-        var viewport = new Point(position.X - this.HorizontalScroll.HorizontalOffset, position.Y);
-        var origin = new Point(position.X, position.Y + (scroll?.VerticalOffset ?? 0));
+        var origin = new Point(position.X + (scroll?.HorizontalOffset ?? 0), position.Y + (scroll?.VerticalOffset ?? 0));
         var anchor = this._selectionAnchor >= 0 ? this._selectionAnchor : this.Items.SelectedIndex;
         var bounds = handle is null ? new SelectionBounds() : null;
-        var start = bounds is not null ? this.RowsAt(position.Y, bounds) : (rowIndex, rowIndex + 1);
+        var start = bounds is not null ? this.RowsAt(origin.Y, bounds) : (rowIndex, rowIndex + 1);
         if (start is not { } startRows)
         {
             return;
         }
 
         this._selectionDrag = new SelectionDrag(
-            args.Pointer, item, origin, viewport, startRows, args.KeyModifiers, anchor,
+            args.Pointer, item, origin, position, startRows, args.KeyModifiers, anchor,
             handle is null ? this.Items.SelectedRanges.ToArray() : [], handle, bounds);
         if (bounds is not null)
         {
@@ -177,7 +175,7 @@ public sealed partial class ColumnListView
             return;
         }
 
-        drag.Position = new Point(point.Position.X - this.HorizontalScroll.HorizontalOffset, point.Position.Y);
+        drag.Position = point.Position;
         drag.Modifiers = args.KeyModifiers;
         if (!drag.Active)
         {
@@ -247,8 +245,7 @@ public sealed partial class ColumnListView
 
         if (drag.Active)
         {
-            var position = args.GetCurrentPoint(this.Items).Position;
-            drag.Position = new Point(position.X - this.HorizontalScroll.HorizontalOffset, position.Y);
+            drag.Position = args.GetCurrentPoint(this.Items).Position;
             this.UpdateSelectionDrag();
             args.Handled = true;
         }
@@ -324,18 +321,11 @@ public sealed partial class ColumnListView
             return;
         }
 
-        var horizontal = this.HorizontalScroll;
-        var x = Math.Clamp(
-            horizontal.HorizontalOffset + EdgeStep(drag.Position.X, horizontal.ViewportWidth), 0, horizontal.ScrollableWidth);
+        var x = Math.Clamp(scroll.HorizontalOffset + EdgeStep(drag.Position.X, scroll.ViewportWidth), 0, scroll.ScrollableWidth);
         var y = Math.Clamp(scroll.VerticalOffset + EdgeStep(drag.Position.Y, scroll.ViewportHeight), 0, scroll.ScrollableHeight);
-        if (x != horizontal.HorizontalOffset)
+        if (x != scroll.HorizontalOffset || y != scroll.VerticalOffset)
         {
-            horizontal.ChangeView(x, null, null, true);
-        }
-
-        if (y != scroll.VerticalOffset)
-        {
-            scroll.ChangeView(null, y, null, true);
+            scroll.ChangeView(x, y, null, true);
         }
 
         static double EdgeStep(double position, double extent)
@@ -352,24 +342,24 @@ public sealed partial class ColumnListView
             return;
         }
 
-        var horizontal = this.HorizontalScroll;
-        var x = horizontal.HorizontalOffset + Math.Clamp(drag.Position.X, 0, horizontal.ViewportWidth);
+        var x = Math.Clamp(drag.Position.X, 0, scroll.ViewportWidth);
         var y = Math.Clamp(drag.Position.Y, 0, scroll.ViewportHeight);
-        var originX = Math.Clamp(drag.Origin.X, horizontal.HorizontalOffset, horizontal.HorizontalOffset + horizontal.ViewportWidth);
+        var originX = Math.Clamp(drag.Origin.X - scroll.HorizontalOffset, 0, scroll.ViewportWidth);
         var originY = Math.Clamp(drag.Origin.Y - scroll.VerticalOffset, 0, scroll.ViewportHeight);
         Canvas.SetLeft(this.SelectionRectangle, Math.Min(originX, x));
         Canvas.SetTop(this.SelectionRectangle, Math.Min(originY, y));
         this.SelectionRectangle.Width = Math.Max(1, Math.Abs(x - originX));
         this.SelectionRectangle.Height = Math.Max(1, Math.Abs(y - originY));
 
-        if (this.RowsAt(y, bounds) is not { } end)
+        if (this.RowsAt(y + scroll.VerticalOffset, bounds) is not { } end)
         {
             return;
         }
 
         var first = Math.Min(drag.StartRows.First, end.First);
         var after = Math.Max(drag.StartRows.After, end.After);
-        var ranges = bounds.Intersections(first, after, Math.Min(drag.Origin.X, x), Math.Max(drag.Origin.X, x));
+        var contentX = x + scroll.HorizontalOffset;
+        var ranges = bounds.Intersections(first, after, Math.Min(drag.Origin.X, contentX), Math.Max(drag.Origin.X, contentX));
         if (ranges.Count > 0 && drag.Modifiers.HasFlag(VirtualKeyModifiers.Shift) && drag.Anchor >= 0)
         {
             ranges[0] = (Math.Min(ranges[0].First, drag.Anchor), ranges[0].After);
@@ -406,7 +396,7 @@ public sealed partial class ColumnListView
     private void RefreshSelectionBounds(SelectionBounds bounds)
     {
         bounds.CheckLayout = false;
-        if (this.Items.ItemsPanelRoot is not { } panel)
+        if (this.Items.ItemsPanelRoot is not { } panel || this._itemsScroll?.Content is not UIElement content)
         {
             bounds.Rows.Clear();
             bounds.Panel = null;
@@ -429,7 +419,7 @@ public sealed partial class ColumnListView
         bounds.ChildCount = children.Count;
         bounds.PanelOffset = panelOffset;
         bounds.PanelSize = panelSize;
-        bounds.PanelBounds = panel.TransformToVisual(this.Items).TransformBounds(new Rect(0, 0, panel.ActualWidth, panel.ActualHeight));
+        bounds.PanelBounds = panel.TransformToVisual(content).TransformBounds(new Rect(0, 0, panel.ActualWidth, panel.ActualHeight));
         bounds.Rows.Clear();
         // Native AOT can expose the virtualizing panel as Panel. Its realized children still map to native item indices.
         foreach (var item in children)
@@ -441,7 +431,7 @@ public sealed partial class ColumnListView
             }
 
             var size = item.RenderSize;
-            var rect = size.Height > 0 ? item.TransformToVisual(this.Items).TransformBounds(new Rect(default, size)) : Rect.Empty;
+            var rect = size.Height > 0 ? item.TransformToVisual(content).TransformBounds(new Rect(default, size)) : Rect.Empty;
             bounds.Rows.Add(new SelectionRow(item, index, item.ActualOffset, size, rect));
             if (size.Height <= 0)
             {

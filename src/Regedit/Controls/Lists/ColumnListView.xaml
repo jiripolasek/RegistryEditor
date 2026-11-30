@@ -47,17 +47,18 @@
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
-    <ScrollViewer
-        x:Name="HorizontalScroll"
-        HorizontalScrollBarVisibility="Auto"
-        HorizontalScrollMode="Enabled"
-        VerticalScrollBarVisibility="Disabled"
-        VerticalScrollMode="Disabled">
-        <Grid x:Name="Surface">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ScrollViewer
+            x:Name="HeaderScroll"
+            x:FieldModifier="internal"
+            HorizontalScrollBarVisibility="Hidden"
+            HorizontalScrollMode="Enabled"
+            VerticalScrollBarVisibility="Disabled"
+            VerticalScrollMode="Disabled">
             <local:ColumnHeaderRow
                 x:Name="Header"
                 Padding="12,0,12,0"
@@ -120,46 +121,46 @@
                     </CheckBox.Resources>
                 </CheckBox>
             </local:ColumnHeaderRow>
-            <ListView
-                x:Name="Items"
-                Grid.Row="1"
-                Background="Transparent"
-                FocusVisualPrimaryThickness="1"
-                FocusVisualSecondaryThickness="0"
-                IsTabStop="True"
-                SelectionMode="Extended"
-                TabFocusNavigation="Local">
-                <ListView.ItemContainerTransitions>
-                    <TransitionCollection />
-                </ListView.ItemContainerTransitions>
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Setter Property="FocusVisualPrimaryThickness" Value="1" />
-                        <Setter Property="FocusVisualSecondaryThickness" Value="0" />
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        <Setter Property="Padding" Value="8,0" />
-                        <Setter Property="MinHeight" Value="28" />
-                    </Style>
-                </ListView.ItemContainerStyle>
-            </ListView>
-            <Canvas
-                x:Name="SelectionLayer"
-                Grid.Row="1"
-                Background="Transparent"
-                PointerCanceled="SelectionCanceled"
-                PointerMoved="SelectionMoved"
-                PointerReleased="SelectionReleased"
-                Visibility="Collapsed">
-                <Border
-                    x:Name="SelectionRectangle"
-                    AutomationProperties.AccessibilityView="Raw"
-                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                    BorderThickness="1"
-                    IsHitTestVisible="False">
-                    <Border Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.16" />
-                </Border>
-            </Canvas>
-        </Grid>
+        </ScrollViewer>
+        <ListView
+            x:Name="Items"
+            Grid.Row="1"
+            Background="Transparent"
+            FocusVisualPrimaryThickness="1"
+            FocusVisualSecondaryThickness="0"
+            IsTabStop="True"
+            SelectionMode="Extended"
+            TabFocusNavigation="Local">
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="FocusVisualPrimaryThickness" Value="1" />
+                    <Setter Property="FocusVisualSecondaryThickness" Value="0" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="8,0" />
+                    <Setter Property="MinHeight" Value="28" />
+                </Style>
+            </ListView.ItemContainerStyle>
+        </ListView>
+        <Canvas
+            x:Name="SelectionLayer"
+            Grid.Row="1"
+            Background="Transparent"
+            PointerCanceled="SelectionCanceled"
+            PointerMoved="SelectionMoved"
+            PointerReleased="SelectionReleased"
+            Visibility="Collapsed">
+            <Border
+                x:Name="SelectionRectangle"
+                AutomationProperties.AccessibilityView="Raw"
+                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                BorderThickness="1"
+                IsHitTestVisible="False">
+                <Border Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.16" />
+            </Border>
+        </Canvas>
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="SelectionCheckBoxStates">
                 <VisualState x:Name="NativeCheckBoxes" />
@@ -170,5 +171,5 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-    </ScrollViewer>
+    </Grid>
 </UserControl>

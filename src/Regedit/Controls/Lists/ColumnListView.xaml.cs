@@ -219,8 +219,6 @@ public sealed partial class ColumnListView : UserControl
         }
     }
 
-    internal ScrollViewer HeaderScroll => this.HorizontalScroll;
-
     /// <summary>The normalized layout currently shown, even when <see cref="Layout" /> is unset.</summary>
     public ColumnLayout EffectiveLayout => this._layout;
 
@@ -255,7 +253,14 @@ public sealed partial class ColumnListView : UserControl
     {
         this.InitializeComponent();
         this.Columns.CollectionChanged += (_, _) => this.RebuildColumns();
-        this.HorizontalScroll.SizeChanged += (_, _) => this.Arrange();
+        this.Items.SizeChanged += (_, _) => this.Arrange();
+        this.HeaderScroll.ViewChanged += (_, _) =>
+        {
+            if (this._itemsScroll is { } scroll && scroll.HorizontalOffset != this.HeaderScroll.HorizontalOffset)
+            {
+                scroll.ChangeView(this.HeaderScroll.HorizontalOffset, null, null, true);
+            }
+        };
         this.Items.SelectionChanged += this.ItemsSelectionChanged;
         this.Items.GettingFocus += this.ItemsGettingFocus;
         this.Items.Loaded += (_, _) =>
@@ -264,6 +269,7 @@ public sealed partial class ColumnListView : UserControl
             {
                 this._itemsScroll = scroll;
                 scroll.ViewChanged += this.ItemsViewChanged;
+                this.Arrange();
             }
         };
         this.Items.Unloaded += (_, _) =>
@@ -521,10 +527,10 @@ public sealed partial class ColumnListView : UserControl
             return;
         }
 
-        var viewport = this.HorizontalScroll.ActualWidth;
+        var viewport = this.Items.ActualWidth;
         if (!this.ShowColumns && this.CompactItemTemplate is not null)
         {
-            this.Surface.Width = viewport > 0 ? viewport : double.NaN;
+            this.SetContentWidth(viewport > 0 ? viewport : double.NaN);
             return;
         }
 
@@ -563,7 +569,20 @@ public sealed partial class ColumnListView : UserControl
             row.Apply(this._arrangement);
         }
 
-        this.Surface.Width = Math.Max(viewport, widths.Sum() + spacing * Math.Max(0, slotCount - 1) + this._rowInset);
+        this.SetContentWidth(Math.Max(viewport, widths.Sum() + spacing * Math.Max(0, slotCount - 1) + this._rowInset));
+    }
+
+    private void SetContentWidth(double width)
+    {
+        this.Header.Width = width;
+        if (this.Items.ItemsPanelRoot is { } panel)
+        {
+            // The virtualizing panel supplies the scroll extent. Keep normal row measurement when the columns fit.
+            var overflows = width > this.Items.ActualWidth;
+            ScrollViewer.SetHorizontalScrollMode(this.Items, overflows ? ScrollMode.Enabled : ScrollMode.Disabled);
+            ScrollViewer.SetHorizontalScrollBarVisibility(this.Items, overflows ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+            panel.Width = overflows ? Math.Max(0, width - this.Items.Padding.Left - this.Items.Padding.Right) : double.NaN;
+        }
     }
 
     // The row's top relative to the list when it intersects the viewport, otherwise null.
@@ -651,7 +670,7 @@ public sealed partial class ColumnListView : UserControl
         {
             this._chromeQueued = false;
             var row = this._rows.FirstOrDefault(candidate => this.ViewportTop(candidate) is not null);
-            if (row is null || this.Surface.ActualWidth <= 0 || !this.ShowColumns)
+            if (row is null || this._itemsScroll?.Content is not ItemsPresenter { ActualWidth: > 0 } presenter || !this.ShowColumns)
             {
                 return;
             }
@@ -659,14 +678,14 @@ public sealed partial class ColumnListView : UserControl
             double left;
             try
             {
-                left = row.TransformToVisual(this.Surface).TransformPoint(default).X;
+                left = row.TransformToVisual(presenter).TransformPoint(default).X;
             }
             catch (ArgumentException)
             {
                 return;
             }
 
-            var inset = this.Surface.ActualWidth - row.ActualWidth;
+            var inset = presenter.ActualWidth - row.ActualWidth;
             if (left < 0 || inset < 0)
             {
                 return;
@@ -704,6 +723,11 @@ public sealed partial class ColumnListView : UserControl
 
     private void ItemsViewChanged(object? sender, ScrollViewerViewChangedEventArgs args)
     {
+        if (this._itemsScroll is { } scroll && this.HeaderScroll.HorizontalOffset != scroll.HorizontalOffset)
+        {
+            this.HeaderScroll.ChangeView(scroll.HorizontalOffset, null, null, true);
+        }
+
         this.InvalidateSelectionBounds();
         this.UpdateSelectionDrag();
         this.QueueVisibleChanged();

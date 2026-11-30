@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.Foundation;
 using Rectangle = Microsoft.UI.Xaml.Shapes.Rectangle;
 
 namespace JPSoftworks.ColumnList.Sample;
@@ -212,7 +213,7 @@ internal static partial class ComponentChecks
             registry.ListView.ItemContainerStyle = originalStyle;
             await WaitAsync(() => Math.Abs(registry.HeaderRow.Padding.Left - originalPadding) < 1 && Aligned(registry));
             Check(
-                Math.Abs(SurfaceWidth(registry) - ViewportWidth(registry)) < 1 && !Overflows(registry),
+                registry.HeaderScroll.ScrollableWidth < 1 && !Overflows(registry),
                 "Fill columns use the viewport without horizontal overflow");
             var toolWidths = Enumerable.Range(0, 3).Select(index => tools.HeaderRow.ColumnDefinitions[index].Width.Value).ToArray();
             Check(
@@ -239,11 +240,10 @@ internal static partial class ComponentChecks
                 registry.CurrentWidth("Type") == 140 && !Overflows(registry),
                 "Window resizing reflows fill columns and keeps fixed widths");
             registry.ResizeColumn("Data", 1400);
-            await WaitAsync(() => SurfaceWidth(registry) > ViewportWidth(registry) + 200);
-            await WaitAsync(() => Aligned(registry), () => Misalignment(registry));
+            await WaitAsync(() => registry.HeaderScroll.ScrollableWidth > 200 && Aligned(registry), () => Misalignment(registry));
             Check(Aligned(registry), "Wide layouts scroll horizontally with header and rows together");
             registry.ResetLayout();
-            await WaitAsync(() => Math.Abs(SurfaceWidth(registry) - ViewportWidth(registry)) < 1);
+            await WaitAsync(() => registry.HeaderScroll.ScrollableWidth < 1);
 
             // Reordering.
             registry.MoveColumn("Data", "Name");
@@ -671,6 +671,7 @@ internal static partial class ComponentChecks
             Check(tools.HeaderRow.Visibility == Visibility.Visible, "Showing columns restores aligned column rows");
             await CheckSelectionBoxesAsync(page, Check);
 
+            await CheckScrollBarsAsync(registry, window, Check);
             if (App.InputTests)
             {
                 await RunMouseChecksAsync(page, window, Check);
@@ -819,10 +820,49 @@ internal static partial class ComponentChecks
         // Recycled containers stay in the tree, parked far outside the viewport; only consider visible rows.
         return list.RealizedRows.Where(row => row.ActualHeight > 0)
             .Select(row => (Row: row, Position: row.TransformToVisual(list).TransformPoint(default))).Where(entry =>
-                entry.Position.X > -list.ActualWidth
+                entry.Position.X > -entry.Row.ActualWidth
                 && entry.Position.X < list.ActualWidth
                 && entry.Position.Y >= 0
                 && entry.Position.Y < list.ActualHeight).OrderBy(entry => entry.Position.Y).First().Row;
+    }
+
+    private static async Task CheckScrollBarsAsync(ColumnListView registry, Window window, Action<bool, string> check)
+    {
+        registry.ResizeColumn("Data", 1400);
+        var listRoot = (FrameworkElement)VisualTreeHelper.GetChild(registry.ListView, 0);
+        var scroll = (ScrollViewer)listRoot.FindName("ScrollViewer");
+        scroll.ChangeView(0, 0, null, true);
+        await WaitAsync(() => scroll.ScrollableWidth > 200 && scroll.ScrollableHeight > 0
+                              && scroll.HorizontalOffset == 0 && scroll.VerticalOffset == 0);
+        var scrollRoot = (FrameworkElement)VisualTreeHelper.GetChild(scroll, 0);
+        var bar = (ScrollBar)scrollRoot.FindName("VerticalScrollBar");
+        if (App.InputTests)
+        {
+            await MouseInput.FocusAsync(window);
+            var middle = new Point(bar.ActualWidth / 2, bar.ActualHeight / 2);
+            await MouseInput.MoveAsync(MouseInput.ToScreen(window, bar, middle));
+            await MouseInput.DownAsync();
+            await MouseInput.UpAsync();
+            await WaitAsync(() => scroll.VerticalOffset > 0 && scroll.HorizontalOffset == 0);
+            check(true, "Clicking the vertical scrollbar scrolls the rows with the first column in view");
+        }
+
+        foreach (var offset in new[] { 0, scroll.ScrollableWidth / 2, scroll.ScrollableWidth })
+        {
+            scroll.ChangeView(offset, null, null, true);
+            await WaitAsync(() => Math.Abs(scroll.HorizontalOffset - offset) < 1 && Aligned(registry));
+            var right = bar.TransformToVisual(registry).TransformPoint(new Point(bar.ActualWidth, 0)).X;
+            check(
+                bar.ActualWidth > 0 && bar.ActualHeight > 0 && Math.Abs(registry.ActualWidth - right) < 5,
+                $"Vertical scrollbar stays at the viewport edge at horizontal offset {offset:F0}");
+        }
+
+        registry.HeaderScroll.ChangeView(0, null, null, true);
+        await WaitAsync(() => scroll.HorizontalOffset == 0 && Aligned(registry));
+        registry.ResetLayout();
+        await WaitAsync(() => scroll.ScrollableWidth < 1,
+            () => $"Viewport {scroll.ViewportWidth}, extent {scroll.ExtentWidth}, header {registry.HeaderRow.Width}");
+        registry.ListView.ScrollIntoView(registry.ListView.Items[0], ScrollIntoViewAlignment.Leading);
     }
 
     // Real cursor and button input: pointer capture, Click suppression and routing exactly as a user produces them.
@@ -923,16 +963,6 @@ internal static partial class ComponentChecks
         return row.CellFor(column) is null || slot >= row.ColumnDefinitions.Count ? -1 : row.ColumnDefinitions[slot].Width.Value;
     }
 
-    private static double SurfaceWidth(ColumnListView list)
-    {
-        return ((FrameworkElement)list.FindName("Surface")).ActualWidth;
-    }
-
-    private static double ViewportWidth(ColumnListView list)
-    {
-        return ((FrameworkElement)list.FindName("HorizontalScroll")).ActualWidth;
-    }
-
     private static bool Overflows(ColumnListView list)
     {
         var row = FirstRow(list);
@@ -947,7 +977,6 @@ internal static partial class ComponentChecks
 
     private static string? Misalignment(ColumnListView list)
     {
-        var surface = (FrameworkElement)list.FindName("Surface");
         var row = FirstRow(list);
         foreach (var column in list.Columns.Where(column => list.IsColumnVisible(column.Id)))
         {
@@ -957,8 +986,8 @@ internal static partial class ComponentChecks
                 return $"{column.Id} has no laid-out cell";
             }
 
-            var labelX = label.TransformToVisual(surface).TransformPoint(default).X;
-            var cellSlotX = row.TransformToVisual(surface).TransformPoint(default).X + SlotLeft(row, Grid.GetColumn(cell));
+            var labelX = label.TransformToVisual(list).TransformPoint(default).X;
+            var cellSlotX = row.TransformToVisual(list).TransformPoint(default).X + SlotLeft(row, Grid.GetColumn(cell));
             if (Math.Abs(labelX - cellSlotX) > 1
                 || Math.Abs(label.ActualWidth - row.ColumnDefinitions[Grid.GetColumn(cell)].ActualWidth) > 1)
             {
