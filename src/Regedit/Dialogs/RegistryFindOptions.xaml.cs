@@ -18,6 +18,7 @@ public sealed partial class RegistryFindOptions : UserControl
     {
         this.ViewModel = viewModel;
         this.InitializeComponent();
+
         foreach (var picker in new[] { this.ModifiedFromPicker, this.ModifiedThroughPicker })
         {
             picker.MinDate = DateTimeOffset.FromFileTime(0);
@@ -37,6 +38,11 @@ public sealed partial class RegistryFindOptions : UserControl
 
     internal void ShowError(string message)
     {
+        if (this.ViewModel.ActiveFilterCount > 0)
+        {
+            this.MoreFilters.IsExpanded = true;
+        }
+
         this.ErrorText.Text = message;
         this.ErrorText.Visibility = Visibility.Visible;
         this.ErrorText.StartBringIntoView();

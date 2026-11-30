@@ -355,7 +355,7 @@ public sealed partial class RegistryService
         return lastWrite;
     }
 
-    internal static RegistryValueType? ReadValueType(RegistryKey key, string name)
+    internal static (RegistryValueType Type, uint Size)? ReadValueMetadata(RegistryKey key, string name)
     {
         uint size = 0;
         var error = RegistryNative.QueryValue(key.Handle, name, 0, out var type, null, ref size);
@@ -365,7 +365,7 @@ public sealed partial class RegistryService
         }
 
         Check(error);
-        return (RegistryValueType)type;
+        return ((RegistryValueType)type, size);
     }
 
     internal static RegistryValue? ReadValue(
@@ -554,6 +554,11 @@ public sealed partial class RegistryService
 
     public SearchResult FindNext(RegistryLocation root, SearchOptions options, SearchHit? after, CancellationToken token)
     {
+        if (options.FindAnomalies)
+        {
+            throw new ArgumentException("Find anomalies requires a Find all search.", nameof(options));
+        }
+
         if (options.Activity != SearchActivity.None || options.ActivityWithin is not null || options.KeyModified is not null || options.Notes)
         {
             throw new ArgumentException("Activity, Key last modified, and key note filters require a Find all search.", nameof(options));

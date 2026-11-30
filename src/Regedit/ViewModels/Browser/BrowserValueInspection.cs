@@ -126,7 +126,7 @@ public sealed partial class BrowserViewModel
             row = new RegistryEntry(this.Location, null);
         }
 
-        if (row is null)
+        if (row is null || row.HasEmbeddedNul)
         {
             return null;
         }

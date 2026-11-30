@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Notifications;
 using JPSoftworks.Regedit.Controls.Shared;
@@ -51,6 +52,8 @@ public sealed partial class InvestigationPage : Page, IPanelView
     internal SavedSearchesViewModel? Saved => this.ViewModel as SavedSearchesViewModel;
 
     internal bool IsSearch => this.Search is not null;
+
+    internal string? SearchScopeDescription => this.Search?.ScopeDescription;
 
     internal bool IsWorkspace => this.Workspaces is not null;
 
@@ -250,12 +253,22 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
     private void InitializeResults(ColumnLayoutPersistence? layouts)
     {
-        if (!this.IsSearch)
+        var anomalySearch = this.Search?.Search.Options.FindAnomalies == true;
+        if (anomalySearch || !this.IsSearch)
         {
             var declared = this.ResultColumns.Columns.ToArray();
-            declared[0].Header = "Name";
-            declared[1].Header = this.IsWorkspace ? "Contents" : "Registry scope";
-            declared[2].Header = "Find";
+            if (anomalySearch)
+            {
+                declared[0].Header = "Name";
+                declared[2].Header = "Finding";
+            }
+            else
+            {
+                declared[0].Header = "Name";
+                declared[1].Header = this.IsWorkspace ? "Contents" : "Registry scope";
+                declared[2].Header = "Find";
+            }
+
             this.ResultColumns.Columns.Clear();
             foreach (var column in this.IsWorkspace ? declared.Take(2) : declared)
             {
@@ -272,7 +285,8 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this.ResultColumns.ItemAutomationName = item => (item as InvestigationRow)?.AccessibleName;
         if (layouts is not null)
         {
-            var listId = this.IsSearch ? "SearchResults" : this.IsWorkspace ? "Workspaces" : "SavedSearches";
+            var listId = anomalySearch ? "AnomalyResults"
+                : this.IsSearch ? "SearchResults" : this.IsWorkspace ? "Workspaces" : "SavedSearches";
             layouts.Attach(this.ResultColumns, listId);
         }
     }
@@ -281,19 +295,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
     {
         if (this.Search is { } search)
         {
-            var run = new ToolCommand("Run search", Symbol.Refresh) { Command = search.RunCommand };
-            var cancel = new ToolCommand("Cancel search", Symbol.Stop) { Command = search.RunCancelCommand };
-
-            void UpdateRunState()
-            {
-                run.IsVisible = search.IsIdle;
-                cancel.IsVisible = search.IsBusy;
-            }
-
-            UpdateRunState();
-            search.PropertyChanged += (_, _) => UpdateRunState();
-            this._itemCommands.Add(run);
-            this._itemCommands.Add(cancel);
+            this.AddRunCommands(search.RunCommand, search.RunCancelCommand);
             this._itemCommands.Add(
                 new ToolCommand("Open result", Symbol.Forward)
                 {
@@ -336,6 +338,23 @@ public sealed partial class InvestigationPage : Page, IPanelView
             this._itemCommands.Add(new ToolCommand("Open workspace", Symbol.OpenFile) { Command = workspaces.OpenCommand });
             this._itemCommands.Add(new ToolCommand("Remove selected", Symbol.Delete) { Command = workspaces.RemoveCommand });
         }
+    }
+
+    private void AddRunCommands(IAsyncRelayCommand runCommand, ICommand cancelCommand)
+    {
+        var run = new ToolCommand("Run search", Symbol.Refresh) { Command = runCommand };
+        var cancel = new ToolCommand("Cancel search", Symbol.Stop) { Command = cancelCommand };
+
+        void UpdateRunState()
+        {
+            run.IsVisible = !runCommand.IsRunning;
+            cancel.IsVisible = runCommand.IsRunning;
+        }
+
+        UpdateRunState();
+        runCommand.PropertyChanged += (_, _) => UpdateRunState();
+        this._itemCommands.Add(run);
+        this._itemCommands.Add(cancel);
     }
 
     private void SetFilter(string text)
@@ -388,19 +407,19 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
     private void Results_KeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key == VirtualKey.Enter && this.ViewModel.ActivateCommand.CanExecute(null))
+        if (args.Key == VirtualKey.Enter && this.ViewModel.ActivateCommand is { } command && command.CanExecute(null))
         {
             args.Handled = true;
-            this.ViewModel.ActivateCommand.Execute(null);
+            command.Execute(null);
         }
     }
 
     private void Results_DoubleTapped(object sender, DoubleTappedRoutedEventArgs args)
     {
-        if (this.ViewModel.Selected.Count == 1 && this.ViewModel.ActivateCommand.CanExecute(null))
+        if (this.ViewModel.Selected.Count == 1 && this.ViewModel.ActivateCommand is { } command && command.CanExecute(null))
         {
             args.Handled = true;
-            this.ViewModel.ActivateCommand.Execute(null);
+            command.Execute(null);
         }
     }
 
@@ -481,6 +500,10 @@ public sealed partial class InvestigationPage : Page, IPanelView
                         new ToolComparison(
                             string.Empty, SearchQueryText.Format(search.Options), ToolPresentation.SearchOptionsText(search.Options), "Query", "Match options")
                     ]);
+            }
+            else if (row.Source is RegistrySearchMatch { IsAnomaly: true })
+            {
+                this.Details.Show(row.Title, row.Path, row.Subtitle);
             }
             else
             {

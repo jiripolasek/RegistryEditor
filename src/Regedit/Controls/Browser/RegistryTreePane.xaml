@@ -2,7 +2,7 @@
     x:Class="JPSoftworks.Regedit.Controls.Browser.RegistryTreePane"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:core="using:JPSoftworks.Regedit.Core.Registry">
+    xmlns:controls="using:JPSoftworks.Regedit.Controls.Browser">
     <TreeView
         x:Name="RegistryTree"
         Margin="6,0,0,8"
@@ -23,19 +23,27 @@
                     </Grid.ColumnDefinitions>
                     <FontIcon
                         x:Name="ComputerIcon"
+                        x:Load="{x:Bind controls:RegistryTreePane.IsTreeComputer(Content), Mode=OneWay}"
                         FontSize="15"
-                        x:Load="{x:Bind ((core:RegistryLocation)Content).IsComputer, Mode=OneWay}"
                         Glyph="&#xE7F4;" />
                     <FontIcon
                         FontSize="15"
                         Glyph="&#xE8B7;"
                         Style="{ThemeResource RegistryNavigationIconStyle}"
-                        Visibility="{x:Bind ((core:RegistryLocation)Content).Hive.HasValue, Mode=OneWay, FallbackValue=Collapsed}" />
+                        Visibility="{x:Bind controls:RegistryTreePane.TreeKeyVisibility(Content), Mode=OneWay}" />
+                    <FontIcon
+                        x:Name="EmbeddedNulWarning"
+                        x:Load="{x:Bind controls:RegistryTreePane.IsTreeKeyWithEmbeddedNul(Content), Mode=OneWay}"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontSize="15"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Glyph="&#xE7BA;" />
                     <TextBlock
                         Grid.Column="1"
-                        Text="{x:Bind ((core:RegistryLocation)Content).Name, Mode=OneWay}"
+                        AutomationProperties.HelpText="{x:Bind controls:RegistryTreePane.TreeHelpText(Content), Mode=OneWay}"
+                        Text="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}"
                         TextTrimming="CharacterEllipsis"
-                        ToolTipService.ToolTip="{x:Bind ((core:RegistryLocation)Content).Name, Mode=OneWay}" />
+                        ToolTipService.ToolTip="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}" />
                 </Grid>
             </DataTemplate>
         </TreeView.ItemTemplate>

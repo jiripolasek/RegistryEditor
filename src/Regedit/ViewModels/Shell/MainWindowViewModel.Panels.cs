@@ -59,6 +59,12 @@ internal sealed partial class MainWindowViewModel
             return;
         }
 
+        if (match.MalformedKey is { } key)
+        {
+            browser.Search.ReportStatus($"{key.DisplayPath} · {match.MatchedText}");
+            return;
+        }
+
         try
         {
             var selected = search.Selected;

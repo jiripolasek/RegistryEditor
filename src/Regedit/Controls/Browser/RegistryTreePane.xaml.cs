@@ -196,9 +196,59 @@ public sealed partial class RegistryTreePane : UserControl
         return location.IsComputer ? "\uE7F4" : "\uE8B7";
     }
 
+    public static string TreeDisplayName(object? content)
+    {
+        return content switch
+        {
+            RegistryLocation location => location.Name,
+            EmbeddedNulTreeKey key => key.DisplayName,
+            _ => string.Empty
+        };
+    }
+
+    public static string TreeHelpText(object? content)
+    {
+        return content is EmbeddedNulTreeKey ? "Key name contains embedded NULs" : string.Empty;
+    }
+
+    public static bool IsTreeComputer(object? content)
+    {
+        return content is RegistryLocation { IsComputer: true };
+    }
+
+    public static Visibility TreeKeyVisibility(object? content)
+    {
+        return content is RegistryLocation { IsComputer: false } ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public static bool IsTreeKeyWithEmbeddedNul(object? content)
+    {
+        return content is EmbeddedNulTreeKey;
+    }
+
     private static TreeViewNode Node(RegistryLocation location)
     {
         return new TreeViewNode { Content = location, HasUnrealizedChildren = true };
+    }
+
+    private static TreeViewNode ChildNode(RegistryLocation parent, string name)
+    {
+        return name.Contains('\0') ? new TreeViewNode { Content = new EmbeddedNulTreeKey(name) } : Node(parent.Child(name));
+    }
+
+    private static string ChildName(TreeViewNode node)
+    {
+        return node.Content is RegistryLocation location ? location.Name : ((EmbeddedNulTreeKey)node.Content).Name;
+    }
+
+    private sealed record EmbeddedNulTreeKey(string Name)
+    {
+        public string DisplayName { get; } = EmbeddedNulKey.EscapeName(Name);
+
+        public override string ToString()
+        {
+            return this.DisplayName + ", key name contains embedded NULs";
+        }
     }
 
     private static TreeViewNode? ChildNamed(TreeViewNode node, string name)
@@ -331,19 +381,26 @@ public sealed partial class RegistryTreePane : UserControl
         var index = 0;
         foreach (var name in names)
         {
-            while (index < children.Count && comparer.Compare(((RegistryLocation)children[index].Content).Name, name) < 0)
+            while (index < children.Count && comparer.Compare(ChildName(children[index]), name) < 0)
             {
                 children.RemoveAt(index);
             }
 
-            if (index == children.Count || !comparer.Equals(((RegistryLocation)children[index].Content).Name, name))
+            if (index == children.Count || !comparer.Equals(ChildName(children[index]), name))
             {
-                var child = moved?.Content is RegistryLocation key && comparer.Equals(key.Name, name) ? moved : Node(location.Child(name));
+                var child = moved?.Content is RegistryLocation key && comparer.Equals(key.Name, name) ? moved : ChildNode(location, name);
                 children.Insert(index, child);
             }
-            else if (((RegistryLocation)children[index].Content).Name != name)
+            else if (ChildName(children[index]) != name)
             {
-                Rebase(children[index], location.Child(name));
+                if (children[index].Content is RegistryLocation)
+                {
+                    Rebase(children[index], location.Child(name));
+                }
+                else
+                {
+                    children[index].Content = new EmbeddedNulTreeKey(name);
+                }
             }
 
             index++;
@@ -520,7 +577,10 @@ public sealed partial class RegistryTreePane : UserControl
         node.Content = location;
         foreach (var child in node.Children)
         {
-            Rebase(child, location.Child(((RegistryLocation)child.Content).Name));
+            if (child.Content is RegistryLocation key)
+            {
+                Rebase(child, location.Child(key.Name));
+            }
         }
     }
 
@@ -538,7 +598,7 @@ public sealed partial class RegistryTreePane : UserControl
         var slice = Stopwatch.StartNew();
         foreach (var name in names)
         {
-            loaded.Children.Add(Node(location.Child(name)));
+            loaded.Children.Add(ChildNode(location, name));
             if (slice.ElapsedMilliseconds < 8)
             {
                 continue;

@@ -24,6 +24,7 @@ using JPSoftworks.Regedit.ViewModels.Tools;
 using JPSoftworks.Regedit.Views.Shell;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -80,8 +81,15 @@ public sealed partial class BrowserPage : Page
             this._keepRenameRejectionNotice = true;
         };
         this.TreePane.OpenInBackground += this._window.ViewModel.OpenInBackground;
-        this.EntryList.OpenInBackground += entry => this._window.ViewModel.OpenBrowser(this.EntryLocation(entry), entry.Value?.Name, false);
+        this.EntryList.OpenInBackground += entry =>
+        {
+            if (!entry.HasEmbeddedNul)
+            {
+                this._window.ViewModel.OpenBrowser(this.EntryLocation(entry), entry.Value?.Name, false);
+            }
+        };
         viewModel.Search.FindRequested += this.ShowFindDialogAsync;
+        viewModel.Search.AnomalyScopeRequested += this.ShowAnomalyScopeDialogAsync;
         viewModel.Search.Notice += this.ShowNotice;
         viewModel.Search.StatusChanged += message =>
         {
@@ -140,7 +148,8 @@ public sealed partial class BrowserPage : Page
         };
         viewModel.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName is nameof(viewModel.Inspector) or nameof(viewModel.IsInspectorOpen))
+            if (args.PropertyName is nameof(viewModel.Inspector) or nameof(viewModel.IsInspectorOpen)
+                || args.PropertyName == nameof(viewModel.SelectedEntries) && viewModel.IsInspectorOpen && viewModel.Inspector is null)
             {
                 this.UpdateValueInspector();
             }
@@ -417,8 +426,10 @@ public sealed partial class BrowserPage : Page
         this.TreeUseKeyInPowerShellMenu.IsEnabled = this._window.CanShowKeyInPowerShell(this._treeContextLocation);
         this.TreeExportMenu.CommandParameter = this.TreePermissionsMenu.CommandParameter = this._treeContextLocation;
         this.TreeRenameMenu.CommandParameter = this.TreeDeleteMenu.CommandParameter = this._treeContextLocation;
+        this.TreeFindAnomaliesMenu.CommandParameter = this._treeContextLocation;
         if (this._treeContextLocation is not { } location)
         {
+            ((MenuFlyout)sender).Hide();
             return;
         }
 
@@ -554,18 +565,19 @@ public sealed partial class BrowserPage : Page
         }
 
         var single = this.ViewModel.SelectedEntries.Count == 1;
-        var itemActions = single && !entry.IsParent;
+        var itemActions = single && !entry.IsParent && !entry.HasEmbeddedNul;
         var valueActions = itemActions && !entry.IsKey;
-        var keyActions = single && entry.IsKey;
+        var keyActions = single && entry.Key is not null;
 
         static Visibility Visible(bool value)
         {
             return value ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        this.EntryOpenMenu.Visibility = this.EntryNewTabMenu.Visibility = this.EntryCopyPathMenu.Visibility
-            = this.EntryCopyPathAsMenu.Visibility = this.EntryWebSearchMenu.Visibility
-                = this.EntryOpenSeparator.Visibility = Visible(single);
+        this.EntryOpenMenu.Visibility = this.EntryNewTabMenu.Visibility = this.EntryCopyPathAsMenu.Visibility
+            = this.EntryWebSearchMenu.Visibility = Visible(single && !entry.HasEmbeddedNul);
+        this.EntryCopyPathMenu.Visibility = this.EntryOpenSeparator.Visibility = Visible(single);
+        this.EntryCopyPathMenu.Text = entry.HasEmbeddedNul ? "Copy displayed path" : "Copy key path";
         this.EntryWebSearchMenu.IsEnabled = single && !this.EntryLocation(entry).IsComputer;
         if (single)
         {
@@ -574,7 +586,7 @@ public sealed partial class BrowserPage : Page
 
         this.EntryCopyMenu.Visibility = this.EntryRenameMenu.Visibility = this.EntryCopySeparator.Visibility
             = this.EntryToolsSeparator.Visibility = Visible(itemActions);
-        this.EntryDeleteMenu.Visibility = Visible(!single || !entry.IsParent);
+        this.EntryDeleteMenu.Visibility = Visible(!single || !entry.IsParent && !entry.HasEmbeddedNul);
         this.EntryBinaryMenu.Visibility = this.EntryInspectMenu.Visibility = this.EntryWatchMenu.Visibility = Visible(valueActions);
         var noteTarget = valueActions && this.ValueNoteTarget(entry) is { } target ? target : null;
         this.EntryValueNoteMenu.Visibility = Visible(noteTarget is not null);
@@ -585,6 +597,8 @@ public sealed partial class BrowserPage : Page
         this.EntryOpenTargetMenu.Visibility = Visible(valueActions && entry.IsLink);
         this.EntryFavoriteMenu.Visibility = this.EntryExportMenu.Visibility = this.EntryPermissionsMenu.Visibility
             = this.EntryUsageMenu.Visibility = Visible(keyActions);
+        this.EntryFindAnomaliesMenu.Visibility = Visible(keyActions || single && entry.HasEmbeddedNul);
+        this.EntryFindAnomaliesMenu.CommandParameter = entry.HasEmbeddedNul ? this.ViewModel.Location : entry.Key;
         this.EntryFavoriteMenu.Text = entry.Key is { } key && this._window.Favorites.Contains(key)
             ? "Remove from favorites"
             : "Add to favorites…";
@@ -664,6 +678,8 @@ public sealed partial class BrowserPage : Page
         this._closed = true;
         this.Bindings.StopTracking();
         this.ViewModel.InspectorRequested -= this.ShowValueInspectorAsync;
+        this.ViewModel.Search.FindRequested -= this.ShowFindDialogAsync;
+        this.ViewModel.Search.AnomalyScopeRequested -= this.ShowAnomalyScopeDialogAsync;
         this._notification?.Dismiss();
         this._exportNotification.Dispose();
         this._snapshotNotification.Dispose();
@@ -700,12 +716,54 @@ public sealed partial class BrowserPage : Page
             }
         };
 
+        return await this.ShowSearchDialogAsync(layout) == ContentDialogResult.Primary ? search : null;
+    }
+
+    private async Task<bool?> ShowAnomalyScopeDialogAsync(RegistryLocation location)
+    {
+        var scope = new ComboBox
+        {
+            Header = "Scan in",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ItemsSource = new[] { "Current key and subkeys", FindOptionsViewModel.FormatAllHivesLabel(location) },
+            SelectedIndex = location.IsComputer ? 1 : 0,
+            IsEnabled = !location.IsComputer
+        };
+        AutomationProperties.SetAutomationId(scope, "AnomalySearchScope");
+        var branch = new TextBlock
+        {
+            Text = ToolPresentation.Address(location),
+            TextWrapping = TextWrapping.Wrap,
+            MaxLines = 2,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Visibility = scope.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed
+        };
+        ToolTipService.SetToolTip(branch, branch.Text);
+        scope.SelectionChanged += (_, _) => branch.Visibility = scope.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var body = new StackPanel { Spacing = 8, MinWidth = 320, MaxWidth = 412 };
+        body.Children.Add(scope);
+        body.Children.Add(branch);
+        body.Children.Add(new TextBlock
+        {
+            Text = location.Machine is null ? ToolPresentation.AnomalyScanDescription
+                : ToolPresentation.ValueAnomalyScanDescription + " " + ToolPresentation.RemoteKeyNameScanCoverage,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var layout = new DialogLayout("Find anomalies", body, "Scan")
+        {
+            OnOpened = scope.IsEnabled ? () => scope.Focus(FocusState.Keyboard) : null
+        };
+        return await this.ShowSearchDialogAsync(layout) == ContentDialogResult.Primary ? scope.SelectedIndex == 1 : null;
+    }
+
+    private async Task<ContentDialogResult> ShowSearchDialogAsync(DialogLayout layout)
+    {
         // Keep browser access keys from taking focus while the dialog is open.
         var wasAccessKeyScope = this.IsAccessKeyScope;
         this.IsAccessKeyScope = true;
         try
         {
-            return await this._window.Dialogs.ShowAsync(layout) == ContentDialogResult.Primary ? search : null;
+            return await this._window.Dialogs.ShowAsync(layout);
         }
         finally
         {
@@ -743,7 +801,8 @@ public sealed partial class BrowserPage : Page
     private void CopyPath_Click(object sender, RoutedEventArgs args)
     {
         this.CopyText(
-            (this.ViewModel.SelectedEntry?.ParentLocation ?? this.ViewModel.SelectedEntry?.Key ?? this.ViewModel.Location).Address);
+            this.ViewModel.SelectedEntry?.MalformedKey?.DisplayPath
+            ?? (this.ViewModel.SelectedEntry?.ParentLocation ?? this.ViewModel.SelectedEntry?.Key ?? this.ViewModel.Location).Address);
     }
 
     private void CopyCurrentPath_Click(object sender, RoutedEventArgs args)
@@ -771,7 +830,7 @@ public sealed partial class BrowserPage : Page
 
     private void EntryWebSearch_Click(object sender, RoutedEventArgs args)
     {
-        if (this.ViewModel.SelectedEntries.Count == 1 && this.ViewModel.SelectedEntry is { } entry)
+        if (this.ViewModel.SelectedEntries.Count == 1 && this.ViewModel.SelectedEntry is { HasEmbeddedNul: false } entry)
         {
             this.ViewModel.SearchWebCommand.Execute((this.EntryLocation(entry), entry.IsDefaultValue ? string.Empty : entry.Value?.Name));
         }
@@ -847,7 +906,7 @@ public sealed partial class BrowserPage : Page
 
     private void EntryNewTab_Click(object sender, RoutedEventArgs args)
     {
-        if (this.ViewModel.SelectedEntry is { } entry)
+        if (this.ViewModel.SelectedEntry is { HasEmbeddedNul: false } entry)
         {
             this.OpenTabAfterMenuCloses((MenuFlyout)this.Resources["RegistryEntryMenu"], this.EntryLocation(entry), entry.Value?.Name);
         }

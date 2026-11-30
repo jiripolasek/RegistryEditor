@@ -213,7 +213,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     private bool CanWatchValue => this.CanWatchBranch && this.SingleEntry is { IsKey: false, IsParent: false };
 
-    private bool CanCopy => this.SingleEntry is { IsStored: true } row && row.Key?.IsComputer != true;
+    private bool CanCopy => this.SingleEntry is { } row && (row.HasEmbeddedNul || row.IsStored && row.Key?.IsComputer != true);
 
     private bool CanPaste => this.CanPasteInto(this.Location);
 
@@ -267,7 +267,7 @@ public sealed partial class BrowserViewModel : ObservableObject
         }
 
         this._history = new NavigationHistory(initial);
-        this.Addresses = new RegistryAddressSuggestions(registry.SubKeys, favorites?.Favorites ?? [], this._history);
+        this.Addresses = new RegistryAddressSuggestions(this.ReadBrowsableSubKeys, favorites?.Favorites ?? [], this._history);
         this._clipboard = clipboard;
         this._favorites = favorites;
         this.Location = initial;
@@ -294,6 +294,11 @@ public sealed partial class BrowserViewModel : ObservableObject
     internal Task<string[]> ReadSubKeysAsync(RegistryLocation location)
     {
         return Task.Run(() => this.Registry.SubKeys(location));
+    }
+
+    private string[] ReadBrowsableSubKeys(RegistryLocation location)
+    {
+        return Array.FindAll(this.Registry.SubKeys(location), name => !name.Contains('\0'));
     }
 
     internal void SetSelection(IEnumerable<RegistryEntry> entries)
@@ -574,7 +579,7 @@ public sealed partial class BrowserViewModel : ObservableObject
                 foreach (var name in snapshot.SubKeys)
                 {
                     token.ThrowIfCancellationRequested();
-                    loaded.Add(new RegistryEntry(target.Child(name), null));
+                    loaded.Add(RegistryEntry.ForSubKey(target, name));
                 }
 
                 var hasDefaultValue = false;
@@ -1126,8 +1131,8 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     private void CopyEntry(RegistryEntry row)
     {
-        this._clipboard.Entry = row with { };
-        this.CopyTextRequested?.Invoke(row.Key?.Address ?? row.Data);
+        this._clipboard.Entry = row.IsStored ? row with { } : null;
+        this.CopyTextRequested?.Invoke(row.MalformedKey?.DisplayPath ?? row.Key?.Address ?? row.Data);
     }
 
     [RelayCommand(CanExecute = nameof(CanPaste))]
@@ -1439,7 +1444,7 @@ public sealed partial class BrowserViewModel : ObservableObject
             {
                 entry.SetNote(notes.ForKey(key));
             }
-            else if (!entry.IsParent)
+            else if (!entry.IsKey && !entry.IsParent)
             {
                 entry.SetNote(notes.ForValue(entry.Value));
             }
@@ -1520,6 +1525,12 @@ public sealed partial class BrowserViewModel : ObservableObject
         this.Status = this.Location.IsComputer
             ? $"{keys:N0} {(keys == 1 ? "hive" : "hives")}"
             : $"{keys:N0} {(keys == 1 ? "key" : "keys")} · {values:N0} {(values == 1 ? "value" : "values")}";
+        var embeddedNuls = this._allEntries.Count(item => item.HasEmbeddedNul);
+        if (embeddedNuls > 0)
+        {
+            this.Status += $" · {embeddedNuls:N0} {(embeddedNuls == 1 ? "name" : "names")} with embedded NULs";
+        }
+
         if (!string.IsNullOrEmpty(this.Filter))
         {
             this.Status += $" · {this.Entries.Count(item => !item.IsParent):N0} shown";

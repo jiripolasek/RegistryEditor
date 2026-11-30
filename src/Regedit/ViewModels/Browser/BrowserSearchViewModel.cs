@@ -14,6 +14,8 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
 {
     internal event Func<FindOptionsViewModel, Task<SavedSearch?>>? FindRequested;
 
+    internal event Func<RegistryLocation, Task<bool?>>? AnomalyScopeRequested;
+
     internal event Action<SavedSearch>? ResultsRequested;
 
     internal event Action<string, string, NoticeKind>? Notice;
@@ -35,8 +37,12 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
     private void StartSearch(SavedSearch search, string? input = null)
     {
         RegistrySearch.Validate(search);
-        this._search = search;
-        this.Query = input ?? SearchQueryText.Format(search.Options);
+        if (!search.Options.FindAnomalies)
+        {
+            this._search = search;
+            this.Query = input ?? SearchQueryText.Format(search.Options);
+        }
+
         this.ResultsRequested?.Invoke(search);
     }
 
@@ -89,6 +95,29 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
         catch (Exception ex)
         {
             this.Notice?.Invoke("Could not start search", ex.Message, NoticeKind.Error);
+        }
+    }
+
+    [RelayCommand]
+    private async Task FindAnomaliesAsync(RegistryLocation? scope)
+    {
+        if (this.AnomalyScopeRequested is not { } chooseScope || this._closed)
+        {
+            return;
+        }
+
+        try
+        {
+            var target = scope ?? location();
+            if (await chooseScope(target) is { } allHives && !this._closed)
+            {
+                this.StartSearch(new SavedSearch("Find anomalies", target.GetScopeRoots(allHives),
+                    new SearchOptions(string.Empty) { FindAnomalies = true }));
+            }
+        }
+        catch (Exception ex)
+        {
+            this.Notice?.Invoke("Could not start anomaly scan", ex.Message, NoticeKind.Error);
         }
     }
 

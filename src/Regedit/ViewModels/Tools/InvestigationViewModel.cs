@@ -61,7 +61,7 @@ internal abstract partial class InvestigationViewModel : WindowTab
     [NotifyPropertyChangedFor(nameof(CountText))]
     public partial IReadOnlyList<InvestigationRow> Selected { get; set; } = [];
 
-    internal abstract IRelayCommand ActivateCommand { get; }
+    internal virtual IRelayCommand? ActivateCommand => null;
 
     protected bool HasSingle => this.Selected.Count == 1;
 
@@ -115,7 +115,7 @@ internal abstract partial class InvestigationViewModel : WindowTab
 
     protected virtual void SelectionChanged()
     {
-        this.ActivateCommand.NotifyCanExecuteChanged();
+        this.ActivateCommand?.NotifyCanExecuteChanged();
         this.CopyPathsCommand.NotifyCanExecuteChanged();
         this.CopyResultsCommand.NotifyCanExecuteChanged();
     }

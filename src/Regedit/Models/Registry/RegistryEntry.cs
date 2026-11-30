@@ -21,6 +21,7 @@ public sealed record RegistryEntry(
     private string? _dataPreview;
     private string? _accessibleName;
     private string? _data;
+    private string? _warning;
 
     internal RegistryEntry CopyForTransfer()
     {
@@ -35,7 +36,9 @@ public sealed record RegistryEntry(
 
     public bool IsParent => this.ParentLocation is not null;
 
-    public bool IsKey => this.Key is not null;
+    public bool IsKey => this.Key is not null || this.HasEmbeddedNul;
+
+    public bool HasEmbeddedNul => this.MalformedKey is not null;
 
     public bool IsStored => this.Key is not null || this.Value is not null;
 
@@ -44,6 +47,8 @@ public sealed record RegistryEntry(
     public bool IsLink => this.Value?.Type == RegistryValueType.Link;
 
     internal RegistryLocation? SourceLocation { get; init; }
+
+    internal EmbeddedNulKey? MalformedKey { get; private init; }
 
     public RegistryLocation? LinkLocation =>
         RegistryLink.Resolve(this.Value, this.SourceLocation ?? new RegistryLocation());
@@ -60,7 +65,8 @@ public sealed record RegistryEntry(
         this.IsKey ? this.Details?.LastWriteTimeUtc : this.ContainingKeyLastWriteUtc;
 
     public string LastWriteText => this.LastWriteTimeUtc?.ToLocalTime().ToString("G")
-                                   ?? (this.IsParent || this.Key is { Machine: null } && !this.DetailsRead ? string.Empty : "Unavailable");
+                                   ?? (this.IsParent || this.HasEmbeddedNul || this.Key is { Machine: null } && !this.DetailsRead
+                                       ? string.Empty : "Unavailable");
 
     public string LastWriteHelp => this.IsKey || this.IsParent
         ? this.LastWriteText
@@ -89,20 +95,26 @@ public sealed record RegistryEntry(
 
     private string Unavailable => this.DetailsRead && this.Details is null ? "Unavailable" : string.Empty;
 
-    public string Name => this.IsParent ? ".." : this.Key?.Name ?? this.Value?.DisplayName ?? "(Default)";
+    public string Name => this.IsParent ? ".." : this.MalformedKey?.DisplayName ?? this.Key?.Name ?? this.Value?.DisplayName ?? "(Default)";
 
     public string Type => this.IsParent ? "Parent key" :
-        this.IsKey ? this.Key!.SubKey.Length == 0 ? "Hive" : "Key" : this.Value?.TypeName ?? "REG_SZ";
+        this.HasEmbeddedNul ? "Key with embedded NULs" :
+        this.Key is { } key ? key.SubKey.Length == 0 ? "Hive" : "Key" : this.Value?.TypeName ?? "REG_SZ";
 
     public string Data => this._data ??= this.IsParent ? this.ParentLocation!.Address :
         this.IsKey ? string.Empty : this.Value?.DisplayData ?? "(value not set)";
 
-    public string NamePreview => this._namePreview ??= Shorten(this.Name);
+    public string NamePreview => this._namePreview ??= this.HasEmbeddedNul ? this.Name : Shorten(this.Name);
 
     public string DataPreview => this._dataPreview ??= this.IsParent ? Shorten(this.ParentLocation!.Address) :
         this.IsKey ? string.Empty :
         this.LinkLocation is { } target ? Shorten(RegistryLink.DisplayPath(target)).ReplaceLineEndings(" ") :
         this.Value?.DisplayPreview ?? "(value not set)";
+
+    public string Warning => this._warning ??= this.HasEmbeddedNul ? "Key name contains embedded NULs" :
+        this.Value is { } value && !value.Name.Contains('\0') ? value.GetAnomaly() ?? string.Empty : string.Empty;
+
+    public bool HasWarning => this.Warning.Length > 0;
 
     public bool HasNavigationIcon => this.IsKey || this.IsParent;
 
@@ -134,9 +146,10 @@ public sealed record RegistryEntry(
             ? "/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
             : "Segoe Fluent Icons, Segoe MDL2 Assets";
 
-    public string AccessibleName => this._accessibleName ??= this.IsDefaultValue
-        ? $"{this.NamePreview}, {this.Type}, {this.DataPreview}, unnamed default value"
-        : $"{this.NamePreview}, {this.Type}, {this.DataPreview}";
+    public string AccessibleName => this._accessibleName ??=
+        $"{this.NamePreview}, {this.Type}, {this.DataPreview}"
+        + (this.IsDefaultValue ? ", unnamed default value" : string.Empty)
+        + (this.Value is not null && this.HasWarning ? ", " + this.Warning : string.Empty);
 
     private RegistryEntry(RegistryEntry original)
     {
@@ -147,6 +160,7 @@ public sealed record RegistryEntry(
         this.ParentLocation = original.ParentLocation;
         this.ContainingKeyLastWriteUtc = original.ContainingKeyLastWriteUtc;
         this.SourceLocation = original.SourceLocation;
+        this.MalformedKey = original.MalformedKey;
     }
 
     // A live row keeps its identity as its data and presentation change.
@@ -163,6 +177,17 @@ public sealed record RegistryEntry(
         {
             ContainingKeyLastWriteUtc = containingKeyLastWriteUtc, SourceLocation = sourceLocation
         };
+    }
+
+    internal static RegistryEntry ForSubKey(RegistryLocation parent, string name)
+    {
+        if (!name.Contains('\0'))
+        {
+            return new RegistryEntry(parent.Child(name), null);
+        }
+
+        var displayName = EmbeddedNulKey.EscapeName(name);
+        return new RegistryEntry(null, null) { MalformedKey = new EmbeddedNulKey(displayName, parent.Address + "\\" + displayName) };
     }
 
     internal void SetDetails(RegistryKeyDetails? details, bool includeLink)
@@ -207,6 +232,7 @@ public sealed record RegistryEntry(
         this._dataPreview = null;
         this._accessibleName = null;
         this._data = null;
+        this._warning = null;
         this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 

@@ -8,6 +8,8 @@ namespace JPSoftworks.Regedit.Core.Search;
 
 public static class SearchQueryText
 {
+    private const string AnomaliesQuery = "find:anomalies";
+
     [Flags]
     private enum MatchFields
     {
@@ -30,6 +32,12 @@ public static class SearchQueryText
     private static SearchOptions Parse(string query, bool allowDraft, out string? error, out bool hasMatchSelection)
     {
         error = null;
+        if (query.AsSpan().Trim().Equals(AnomaliesQuery, StringComparison.OrdinalIgnoreCase))
+        {
+            hasMatchSelection = false;
+            return new SearchOptions(string.Empty) { FindAnomalies = true };
+        }
+
         var activity = SearchActivity.None;
         TimeSpan? within = null;
         KeyModifiedFilter? modified = null;
@@ -215,6 +223,11 @@ public static class SearchQueryText
 
     public static string Format(SearchOptions options, bool quotePlainText)
     {
+        if (options.FindAnomalies)
+        {
+            return quotePlainText ? AnomaliesQuery : "Anomalies";
+        }
+
         var text = options.Text;
         var matchFields = (options.Activity == SearchActivity.None && options.Keys ? MatchFields.KeyNames : MatchFields.None)
                           | (options.Values ? MatchFields.ValueNames : MatchFields.None)
@@ -284,6 +297,11 @@ public static class SearchQueryText
 
     private static bool ContainsFilterSyntax(string text)
     {
+        if (text.AsSpan().Trim().Equals(AnomaliesQuery, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         for (var index = 0; index < text.Length; index++)
         {
             if (index > 0 && !char.IsWhiteSpace(text[index - 1]) && text[index - 1] != '"')

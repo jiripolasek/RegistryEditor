@@ -14,22 +14,24 @@ public sealed partial class InvestigationPage
     private MenuFlyout CreateResultMenu()
     {
         var menu = new MenuFlyout();
-        var search = this.Search!;
-        menu.Items.Add(
-            new MenuFlyoutItem
-            {
-                Text = "Open result",
-                Command = search.OpenCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Forward) },
-                KeyboardAcceleratorTextOverride = "Enter"
-            });
-        menu.Items.Add(
-            new MenuFlyoutItem
-            {
-                Text = "Open in new tab",
-                Command = search.OpenNewTabCommand,
-                Icon = new IconSourceElement { IconSource = (IconSource)Application.Current.Resources["OpenInNewTabIcon"] }
-            });
+        if (this.Search is { } search)
+        {
+            menu.Items.Add(
+                new MenuFlyoutItem
+                {
+                    Text = "Open result",
+                    Command = search.OpenCommand,
+                    Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Forward) },
+                    KeyboardAcceleratorTextOverride = "Enter"
+                });
+            menu.Items.Add(
+                new MenuFlyoutItem
+                {
+                    Text = "Open in new tab",
+                    Command = search.OpenNewTabCommand,
+                    Icon = new IconSourceElement { IconSource = (IconSource)Application.Current.Resources["OpenInNewTabIcon"] }
+                });
+        }
         ListContextMenu.Add(
             menu, "Show details", () =>
             {
@@ -42,19 +44,26 @@ public sealed partial class InvestigationPage
         {
             ListContextMenu.Add(menu, "Inspect value", () => this.InspectValue(value), icon: Symbol.View);
         }
-        else if (this.ViewModel.Selected is [{ Source: RegistrySearchMatch { ValuePreview: not null } }])
+        else if (this.Search is { } previewSearch
+                 && this.ViewModel.Selected is [{ Source: RegistrySearchMatch { ValuePreview: not null } }])
         {
             menu.Items.Add(new MenuFlyoutItem
             {
                 Text = InspectCurrentValueLabel,
-                Command = search.InspectCurrentValueCommand,
+                Command = previewSearch.InspectCurrentValueCommand,
                 Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.View) }
             });
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(
-            new MenuFlyoutItem { Text = "Copy path", Command = this.ViewModel.CopyPathsCommand, Icon = new FontIcon { Glyph = "\uE62F" } });
+            new MenuFlyoutItem
+            {
+                Text = this.ViewModel.Selected.Any(row => row.Source is RegistrySearchMatch { MalformedKey: not null })
+                    ? "Copy displayed path" : "Copy path",
+                Command = this.ViewModel.CopyPathsCommand,
+                Icon = new FontIcon { Glyph = "\uE62F" }
+            });
         menu.Items.Add(
             new MenuFlyoutItem
             {

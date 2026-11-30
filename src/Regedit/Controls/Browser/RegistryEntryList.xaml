@@ -25,7 +25,17 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <FontIcon
+                    x:Name="EntryWarning"
+                    Grid.Column="1"
+                    x:Load="{x:Bind HasWarning, Mode=OneWay}"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="14"
+                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                    Glyph="&#xE7BA;"
+                    ToolTipService.ToolTip="{x:Bind Warning, Mode=OneWay}" />
                 <TextBlock
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
@@ -36,7 +46,7 @@
                     ToolTipService.ToolTip="{x:Bind NamePreview, Mode=OneWay}" />
                 <Button
                     x:Name="NoteMarker"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     MinWidth="24"
                     MinHeight="24"
                     Padding="3"

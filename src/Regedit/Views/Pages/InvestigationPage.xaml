@@ -63,7 +63,7 @@
                             <TextBlock FontWeight="SemiBold" Text="Original search scope" />
                             <TextBlock
                                 Style="{StaticResource ToolSelectableTextStyle}"
-                                Text="{x:Bind Search.ScopeDescription}"
+                                Text="{x:Bind SearchScopeDescription}"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </Flyout>
@@ -90,7 +90,7 @@
                                 HorizontalContentAlignment="Left"
                                 AutomationProperties.Name="Search scope"
                                 Click="SearchScope_Click">
-                                <TextBlock Text="{x:Bind Search.ScopeDescription}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind SearchScopeDescription}" TextTrimming="CharacterEllipsis" />
                             </HyperlinkButton>
                             <TextBlock
                                 Grid.Column="1"
@@ -172,8 +172,8 @@
                         AutomationProperties.AutomationId="SearchProgress"
                         AutomationProperties.Name="Searching registry"
                         IsHitTestVisible="False"
-                        IsIndeterminate="{x:Bind Search.IsBusy, Mode=OneWay}"
-                        Visibility="{x:Bind Search.IsBusy, Mode=OneWay}" />
+                        IsIndeterminate="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                 </Grid>
                 <TextBlock
                     x:Name="Count"

@@ -101,6 +101,7 @@ public sealed class InvestigationRow
     public string TableSummary => this._tableSummary ??= Shorten(
         (this.Source switch
         {
+            RegistrySearchMatch { IsAnomaly: true } finding => finding.MatchedText,
             RegistrySearchMatch match => match.Value?.DisplayPreview ?? match.ValuePreview?.DisplayText ??
                 (match.ValueName switch { null => "Key", "" => "(value not set)", _ => MissingValueText }),
             JournalEntry entry => JournalSummary(entry),
@@ -122,15 +123,23 @@ public sealed class InvestigationRow
 
     public bool HasDataIcon => this._matchIcon?.HasDataIcon == true;
 
-    public string Glyph => this._matchIcon is { } match ? match.Glyph :
-        this.Source is JournalEntry entry ? ToolPresentation.JournalGlyph(entry.OperationKind) :
-        ToolPresentation.Glyph(this.HasNoteSummary ? "Note" : this.Kind);
+    public string Glyph => this._matchIcon?.Glyph ?? (this.Source switch
+    {
+        RegistrySearchMatch { IsAnomaly: true } => "\uE7BA",
+        JournalEntry entry => ToolPresentation.JournalGlyph(entry.OperationKind),
+        _ => ToolPresentation.Glyph(this.HasNoteSummary ? "Note" : this.Kind)
+    });
 
     public string IconFontFamily => this._matchIcon?.IconFontFamily ?? (this.HasNoteSummary
         ? ToolPresentation.FluentSystemIconsFontFamily
         : "Segoe Fluent Icons, Segoe MDL2 Assets");
 
-    public string IconStyleKey => this.Source is JournalEntry entry ? ToolPresentation.JournalIconStyleKey(entry) : "ToolIconStyle";
+    public string IconStyleKey => this.Source switch
+    {
+        RegistrySearchMatch { IsAnomaly: true } => "RegistryWarningIconStyle",
+        JournalEntry entry => ToolPresentation.JournalIconStyleKey(entry),
+        _ => "ToolIconStyle"
+    };
 
     public bool HasSubtitle => !string.IsNullOrEmpty(this.Subtitle);
 
@@ -172,7 +181,7 @@ public sealed class InvestigationRow
         this._before = before;
         this.After = source is RegistrySearchMatch ? Shorten(after, 512) : after;
         this.Source = source;
-        if (source is RegistrySearchMatch match)
+        if (source is RegistrySearchMatch { IsAnomaly: false } match)
         {
             // The icon only needs the captured name and type.
             var iconValue = match.Value ?? (match is { ValueName: { } name, ValuePreview: { } preview }
@@ -189,12 +198,13 @@ public sealed class InvestigationRow
 
     internal InvestigationRow(RegistrySearchMatch match)
         : this(
-            (match.Value?.Type ?? match.ValuePreview?.Type) is { } type ? RegistryValue.FormatType(type) :
+            (match.AnomalousValueType ?? match.Value?.Type ?? match.ValuePreview?.Type) is { } type ? RegistryValue.FormatType(type) :
                 match.ValueName switch { null => "Key", "" => "Value", _ => MissingValueText },
-            match.ValueName switch { null => match.Location.Name, "" => "(Default)", var name => name },
-            match.Location.Address,
-            (match.KeyLastModifiedUtc is { } modified ? $"Key last modified {modified.ToLocalTime():G} · " : string.Empty)
-            + match.Fields + " · " + match.MatchedText, null, match.MatchedText, match)
+            match.MalformedKey?.DisplayName ?? (match.ValueName switch { null => match.Location.Name, "" => "(Default)", var name => name }),
+            match.MalformedKey?.DisplayPath ?? match.Location.Address,
+            match.IsAnomaly ? match.MatchedText :
+                (match.KeyLastModifiedUtc is { } modified ? $"Key last modified {modified.ToLocalTime():G} · " : string.Empty)
+                + match.Fields + " · " + match.MatchedText, null, match.MatchedText, match)
     {
     }
 

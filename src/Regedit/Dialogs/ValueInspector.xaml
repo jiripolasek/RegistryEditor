@@ -184,6 +184,12 @@
                 ToolTipService.ToolTip="{x:Bind ViewModel.LastWriteHelp}"
                 Visibility="{x:Bind ViewModel.HasLastWriteTime}" />
         </Grid>
+        <TextBlock
+            AutomationProperties.AutomationId="ValueAnomalyWarning"
+            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+            Text="{x:Bind ViewModel.Warning}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.HasWarning}" />
         <Border
             Style="{StaticResource InspectorDividerStyle}"
             Visibility="{x:Bind HasDetails}" />

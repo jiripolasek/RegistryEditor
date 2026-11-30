@@ -27,10 +27,12 @@ internal sealed partial class FindOptionsViewModel(
 
     public bool MatchCase { get; set; } = previous?.MatchCase ?? false;
 
-    public string Types { get; set; } = previous?.Types is { } types ? string.Join(", ", types.Select(type => (uint)type)) : string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MoreFiltersHeader))]
+    public partial string Types { get; set; } = previous?.Types is { } types ? string.Join(", ", types.Select(type => (uint)type)) : string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasActivity), nameof(ShowInspectionHint), nameof(CanMatchKeyFields), nameof(MatchKeyNames), nameof(MatchNotes))]
+    [NotifyPropertyChangedFor(nameof(HasActivity), nameof(ShowInspectionHint), nameof(CanMatchKeyFields), nameof(MatchKeyNames), nameof(MatchNotes), nameof(MoreFiltersHeader))]
     public partial int ActivityIndex { get; set; } = (int)((typed ?? previous)?.Activity ?? SearchActivity.None);
 
     public string Within { get; set; } = (typed ?? previous)?.ActivityWithin is { } within
@@ -41,12 +43,17 @@ internal sealed partial class FindOptionsViewModel(
     public bool ShowInspectionHint => (SearchActivity)this.ActivityIndex is SearchActivity.Inspected or SearchActivity.Either;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasKeyModified), nameof(HasCustomModifiedRange))]
+    [NotifyPropertyChangedFor(nameof(HasKeyModified), nameof(HasCustomModifiedRange), nameof(MoreFiltersHeader))]
     public partial int KeyModifiedIndex { get; set; } = ModifiedIndex((typed ?? previous)?.KeyModified);
 
     public bool HasKeyModified => this.KeyModifiedIndex > 0;
 
     public bool HasCustomModifiedRange => this.KeyModifiedIndex == KeyModifiedFilter.Presets.Count + 1;
+
+    internal int ActiveFilterCount => (string.IsNullOrWhiteSpace(this.Types) ? 0 : 1)
+                                      + (this.HasActivity ? 1 : 0) + (this.HasKeyModified ? 1 : 0);
+
+    public string MoreFiltersHeader => this.ActiveFilterCount is 0 ? "More filters" : $"More filters ({this.ActiveFilterCount} active)";
 
     public DateTimeOffset? ModifiedFrom { get; set; } = PickerDate((typed ?? previous)?.KeyModified?.From);
 
@@ -82,8 +89,10 @@ internal sealed partial class FindOptionsViewModel(
 
     public int ScopeIndex { get; set; } = location.IsComputer ? 1 : 0;
 
-    public string AllHivesLabel { get; }
-        = $"All hives on {location.Machine ?? "this computer"} · {(location.View == RegistryView.Registry32 ? "32" : "64")}-bit";
+    public string AllHivesLabel { get; } = FormatAllHivesLabel(location);
+
+    internal static string FormatAllHivesLabel(RegistryLocation location)
+        => $"All hives on {location.Machine ?? "this computer"} · {(location.View == RegistryView.Registry32 ? "32" : "64")}-bit";
 
     internal SavedSearch CreateSearch()
     {

@@ -19,9 +19,11 @@ public sealed record SearchOptions(
     KeyModifiedFilter? KeyModified = null,
     bool Notes = false)
 {
-    internal bool MatchKeyResults => this.Keys && (this.Text.Length > 0 || this.Types is not { Length: > 0 });
+    public bool FindAnomalies { get; init; }
 
-    internal bool MatchValueResults => (this.Values || this.Data) && (this.Text.Length > 0 || !this.MatchKeyResults);
+    internal bool MatchKeyResults => !this.FindAnomalies && this.Keys && (this.Text.Length > 0 || this.Types is not { Length: > 0 });
+
+    internal bool MatchValueResults => this.FindAnomalies || (this.Values || this.Data) && (this.Text.Length > 0 || !this.MatchKeyResults);
 
     internal bool MatchNoteResults => this.Notes && this.Text.Length > 0;
 }

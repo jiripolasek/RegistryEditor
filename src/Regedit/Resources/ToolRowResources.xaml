@@ -45,6 +45,9 @@
     <Style x:Key="JournalRevertedIconStyle" TargetType="FontIcon">
         <Setter Property="Foreground" Value="{ThemeResource JournalRevertedIconBrush}" />
     </Style>
+    <Style x:Key="RegistryWarningIconStyle" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+    </Style>
     <DataTemplate x:Key="ToolRowTemplate" x:DataType="models:InvestigationRow">
         <Grid
             MinHeight="{ThemeResource ListRowMinHeight}"
