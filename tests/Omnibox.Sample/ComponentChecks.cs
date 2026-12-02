@@ -141,11 +141,16 @@ internal static class ComponentChecks
                 "Building breadcrumbs leaves root, ancestor and leaf menus uncreated");
             var menu = OpenChildrenMenu(root);
             await WaitAsync(() => menu.ItemsSource?.Single().Text == "Workspace" && menu.FilteredItemCount == 1);
+            await WaitAsync(() => Locations(menu).ContainerFromIndex(0) is ListViewItem row
+                && AutomationProperties.GetName(row) == "Workspace");
+            Check(Equals(ToolTipService.GetToolTip((ListViewItem)Locations(menu).ContainerFromIndex(0)), App.Workspace.Address),
+                "The first breadcrumb menu shows the full root address on hover");
             Check(requests == 0, "Opening roots does not navigate");
             await CloseAsync(menu);
 
             Check(childButton.Flyout is null, "Opening the root menu leaves the child menu uncreated");
-            menu = OpenChildrenMenu(childButton);
+            Check(ReferenceEquals(menu, OpenChildrenMenu(childButton)) && root.Flyout is null,
+                "Another breadcrumb reuses the flyout and releases its previous anchor");
             await WaitAsync(() => menu.FilteredItemCount == 2);
             Check(requests == 0, "Opening children does not navigate");
             menu.FilterText = "missing";
@@ -252,7 +257,8 @@ internal static class ComponentChecks
             {
                 menu = OpenChildrenMenu(childButton);
                 var list = Locations(menu);
-                await WaitAsync(() => list.ActualHeight >= 160 && list.ContainerFromIndex(0) is ListViewItem);
+                await WaitAsync(() => list.ActualHeight >= 160 && list.ContainerFromIndex(0) is ListViewItem,
+                    () => $"Items: {list.Items.Count}, list height: {list.ActualHeight}, flyout height: {((FrameworkElement)menu.Content).ActualHeight}");
                 var loadMilliseconds = watch.Elapsed.TotalMilliseconds;
                 var firstRealized = list.ItemsPanelRoot.Children.Count;
                 Check(

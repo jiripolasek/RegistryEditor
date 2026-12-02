@@ -10,28 +10,30 @@ namespace JPSoftworks.Regedit.ViewModels.Shell;
 internal sealed class BrowserTab : WindowTab
 {
     private readonly Dictionary<string, IDisposable> _connections = new(StringComparer.OrdinalIgnoreCase);
+    private (string Title, string Tooltip) _header;
 
-    internal BrowserViewModel Browser { get; private set; }
+    internal BrowserViewModel? OpenBrowser { get; private set; }
+
+    internal BrowserViewModel Browser => this.OpenBrowser ?? throw new ObjectDisposedException(nameof(BrowserTab));
 
     internal string? InitialValue { get; }
 
-    public override string Title => this.Browser.Title;
+    public override string Title => this._header.Title;
 
-    public override string Tooltip =>
-        this.Browser.Location.Address + (this.Browser.Is32Bit ? " · 32-bit registry" : string.Empty);
+    public override string Tooltip => this._header.Tooltip;
 
     internal BrowserTab(BrowserViewModel browser, string? selectedValue)
         : base(string.Empty, "\uE8B7")
     {
-        this.Browser = browser;
         this.InitialValue = selectedValue;
-        browser.Navigated += this.BrowserNavigated;
-        this.BrowserNavigated(browser, EventArgs.Empty);
+        this.ReplaceBrowser(browser);
     }
 
     private void BrowserNavigated(object? sender, EventArgs args)
     {
-        var computer = this.Browser.Location.Machine;
+        var browser = this.Browser;
+        this._header = (browser.Title, browser.Location.Address + (browser.Is32Bit ? " · 32-bit registry" : string.Empty));
+        var computer = browser.Location.Machine;
         if (computer is not null && !this._connections.ContainsKey(computer))
         {
             this._connections.Add(computer, RemoteRegistryCredentials.Retain(computer));
@@ -43,14 +45,24 @@ internal sealed class BrowserTab : WindowTab
 
     internal void ReplaceBrowser(BrowserViewModel browser)
     {
-        this.Browser.Navigated -= this.BrowserNavigated;
-        this.Browser = browser;
+        this.OpenBrowser?.Navigated -= this.BrowserNavigated;
+        this.OpenBrowser = browser;
         browser.Navigated += this.BrowserNavigated;
+        this.BrowserNavigated(browser, EventArgs.Empty);
     }
 
     internal void Close()
     {
-        this.Browser.Navigated -= this.BrowserNavigated;
+        if (this.OpenBrowser is not { } browser)
+        {
+            return;
+        }
+
+        browser.Navigated -= this.BrowserNavigated;
+        browser.CancelPending();
+
+        // WinUI can keep a removed tab header alive for reuse.
+        this.OpenBrowser = null;
         foreach (var connection in this._connections.Values)
         {
             connection.Dispose();

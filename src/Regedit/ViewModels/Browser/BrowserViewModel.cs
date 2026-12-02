@@ -88,6 +88,8 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     internal bool HasSnapshot { get; private set; }
 
+    internal int LastSnapshotSize { get; private set; }
+
     internal Task PendingFilter { get; private set; } = Task.CompletedTask;
 
     [ObservableProperty]
@@ -520,6 +522,12 @@ public sealed partial class BrowserViewModel : ObservableObject
         }
 
         this.AddFavoriteRequested = null;
+        this._allEntries = [];
+        this._parentEntry = null;
+        this.HasSnapshot = false;
+        this._entries.Clear();
+        this.SelectedEntries = [];
+        this.Inspector = null;
     }
 
     internal async Task RefreshAfterImportAsync()
@@ -620,6 +628,7 @@ public sealed partial class BrowserViewModel : ObservableObject
             var locationChanged = this.Location != target;
             var clearFilter = locationChanged && this.Filter != string.Empty;
             this._allEntries = entries;
+            this.LastSnapshotSize = entries.Count;
             this.HasSnapshot = true;
             this.Location = target;
             this.ApplyNotes();

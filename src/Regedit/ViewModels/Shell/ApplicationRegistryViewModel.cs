@@ -107,11 +107,14 @@ internal sealed partial class ApplicationRegistryViewModel(
 
     internal async Task RefreshAfterImportAsync()
     {
-        foreach (var tab in window.Tabs.OfType<BrowserTab>().Where(tab => tab.Browser.Location.Machine is null).ToArray())
+        foreach (var tab in window.Tabs.OfType<BrowserTab>().ToArray())
         {
             try
             {
-                await tab.Browser.RefreshAfterImportAsync();
+                if (tab.OpenBrowser is { Location.Machine: null } browser)
+                {
+                    await browser.RefreshAfterImportAsync();
+                }
             }
             catch (Exception ex)
             {

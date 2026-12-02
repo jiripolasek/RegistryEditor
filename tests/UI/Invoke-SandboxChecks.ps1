@@ -40,7 +40,7 @@ if ($ActivateForSid) {
 }
 
 # Running from the shared folder leaves host build products locked by the guest.
-function Copy-TestBuild([ValidateSet('registry', 'ui', 'ui-aot', 'notifications', 'notifications-native')][string] $Build) {
+function Copy-TestBuild([ValidateSet('registry', 'ui', 'ui-aot', 'notifications', 'notifications-native', 'tab-close-native')][string] $Build) {
     $destination = [IO.Path]::GetFullPath((Join-Path $cacheRoot $Build))
     if ([IO.Path]::GetDirectoryName($destination) -ne $cacheRoot) { throw 'Invalid guest build cache directory.' }
     & robocopy.exe "$Base-input\builds\$Build" $destination /MIR /R:0 /W:0 /NFL /NDL /NJH /NJS /NP | Out-Null
@@ -68,6 +68,37 @@ try {
         $testExe = Join-Path (Copy-TestBuild registry) 'Regedit.Tests.exe'
         & $testExe @options *> $log
         exit $LASTEXITCODE
+    }
+    if ($request.Suite -eq 'TabCloseMemory') {
+        $executable = Join-Path (Copy-TestBuild 'tab-close-native') 'regedit2.exe'
+        $classes = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes')
+        $added = [Collections.Generic.List[string]]::new()
+        try {
+            $originalCount = [Microsoft.Win32.Registry]::ClassesRoot.SubKeyCount
+            for ($i = $originalCount; $i -lt 10000; $i++) {
+                $name = "Regedit.TabClose.$Run.$i"
+                $classes.CreateSubKey($name).Dispose()
+                $added.Add($name)
+            }
+            "HKCR started with $originalCount keys. Added $($added.Count) temporary guest keys." | Set-Content $log
+            $results = foreach ($mode in 'shown', 'hidden') {
+                $folder = Join-Path $env:TEMP "RegeditTabClose-$Run-$mode"
+                $arguments = "-NoProfile -File $Base-input\TabCloseMemory.Ui.Tests.ps1 -Executable `"$executable`" -ArtifactDirectory `"$folder`""
+                if ($mode -eq 'shown') { $arguments += ' -ShowKeysInList' }
+                $worker = Start-Process "$Base-shell\pwsh.exe" -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$output\$mode.log" -RedirectStandardError "$output\$mode-errors.log"
+                $passed = $worker.ExitCode -eq 0
+                Get-Content "$output\$mode.log", "$output\$mode-errors.log" | Add-Content $log
+                if (Test-Path "$folder\memory.csv") { Copy-Item "$folder\memory.csv" "$output\$mode.csv" }
+                [pscustomobject]@{ name = "Keys $mode"; status = if ($passed) { 'PASS' } else { 'FAIL' } }
+            }
+        }
+        finally {
+            foreach ($name in $added) { $classes.DeleteSubKey($name, $false) }
+            $classes.Dispose()
+        }
+        @{ results = @($results) } | ConvertTo-Json -Depth 3 | Set-Content "$output\results.json"
+        if ($results.status -contains 'FAIL') { exit 1 }
+        exit 0
     }
     if ($request.Suite -notin 'Ui', 'NativeUi', 'NoteClose', 'Launch', 'TreeActions', 'Notifications', 'NativeNotifications') { throw "Unknown guest suite '$($request.Suite)'." }
 

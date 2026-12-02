@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 param(
-    [ValidateSet('Fast', 'Edits', 'Registry', 'Ui', 'NativeUi', 'NoteClose', 'Launch', 'TreeActions', 'Notifications', 'NativeNotifications')]
+    [ValidateSet('Fast', 'Edits', 'Registry', 'Ui', 'NativeUi', 'NoteClose', 'Launch', 'TreeActions', 'Notifications', 'NativeNotifications', 'TabCloseMemory')]
     [string] $Suite = 'Edits',
     [string] $TestFilter,
     [string[]] $ManagedSuite = @(),
@@ -42,7 +42,7 @@ $lock = [IO.File]::Open((Join-Path $work 'run.lock'), 'OpenOrCreate', 'ReadWrite
 try {
     $run = [guid]::NewGuid().ToString('N')
     $output = New-Item -ItemType Directory -Path (Join-Path $resultsDir $run)
-    $isUi = $Suite -in 'Ui', 'NativeUi', 'NoteClose', 'Launch', 'TreeActions', 'Notifications', 'NativeNotifications'
+    $isUi = $Suite -in 'Ui', 'NativeUi', 'NoteClose', 'Launch', 'TreeActions', 'Notifications', 'NativeNotifications', 'TabCloseMemory'
     if ($Elevated -and $Suite -ne 'Ui') { throw 'Elevated is supported by the isolated Ui build.' }
     if ($isUi -and ($ManagedSuite.Count -gt 0 -or $ListManagedSuites)) {
         throw 'ManagedSuite and ListManagedSuites apply only to Fast, Edits and Registry.'
@@ -66,7 +66,10 @@ try {
         if ($parseErrors.Count) { throw "$scriptPath $($parseErrors[0])" }
     }
     if (-not $NoBuild) {
-        if ($Suite -eq 'NativeNotifications') {
+        if ($Suite -eq 'TabCloseMemory') {
+            dotnet publish "$root/src/Regedit/Regedit.csproj" -c Release -r win-x64 -p:Platform=x64 -p:PublishAot=true -p:RegeditUiTests=true -p:IntermediateOutputPath=obj/TabCloseMemorySandbox/ "-p:OutDir=$work/tab-close-memory/build/" "-p:NativeOutputPath=$work/tab-close-memory/native/" -o "$inputDir/builds/tab-close-native" -m:1 -nr:false
+        }
+        elseif ($Suite -eq 'NativeNotifications') {
             dotnet publish "$root/src/Regedit/Regedit.csproj" -c Release -r win-x64 -p:Platform=x64 -p:PublishAot=true -p:RegeditUiTests=true -o "$inputDir/builds/notifications-native" -m:1 -nr:false
         }
         elseif ($Suite -eq 'Notifications') {
@@ -83,7 +86,7 @@ try {
         }
         if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
     }
-    $executable = if ($Suite -eq 'NativeNotifications') { 'builds/notifications-native/regedit2.exe' } elseif ($Suite -eq 'Notifications') { 'builds/notifications/regedit2.exe' } elseif ($Suite -eq 'NativeUi') { 'builds/ui-aot/regedit2.exe' } elseif ($isUi) { 'builds/ui/regedit2.exe' } else { 'builds/registry/Regedit.Tests.exe' }
+    $executable = if ($Suite -eq 'TabCloseMemory') { 'builds/tab-close-native/regedit2.exe' } elseif ($Suite -eq 'NativeNotifications') { 'builds/notifications-native/regedit2.exe' } elseif ($Suite -eq 'Notifications') { 'builds/notifications/regedit2.exe' } elseif ($Suite -eq 'NativeUi') { 'builds/ui-aot/regedit2.exe' } elseif ($isUi) { 'builds/ui/regedit2.exe' } else { 'builds/registry/Regedit.Tests.exe' }
     $executablePath = Join-Path $inputDir $executable
     if (-not (Test-Path -LiteralPath $executablePath)) { throw 'Run once without -NoBuild to build this suite.' }
     if ($isUi) {
@@ -96,7 +99,7 @@ try {
         New-Item -ItemType Directory -Path $source -Force | Out-Null
         Copy-Item -LiteralPath "$root/src/Regedit/Notifications/WinUI/Themes" -Destination $source -Recurse -Force
     }
-    if ($isUi) {
+    if ($isUi -and $Suite -ne 'TabCloseMemory') {
         $winapp = Get-Item -LiteralPath (Get-Command winapp.exe).Source
         if ($winapp.Length -eq 0) {
             $winapp = Get-Item -LiteralPath (Join-Path (Get-AppxPackage -Name winapp).InstallLocation 'winapp.exe')

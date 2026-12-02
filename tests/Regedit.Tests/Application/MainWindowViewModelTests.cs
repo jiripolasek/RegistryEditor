@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
@@ -256,11 +257,26 @@ internal static class MainWindowViewModelTests
                 "A tab opened from a preview invalidates the close decision and preserves the unsaved draft");
         }
 
+        var (closedHeader, closedBrowser) = CloseClassesRootTab(tabShell);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        check(!closedBrowser.IsAlive && closedHeader.Title == "HKEY_CLASSES_ROOT" && closedHeader.Tooltip == "HKEY_CLASSES_ROOT",
+            "A retained HKCR tab header keeps its labels and releases its closed browser");
         tabShell.WindowClosed();
 
         await CheckActiveReadCancellationAsync(check, closeTab: false);
         await CheckActiveReadCancellationAsync(check, closeTab: true);
         await TestTabTransferAsync(check);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (BrowserTab Header, WeakReference Browser) CloseClassesRootTab(MainWindowViewModel shell)
+    {
+        var tab = shell.OpenBrowser(RegistryLocation.Parse("HKCR"));
+        var browser = new WeakReference(tab.Browser);
+        shell.CloseTab(tab);
+        return (tab, browser);
     }
 
     private static async Task CheckActiveReadCancellationAsync(Action<bool, string> check, bool closeTab)
@@ -288,7 +304,8 @@ internal static class MainWindowViewModelTests
         var destination = origin with { View = RegistryView.Registry32 };
         shell.OpenBrowser(destination);
         var tab = shell.OpenBrowser(origin);
-        var pending = tab.Browser.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software"));
+        var browser = tab.Browser;
+        var pending = browser.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software"));
         try
         {
             await started.Task.WaitAsync(timeout);
@@ -298,15 +315,15 @@ internal static class MainWindowViewModelTests
             }
             else
             {
-                await tab.Browser.NavigateAsync(destination).WaitAsync(timeout);
+                await browser.NavigateAsync(destination).WaitAsync(timeout);
             }
 
             resume.SetResult();
             await pending.WaitAsync(timeout);
             check(
-                observedCancellation && tab.Browser.Error is null
-                && (closeTab ? !shell.Tabs.Contains(tab) && tab.Browser.Location == origin
-                    : tab.Browser.Location == destination && !tab.Browser.IsLoading),
+                observedCancellation && browser.Error is null
+                && (closeTab ? !shell.Tabs.Contains(tab) && browser.Location == origin
+                    : browser.Location == destination && !browser.IsLoading),
                 closeTab ? "Closing the tab cancels its active registry read without publishing the key"
                     : "Navigating away cancels the active registry read and keeps the new location");
         }
