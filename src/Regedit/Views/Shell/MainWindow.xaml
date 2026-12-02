@@ -194,7 +194,7 @@
                         AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                         ContextRequested="Tab_ContextRequested"
                         Loaded="TabDragItem_Loaded"
-                        ToolTipService.ToolTip="{x:Bind Tooltip, Mode=OneWay}">
+                        shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}">
                         <TabViewItem.Header>
                             <TextBlock
                                 MaxWidth="208"
@@ -506,9 +506,10 @@
                 <TabView.TabItemTemplate>
                     <DataTemplate x:DataType="vm:WindowTab">
                         <TabViewItem
+                            AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                             ContextRequested="Tab_ContextRequested"
-                            ToolTipService.ToolTip="{x:Bind Tooltip, Mode=OneWay}">
+                            shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}">
                             <TabViewItem.Header>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ProgressRing

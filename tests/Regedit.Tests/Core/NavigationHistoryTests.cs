@@ -94,7 +94,10 @@ internal static class NavigationHistoryTests
             view.Location == computer && !view.CanGoForward && view.Error is null,
             "Stale menu entries cannot navigate to a replaced history slot");
 
+        view.SelectedEntry = view.Entries.First();
         view.CancelPending();
+        check(!view.HasSnapshot && !view.HasSubKeys && view.Entries.Count == 0 && !view.HasSelection && view.Inspector is null,
+            "Closing a browser releases its snapshot, visible rows, selection and inspector even while the view model is retained");
         await view.NavigateAsync(remote);
         check(view.Location == computer && !view.IsLoading && view.Error is null, "A closed browser ignores later navigation");
 

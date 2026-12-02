@@ -50,12 +50,14 @@ public sealed partial class Omnibox : UserControl
     private CancellationTokenSource? _suggestionsCancellation;
     private CancellationTokenSource? _childrenCancellation;
     private SearchableItemsFlyout? _childrenMenu;
+    private Lazy<SearchableItemsFlyout> _breadcrumbFlyout = new(CreateBreadcrumbFlyout);
     private MenuFlyout? _suggestionMenu;
     private VirtualKey? _actionsKeyDown;
     private Func<string?, CancellationToken, Task<IReadOnlyList<OmniboxItem>>>? _childrenProvider;
     private int _firstVisible;
     private bool _isEnteringEditMode;
     private (string Draft, bool Backwards)? _pendingTab;
+    private Popup _editorHost;
     private Border? _suggestionsPanel;
     private Action? _detachSuggestionLayout;
     private OmniboxScope? _scope;
@@ -117,6 +119,8 @@ public sealed partial class Omnibox : UserControl
 
     public bool ShowSuggestionsOnOpen { get; set; }
 
+    private bool OwnsEditorPopup => this._editorHost is { } popup && ReferenceEquals(popup.Child, this.EditorSurface);
+
     public IReadOnlyList<OmniboxScope> Scopes { get; set; } = Array.Empty<OmniboxScope>();
 
     public string AddressPlaceholder { get; set; } = "Enter an address";
@@ -130,7 +134,7 @@ public sealed partial class Omnibox : UserControl
     public Omnibox()
     {
         this.InitializeComponent();
-        this.EditorPopup.PlacementTarget = this.AddressHost;
+        this._editorHost = this.EditorPopup;
         var iconInset = ((Thickness)this.Resources["SuggestionPopupBorderThickness"]).Left +
                         ((Thickness)this.Resources["SuggestionListMargin"]).Left +
                         ((Thickness)this.Resources["SuggestionRowPadding"]).Left;
@@ -139,11 +143,14 @@ public sealed partial class Omnibox : UserControl
         this.ClearInputButton.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => this.UpdateInputPadding());
         this.Loaded += (_, _) => this.UpdateOverflow();
         this.RegisterPropertyChangedCallback(FontSizeProperty, (_, _) => this.UpdateOverflow());
-        this.Unloaded += (_, _) =>
-        {
-            this.EndEdit(false);
-            this._detachSuggestionLayout?.Invoke();
-        };
+        this.Unloaded += (_, _) => this.ReleaseEditor();
+    }
+
+    internal void UseWindowPopups(Popup editor, Lazy<SearchableItemsFlyout> breadcrumbs)
+    {
+        this.EditorPopup.Child = null;
+        this._editorHost = editor;
+        this._breadcrumbFlyout = breadcrumbs;
     }
 
     private void AttachSuggestionLayout(TextBox input)
@@ -197,6 +204,11 @@ public sealed partial class Omnibox : UserControl
 
         void UpdateEditorFrame()
         {
+            if (!this.OwnsEditorPopup)
+            {
+                return;
+            }
+
             var above = this.IsEditorPopupAbove;
             Grid.SetRow(inputRow, above ? 1 : 0);
             Grid.SetRow(panel, above ? 0 : 1);
@@ -245,7 +257,7 @@ public sealed partial class Omnibox : UserControl
         input.ContextMenuOpening += SuppressTextMenuForRowAction;
         var visibilityToken = this.Editor.RegisterPropertyChangedCallback(AutoSuggestBox.IsSuggestionListOpenProperty, UpdateSuggestionVisibility);
         var panelToken = panel.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdateEditorFrame());
-        this.EditorPopup.ActualPlacementChanged += PlacementChanged;
+        this._editorHost.ActualPlacementChanged += PlacementChanged;
         this._detachSuggestionLayout = Unsubscribe;
         UpdateSuggestionVisibility(this.Editor, AutoSuggestBox.IsSuggestionListOpenProperty);
         UpdateEditorFrame();
@@ -255,7 +267,7 @@ public sealed partial class Omnibox : UserControl
             input.BeforeTextChanging -= CancelTabOnEdit;
             input.TextChanged -= RestorePreviewSelection;
             input.ContextMenuOpening -= SuppressTextMenuForRowAction;
-            this.EditorPopup.ActualPlacementChanged -= PlacementChanged;
+            this._editorHost.ActualPlacementChanged -= PlacementChanged;
             this.Editor.UnregisterPropertyChangedCallback(AutoSuggestBox.IsSuggestionListOpenProperty, visibilityToken);
             panel.UnregisterPropertyChangedCallback(VisibilityProperty, panelToken);
             this._suggestionsPanel = null;
@@ -314,8 +326,15 @@ public sealed partial class Omnibox : UserControl
 
     private void OpenEditorPopup()
     {
-        if (!this.EditorPopup.IsOpen)
+        if (!this.OwnsEditorPopup)
         {
+            this._editorHost.IsOpen = false;
+            this._editorHost.Child = this.EditorSurface;
+        }
+
+        if (!this._editorHost.IsOpen)
+        {
+            this._editorHost.PlacementTarget = this.AddressHost;
             this.EditPlaceholder.MinWidth = this.DisplayPath.DesiredSize.Width;
             this.EditPlaceholder.MinHeight = this.ActualHeight;
             this.EditPlaceholder.Visibility = Visibility.Visible;
@@ -324,15 +343,15 @@ public sealed partial class Omnibox : UserControl
         this.UpdateEditorPopupSize();
         this.DisplayPath.Visibility = Visibility.Collapsed;
         this.Editor.Visibility = Visibility.Visible;
-        this.EditorPopup.IsOpen = true;
+        this._editorHost.IsOpen = true;
     }
 
-    private bool IsEditorPopupAbove => this.EditorPopup.ActualPlacement is
+    private bool IsEditorPopupAbove => this._editorHost.ActualPlacement is
         PopupPlacementMode.Top or PopupPlacementMode.TopEdgeAlignedLeft or PopupPlacementMode.TopEdgeAlignedRight;
 
     private void AddressHost_SizeChanged(object sender, SizeChangedEventArgs args)
     {
-        if (this.EditorPopup.IsOpen)
+        if (this.OwnsEditorPopup && this._editorHost.IsOpen)
         {
             this.UpdateEditorPopupSize();
         }
@@ -357,7 +376,7 @@ public sealed partial class Omnibox : UserControl
             var above = (anchor.Y - workTop) / root.RasterizationScale;
             var below = (workTop + work.Height - anchor.Y - anchor.Height) / root.RasterizationScale;
             var openAbove = below < heightLimit && above > below;
-            this.EditorPopup.DesiredPlacement = openAbove
+            this._editorHost.DesiredPlacement = openAbove
                 ? PopupPlacementMode.TopEdgeAlignedLeft : PopupPlacementMode.BottomEdgeAlignedLeft;
             this.Editor.MaxSuggestionListHeight = Math.Clamp(openAbove ? above : below, 0, heightLimit);
         }
@@ -368,7 +387,7 @@ public sealed partial class Omnibox : UserControl
     private void UpdateEditorPopupOffset()
     {
         // The edit surface overlaps the address row and extends toward the available space.
-        this.EditorPopup.VerticalOffset = this.IsEditorPopupAbove ? this.Editor.MinHeight : -this.Editor.MinHeight;
+        this._editorHost.VerticalOffset = this.IsEditorPopupAbove ? this.Editor.MinHeight : -this.Editor.MinHeight;
     }
 
     private void FocusEditor(bool showInitialSuggestions)
@@ -422,12 +441,29 @@ public sealed partial class Omnibox : UserControl
         }
     }
 
+    internal void ReleaseEditor()
+    {
+        var menu = this._suggestionMenu;
+        this._suggestionMenu = null;
+        menu?.Hide();
+        this.EndEdit(false);
+        this._detachSuggestionLayout?.Invoke();
+        if (this.OwnsEditorPopup)
+        {
+            this._editorHost.Child = null;
+            this._editorHost.PlacementTarget = null;
+        }
+    }
+
     private void CloseEditorPopup()
     {
         this.Editor.Visibility = Visibility.Collapsed;
         this.DisplayPath.Visibility = Visibility.Visible;
         this.EditPlaceholder.Visibility = Visibility.Collapsed;
-        this.EditorPopup.IsOpen = false;
+        if (this.OwnsEditorPopup)
+        {
+            this._editorHost.IsOpen = false;
+        }
     }
 
     private void SetScope(OmniboxScope? scope)
@@ -1483,32 +1519,56 @@ public sealed partial class Omnibox : UserControl
         }
 
         var address = (string?)button.Tag;
-        var menu = new SearchableItemsFlyout
-        {
-            FilterBoxAutomationName = address is null ? "Filter root locations" : $"Filter children of {address}",
-            FilterPlaceholderText = "Filter locations"
-        };
+        var menu = this._breadcrumbFlyout.Value;
+        menu.FilterBoxAutomationName = address is null ? "Filter root locations" : $"Filter children of {address}";
         AutomationProperties.SetName(menu, address is null ? "Root locations" : $"Children of {address}");
-        if (FindVisualChild<ListView>(menu.Content) is { } list)
-        {
-            list.ContainerContentChanging += static (_, args) => ToolTipService.SetToolTip(
-                args.ItemContainer, args.InRecycleQueue ? null : AutomationProperties.GetHelpText(args.ItemContainer));
-        }
-
-        menu.ItemInvoked += (_, args) => this.RequestNavigation((OmniboxItem)args.InvokedItem.Tag!);
-        menu.Opening += async (_, _) => await this.LoadChildrenAsync(menu, address);
-        menu.Closing += (_, _) =>
-        {
-            if (ReferenceEquals(this._childrenMenu, menu))
-            {
-                this._childrenMenu = null;
-                this._childrenCancellation?.Cancel();
-                this._childrenCancellation = null;
-            }
-        };
-        menu.Closed += (_, _) => menu.ItemsSource = null;
         button.Flyout = menu;
         return menu;
+    }
+
+    internal static SearchableItemsFlyout CreateBreadcrumbFlyout()
+    {
+        var menu = new SearchableItemsFlyout { FilterPlaceholderText = "Filter locations" };
+        ((FrameworkElement)menu.Content).Loading += static (content, _) =>
+        {
+            if (FindVisualChild<ListView>(content) is { } list)
+            {
+                // shortcut: The toolkit sizes the popup before async children arrive. Reserve room until it supports resizing.
+                content.Height = list.MaxHeight + 48;
+                list.ContainerContentChanging -= SetBreadcrumbToolTip;
+                list.ContainerContentChanging += SetBreadcrumbToolTip;
+            }
+        };
+
+        menu.ItemInvoked += static (sender, args) =>
+        {
+            BreadcrumbOwner(((SearchableItemsFlyout)sender!).Target)?.RequestNavigation((OmniboxItem)args.InvokedItem.Tag!);
+        };
+        menu.Opening += static async (sender, _) =>
+        {
+            var flyout = (SearchableItemsFlyout)sender!;
+            if (flyout.Target is Button button && BreadcrumbOwner(button) is { } box)
+            {
+                await box.LoadChildrenAsync(flyout, button);
+            }
+        };
+        return menu;
+    }
+
+    private static void SetBreadcrumbToolTip(ListViewBase sender, ContainerContentChangingEventArgs args) =>
+        ToolTipService.SetToolTip(args.ItemContainer, args.InRecycleQueue ? null : AutomationProperties.GetHelpText(args.ItemContainer));
+
+    private static Omnibox? BreadcrumbOwner(DependencyObject? element)
+    {
+        for (; element is not null; element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is Omnibox owner)
+            {
+                return owner;
+            }
+        }
+
+        return null;
     }
 
     private void CloseChildrenMenu()
@@ -1516,14 +1576,23 @@ public sealed partial class Omnibox : UserControl
         this._childrenMenu?.Hide();
     }
 
-    private async Task LoadChildrenAsync(SearchableItemsFlyout menu, string? address)
+    private async Task LoadChildrenAsync(SearchableItemsFlyout menu, Button button)
     {
-        this.CloseChildrenMenu();
+        var address = (string?)button.Tag;
         this.OverflowMenu.Hide();
         this._childrenMenu = menu;
+        menu.Closing += Closing;
+        void Closing(FlyoutBase sender, FlyoutBaseClosingEventArgs args)
+        {
+            menu.Closing -= Closing;
+            this._childrenMenu = null;
+            this._childrenCancellation?.Cancel();
+            this._childrenCancellation = null;
+            button.Flyout = null;
+            menu.ItemsSource = null;
+        }
+
         menu.NoResultsText = "Loading locations…";
-        // shortcut: Preview 2 sizes the popup only at open. Reserve the list and filter height until the toolkit resizes after source changes.
-        ((FrameworkElement)menu.Content).Height = menu.MaxListHeight + 48;
         using var cancellation = new CancellationTokenSource();
         this._childrenCancellation = cancellation;
         var token = cancellation.Token;

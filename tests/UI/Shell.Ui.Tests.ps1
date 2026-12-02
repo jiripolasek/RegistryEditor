@@ -97,6 +97,35 @@ try {
     $initialTabCount = @($initial | Where-Object { $_.type -eq 'TabItem' }).Count
     if ($initialTabCount -ne 1 -or -not ($initial.automationId -contains 'Maximize')) { throw 'Start with one tab in a restored window.' }
 
+    Test-Shell 'Tab tooltips appear on hover and keyboard focus after Ctrl+W' {
+        $tab = @($initial | Where-Object type -eq 'TabItem')[0]
+        $info = Invoke-Ui @('get-property', $tab.selector, '-p', 'HelpText', '--json') | ConvertFrom-Json
+        $text = $info.properties.HelpText
+        if (!$text) { throw 'The tab is missing its accessible description.' }
+        $visible = {
+            param($elements)
+            @($elements | Where-Object { $_.type -eq 'ToolTip' -and $_.name -eq $text -and $_.width -gt 0 }).Count -eq 1
+        }
+        Invoke-Ui @('hover', $tab.selector, '--dwell-time', '0') | Out-Null
+        Wait-State $visible
+        Invoke-Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'tab-tooltip.png')) | Out-Null
+        Invoke-Ui @('send-keys', 'escape', '--via', 'send-input') | Out-Null
+        Wait-State { param($elements) !(& $visible $elements) }
+        Invoke-Ui @('hover', 'EntriesList', '--dwell-time', '0') | Out-Null
+        Invoke-Ui @('send-keys', 'ctrl+t', '--via', 'send-input') | Out-Null
+        Wait-State { param($elements) @($elements | Where-Object type -eq 'TabItem').Count -eq 2 }
+        Invoke-Ui @('send-keys', 'ctrl+w', '--via', 'send-input') | Out-Null
+        Wait-State { param($elements) @($elements | Where-Object type -eq 'TabItem').Count -eq 1 }
+        Invoke-Ui @('focus', $tab.selector) | Out-Null
+        Invoke-Ui @('send-keys', 'tab', '--via', 'send-input') | Out-Null
+        Invoke-Ui @('send-keys', 'shift+tab', '--via', 'send-input') | Out-Null
+        $focus = Invoke-Ui @('get-property', $tab.selector, '-p', 'HasKeyboardFocus', '--json') | ConvertFrom-Json
+        if ($focus.properties.HasKeyboardFocus -ne 'True') { throw 'Shift+Tab did not return keyboard focus to the surviving tab.' }
+        Wait-State $visible
+        Invoke-Ui @('send-keys', 'escape', '--via', 'send-input') | Out-Null
+        Wait-State { param($elements) !(& $visible $elements) }
+    }
+
     Test-Shell 'Application menu exposes global commands' {
         $menu = Open-Menu
         foreach ($name in @('New tab', 'Close tab', 'Tools', 'Import registry file…', 'Export entire registry…', 'Network registry', 'Open as administrator', 'Settings', 'Keyboard shortcuts', 'Help and about', 'Close application')) {

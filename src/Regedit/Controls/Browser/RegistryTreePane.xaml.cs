@@ -14,16 +14,23 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
 using Windows.System;
+using Windows.Win32;
+using Windows.Win32.System.Memory;
+using Windows.Win32.System.SystemServices;
 
 namespace JPSoftworks.Regedit.Controls.Browser;
 
 public sealed partial class RegistryTreePane : UserControl
 {
+    private const int LargeBranchSize = 4096;
+    private static int _cleanupVersion;
+
     internal event Action<RegistryLocation>? OpenInBackground;
 
     internal event Action<Exception>? LoadFailed;
 
     private readonly Dictionary<TreeViewNode, Task<TreeViewNode>> _treeLoads = [];
+    private bool _loadedLargeBranch;
 
     private int _treeRequest;
     private int _treeGeneration;
@@ -120,9 +127,66 @@ public sealed partial class RegistryTreePane : UserControl
         this.ViewModel.TreeRefreshRequested -= this.Rebuild;
         this.ViewModel.TreeBranchChanged -= this.RefreshBranchAsync;
         this.ViewModel.PropertyChanged -= this.EditStateChanged;
+        this.RegistryTree.Expanding -= this.Tree_Expanding;
         this._restoreEditViewport = null;
         this._treeGeneration++;
         this._treeRequest++;
+        if (FindDescendant<ListView>(this.RegistryTree) is { } list)
+        {
+            var flatNodes = list.ItemsSource as IList<object>;
+            list.ItemsSource = null;
+            if (this._loadedLargeBranch && flatNodes is { IsReadOnly: false })
+            {
+                // Release WinUI's flat list first to avoid a native search for each descendant removed.
+                this.RegistryTree.SelectedNode = null;
+                flatNodes.Clear();
+                foreach (var root in this.RegistryTree.RootNodes)
+                {
+                    foreach (var hive in root.Children)
+                    {
+                        hive.Children.Clear();
+                    }
+                }
+            }
+        }
+        if (this._loadedLargeBranch || this.ViewModel.LastSnapshotSize >= LargeBranchSize)
+        {
+            _ = CollectClosedBranchesAsync(Interlocked.Increment(ref _cleanupVersion));
+        }
+    }
+
+    private static async Task CollectClosedBranchesAsync(int version)
+    {
+        // WinUI releases native references and their managed wrappers in successive collections.
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var collections = GC.CollectionCount(GC.MaxGeneration);
+            await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+            if (version != Volatile.Read(ref _cleanupVersion))
+            {
+                return;
+            }
+
+            if (GC.CollectionCount(GC.MaxGeneration) == collections)
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+            }
+        }
+
+        // Let the UI thread process native releases before returning unused heap pages to Windows.
+        await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        if (version == Volatile.Read(ref _cleanupVersion))
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            ReleaseUnusedHeapPages();
+        }
+    }
+
+    private static unsafe void ReleaseUnusedHeapPages()
+    {
+        var options = new HEAP_OPTIMIZE_RESOURCES_INFORMATION { Version = PInvoke.HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION };
+        _ = PInvoke.HeapSetInformation(default, HEAP_INFORMATION_CLASS.HeapOptimizeResources, &options, (nuint)sizeof(HEAP_OPTIMIZE_RESOURCES_INFORMATION));
     }
 
     internal async Task<bool> InitializeNodesAsync()
@@ -355,6 +419,7 @@ public sealed partial class RegistryTreePane : UserControl
         var names = await this.ViewModel.ReadSubKeysAsync(location);
         if (generation == this._treeGeneration && this.FindNode(location) == node)
         {
+            this._loadedLargeBranch |= names.Length >= LargeBranchSize;
             this.UpdateChildren(node, location, names, rename);
         }
 
@@ -593,6 +658,7 @@ public sealed partial class RegistryTreePane : UserControl
             return node;
         }
 
+        this._loadedLargeBranch |= names.Length >= LargeBranchSize;
         // Detached nodes avoid a native tree scan for every child, even when the parent is collapsed.
         var loaded = new TreeViewNode { Content = location };
         var slice = Stopwatch.StartNew();

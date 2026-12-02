@@ -276,15 +276,16 @@ internal static class UxMvpTests
         shell.Initialize(location);
         check(!shell.ReopenClosedTabCommand.CanExecute(null), "Reopen is disabled before any registry tab closes");
         var closed = shell.OpenBrowser(RegistryLocation.Parse(@"\\server\HKLM\Software", RegistryView.Registry32));
-        closed.Browser.RestoreLayout(new BrowserLayout(TreeWidth: 432, SortColumn: "Data", SortDescending: true));
-        closed.Browser.SetSelection([new RegistryEntry(null, new RegistryValue("", RegistryValueType.String, []))]);
+        var originalBrowser = closed.Browser;
+        originalBrowser.RestoreLayout(new BrowserLayout(TreeWidth: 432, SortColumn: "Data", SortDescending: true));
+        originalBrowser.SetSelection([new RegistryEntry(null, new RegistryValue("", RegistryValueType.String, []))]);
         shell.CloseTab(closed);
         shell.ReopenClosedTabCommand.Execute(null);
         var restored = (BrowserTab)shell.ActiveTab!;
         check(
             restored != closed
-            && restored.Browser != closed.Browser
-            && restored.Browser.Location == closed.Browser.Location
+            && restored.Browser != originalBrowser
+            && restored.Browser.Location == originalBrowser.Location
             && restored.Browser.Layout.TreeWidth == 432
             && restored.Browser.Layout.SortColumn == "Data"
             && restored.InitialValue == "",
@@ -307,11 +308,12 @@ internal static class UxMvpTests
         }
 
         check(reopened == 20, "Closed-tab history is bounded");
-        var a = shell.OpenBrowser(location.Child("A"));
-        var c = shell.OpenBrowser(location.Child("C"));
+        shell.OpenBrowser(location.Child("A"));
+        var lastLocation = location.Child("C");
+        shell.OpenBrowser(lastLocation);
         shell.CloseTabsToRight(restored);
         shell.ReopenClosedTabCommand.Execute(null);
-        check(((BrowserTab)shell.ActiveTab!).Browser.Location == c.Browser.Location, "Bulk-close actions also populate reopen history");
+        check(((BrowserTab)shell.ActiveTab!).Browser.Location == lastLocation, "Bulk-close actions also populate reopen history");
         shell.WindowClosed();
     }
 }

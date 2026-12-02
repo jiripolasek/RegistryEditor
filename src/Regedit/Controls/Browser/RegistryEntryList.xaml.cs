@@ -83,6 +83,14 @@ public sealed partial class RegistryEntryList : UserControl
             entry => this.OpenInBackground?.Invoke(entry));
     }
 
+    internal void Close()
+    {
+        this.Bindings.StopTracking();
+        this.EntriesList.SelectionChanged -= this.Entries_SelectionChanged;
+        this.Entries.VisibleItemsChanged -= this.Entries_VisibleItemsChanged;
+        this.Entries.ItemsSource = null;
+    }
+
     private void LoadingDelay_Tick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
     {
         this.LoadingRing.IsActive = this.IsLoaded && this.ViewModel.IsLoading;

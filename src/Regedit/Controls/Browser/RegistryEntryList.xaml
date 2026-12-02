@@ -1,6 +1,7 @@
 <UserControl
     x:Class="JPSoftworks.Regedit.Controls.Browser.RegistryEntryList"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:browser="using:JPSoftworks.Regedit.Controls.Browser"
     xmlns:lists="using:JPSoftworks.Regedit.Controls.Lists"
@@ -35,7 +36,8 @@
                     FontSize="14"
                     Foreground="{ThemeResource SystemFillColorCautionBrush}"
                     Glyph="&#xE7BA;"
-                    ToolTipService.ToolTip="{x:Bind Warning, Mode=OneWay}" />
+                    AutomationProperties.HelpText="{x:Bind Warning, Mode=OneWay}"
+                    shared:WindowToolTip.Text="{x:Bind Warning, Mode=OneWay}" />
                 <TextBlock
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
@@ -43,7 +45,8 @@
                     DragStarting="Entry_DragStarting"
                     Text="{x:Bind NamePreview, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
-                    ToolTipService.ToolTip="{x:Bind NamePreview, Mode=OneWay}" />
+                    AutomationProperties.HelpText="{x:Bind NamePreview, Mode=OneWay}"
+                    shared:WindowToolTip.Text="{x:Bind NamePreview, Mode=OneWay}" />
                 <Button
                     x:Name="NoteMarker"
                     Grid.Column="2"
@@ -58,7 +61,7 @@
                     Click="NoteMarker_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     Tag="{x:Bind}"
-                    ToolTipService.ToolTip="{x:Bind NotePeek, Mode=OneWay}">
+                    shared:WindowToolTip.Text="{x:Bind NotePeek, Mode=OneWay}">
                     <FontIcon
                         FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
                         FontSize="14"
@@ -80,7 +83,8 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind DataPreview, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                ToolTipService.ToolTip="{x:Bind DataPreview, Mode=OneWay}" />
+                AutomationProperties.HelpText="{x:Bind DataPreview, Mode=OneWay}"
+                shared:WindowToolTip.Text="{x:Bind DataPreview, Mode=OneWay}" />
         </DataTemplate>
         <DataTemplate x:Key="LastWriteCell" x:DataType="models:RegistryEntry">
             <TextBlock
@@ -89,7 +93,7 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind LastWriteText, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                ToolTipService.ToolTip="{x:Bind LastWriteHelp, Mode=OneWay}" />
+                shared:WindowToolTip.Text="{x:Bind LastWriteHelp, Mode=OneWay}" />
         </DataTemplate>
         <DataTemplate x:Key="NotesCell" x:DataType="models:RegistryEntry">
             <TextBlock
@@ -97,7 +101,8 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind NotePreview, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                ToolTipService.ToolTip="{x:Bind NotePreview, Mode=OneWay}" />
+                AutomationProperties.HelpText="{x:Bind NotePreview, Mode=OneWay}"
+                shared:WindowToolTip.Text="{x:Bind NotePreview, Mode=OneWay}" />
         </DataTemplate>
         <DataTemplate x:Key="ChildrenCell" x:DataType="models:RegistryEntry">
             <TextBlock
@@ -105,7 +110,8 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind ChildrenText, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                ToolTipService.ToolTip="{x:Bind ChildrenText, Mode=OneWay}" />
+                AutomationProperties.HelpText="{x:Bind ChildrenText, Mode=OneWay}"
+                shared:WindowToolTip.Text="{x:Bind ChildrenText, Mode=OneWay}" />
         </DataTemplate>
         <DataTemplate x:Key="LinkTargetCell" x:DataType="models:RegistryEntry">
             <TextBlock
@@ -113,7 +119,8 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind LinkTarget, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                ToolTipService.ToolTip="{x:Bind LinkTarget, Mode=OneWay}" />
+                AutomationProperties.HelpText="{x:Bind LinkTarget, Mode=OneWay}"
+                shared:WindowToolTip.Text="{x:Bind LinkTarget, Mode=OneWay}" />
         </DataTemplate>
         <DataTemplate x:Key="SizeCell" x:DataType="models:RegistryEntry">
             <TextBlock
@@ -121,7 +128,8 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="{x:Bind SizeText, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                ToolTipService.ToolTip="{x:Bind SizeText, Mode=OneWay}" />
+                AutomationProperties.HelpText="{x:Bind SizeText, Mode=OneWay}"
+                shared:WindowToolTip.Text="{x:Bind SizeText, Mode=OneWay}" />
         </DataTemplate>
     </UserControl.Resources>
     <Grid

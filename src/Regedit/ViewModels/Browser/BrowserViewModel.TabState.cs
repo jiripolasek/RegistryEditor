@@ -28,6 +28,7 @@ public sealed partial class BrowserViewModel
 
         var rows = new Dictionary<RegistryEntry, RegistryEntry>(source._allEntries.Count + 1, ReferenceEqualityComparer.Instance);
         this._allEntries = source._allEntries.Select(CopyEntry).ToList();
+        this.LastSnapshotSize = this._allEntries.Count;
         if (source._parentEntry is { } parent)
         {
             this._parentEntry = CopyEntry(parent);

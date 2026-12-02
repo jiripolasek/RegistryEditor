@@ -3,7 +3,9 @@
 // ------------------------------------------------------------
 
 using System.ComponentModel;
+using JPSoftworks.DesktopToolkit.Controls;
 using JPSoftworks.Notifications;
+using JPSoftworks.Regedit.Controls.Omnibox;
 using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
@@ -47,6 +49,15 @@ public sealed partial class MainWindow : Window
     private NotificationHandle? _preferenceNotice;
 
     public AppSettings Settings { get; }
+
+    // Reuse the windowed popup's native composition target across browser tabs.
+    internal Popup AddressEditorPopup { get; } = new()
+    {
+        DesiredPlacement = PopupPlacementMode.BottomEdgeAlignedLeft,
+        ShouldConstrainToRootBounds = false
+    };
+
+    internal Lazy<SearchableItemsFlyout> BreadcrumbFlyout { get; } = new(Omnibox.CreateBreadcrumbFlyout);
 
     public RegistryService Registry { get; }
 
@@ -161,6 +172,8 @@ public sealed partial class MainWindow : Window
         }
 
         this.InitializeComponent();
+        _ = new WindowToolTip(this, this.Shell);
+        this.Shell.Children.Add(this.AddressEditorPopup);
         this.RegisterTabDragInput();
         this.NotificationOverlay.Attach(this.Notifications);
         this.NotificationOverlay.ShadowReceiver = this.Shell;
@@ -344,6 +357,7 @@ public sealed partial class MainWindow : Window
 
     private async void Shell_Loaded(object sender, RoutedEventArgs args)
     {
+        WindowToolTip.UseButtonTip(this.Tabs, "AddButton");
         this.EnableWindowIconGestures();
         this.SetTitleBar(this.TitleBarDragRegion);
         this.Shell.XamlRoot.Changed += this.TitleBarRoot_Changed;

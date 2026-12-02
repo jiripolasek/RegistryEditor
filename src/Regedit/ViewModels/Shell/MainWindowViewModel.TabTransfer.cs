@@ -13,7 +13,7 @@ internal sealed partial class MainWindowViewModel
 {
     internal bool CanReceiveTab => !this.IsClosing && !this.CanCloseWindow && !this.IsDialogOpen;
 
-    internal bool CanMoveBrowserTab(BrowserTab tab) => this.CanReceiveTab && tab.Browser.CanMoveTab && this.Tabs.Contains(tab);
+    internal bool CanMoveBrowserTab(BrowserTab tab) => this.CanReceiveTab && this.Tabs.Contains(tab) && tab.Browser.CanMoveTab;
 
     internal bool TryMoveBrowserTabTo(
         BrowserTab tab, MainWindowViewModel destination, Action<BrowserViewModel> prepare, int? destinationIndex = null)

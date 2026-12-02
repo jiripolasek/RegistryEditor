@@ -30,6 +30,15 @@ function Get-Elements($Nodes) {
     }
 }
 
+function Get-PopupWindow([string] $ChildId) {
+    $windows = @(& winapp ui list-windows -a $AppPid --json --on $Target | ConvertFrom-Json)
+    foreach ($popup in $windows.Where({ $_.label -eq 'popup' })) {
+        $tree = Invoke-Ui @('inspect', '-d', '16', '--hide-offscreen', '--json') $popup.hwnd | ConvertFrom-Json
+        if ((Get-Elements $tree.windows[0].elements).automationId -contains $ChildId) { return $popup.hwnd }
+    }
+    throw "No popup window contained $ChildId."
+}
+
 function Read-Ui {
     $json = Invoke-Ui @('inspect', '-d', '18', '--hide-offscreen', '--json')
     $json | Set-Content -LiteralPath (Join-Path $ArtifactDirectory 'latest.json') -Encoding utf8
@@ -181,6 +190,26 @@ try {
         Expect-KeyboardFocus 'OmniboxInput'
         Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
         Expect-KeyboardFocus 'EditAddressButton'
+    }
+    Test-Omnibox 'Browser tabs reuse the address editor popup' {
+        function Get-EditorWindow {
+            Edit-Address
+            Expect-KeyboardFocus 'OmniboxInput'
+            Get-PopupWindow 'OmniboxInput'
+        }
+
+        $count = @(Read-Ui | Where-Object type -eq 'TabItem').Count
+        $first = Get-EditorWindow
+        Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
+        Invoke-Ui @('click', 'AddButton') | Out-Null
+        Wait-State { param($elements) @($elements | Where-Object type -eq 'TabItem').Count -eq $count + 1 }
+        try {
+            if ((Get-EditorWindow) -ne $first) { throw 'Opening the editor in another tab allocated a new popup window.' }
+        } finally {
+            Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
+            Invoke-Ui @('send-keys', 'ctrl+w', '--via', 'send-input') | Out-Null
+        }
+        Wait-State { param($elements) @($elements | Where-Object type -eq 'TabItem').Count -eq $count }
     }
     Test-Omnibox 'Alt+D and one Down previews the first starting suggestion' {
         $hives = 'HKEY_CLASSES_ROOT', 'HKEY_LOCAL_MACHINE', 'HKEY_USERS', 'HKEY_CURRENT_CONFIG'
@@ -598,6 +627,30 @@ try {
         }
         Invoke-Ui @('invoke', 'HKEY_CURRENT_CONFIG', '--type', 'MenuItem', '--action', 'invoke') | Out-Null
         Expect-Location 'HKEY_CURRENT_CONFIG'
+    }
+    Test-Omnibox 'Browser tabs share the breadcrumb flyout and navigate the owning tab' {
+        Navigate 'HKCU' 'HKEY_CURRENT_USER'
+        Invoke-Ui @('click', 'BreadcrumbChildren1') | Out-Null
+        Expect-KeyboardFocus 'MenuFilterBox'
+        Invoke-Ui @('send-keys', 'software', '--verbatim', '--via', 'send-input') | Out-Null
+        Wait-State { param($elements) $elements | Where-Object { $_.type -eq 'MenuItem' -and $_.name -eq 'Software' } }
+        $first = Get-PopupWindow 'MenuFilterBox'
+        Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
+        Invoke-Ui @('click', 'AddButton') | Out-Null
+        try {
+            Navigate 'HKLM' 'HKEY_LOCAL_MACHINE'
+            Invoke-Ui @('click', 'BreadcrumbChildren1') | Out-Null
+            Expect-KeyboardFocus 'MenuFilterBox'
+            Wait-State { param($elements) $elements | Where-Object { $_.type -eq 'MenuItem' -and $_.name -eq 'SYSTEM' } }
+            if ((Get-PopupWindow 'MenuFilterBox') -ne $first) { throw 'The new tab created a second breadcrumb popup window.' }
+            Invoke-Ui @('send-keys', 'system', '--verbatim', '--via', 'send-input') | Out-Null
+            Invoke-Ui @('send-keys', 'Enter', '--via', 'send-input') | Out-Null
+            Expect-Location 'HKEY_LOCAL_MACHINE\SYSTEM'
+        } finally {
+            Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
+            Invoke-Ui @('send-keys', 'ctrl+w', '--via', 'send-input') | Out-Null
+        }
+        Expect-Location 'HKEY_CURRENT_USER'
     }
     Test-Omnibox 'A segment chevron filters its children before navigating' {
         Navigate 'HKCU' 'HKEY_CURRENT_USER'

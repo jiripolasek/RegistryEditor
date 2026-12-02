@@ -65,6 +65,7 @@ public sealed partial class BrowserPage : Page
         this._initialSelection = restoreSelection && viewModel.HasSnapshot ? viewModel.SelectedEntries : null;
         viewModel.AddFavoriteRequested = this.AddFavoriteAsync;
         this.InitializeComponent();
+        this.AddressBar.UseWindowPopups(window.AddressEditorPopup, window.BreadcrumbFlyout);
         this.InitializeToolbar();
         this.SearchSplitter.DragDelta += (_, args) => this.ResizeSearch(args.HorizontalChange);
         this.PaneSplitter.DragDelta += (_, args) => this.ResizeTree(args.HorizontalChange);
@@ -676,6 +677,11 @@ public sealed partial class BrowserPage : Page
 
     internal void CancelWork()
     {
+        if (this._closed)
+        {
+            return;
+        }
+
         this._closed = true;
         this.Bindings.StopTracking();
         this.ViewModel.InspectorRequested -= this.ShowValueInspectorAsync;
@@ -685,9 +691,19 @@ public sealed partial class BrowserPage : Page
         this._exportNotification.Dispose();
         this._snapshotNotification.Dispose();
         this.AccessModeLaunchButton.Command = null;
+        this.ConnectionStatus.Command = null;
         this.FindNextResultItem.Command = null;
         this.ToolbarShortcuts.SetCommands(null);
+        this.AddressBar.ReleaseEditor();
+        this.AddressBar.NavigationRequested -= this.Address_NavigationRequested;
+        this.AddressBar.SuggestionProvider = null;
+        this.AddressBar.SuggestionActionProvider = null;
+        this.AddressBar.ChildrenProvider = null;
+        this.AddressBar.Scopes = [];
+        this.AddressBar.TrailingContent = null;
+        this.EntryList.Close();
         this.TreePane.Cancel();
+        this.Content = null;
     }
 
     private async Task<SavedSearch?> ShowFindDialogAsync(FindOptionsViewModel options)

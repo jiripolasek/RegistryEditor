@@ -85,9 +85,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(VisibleBrowser))]
     public partial WindowTab? ActiveTab { get; set; }
 
-    public BrowserViewModel? VisibleBrowser => (this.ActiveTab as BrowserTab)?.Browser;
+    public BrowserViewModel? VisibleBrowser => (this.ActiveTab as BrowserTab)?.OpenBrowser;
 
-    public BrowserViewModel? ContextBrowser => this._contextTab?.Browser;
+    public BrowserViewModel? ContextBrowser => this._contextTab?.OpenBrowser;
 
     public RegistryLocation? ContextLocation => this.ContextBrowser?.Location;
 
@@ -442,11 +442,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             }
         }
 
-        if (tab is BrowserTab browser)
+        if (tab is BrowserTab { OpenBrowser: { } model } browser)
         {
             this.RemoveSearchDestinations(browser);
-            this.DetachBrowser(browser.Browser);
-            browser.Browser.CancelPending();
+            this.DetachBrowser(model);
             browser.Close();
         }
         else if (tab is InvestigationViewModel investigation)
@@ -911,7 +910,6 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 foreach (var browser in stagedBrowsers)
                 {
-                    browser.Browser.CancelPending();
                     browser.Close();
                 }
 
