@@ -1,41 +1,38 @@
 <div align="center">
 
-<img src="./art/logo.svg" alt="Modern Registry Editor logo" width="200" height="200">
-<h1 align="center">Modern Registry Editor</h1>
+<img src="./art/logo.svg" alt="" width="96" height="96">
+<h1>Modern Registry Editor</h1>
+
+Browse the Windows registry in tabs, undo edits, and watch keys change in real time.
+
+[Download for Windows](https://github.com/jiripolasek/RegistryEditor/releases/latest) · [User guide](docs/user/Guide.md) · [Project website](https://registryeditor.jiripolasek.com/)
 
 </div>
 
-Browse, edit, and investigate the Windows registry in a native app with tabs, familiar Explorer-style navigation, and tools for understanding changes.
-
-<div align="center">
-
-[Project website](https://registryeditor.jiripolasek.com/)
-
-</div>
-
-
-<div align="center">
-<img src="./art/screenshot_03.png" alt="Modern Registry Editor with synthetic Contoso Orion settings and the BatchSize DWORD preview, framed by the hero headline and landscape." />
-</div>
+![Modern Registry Editor showing the selected BatchSize DWORD and its value in the preview pane](./art/screenshot_03.png)
 
 ## Features
 
-- **Tabbed navigation:** Reorder and duplicate registry tabs, reopen closed tabs, and restore saved sessions. Navigate with breadcrumbs, address suggestions, and independent back/forward history. Paste standard registry paths, PowerShell paths, or `.reg` headers, and jump between matching local HKCU and HKLM paths.
-- **Flexible browsing:** Browse a lazy-loading registry tree and a sortable, filterable list of keys and values. Resize, reorder, and choose columns, including key last-modified times and link targets; switch between combined and values-only lists and follow supported registry links.
-- **Registry editing:** Create, copy, delete, and rename keys and values, including inline rename in the list. Duplicate a value under a new name while preserving its type and exact bytes. Edit strings, multi-strings, DWORD/QWORD numbers, and raw bytes with a hex and ASCII editor, including uncommon registry types.
-- **Undo and redo:** Undo or redo committed registry edits with per-tab history and Ctrl+Z / Ctrl+Y. Conflict checks protect later changes, and blocked actions link to the journal for review.
-- **Search:** Use Find Next or progressively populated result tabs in the bottom panel. Filter by value type, cancel a scan while keeping its matches, and save searches for later.
-- **Web search:** Look up a key path or value name in your default browser using Bing, Google, DuckDuckGo, or a custom search URL. Searches exclude value data and remote computer names.
-- **Value inspector:** Keep a resizable inspector beside or below the registry list as you select values. Read full text and interpret bytes as numbers, text, GUIDs, or timestamps. Reveal supported local file paths in File Explorer.
-- **Snapshots and change journal:** Compare branch snapshots, export selected differences, and review persistent before-and-after records of app edits. Revert recorded edits with conflict checks and archive entries from the journal view.
-- **Live watches:** Watch local keys or individual values and inspect timestamped before-and-after data. Pause viewing while capture continues, follow the latest changes, or stop and restart a watch.
-- **Script export:** Copy selected snapshot differences, journal entries, or watch observations as PowerShell or `reg.exe` scripts for review and reuse.
-- **Favorites, notes, and workspaces:** Organize favorites into folders, attach automatically saved notes to keys, and save named workspaces containing registry tabs, searches, and watch definitions.
-- **Files and reports:** Import and export `.reg` files, export the entire registry, save/load/unload native hives, and print a key, branch, or the entire registry.
-- **Windows integration:** Switch between 32-bit and 64-bit registry views, edit permissions in native Windows dialogs, and open a location as administrator. Use `regedit2://` links and taskbar Jump List shortcuts for windows and favorites. Remote registry connections are available as a preview.
-- **Fluent interface:** Choose system, light, or dark appearance with Mica or Acrylic backdrops. Customize toolbar buttons, data fonts, list spacing, and the status bar; use tools in tabs, the right sidebar, or the resizable bottom panel.
+### Browse and edit
 
-See the [user guide](docs/user/Guide.md) for workflows and keyboard shortcuts, or the [changelog](CHANGELOG.md) for project changes.
+- *Browse in tabs* and drag them between windows. Save tabs, searches, and watches as a workspace.
+- *Search* names, value data, and notes. Filter by value type or the date a key last changed.
+- *Edit values* as text, numbers, or raw bytes. Preview `.reg` files before importing them.
+
+### Investigate
+
+- *Find anomalies* scans a branch for broken registry links and malformed values.
+- *Registry Usage* ranks subkeys by how much value data they store.
+- *Track changes* with live watches on local keys. Compare a branch with a saved snapshot or revert an edit from the journal.
+
+### Manage and automate
+
+- *Manage key permissions* in the Windows security dialog, including ownership and auditing. Reopen a local key as administrator when needed.
+- *Remote registry (preview).* Browse `HKLM` or `HKU` on another computer in the 32-bit or 64-bit view.
+- *Back up a branch* as a hive file that preserves permissions. Load it under a temporary key for inspection, then unload it.
+- *Script changes* by copying selected snapshot differences as PowerShell or `reg.exe` commands. Open the experimental PowerShell 7 terminal at a local key.
+
+[User guide](docs/user/Guide.md) · [What’s new in 0.2.0](CHANGELOG.md#020---2026-12-02) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
 
 ## Installation
 

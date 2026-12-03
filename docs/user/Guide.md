@@ -1,12 +1,14 @@
 # User guide
 
-Modern Registry Editor is a native WinUI 3 app with an Explorer-inspired layout: tabs, navigation history, a breadcrumb omnibox, a resizable registry tree, and a sortable value list. Built with C# / .NET 11 and Windows App SDK 2.6.5.
+To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter. Select a value and press Ctrl+I to inspect its data. Edits take effect immediately. [Backups, imports, and permissions](#data-and-permissions)
 
-For source builds and prerequisites, see [Development](../dev/readme.md). Commands below run from the repository root or the directory containing `regedit2.exe`, as shown.
+- [Open a path or link](#open-a-registry-path-or-link) · [Browse and edit](#browse-and-edit) · [Search the registry](#search-the-registry)
+- [Investigate a branch](#investigation-tools) · [Compare snapshots](#snapshots-and-comparison) · [Organize your work](#organize-your-work)
+- [Manage files and access](#data-and-permissions) · [Use PowerShell at a key](#use-powershell-at-a-key) · [Keyboard shortcuts](#keyboard)
 
 ## Open a registry path or link
 
-Pass one registry path to `regedit2.exe`. Hive aliases, full hive names, the `Computer\` prefix, and remote paths are accepted. Quote paths containing spaces; add `--32` before or after the path to use the 32-bit registry view (the default is 64-bit).
+Paste a path into the address bar, or pass one to `regedit2.exe` from its directory. A path argument opens a new window. Launching without arguments restores your saved browser tabs in one window.
 
 ```powershell
 .\regedit2.exe 'HKCU\Software\Microsoft'
@@ -14,35 +16,20 @@ Pass one registry path to `regedit2.exe`. Hive aliases, full hive names, the `Co
 .\regedit2.exe '\\SERVER\HKLM\Software'
 ```
 
-Each launch opens a new window at the requested location. Without arguments, the app restores saved tabs. Invalid arguments show a startup notice; missing or inaccessible keys show the existing navigation error.
+The default registry view is 64-bit. Put `--32` before or after a path to open the 32-bit view. Quote paths containing spaces on the command line. The address bar, launch arguments, and favorites accept these forms.
 
-### Taskbar Jump List
+| Form | Example |
+| --- | --- |
+| Hive alias or full name | `HKLM\Software`, `Computer\HKEY_LOCAL_MACHINE\SOFTWARE` |
+| PowerShell drive or provider path | `HKLM:\Software`, `Registry::HKEY_LOCAL_MACHINE\Software` |
+| Registry file header | `[HKEY_LOCAL_MACHINE\Software]` |
+| Remote path (preview) | `\\SERVER\HKLM\Software` |
 
-Right-click Registry Editor's taskbar icon for **New window**, **New administrator window**, and saved **Favorites**. New windows start at Computer; the administrator task requests Windows elevation. Favorites retain their registry view, including remote locations. Windows controls the number of visible entries and whether custom groups are allowed by privacy settings.
+The fully qualified `Microsoft.PowerShell.Core\Registry::` prefix also works. Pasted paths can have matching single or double quotes. Spaces at the end of a key name, including a name made entirely of spaces, are significant. Padding outside quotes or a `.reg` header is ignored.
 
-The list refreshes at startup and when favorites change. Removing an entry from the Jump List keeps the favorite inside Registry Editor and remembers that it should stay hidden. Delete and add that favorite again to include it again.
+### Links from other apps
 
-Remote registry connections are a preview. The MVP release checks cover local registries. Live-server checks for access failures, disconnects and Journal Revert are deferred.
-
-The address bar, launch arguments, and favorite locations also accept PowerShell drive paths (`HKLM:\Software`), provider paths (`Registry::HKEY_LOCAL_MACHINE\Software`, including the `Microsoft.PowerShell.Core\` prefix), and registry file headers (`[HKEY_LOCAL_MACHINE\Software]`). Matching single or double quotes around a pasted path are accepted. These inputs navigate to a key and retain the selected registry view.
-
-**Settings > Registry view > Always show address as text** replaces breadcrumbs with the full registry path in every registry tab. Click the address or press Ctrl+L to edit it. The preference is remembered; turn it off to restore breadcrumbs.
-
-Hover over a favorite in the address suggestions or select it with the arrow keys to reveal **More actions**. Choose **Show in Favorites organizer** to select the bookmark in its folder, or **Remove favorite…** to remove it after confirmation. You can also open the menu with Shift+F10 on a selected favorite or by pressing and holding the row on a touchscreen.
-
-Committing an address successfully moves keyboard focus to the registry list, ready for arrow-key navigation. Invalid or inaccessible addresses keep focus in the address editor so you can correct the draft.
-
-Spaces at the end of a key name are significant, including in unquoted paths. A whitespace-only key name is also valid. Navigation, copied paths, favorites, and restored tabs preserve these names exactly. Padding outside explicit quotes or a registry file header is ignored.
-
-**Copy path as…** is available in the tree and row context menus, the empty-list menu, and the list's **See more** menu. Choose **PowerShell drive path**, **PowerShell provider path**, or **Registry file header**. The drive format is available for local HKCU and HKLM keys; the provider and header formats support all local hives. Unsupported formats are disabled for Computer and remote locations. **Copy key path** and Ctrl+Shift+C still copy the standard address, including the server name for remote keys. Copied paths do not encode the registry view; choose the corresponding 32-bit or 64-bit view in the receiving tool. PowerShell paths are copied as literal path text, without command or string escaping.
-
-**Go to HKCU / Go to HKLM** in a local key's tree or row context menu opens the same subkey path in the other hive. The empty-list context menu switches the current key, as does **Ctrl+Shift+H**. Switching keeps the selected 32-bit or 64-bit registry view and adds to the tab's navigation history. If the destination is missing or inaccessible, the current key stays open and an error is shown. Switching is unavailable for other hives and remote locations. The row menu hides the action for values and multiple selected rows.
-
-**Search the web** in a key or value's context menu opens its path in your default browser. A value search includes its name, with `(Default)` for unnamed values; value data is never included. The tree and empty-list context menus also offer web search for the selected or current key. Computer and multiple selections cannot be searched. Computer names are omitted, and user-SID segments beginning with `S-1-5-21-` directly under HKEY_USERS are replaced with `<SID>`. Well-known user hives such as `S-1-5-18` and `.DEFAULT` remain useful search terms.
-
-**Settings > Web search** configures the search engine. Bing is the default; **Use preset** also offers Google and DuckDuckGo. Expand the setting to enter a custom HTTP or HTTPS search URL containing `{query}`, which is replaced with the URL-encoded path. Press Enter or leave the field to save. Invalid URLs or failed saves restore the previous preference.
-
-Starting Registry Editor registers the `regedit2://` URI scheme for the current Windows user, without requiring administrator rights. Run the executable once from the location where you intend to keep it before opening links from Run, a browser, or another app.
+Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.
 
 ```powershell
 Start-Process 'regedit2://HKCU/Software/Microsoft'
@@ -50,42 +37,75 @@ Start-Process 'regedit2://HKEY_LOCAL_MACHINE/SOFTWARE?view=32'
 .\regedit2.exe 'regedit2://HKCU/Software/My%20App'
 ```
 
-Links support local hives and `regedit2://Computer`. Separate keys with `/` (backslashes are also accepted). Percent-encode special characters in each key name, such as `%20` for a space, `%23` for `#`, `%3F` for `?`, and `%25` for `%`; `%2F` is a literal slash within a key name. Optional `?view=32` or `?view=64` selects the registry view and takes precedence over `--32`. Links only navigate; they do not edit the target key or its values. Remote connections continue to use command-line paths.
+Use `regedit2://Computer` for the hive list. Separate path segments with `/` or `\`. Encode literal characters within a key name, for example `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. A link opens the key without writing to it. Its `?view=32` or `?view=64` takes precedence over `--32`. For another computer, use a remote path. [Connect to a remote registry](#connect-to-a-remote-registry)
 
-## Features
+### Taskbar Jump List
 
-| Area | Implementation |
-| --- | --- |
-| Navigation | Reorderable tabs with context menus; independent back/forward/up history; clickable breadcrumbs with overflow; editable omnibox and hive menu; HKCU-style aliases; address suggestions; local and remote paths; session restoration |
-| Browsing | All five standard hives; lazy registry tree; selectable, reorderable columns and fixed key/value grouping; type-to-filter; remembered values-only/combined list and optional value preview |
-| Editing | Create, rename, copy, and delete keys and values; multi-selection deletion; default values; string, expandable string, multi-string, DWORD, QWORD, and binary editors |
-| Raw data | Edit any registry type directly in the hex or ASCII pane, including uncommon or malformed values. F6 switches panes, Ctrl+G goes to an offset, and Ctrl+End moves to the end to append. Ctrl+V inserts at the caret or replaces a selection. **Paste overwrite** (Ctrl+Shift+V) preserves the value's length. Ctrl+Z undoes draft edits and Ctrl+Y redoes them. |
-| Search | Find/Find Next and retained find-all tabs; matched text and paths; value-type filters; named saved searches; cancellation and inaccessible-key count |
-| Investigations | Branch snapshots and selected difference export; persistent change journal and conflict-checked revert; local live watch; numeric and binary value inspector; key notes and named workspaces; copy selected changes as PowerShell or reg.exe scripts |
-| Favorites | Shared searchable panel and full tab; persistent folder tree and bookmark list; explicit Add favorite dialog and registry address star; rename, move, remove, reorder, and open in a new tab; computer and registry view preserved |
-| Files | Unicode `.reg` export; import through Windows `reg.exe`; whole-registry export; native hive save/load/unload |
-| Administration | Native Windows permissions dialog with advanced ACL/ownership/auditing pages; remote HKLM/HKU connections; 32/64-bit views; explicit administrator launch |
-| Presentation | Mica Alt behind the tabs; tabs in the title bar with an administrator shield when elevated; global application menu; compact breadcrumb and command rows; theme-aware content surface; native WinUI toolbar, menus, and dialogs; system/light/dark appearance; font selection; status-bar toggle; compact layout at narrower sizes; printing of a key, branch, or entire registry |
+Right-click the taskbar icon to open a **New window**, request a **New administrator window**, or open a favorite in its saved registry view. Removing a favorite from the Jump List hides that shortcut. The bookmark stays in the app. Delete and add the bookmark again to restore the shortcut. Windows controls how many entries it displays.
 
-Tabs occupy the title bar, with the app icon before the first tab and an administrator shield when elevated. Click the app icon to open the Windows system menu. The application menu stays at the top right beside the caption buttons, available on every page. The registry navigation row contains the omnibox, an optional separate search box, and **Tools**. The menu groups tab commands, tool pages/workspaces, registry files/connections, and settings/help. The application menu's **Tools** submenu and the toolbar's **Tools** menu share the same commands: Favorites and Notes open in the right sidebar, Journal and Watches in the bottom panel, and Saved searches and Workspaces in tabs. Their independent **Right sidebar** and **Bottom panel** checkmarks show which panels are visible. **Network registry** groups connection and disconnection. Empty space beside the tabs remains draggable, and Windows supplies the caption buttons.
+<a name="features"></a>
 
-Right-click a main tab, or focus it and press **Shift+F10**, to close it, close the other main tabs, or close tabs to its right. Browser tabs also offer **Duplicate tab**, which opens the same location and registry view beside the source. Search, Journal, and Watches tabs offer **Move to bottom panel**. Tab actions apply to the tab whose menu you open; bulk close leaves bottom-panel tabs and unsaved note drafts intact.
+## Browse and edit
 
-To get a confirmation when closing a window with two or more tabs, turn on **Ask before closing a window with multiple tabs** in **Settings > Registry view**. The count includes tabs in the bottom panel. Choose **Cancel** to keep the window open.
+### Navigate tabs, windows, and history
 
-**Reopen closed tab** in the application menu or a tab context menu, or Ctrl+Shift+T, restores the most recently closed registry tab. The current window remembers up to 20 closed registry tabs, including their computer, registry view, column/tree layout, selected value and tab position. This history lasts for the window session; search and tool tabs are excluded.
+- Press Ctrl+L to edit the address. Suggestions include open tabs, favorites, and recent locations. Type `?` to search, `>` to run a command, or `*` to find favorites. Breadcrumb menus let you filter child keys, ancestors, and hives by name. To keep the full path visible, enable **Settings > Registry view > Always show address as text**.
+- Each tab has its own history. Right-click **Back** or **Forward** to revisit a location in its original registry view. Alt+Left/Right and the mouse back/forward buttons move through history. Backspace goes back in the list or selects the parent in the tree. **Go to HKCU / Go to HKLM** (Ctrl+Shift+H) opens the same subkey path in the other local hive if it exists.
+- Middle-click a key, value, favorite, note, or search result to open its location in a background tab. Middle-click a tab header to close it. Right-click a tab (Shift+F10) to duplicate a registry tab or close a group of tabs. Ctrl+Shift+T reopens the most recently closed registry tab. Each window remembers up to 20 closed registry tabs.
+- Drag a registry tab onto another tab row to move or reorder it, or onto the desktop to give it its own window. **Move tab to** also works for supported tool pages. Esc cancels a drag. In **Settings > Registry view**, enable **Ask before closing a window with multiple tabs** if you want confirmation. Bottom-panel tabs count toward the total.
 
-**Settings** opens a reusable tab with Community Toolkit settings cards and expanders. **Appearance** contains the app theme and **Window backdrop**, which switches the current window between Mica (the default, using Mica Alt) and Acrylic immediately. Windows may replace the material with a solid color when transparency effects are unavailable or disabled. **Registry text** contains **Data column font**, which controls the family and size for value contents. The tree and other columns use the standard UI font. Turning off the Data override restores that same font. **Registry view** contains status bar, list toolbar, keys, parent row and value preview. The form is left aligned, grows to 960 effective pixels, and stacks its controls when narrow. Changes save automatically and apply to every registry tab; validation or save failures restore the previous preference and display an error. The list's **View** menu keeps its quick toggles, and Settings reflects those changes when revisited. The parent-row preference stays remembered while keys are hidden.
+Select **Computer** or a server name above the hives to see its available hives. Whole-computer searches, exports, and printouts traverse `HKLM` and `HKU` once in the chosen view. Select an alias such as `HKCU` to work with it directly. Choose a hive or key before editing permissions, capturing a branch, or starting a watch.
 
-Enter a query in the separate search box and press Enter or its search icon to search the current key and subkeys. The adjacent **Advanced search** action opens the options dialog with your query. Type `?` in the omnibox to access the same search actions immediately. Both fields share recent queries. Turn off **Separate search box** under **Settings > Appearance** to give its space to the omnibox. Ctrl+F then opens the omnibox in Search mode. Type `>` in the omnibox to open the command palette immediately, or `*` to enter Favorites mode. The toolbar fits on one row when space narrows or a panel is pinned. The **Tools** menu opens downward and aligns with the right edge of its button.
+### Filter and select rows
 
-**My activity** in Advanced search finds current values that were **Edited** in Regedit, **Inspected** explicitly, or **Either**. Turn on inspection recording under **Tools → Recently inspected**. Leave **Find what** blank to search by activity alone.
+Type with the registry list focused, or press Ctrl+Alt+F, to filter the current key. Esc clears the filter. Navigating to another key resets it. For a search that includes subkeys, use Ctrl+F. [Search the registry](#search-the-registry)
 
-**Key last modified** accepts **Last hour**, **Last 24 hours**, **Last 7 days**, **Last 30 days**, or a custom range. A date-only search shows keys by default. Add text, value types, or an activity filter to narrow the results. Value matches use their containing key’s timestamp.
+- The list shows values by default. Under **View**, turn on **Show keys in list** to include subkeys alongside values. **Show parent key ..** adds a row for going up one level. **Automatically sync tree** makes the tree follow navigation. **Sync tree to current key** reveals the location once. **Value preview** adds a footer for the selected value.
+- Right-click a column header (Shift+F10) to choose columns or move them left or right. Drag headers to reorder them and dividers to resize them, or focus a divider and press Left/Right. Column selection and order apply across browser tabs. Each tab keeps its own widths and sort direction. Sorting keeps the parent, keys, default value, and named values in separate groups.
+- **Key last modified** is a key timestamp. All values in a key share it. F5 refreshes it. **Children** counts immediate subkeys and stored values, **Size (bytes)** measures value data, and **Link target** shows the destination of a local registry link or the contents of a `REG_LINK` value.
+- Use checkboxes or drag a selection rectangle to select several rows. The status bar shows selected and filtered row counts. Right-click a selected row to act on the selection. Actions in the list’s **See more** menu, such as **Permissions…** and **Export…**, target the current key.
 
-**Typed query examples**
+### Create, copy, or edit an item
 
-Enter the query as shown in the search box. In the omnibox, put `?` first, as in `?modified:24h`.
+1. Choose **New** (Ctrl+N in the list) to create a key or value. Double-click a value to edit it, press F2 to rename it, or Delete to remove the selection. With no list row selected, F2 and Delete leave the current key alone.
+2. Choose the editor for the data. For `REG_MULTI_SZ`, enter one string per line and omit empty lines. A string or expandable string opens on one line unless it already contains line breaks. Enable **Allow line breaks** for multiline text or paste. Enter submits a single-line field and inserts a line break in a multiline field. DWORD and QWORD editors show decimal and hexadecimal interpretations. **Apply conversion** accepts a recognized numeric literal or matching `.reg` data in the chosen type and base.
+3. Save the edit. The editor checks an existing value against the version you opened before writing, renaming, or deleting it. Another process can still change it between the check and the write.
+
+Ctrl+C copies the selected tree key or a single stored item in the list. Ctrl+V pastes into the focused tree key or the current list key and asks for a name. The source and destination must share a computer and registry view. Paste requires a new name and rejects copying a key into itself or a descendant. A failed key copy can leave a partial destination.
+
+**Duplicate value…** makes a copy in the current key, including a stored default value. It preserves the type and exact bytes and leaves the clipboard available. Ctrl+Shift+C copies only the path. **Copy path as…** also offers a PowerShell drive path for local `HKLM` and `HKCU`, or a PowerShell provider path or registry file header for any local hive. These are literal paths. Select the corresponding registry view in the receiving tool and quote paths as needed.
+
+### Edit raw bytes
+
+Any registry value can be opened in the hex editor, including uncommon types and malformed data. Edit in the hex or ASCII pane and use F6 to switch between them. Ctrl+G jumps to an offset and Ctrl+End goes to the end to append.
+
+Ctrl+V inserts at the caret or replaces the selection. **Paste overwrite** (Ctrl+Shift+V) preserves the length. You can paste complete hex byte pairs separated by spaces or line breaks. A comma-separated byte list or matching `.reg` hex literal offers **Apply conversion** before changing the bytes. Ctrl+Z and Ctrl+Y undo and redo edits to the draft.
+
+### Undo a registry edit
+
+With the tree, list, or command bar focused, Ctrl+Z and Ctrl+Y undo and redo committed edits made in that tab. Text fields have their own Undo history. Deleting several items is one step. A new edit clears Redo. Duplicated, reopened, and restored tabs start with empty histories.
+
+Undo checks the entire action for conflicting edits. If blocked, choose **Show in Journal** to inspect the reason. Key operations ask for confirmation, and a partial failure stops the history chain. Recreating a key restores its owner, group, and access rules. Auditing entries and other metadata require separate recovery. The journal retains recorded edits after a tab closes. [Review or revert an edit](#review-or-revert-an-edit)
+
+## Search the registry
+
+Press Ctrl+F and enter a query to search the current key and its subkeys. Use Ctrl+Shift+F for **Advanced search**, where you can choose the scope, fields, value types, activity, and key last-write date. If you hide the separate search box in Settings, Ctrl+F opens search in the address bar. Prefix a query there with `?`, for example `?modified:24h`. In Advanced search, enter value type names or numeric codes separated by commas to limit the scan.
+
+### Read and save results
+
+Each search opens a results tab in the bottom panel. Matches appear as the scan progresses. The result tab’s filter searches the names, paths, and displayed data already found. Its count shows visible and total matches. **Search scope** shows what was scanned, and the search reports skipped keys. A scan stops at 100,000 matches.
+
+Press Enter or double-click to visit a match. **Open in new tab** opens it in the foreground, and middle-click opens it in the background. F3 advances through the active result set in its displayed filter order. Searches keep up to 16 MiB of full value data alongside compact previews. **Inspect current value** reads the latest value from the registry.
+
+**Cancel search** keeps the matches found so far. **Run search** starts a fresh scan. **Save search** keeps the scope, registry view, query, and filters. Reopen it from **Tools > Saved searches**. Hiding the panel lets scans continue. Closing a search tab cancels its scan.
+
+### Filter by activity or date
+
+- Under **Match text in**, select key names, value names, data, or notes. A match in any chosen field counts. A note match opens the corresponding key or value.
+- **My activity** finds values you edited, explicitly inspected, or either. Enable inspection recording in **Tools > Recently inspected** before using the inspected filter. Leave **Find what** empty to search by activity alone.
+- **Key last modified** filters by local time. Choose the last hour, 24 hours, 7 days, 30 days, or a custom range. A date-only search shows keys by default. Value matches use their containing key’s timestamp.
+
+### Typed query examples
 
 | Query | Finds |
 | --- | --- |
@@ -104,116 +124,183 @@ Enter the query as shown in the search box. In the omnibox, put `?` first, as in
 | `proxy activity:either within:7d modified:30d` | Values matching `proxy` that you edited or inspected in the last 7 days, in keys last modified in the last 30 days |
 | `"activity:edited"` | The literal text `activity:edited` in names or data |
 
-Use `within:` with `activity:` and give the window in hours (`h`) or days (`d`). For `modified:`, the rolling presets are `1h`, `24h`, `7d`, and `30d`. Custom dates use `YYYY-MM-DD` and include both endpoints in local time.
+Use `match:` with comma-separated fields and no spaces. The defaults are `keys,names,data`. With `activity:`, use `names`, `data`, or both. Add `within:` in hours (`h`) or days (`d`) to limit the activity window. The relative `modified:` presets are `1h`, `24h`, `7d`, and `30d`. Custom date ranges include both endpoints in local time.
 
-Use `match:` to select the same fields as **Match text in** in Advanced search. Choose `keys` for key names, `names` for value names, `data` for value data, and `notes` for saved notes. Separate fields with commas and omit spaces. A match in any listed field counts. The default fields are key names, value names, and value data. With `activity:`, choose `names`, `data`, or both.
+### Look up a key on the web
 
-To search notes from the dialog, select **Notes** and enter text in **Find what**. Results show an excerpt and open the matching key or value. A `modified:` filter uses the containing key’s last-write date.
+Right-click a single key or value and choose **Search the web**. The query contains the key path and, for a value, its name (`(Default)` for an unnamed value). The app omits value data and the remote computer name. Under `HKEY_USERS`, it replaces user-SID segments beginning with `S-1-5-21-` with `<SID>`. Well-known hives such as `.DEFAULT` keep their names.
 
-Right-click **Back** or **Forward** to choose a previous or later visit, nearest first. The menus retain full registry paths and the 32/64-bit view; jumping within history preserves the intervening visits. **Alt+Left / Alt+Right** and mouse **X1 / X2** navigate the active registry tab. **Backspace** goes back in the list; in the tree, it opens and selects the selected key's parent, keeping keyboard focus in the tree. Text fields keep their normal editing behavior. Mouse navigation is ignored while a modal dialog or a full tool tab is active.
-
-**Middle-click** a tree item, registry list row, favorite, note, or search result to open its key in a background tab. The current tab and selection stay in place, including an open Favorites panel. Values open their owning key with that value selected; the optional `..` row opens the parent. Existing open-key/new-tab buttons also support middle-click. Computer and 32/64-bit view are preserved. Empty space and Favorites folders do nothing; the tree chevron keeps its expansion action. Release on the same item to open it.
-
-**Middle-click a tab header** to close that tab, including a background tab. This uses WinUI's native tab-close action, with the same cleanup and final-tab window-close behavior as the close button.
-
-Selected tabs and their connected page surfaces share the same theme brush, including browser navigation, full tool pages, settings and search results. The registry list and its toolbar keep a solid, inset reading surface. Side and bottom panels share a quieter solid background, while the title-bar strip reveals the selected window material. These surfaces follow light/dark themes and system high-contrast colors, keeping registry data legible with either backdrop.
-
-The unnamed **(Default)** value uses a tag icon, even when unset. Its color follows its type. Other strings use the maroon text icon, and binary and numeric values use the blue data icon. In high contrast the icons inherit the row’s foreground. Keys use a folder and the parent row uses an up arrow.
-
-The list command row spans the list's width, with **New**, **Filter**, and **View** on the left and the **Detail panel** button just before **…** at the right edge. Tool and snapshot lists use the same toolbar alignment. Typing with the list focused reveals a filter for the current key; **Filter** or Ctrl+Alt+F also opens it. Results update after a short typing pause. Deleting the last character, clearing the text, clicking the dismiss button, or pressing Escape closes the filter and returns keyboard focus to the registry list. Navigating to another key resets the filter. Typing immediately clears the previous row selection. **View > Show keys in list** restores the combined presentation; values-only is the default, with hives still shown in the Computer overview. With keys visible, **View > Show parent key ..** optionally adds a parent-navigation row first in the list, including during sorting and filtering. Double-click it or press Enter to go up; from a hive it opens Computer. The option is off by default and remembered. This row is excluded from counts and registry mutations. **Value preview** enables the optional footer. Navigation-pane visibility and 32/64-bit registry view are also under **View**.
-
-Right-click a column header or focus it and press Shift+F10 to choose visible columns. Drag a header to reorder it, or use **Move column left** and **Move column right** in its menu. Drag a divider to resize, or focus it and press Left or Right. The column selection and order apply to browser tabs. Each tab remembers its own widths, sort direction and navigation-pane layout.
-
-**Key last modified** shows a local key’s last write in local time. A subkey row shows its own timestamp. Value rows share the timestamp of the key you’re browsing, including the unnamed value. Windows records one timestamp for the whole key. Refresh (F5) to read it again after an external edit. **Children** counts a key’s immediate subkeys and stored values. **Notes** shows its saved note. **Link target** shows the native destination of a local registry link or the contents of a REG_LINK value. **Size (bytes)** shows the stored value’s byte length, including zero for an empty value.
-
-Sorting keeps the parent row first, followed by keys, the unnamed default value, and then named values. Clicking a header reverses the sort within those groups. To reclaim the command row, turn off **Settings > Registry list > Show list toolbar**. Ctrl+Alt+F and type-to-filter still work.
-
-On an ordinary restart, Registry Editor brings the saved browser tabs back into one window. It uses the first saved window’s tool panel, normal bounds and maximized state, and fits the restored window to the available display. Opening an explicit registry address starts a separate session and preserves the previously saved tabs.
-
-**View > Automatically sync tree** controls whether the navigation tree follows the current key. It is on by default and is also available in **Settings > Registry view**. Turn it off to keep the tree in place while navigating through the list, address field, or history. **View > Sync tree to current key** expands and selects the current location once, revealing the navigation pane if hidden, without changing the preference or navigating the list. New tabs and connection/view changes initialize their tree at the current key; turning tracking back on syncs existing registry tabs immediately.
-
-The list's **See more** menu groups **Selection**, Paste, Search, branch tools, export/printing, and Hive commands. **Selection** reuses the row context menu, including its selection checks. Export, Permissions, and **Copy current key path** in the main overflow always target the current key; the corresponding row commands target the selected key. Hive commands are enabled only for applicable locations.
-
-Right-clicking a registry row groups opening, copying, inspection/key tools, and rename/delete actions. Key rows offer favorites, export, and permissions; value rows offer modification, inspection, and watching. Multiple selections show the supported bulk action, and the virtual parent row exposes only navigation and path copying. Right-clicking an already-selected row preserves the group selection. Empty list space offers New, Paste, Refresh, and **Copy current key path**. Favorites groups opening, moving, and rename/removal separately, with Add current key and New folder on its background menu. Shift+F10 opens the focused row's menu. With the registry tree focused, Ctrl+C copies its selected key and path, and Ctrl+V pastes into that selected key. With the registry list focused, Ctrl+C copies its single stored key or value and Ctrl+V pastes into the current key. **Duplicate value…** copies one stored value in the current key, including a stored default value. It suggests an unused name, preserves the registry type and every byte, leaves the clipboard alone, and supports Undo and Redo. Paste asks for a copy name and preserves the registry type and bytes; it refuses an existing target or a key copied into itself or its descendants. Computer and virtual parent rows cannot be copied, and multiple list selections do not copy. Ctrl+Shift+C remains path-only. Text fields, including the address, filter, Notes and dialogs, retain their normal cut, copy and paste shortcuts.
-
-Numeric editors show decimal and hexadecimal interpretations as you type, with the limits for the selected type. For recognized numeric literals and matching `.reg` value data, **Apply conversion** uses the selected registry type and numeric base. In the binary editor, type hex digits or paste complete byte pairs separated by spaces or line breaks. Pasting a comma-separated list or a matching `.reg` hex literal offers **Apply conversion** before editing any bytes. The byte count appears above the editor.
-
-Search results, Journal and Watches share a bottom panel within each window. Every search opens its own tab; Journal and Watches reuse one tab each. The panel stays available when switching registry tabs. Drag its top edge, or focus the edge and press Up/Down, to change its height. **Open in main tab** expands the active result set or tool without restarting it; **Show in panel** moves it back. Hiding the panel keeps its tabs and scans. Closing a search tab cancels only that search. Drag the column boundaries, or focus a boundary and press Left/Right, to resize the list columns. Right-click a row or press Shift+F10 for its open, inspection and copy actions. The lists remain virtualized while new results append without rebuilding existing rows. The tab strip contains the commands and a live filter box, and the panel has no separate status bar. Each search tab keeps its own filter, matching names, registry paths and displayed data without restarting the scan. Clear the filter to restore all results. Counts in filtered search tab headers show visible/total matches; the tab tooltip and **Search scope** show the original scope and status.
-
-Favorites and Notes retain their side panel. Pin it alongside the registry, drag its left edge (or focus the edge and press Left/Right) to resize it, or use **Open in tab** for the full view. Width, pinned state, and selected tool are remembered; narrow windows use an overlay. F9 toggles the right sidebar. Use the toolbar's **Tools → Bottom panel** to reopen or hide bottom tabs; opening an empty panel starts with the journal. Escape or Hide dismisses a panel and returns keyboard focus. **Settings → Toolbar buttons** lets you enable individual one-click buttons for Favorites, Notes, Watches, Change journal, Saved searches, Workspaces, Right sidebar, and Bottom panel. Every optional button is off by default. Enabled buttons apply to all registry tabs and move into overflow when space is limited; all commands remain in Tools. Panel buttons use a subtle neutral highlight while open. Right-click the toolbar or Tools and choose **Customize** to open the toolbar choices directly. Optional buttons also offer **Hide from toolbar**, which removes their shortcut without closing the tool. **Settings → List spacing** adjusts row padding from compact to comfortable in registry and tool lists without changing text size.
-
-**Open in tab** carries the search and selection, reuses an existing tab for that tool, and closes the panel while keeping its pin preference. **Show in panel** returns to the registry with the same tool context. Opening a location from a tool tab creates a registry tab. Full tool pages use their own header instead of a registry-context navigation row.
-
-Collection commands sit above the list. Journal groups edits by local day. Journal and Watch rows show the affected key or value first, with a short change summary. Their inspectors show the full target and registry view. In a narrow tab or panel, **Show details** opens the selected comparison. Selecting multiple changes keeps both script formats available. The Notes editor shows its target and save state.
-
-Click a favorite in the panel or press Enter to open it in the current registry tab. An unpinned panel closes after opening. A pinned panel stays available. Right-click for commands, or use F2 to rename and Delete to remove with confirmation. The full Favorites tab supports multi-selection and double-click opening.
-
-To copy a long favorite name or path, select the favorite, show **Details**, and press Tab to reach the name or path. Press Ctrl+A, then Ctrl+C to copy the entire field. This works in the panel and in a Favorites tab.
-
-The full Favorites organizer keeps an expandable folder tree beside the selected folder's bookmarks. **New folder** and **Add favorite…** default to that folder. The full-tab Add dialog starts with an empty location and asks for the name, registry view and destination; it works without a registry tab. The address star shows the Add dialog for a new favorite and removes an existing one. Ctrl+D uses the selected key when the registry tree or a single key row has focus; values, multiple selections, and other browser controls use the current location. Text editors keep their normal key handling. Other open tabs at the same computer, key and registry view update immediately. The compact panel’s **Add current key** also saves the visible location. The panel uses one expandable hierarchy, starting directly with top-level folders and favorites. Its header holds Add current key, New folder, Search favorites, and item actions. Search favorites or Ctrl+F reveals the search field; Escape clears and collapses it before a second Escape closes the sidebar. Folder actions are available from its menu or a row context menu. **Move to folder…** preserves nested subtrees; Move up/down reorders siblings outside global search. Search covers all folders and shows ancestry. Optional **Details** shows bookmark information, not live registry values. Existing flat favorites remain at the root. Removing a folder confirms descendant counts; registry keys are unaffected.
-
-Double-click a tree row to expand or collapse it. Right-click a row, or press Shift+F10 while it is focused, to open it in a new tab, add or remove its favorite, export its branch, open its Windows permissions dialog, or copy its path. These commands use the row that opened the menu, including its computer and registry view.
-
-Each tab has a selectable **Computer** or server root above its hives. Selecting it lists the available hives in the right pane; double-click a hive or press Enter to open it. Up from a hive returns to this overview. Whole-computer Find, Export, and Print traverse HKEY_LOCAL_MACHINE and HKEY_USERS once in the selected registry view. Selecting HKCR, HKCU, or HKCC explicitly uses that alias. Exports include accessible keys and values and record skipped branches. A system backup also needs hive metadata and permissions. The address bar and tab show a 32-bit label even when the status bar is hidden. Key editing, permissions, branch capture, and watches require selecting a hive or key. Computer roots work with history, favorites, saved tabs, and workspaces; their addresses are `Computer` locally and `\\SERVER` remotely.
-
-CommunityToolkit.Mvvm provides observable state and asynchronous navigation commands. `CommunityToolkit.WinUI.Controls.Sizers` provides the keyboard-accessible pane splitter. `CommunityToolkit.WinUI.Controls.SettingsControls` supplies the adaptive Windows-style cards and expanders for Settings. The UI uses native WinUI controls elsewhere.
-
-## Snapshots and comparison
-
-Use **Snapshots** in the branch toolbar (or its overflow menu):
-
-1. **Capture branch snapshot…** saves the current branch and all its subkeys to a `.regsnap` file.
-2. Change the application's setting, then choose **Compare last capture with registry**. To continue after restarting the editor, use **Compare saved snapshot with registry…** instead.
-3. Select a difference and press Tab to reach **Selected target**. Ctrl+A, Ctrl+C copies the full key address and, for a value, its name. The details below it show the before/after types, data and raw bytes. **Export selected** writes a `.reg` patch for the selected differences. **Reopen last comparison** retains the result until that tab closes.
-
-Snapshots include empty keys, default values, unknown value types, and unmodified raw bytes, plus the source computer, registry view, and capture timestamps. Comparisons always read the saved branch in its original view, even if the tab has navigated elsewhere. Key and value identities are case-insensitive, matching Windows registry semantics. Missing branches are reported as deletions; unreadable branches stop the operation instead of producing an incomplete comparison. Capture and comparison run off the UI thread and can be canceled with Esc or the notification's Cancel button. The results list uses the native virtualizing list panel.
-
-A `.reg` file cannot select a registry view. The exported patch includes the required `reg.exe import FILE /reg:32` or `/reg:64` instruction. Selecting a removed key also requires selecting all its descendant changes, because importing a key deletion removes the entire subtree. Exporting a diff does not modify the registry.
-
-Snapshots are observations collected over time, not atomic transactions; pause other writes when an exact stable baseline matters. They store keys and values, not permissions or key timestamps. Files contain the captured data without encryption and are limited to 256 MiB. Local snapshots are compared on their source computer; opening a remote snapshot requires confirming the connection before sending Windows credentials. Data previews are shortened for large values; exports retain every byte.
+**Settings > Web search** offers Bing (the default), Google, DuckDuckGo, and a custom HTTP or HTTPS URL containing `{query}`. The app opens the URL in your default browser with the search terms encoded.
 
 ## Investigation tools
 
-The application menu's **Tools** submenu opens **Favorites**, **Notes**, **Watches**, **Change journal**, **Saved searches**, and **Workspaces**. Use **Open in tab** in Favorites or Notes for the full organizer. The registry list's **See more** menu offers **Watch this branch** and **Notes for this key** for the current location. Results use native virtualized lists in separate tabs, so opening a key does not discard an investigation.
+### Find anomalous entries
 
-- **Change journal.** Key and value edits save a before-state before writing and an after-state when the operation finishes. Select one completed edit and choose **Revert edit…**. The journal checks later edits and the current data, including local hive aliases and shared 32-bit and 64-bit keys. Unrelated values and independently redirected local keys can be reverted separately. On a remote connection, a later change to a branch or the same value name can block Revert even when its path differs. Windows cannot confirm those backing keys are independent. Revert records its own entry. Failed, incomplete, unknown and already-reverted edits remain available for inspection.
-- In Journal and Watches, select a row for its before-and-after comparison. Enter and double-click open the details in a narrow panel or tab. **Compare raw bytes** shows the first changed offset and up to 16 bytes on each side. **Inspect full value** opens the value inspector, and **Copy exact bytes** copies the complete side as hexadecimal.
-- Select **Archive edit** to hide an entry from the active list, or **Archive all edits** in the Journal overflow menu to archive every active entry across all locations, regardless of filters. Under **History filters**, choose **Archived** to find it and **Unarchive edit** to bring it back. Select an edit to follow its original, revert or blocking later edit. Following a link reveals the target even if it was filtered out. Archived entries continue to protect later changes.
-- If another edit holds the journal, Registry Editor waits up to three seconds. A busy-journal message means the edit waiting for the lock has not written to the registry. Retry after the other operation finishes.
-- An edit can capture up to 64 MiB across its before- and after-states, including value data, names and key permissions. If the before-state or the known size of the proposed edit exceeds that budget, Registry Editor leaves the registry untouched. If saving the final state fails after a change, the journal retains the before-state as an incomplete entry. Inspect it before deciding how to recover.
-- If a journal file is damaged, the other readable entries stay visible. Automatic Revert requires the complete history. Imports, hive load/unload and permissions changes record activity and block earlier reverts on that computer. Recreated keys restore owner, group and access rules. Auditing entries and other key metadata require separate recovery. Other programs can still change the registry during a revert. Each local journal file has a 256 MiB limit and uses the storage permissions described below.
-- **Live watch.** Choose **Watch branch**, **Watch value**, or **New watch** and check the proposed key or value, computer and registry view. Watches are local to the window. Closing a panel or tab keeps capture running. Rapid writes can coalesce over a 125 ms sampling interval. Each observation retains its timestamp, location, type and raw before- and after-data. Windows does not identify the writer. Scroll back to read earlier observations, use **Pause viewing** to freeze that surface, and choose **Follow latest** to return to the tail. **Stop watching** keeps the observations. **Restart** creates a fresh baseline and keeps the earlier session. **Remove** discards a stopped session. Deleting the target, losing access or reaching the 10,000-observation limit ends the watch. Open the window’s unexpected-stop notice to inspect the affected session.
-- **Find all.** Find opens a result-set tab in the bottom panel and displays matches progressively. A thin indeterminate bar overlays the top of the list while scanning and does not move the rows. Enter type names or numeric codes, separated by commas, to filter values. Enter, double-click and **Open selected result** reuse a browser destination for that result set, initially the originating registry tab. Navigating elsewhere in the destination releases it. **Open in new tab** opens a foreground tab, and middle-click opens a background tab. Each route selects the matching key or value in its original registry view. **Cancel search** stops a running scan and retains displayed matches. **Run search** refreshes the current result set. **Save search** retains scope, view, query, flags and type filters. Choose **Saved searches** to run it again. F3 advances the selected row in the active result set and opens its key or value in the current registry tab, including a newly opened tab. It follows the displayed result filter and leaves a hidden bottom panel hidden. Selecting another result set changes F3 for every registry tab in that window; selecting Journal or Watches retains the last selected search. Progress and the end of the list appear in the status bar. A search reports skipped keys and shows a notice when it reaches 100,000 matches.
-- **Value inspector:** Select a stored value and use **Inspect value…** from its context menu (Shift+F10), or press Ctrl+I with the registry list focused. Use the **Detail panel** toolbar toggle or Alt+P to show or close the resizable pane, which follows the selected key or value without moving focus. Inspect uses this pane while it is open; with the pane closed, Inspect opens a dialog. It sits beside the list in a wide workspace and below it in a narrow one. Keys and hives show their name and full path. An unset default value explicitly shows **(value not set)** and has no byte tools. With no list row selected, the pane shows the current key. Selecting multiple rows clears the contents while keeping the pane open; its Close button returns focus to the list. The small value preview is hidden while the inspector is open. Journal and Watches retain dialog inspection of their recorded values. The inspector shows the full value name and a metadata grid above the value data. Captioned readouts have individual copy buttons. Below the value and its actions, the notes section shows the direct **Value note** first or a **Shared note** with its scope. **Open key note** opens an existing note for the containing key. Use **Edit** to open the full note and expand the shared notes to see additional matches. String, expandable-string, link and multi-string values also provide a read-only **Value data (full contents)** field, even when the optional value preview is hidden; focus it and use Ctrl+A, Ctrl+C to copy the displayed contents. Rows, tooltips and accessible names use short text previews; filtering, data sorting, Copy and export retain the full value. Binary row previews retain the first 256 whole bytes with a continuation indicator. The Inspector shows up to 32 bytes of hexadecimal for values without a text or numeric readout. DWORD/QWORD values show unsigned decimal, hexadecimal, and bits simultaneously. Choose **Interpret** to open a dialog with a highlighted hex view. Set a byte offset and count, then choose a format for text, Windows/network-order GUIDs, Unix timestamps, or FILETIME. Text decoding rejects invalid sequences. The hex and ASCII view scrolls to the selected range. **Raw** opens the full bytes in a read-only dialog with the current range highlighted. Interpretation can address any range of up to 65,536 bytes.
-- **Reveal in File Explorer.** The value context menu and browser inspector offer Reveal for local REG_SZ and REG_EXPAND_SZ values containing a complete drive-qualified path. Whole-path quotes are accepted, and REG_EXPAND_SZ environment variables expand on this computer. Files are selected in their parent folder; folders open directly. Missing targets report an error. Remote paths, network shares and command-line parsing are outside this first version.
-- **Notes.** Right-click a value and choose **Add note** or **Edit note**. The note marker beside a key or value name previews the first line of its note and opens the editor. Key notes and value notes belong to a computer and registry view. The sidebar and Notes organizer share one draft. Notes save automatically after a one-second pause, when switching notes or closing their view, and before closing the window. If saving fails, use **Retry** or Ctrl+S. **Delete note** asks for confirmation. Clearing the editor also removes the saved note, and **Undo** restores it while the draft is open.
-- To reuse a value note, choose **Show on matching values** from the editor menu. Select a branch to match the same value name in that key and its subkeys. You can require a registry type or byte length. Choose **Save scope** to apply the rule. The scope keeps the original computer and registry view. Open the **Notes organizer** from the sidebar header to search all notes by name, path, or note text. Select a note to edit, open its registry target, or copy its text from the toolbar. **Copy path** and **Delete note** are in the toolbar overflow menu.
-- **Workspaces.** A workspace stores up to 64 tabs, searches and watch definitions. **Open workspace** lists the exact targets before applying changes. **Add workspace** keeps current tabs and opens saved search tabs ready to run. **Open in new window** restores the workspace in a separate Registry Editor window. Select **Start saved searches and watches** to run them immediately. The window reuses any watch it already has on the same target. **Replace browser and search tabs** keeps tool tabs, note drafts and existing watches. If a target fails during preparation, its error is shown and current tabs stay available alongside the successful additions. Watch observations stay in their original window. Saving with an existing name updates the saved search or workspace.
-- **Copy as script:** Select snapshot differences, journal entries, or watch observations and choose **Copy PowerShell** or **Copy reg.exe (.cmd)**. PowerShell preserves raw bytes, uncommon types, remote targets, and the explicit registry view. Save the reg.exe variant as UTF-8 `.cmd`; it escapes batch expansion and preserves supported value types and views. Data that reg.exe cannot represent exactly, including malformed strings, raw REG_NONE, and unsupported names/types, is rejected with a prompt to use PowerShell. Copying only changes the clipboard. Review scripts before running; they apply the selected after-state without the journal's conflict checks.
+From the registry browser choose **Find anomalies…**, or type `>` in the address bar and find the command. Choose **Current key and subkeys** or all hives, then **Scan**. The read-only scan reports malformed value data, unusual names, broken registry links, and VirtualStore copies. Checks for embedded NUL characters in key names are available on local branches.
 
-Use **Move tab to** on a registry tab or on Favorites, Notes, Change journal, Watches, Saved searches, Workspaces, or Registry Usage. Choose an existing Registry Editor window from this app instance or choose **New window**. The command also works from the bottom panel for Change journal and Watches. Running watches and their observations move with the page. Notes saves pending edits before moving.
+Results open in a search tab. Open a navigable match to inspect it in its original registry view. Entries whose names contain an embedded NUL can be reported even when their paths cannot be opened. Canceling the scan keeps the findings collected so far.
 
-Drop a registry tab on the desktop or below the tab row in its own window. A single-tab window moves to the drop point. In a window with multiple tabs, the dropped tab opens in a new window at that point. The window stays on the drop monitor and shifts inward near the edges to stay visible. Drop onto a tab row to reorder the tab or move it to another Registry Editor window in the same app instance. Moving the last tab to another window closes the source. Open tabs in the bottom panel keep their window open. The preview follows the pointer. Press **Esc** during the drag to cancel.
+### Find which subkeys store the most data
 
-Settings, notes, searches, and workspaces live in `%LOCALAPPDATA%\RegeditModern\settings.json`. Multiple windows coordinate saves: independent changes are combined, while conflicting edits or deletions of the same item are rejected without replacing the saved file. An unsaved note remains available in its editor after a conflict. Saved searches and workspaces update across windows in the same app instance. Reopen the app to load saved changes from a separate instance. Each window saves its own tabs, and the next ordinary launch restores the combined sessions. A window opened for a specific registry link does not replace the other saved tabs. Close all older app builds before using this behavior because they do not participate in coordinated saving.
+Right-click a key and choose **Registry Usage**. It ranks subkeys by the bytes stored in their values and reports recursive key and value counts. Double-click a subkey to drill down. Use **Back**, **Forward**, or **Up** to navigate the results, **Rescan** to refresh them, or **Open in browser** to visit the displayed branch. The same command on a subkey’s context menu opens that subkey. **Partial totals** indicates that some branches could not be counted.
 
-Unelevated journal entries remain in the settings folder's `Journal` subfolder. Administrator windows use a separate persistent store at `%PROGRAMDATA%\RegeditModern.AdministratorJournal\<Windows user SID>`, owned by Administrators and accessible only to Administrators and SYSTEM. An ordinary process of the same user cannot read or modify that store. The Journal page and panel identify which history is being shown; each mode reads and reverts its own history. Administrator history is protected by Windows permissions, not encryption, and other administrators can access it. Both stores are retained until removed. Unsafe ownership, permissions, or redirected paths block edits before recording or mutation; the app never falls back to recording administrator data in the ordinary user profile.
+### Inspect a value
 
-Existing journal files from older versions stay in their original location and are not automatically migrated or deleted. The new protection does not retroactively protect any sensitive data already recorded there. Registry editing is still governed by your Windows permissions.
+Select a value in the registry list and press Ctrl+I or choose **Inspect value…**. Alt+P toggles the detail panel. When open, it follows your selection. With the panel closed, Inspect opens a dialog. An unset default value is labeled **(value not set)**.
+
+- For text, focus **Value data (full contents)** and press Ctrl+A, Ctrl+C to copy it. DWORD and QWORD values show decimal, hexadecimal, and bit representations. A short list preview still lets you copy or export the full value.
+- Choose **Interpret** to read a byte range as text, a number, a Windows or network-order GUID, a Unix timestamp, or FILETIME. Set the offset and count, up to 65,536 bytes per range. **Raw** opens all bytes read-only with that range highlighted.
+- **Reveal in File Explorer** opens a local file or folder named by a `REG_SZ` or `REG_EXPAND_SZ` value. The value must contain a complete drive-qualified path. Surrounding quotes and local environment variables in expandable strings are supported.
+- The panel also shows value notes and matching shared notes. **Open key note** opens a note on the containing key. [Add notes to keys and values](#add-notes-to-keys-and-values)
+
+### Snapshots and comparison
+
+To see what a setting changes, capture the branch before changing the setting, then compare it with the live registry.
+
+1. Select the key and choose **Snapshots > Capture branch snapshot…**. Save the `.regsnap` file before making the change.
+2. Choose **Compare last capture with registry**, or **Compare saved snapshot with registry…** after restarting the app. Regedit reads the original branch in its recorded registry view.
+3. Select a difference to see the before-and-after types, data, and raw bytes. Under **Selected target**, Ctrl+A, Ctrl+C copies the full address and value name. **Export selected** writes a `.reg` patch. **Reopen last comparison** keeps the result available until the tab closes.
+
+A snapshot includes empty keys, default values, unknown types, and the original value bytes. It stores the source computer, view, and capture time. Permissions and key timestamps require a different backup. Captures read over time, so pause concurrent writes if you need a stable baseline. Snapshot files contain unencrypted registry data and have a 256 MiB limit.
+
+Missing branches appear as deletions. An unreadable branch stops comparison. Esc cancels capture or comparison. Local snapshots belong to their source computer. Opening a remote snapshot asks for confirmation before connecting with Windows credentials.
+
+For a deleted key, include all its descendant differences in the patch. Importing that deletion removes the subtree. A `.reg` file has no registry-view selector. Use the `reg.exe import FILE /reg:32` or `/reg:64` instruction included in the exported patch.
+
+### Watch a key or value
+
+1. On a local key, choose **Watch this branch**. On a value, choose **Watch value**. You can also use **New watch…** in Watches. Check the target and registry view, then start the watch.
+2. Select an observation to compare its timestamp, type, and before-and-after bytes. **Compare raw bytes** shows the first changed offset. Choose **Inspect full value** to examine either side or **Copy exact bytes** to copy it as hex. The same comparison is available in the journal.
+3. **Pause viewing** lets you read earlier observations while capture continues. **Follow latest** returns to the newest change. **Stop watching** keeps the observations. **Restart** takes a new baseline, and **Remove** discards a stopped session.
+
+Watches belong to the window and continue when you close their panel or tab. Events within a 125 ms sampling interval can coalesce. Windows does not identify which process made the write. A watch ends if the target is deleted, access is lost, or it reaches 10,000 observations.
+
+### Review or revert an edit
+
+Open **Tools > Change journal** to see edits made through Regedit. A completed key or value edit shows its original and final state. Select one completed edit and choose **Revert edit…**. Regedit checks the current data and later edits before applying the revert, then records the revert as a new entry. Another program can still write to the registry during a revert.
+
+- Follow links on an entry to its original, revert, or blocking edit. **Archive edit** hides an entry from the active list. **Archive all edits** applies across locations and filters. Under **History filters > Archived**, choose **Unarchive edit** to bring it back. Archived entries still participate in conflict checks.
+- Later changes to the same data, permissions changes, imports, and hive operations can block a revert. Local checks recognize aliased hives and shared 32-bit and 64-bit keys. Remote checks can block changes when Windows cannot establish that the keys are independent. If a journal file is damaged, readable entries remain available, but automatic revert requires the complete history.
+- If the journal is busy for three seconds, the waiting edit stops before writing. Retry after the other operation finishes. Each edit has a 64 MiB limit across the before- and after-states. If the known size exceeds that limit, the edit stops before writing. A failure to save the final state after a write leaves an incomplete entry with its original state for inspection.
+- Each journal file is limited to 256 MiB. Standard and administrator windows keep separate histories. [Journal storage and diagnostics](#journal-storage-and-diagnostics)
+
+### Copy changes as a script
+
+Select snapshot differences, journal entries, or watch observations and choose **Copy PowerShell** or **Copy reg.exe (.cmd)**. The PowerShell script preserves raw bytes, uncommon types, remote targets, and the registry view. Save the `reg.exe` version as a UTF-8 `.cmd` file. Regedit directs you to PowerShell when `reg.exe` cannot represent the data exactly.
+
+Copying a script puts it on the clipboard. Review it before running it. It applies the selected after-state without the journal’s conflict checks.
+
+## Organize your work
+
+### Favorites and folders
+
+Press Ctrl+D or click the address star to bookmark a key. Choose the name, folder, and registry view in **Add favorite…**. In the tree or on a single selected key row, Ctrl+D uses that key. Otherwise it uses the current location. Using it again removes the bookmark. Favorites keep their computer and registry view.
+
+- Open **Tools > Favorites** or press Ctrl+Shift+O. Click a favorite or press Enter to visit it. Pin the sidebar to keep it open while navigating, or use **Open in tab** for the full organizer. Ctrl+Shift+B toggles the optional Favorites bar. Settings also offers a Favorites dropdown on the toolbar.
+- In the organizer, **New folder** and **Add favorite…** use the selected folder. Use **Move to folder…**, drag and drop, or move siblings up and down to organize them. Removing a folder shows how many bookmarks it contains and leaves the registry keys untouched.
+- Ctrl+F in Favorites searches across folders and shows the folder path for each match. F2 renames the selected bookmark. Open **Details**, focus its name or path, then press Ctrl+A, Ctrl+C to copy it in full.
+- In address suggestions, select a favorite and use **More actions** or Shift+F10 to show it in the organizer or remove it. Pressing and holding the row also opens its menu.
+
+### Add notes to keys and values
+
+Choose **Notes for this key** on a branch, or right-click a value and choose **Add note** or **Edit note**. Selecting a note marker opens its editor. Notes belong to the computer and registry view. The sidebar and the Notes organizer share the current draft.
+
+Notes save after a one-second pause, when switching notes, and before the window closes. Ctrl+S saves immediately or retries a failed save. **Delete note** asks for confirmation. Clearing the text also removes a saved note, and Undo can restore it while the draft is open.
+
+To reuse a value note, choose **Show on matching values**, select a branch, and choose **Save scope**. It applies to values with the same name in that branch and its subkeys. You can also require the same registry type or byte length. **Notes organizer** searches by name, path, or note text. From a result, open the target, edit the note, or copy its path.
+
+### Save and reopen a workspace
+
+A workspace stores up to 64 tabs, searches, and watch definitions. Open **Tools > Workspaces** to save or reopen one. Saving with an existing name updates that workspace.
+
+**Open workspace** lists its targets first. **Add workspace** keeps the tabs you already have. **Open in new window** restores it separately. **Replace browser and search tabs** keeps tool tabs, note drafts, and existing watches. Select **Start saved searches and watches** to run them immediately. Existing watches on the same target are reused. Earlier watch observations stay in their original window.
+
+### Arrange tools and appearance
+
+Use **Tools** from the toolbar or application menu. Favorites and Notes open in the right sidebar (F9). Searches, Change journal, and Watches use the bottom panel (Ctrl+J). Each search gets its own tab. Hiding a panel preserves its tabs and their work.
+
+Resize a panel by dragging its inside edge, or focus the edge and use the arrow keys. **Open in tab** or **Open in main tab** expands the current tool or result set. **Show in panel** returns it with the same selection. Esc dismisses the active panel and returns focus. **Recent notifications** in the application menu reopens progress messages and follow-up actions.
+
+Right-click the toolbar and choose **Customize** to add or remove one-click tool buttons, or hide an individual shortcut from its context menu. **Settings > Appearance** offers system, light, and dark themes and Mica or Acrylic backdrops. You can change the data font, list spacing, status bar, Forward button visibility, and list toolbar in Settings. The Forward button defaults to **When available**. Hiding the list toolbar keeps type-to-filter and Ctrl+Alt+F available.
+
+## Data and permissions
+
+Edits are written immediately with the permissions of your Windows account. Choose a backup based on what you need to recover.
+
+| To keep | Use |
+| --- | --- |
+| Keys and value data to import later | Export a branch as a `.reg` file |
+| A branch including its security descriptor | Save a native hive file |
+| A baseline for comparing key and value changes | [Capture a `.regsnap` snapshot](#snapshots-and-comparison) |
+
+### Export a branch or load a hive
+
+- For one branch, right-click the key and choose **Export…**. An unreadable key stops a branch export. **Export entire registry…** skips inaccessible branches, notes them in the file, and reports the count. Branch and hive exports replace the destination only after successfully writing the new file. Use a native hive for key names containing line breaks. The print commands can produce a report for a key, a branch, or the whole registry.
+- To save a hive, select the branch and choose **Hive > Save hive…**. To mount a saved file, select the root of `HKLM` or `HKU`, choose **Load hive…**, and give it an unused name.
+- To detach it, select the mounted key directly under `HKLM` or `HKU` and choose **Unload hive…**. Unloading requires administrator access and flushes changes to the backing file. Hive activity is recorded in the journal and has no automatic revert.
+
+### Preview and import a registry file
+
+1. Choose **Import registry file…** to open a `.reg` file. In a standard window, you can also drop one file onto the main window. An administrator window uses the menu. The preview reads the file without applying it.
+2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.
+3. Choose **32-bit** or **64-bit** in the preview’s status bar. Select **Import…** and confirm the target. Windows applies the current source, including unsaved edits. Import leaves the file on disk as it was and records journal activity. An error can leave earlier instructions applied. The journal cannot automatically revert an import.
+
+Import applies to the local registry. When you open Import or **Export entire registry…** from Settings or a tool tab, the most recently active registry tab supplies the target and view. With no registry tabs, the default is the local 64-bit view.
+
+**View layout** switches between **Editor only**, **Editor and preview** (the default), and **Preview only**, preserving edits and Undo history. Alt+1, Alt+2, and Alt+3 select those views. **File > Settings…** (Ctrl+,) sets the default layout and editor font for registry files.
+
+The **File** menu has **Open** (Ctrl+O), **Reload**, **Save** (Ctrl+S), **Save as** (Ctrl+Shift+S), and **Close** (Ctrl+W). Press Alt+F for the menu’s key hints. Within File, O opens, R reloads, S saves, A opens Save as, T opens settings, and C closes. Ctrl+Z undoes a source edit and Ctrl+Y or Ctrl+Shift+Z redoes it. If a file changed on disk, reload it or save your edits to another file. Opening a different file or closing the window prompts for unsaved changes. The editor preserves encoding and line endings. It accepts files up to 10 MiB in UTF-16 or UTF-8 with a byte order mark, or Windows ANSI.
+
+#### File-supplied follow-up notes
+
+A `.reg` file can describe its purpose and suggest follow-up actions in header comments before the first key. They appear in **About this file**.
+
+```ini
+;Title=Registry preview sample
+;Description=Preview changes before importing.
+;Author=Example
+;Requires=ExplorerRestart
+```
+
+Directive names are case-insensitive. The last `Title`, `Description`, or `Author` wins. Repeated `Requires` entries are combined. Recognized actions are `ExplorerRestart`, `Restart`, and `Logoff`. Unknown entries are ignored. A successful import displays the file’s suggestions. You decide whether to carry them out.
+
+### Manage permissions and elevation
+
+Right-click a key and choose **Permissions…** to open the native Windows security dialog for its access rules, owner, and auditing settings. The equivalent command in the list toolbar targets the current key. If a local edit is denied, **Open as administrator** opens a separate window at the same key and registry view after the Windows elevation prompt. Your original window keeps its draft. The key’s own permissions still govern access.
+
+### Connect to a remote registry
+
+Remote registry connections are a preview. In the application menu, choose **Network registry > Connect network registry…** or enter a path such as `\\SERVER\HKLM\Software`. The remote computer must be reachable through Windows Remote Registry, and your account needs permission for the keys you want to open. You can browse `HKLM` and `HKU` in the selected 32-bit or 64-bit view.
+
+The connection first uses your Windows identity. If access or sign-in fails, Windows prompts for another account. The server’s hive list lets you open an accessible hive even if the other is restricted. Cancellation takes effect between Windows calls.
+
+Use **Disconnect network registry** when finished. Credentials are held in memory while a tab or operation uses that computer. Closing or navigating away from the last such tab releases the sign-in after its outstanding operations finish. Passwords are excluded from settings. Live-server validation of access failures, disconnects, and journal reverts is still pending.
+
+### Use PowerShell at a key
+
+Right-click a local key in the tree and choose **Open PowerShell here** to open a terminal in the bottom panel. The experimental terminal is off by default. Confirm **Enable terminal** the first time, or enable it under **Settings > Terminal**. Use PowerShell 7 or set its executable path there. Settings also offers an optional Windows PowerShell 5.1 fallback.
+
+In a PowerShell 7 tab, **Show browser key in PowerShell** sends the current local key to the shell. **Show key in browser** opens the shell’s registry location in the browser. Enable **Follow PowerShell** to have the browser follow as you navigate. You can also review a generated script before choosing **Run in PowerShell**. [Copy changes as a script](#copy-changes-as-a-script)
+
+### Journal storage and diagnostics
+
+Settings, favorites, notes, saved searches, and workspaces are stored in `%LOCALAPPDATA%\RegeditModern\settings.json`. Windows in one app instance share updates. Independent edits are combined, and conflicting edits to the same item are reported so you can keep your draft. Restart to pick up saved changes from another instance. Close older app versions before editing shared settings from multiple windows. Regedit keeps a backup of unreadable settings before replacement.
+
+| Data | Location and scope |
+| --- | --- |
+| Standard journal | `%LOCALAPPDATA%\RegeditModern\Journal`, for edits made in standard windows |
+| Administrator journal | `%PROGRAMDATA%\RegeditModern.AdministratorJournal\<Windows user SID>`, accessible to Administrators and SYSTEM |
+| Diagnostic logs | `%LOCALAPPDATA%\RegeditModern\Logs`, shared by standard and elevated sessions for the same Windows account |
+
+Each mode reads and reverts its own history. Administrator journal data is stored unencrypted and protected by Windows permissions. Other administrators can access it. Unsafe ownership, permissions, or redirected paths block the edit before it is applied. Older journal files retain their original location and protections.
+
+Choose **Open logs folder** in Settings to find diagnostic logs. The app keeps the seven newest files and starts a new one daily or at 5 MiB. Logs stay on the computer and contain operation names, exception types, error codes, and call stacks. They omit registry contents, launch arguments, and note text. The app collects no telemetry.
 
 ## Keyboard
 
-Each registry tab has its own **Undo** and **Redo** commands in the list toolbar. Toolbar labels stay fixed; their tooltips identify the next action and show its full path, computer, and registry view. Registry context menus include the action in their labels. Navigation, filtering, sorting, and selection do not change the history. Deleting several selected items is one step. A new edit clears that tab's Redo. Duplicated, reopened, and restored tabs start with empty edit histories; the persistent Change journal remains available after a tab closes.
+Press Ctrl+/ or choose **Application menu > Keyboard shortcuts** for the in-app reference. It is also available under **Settings > Help**. Text fields keep their editing shortcuts when focused.
 
-**Ctrl+Z / Ctrl+Y** undo or redo committed registry edits while the registry tree, list, or command bar has focus. Text fields, including inline rename, the address bar, filters, value editors, and Notes, keep their own text editing behavior. An empty text Undo history never falls through to registry Undo. Other tool views do not undo edits in a background registry tab.
-
-Undo and Redo check all items in an action before starting. Later overlapping edits, external changes, imports, hive operations, or permissions activity can block an earlier action; the command explains the conflict and offers **Show in Journal**. It never skips a blocked action. Key operations ask for confirmation, and a partial failure stops the history chain for review. Registry writes are not atomic; recreated keys restore owner, group, and access rules, but not auditing or other key metadata. A successful Undo or Redo refreshes open views and offers **Go to change**.
-
-String and expandable-string values open in single-line mode. Select **Allow line breaks** in the current dialog for multiline input; existing multiline values open with it selected. Multiline paste is blocked until this is selected. Remove existing line breaks before turning it off.
-
-Enter submits a single-line field in an edit, rename, create, or save form. In a multiline value field, Enter inserts a line break. Delete confirmations default to Cancel. With the list focused and no row selected, Delete and F2 leave the current key untouched.
-
-Choose **Application menu > Keyboard shortcuts** to open the grouped reference inside the existing Settings tab. The same page is available from **Settings > Help > Keyboard shortcuts**. Its Back button returns to preferences, and opening it repeatedly reuses the Settings tab.
+### Menus and panels
 
 | Shortcut | Action |
 | --- | --- |
@@ -224,72 +311,50 @@ Choose **Application menu > Keyboard shortcuts** to open the grouped reference i
 | F1 | Open Help and about |
 | Alt+N / Alt+I / Alt+V / Alt+M | New / Filter / View / toolbar overflow |
 | Alt+P | Show or close the detail panel |
-| Alt+B / Alt+O / Alt+U / Alt+R | Back / forward / parent / refresh |
 | Alt+E / Alt+K / Alt+S / Alt+A / Alt+T | Edit address / toggle favorite / start search / advanced search / tools |
+| F9 | Open or close the right sidebar |
+| Ctrl+J | Open or close the bottom panel |
+| Esc in the tool panel | Close the panel and return focus |
+| F5 / F6 | Refresh / cycle focus through the tree, list, open detail panel, right sidebar, and bottom panel |
+
+### Tabs and navigation
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+B / Alt+O / Alt+U / Alt+R | Back / forward / parent / refresh |
 | Ctrl+T / Ctrl+W | New / close tab |
 | Ctrl+Shift+T | Reopen the last closed registry tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+L / Alt+D | Edit and select the address |
 | Esc while editing the address | Discard the draft and show the current address |
 | Alt+Left / Alt+Right / Alt+Up | Back / forward / parent |
-| Backspace | Back in the list; open and select the parent in the tree; edit normally in text fields |
+| Backspace | Go back in the list, open the parent in the tree, or edit text in a field |
 | Ctrl+Shift+H | Open the current key's path in the other local hive, HKLM or HKCU |
 | Alt+Shift+L | Sync the navigation tree to the current key, revealing it if hidden |
+| Ctrl+Shift+P | Open the command palette from a registry tab |
+
+### Search and editing
+
+| Shortcut | Action |
+| --- | --- |
 | Ctrl+F / Ctrl+Shift+F / F3 | Focus search / advanced search / find next |
 | Ctrl+Alt+F | Filter the current key's list |
-| F9 | Open or close the right sidebar |
-| Ctrl+J | Open or close the bottom panel |
-| Ctrl+Shift+B | Show or hide the Favorites bar |
-| Ctrl+Shift+O | Open Favorites in the right sidebar |
-| Esc in the tool panel | Close the panel and return focus |
-| Ctrl+S in Notes | Save the current note immediately or retry a failed save |
-| F5 / F6 | Refresh / cycle focus through the tree, list, open detail panel, right sidebar, and bottom panel |
 | Ctrl+C / Ctrl+V in the tree or list | Copy the selected registry item / paste into the focused tree key or current list key |
 | Ctrl+Z / Ctrl+Y in the registry tree, list, or command bar | Undo / redo the last committed edit made through this tab |
 | Ctrl+Shift+C | Copy the focused key path or the current address |
 | Ctrl+I in the list | Inspect the selected value in the open detail panel, or in a dialog when the panel is closed |
 | Ctrl+N in the list | Open the New key/value menu |
-| Ctrl+D | Add or remove the favorite for the focused tree key, single selected key row, or current location |
 | Enter / F2 / Delete | Open or edit / rename / delete |
 | Esc in a registry tab | Clear the open list filter first. Otherwise cancel result navigation, export, snapshot work or print preparation. |
 
-## Data and permissions
+### Favorites, notes, and PowerShell
 
-Writes apply immediately to the Windows registry. Deletions and file imports require confirmation. Before writing, renaming or deleting an existing value, the editor checks it against the version you opened. Other processes can still change it between that check and the write.
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+Shift+B | Show or hide the Favorites bar |
+| Ctrl+Shift+O | Open Favorites in the right sidebar |
+| Ctrl+S in Notes | Save the current note immediately or retry a failed save |
+| Ctrl+D | Add or remove the favorite for the focused tree key, single selected key row, or current location |
+| `Ctrl+;` | Open the experimental PowerShell terminal |
 
-When a key name already exists, the rename form keeps the name you typed so you can correct it. If Windows denies a local edit in a standard window, the form identifies the affected key and registry view and offers **Open as administrator**. Windows opens a separate editor at that key and view if you approve elevation. The original window retains your draft. Review the key's permissions if access is still denied.
-
-With Settings or a tool tab active, **Export entire registry…** and **Import registry file…** use the most recently active registry tab's computer and registry view. With no registry tabs they use the local 64-bit view. Import requires a local connection.
-
-**Import registry file…** opens a separate, resizable preview window. You can also drop one `.reg` file onto the main window to open the same preview, using the current local registry view. Dropping a file does not import it automatically. Drag and drop requires a non-administrator window; use the menu when running as administrator. Edit the source with registry syntax highlighting in WinUIEdit on the left and inspect the read-only preview on the right, with keys above their value instructions. Deleted folders use a maroon folder icon and a Delete label; delete-then-recreate folders use an amber reset label. Ancestor deletions affect their children. Repeated writes and deletions remain in source order; this is a preview of file instructions, not a comparison with the current registry. Selecting a key or value reveals its source line. **Open key in registry** opens a normal registry tab. File errors appear in a collapsible **Problems** list below the editor and as gutter markers. Select a problem or click its marker to jump to that source line. The error count in the status bar or **Alt+D** reopens Problems, including from preview-only mode. Editing updates the list without moving the caret. Import stays disabled until all errors are resolved.
-
-The **View layout** selector beside Import switches between **Editor only**, **Editor and preview**, and **Preview only**. Returning to both restores the split position. Switching views keeps source edits, selection and Undo history.
-
-**File > Settings…** opens **Registry file editor** in Settings. Choose the default view for new preview windows and the editor's font family and size in points. Font changes apply to open editors without resetting their text or Undo history. The initial default view is **Editor and preview**.
-
-Press **Alt** for key hints. **Alt+F** opens File; within it, **O** opens a file, **R** reloads, **S** saves, **A** opens Save as, **T** opens editor settings, and **C** closes the preview. **Alt+1**, **Alt+2**, and **Alt+3** switch to editor, split, and preview. **Ctrl+,** opens editor settings; **Ctrl+W** or **File > Close** closes the preview and offers to save unsaved changes.
-
-The **File** menu contains **Open** (Ctrl+O), **Reload**, **Save** (Ctrl+S), and **Save as** (Ctrl+Shift+S). The toolbar has **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) for source edits. Saving preserves its encoding and line endings. If the file changed outside the app, reload it or save your edits to another file. Unsaved edits require a save/discard/cancel decision before opening another file or closing the window. Preview supports files up to 10 MiB, in UTF-16 or UTF-8 with a byte order mark, or Windows ANSI.
-
-Optional header comments appear in a collapsible **About this file** panel above the preview tree:
-
-    ;Title=Registry preview sample
-    ;Description=Preview changes before importing.
-    ;Author=UI fixture
-    ;Requires=ExplorerRestart
-
-Recognized names are case-insensitive and must appear before the first key section. The last Title, Description or Author wins; repeated Requires entries accumulate without duplication. Supported actions are ExplorerRestart, Restart and Logoff. Unknown directives and actions are ignored. These are notes supplied by the file. Successful import repeats its follow-up recommendations, including unsaved changes; it does not perform those actions.
-
-Choose **32-bit** or **64-bit** in the preview's status bar before **Import…**. Import confirms the target and applies the current source, including unsaved edits, without saving the file. It records journal activity, has no automatic revert, and can partially succeed before an error. Opening or editing a preview does not write to the registry.
-
-Export and hive-save operations first write a temporary sibling file and replace the destination after success. Selected-branch export fails on an unreadable key. Whole-registry export skips inaccessible branches, annotates them in the file, and reports the count. A `.reg` backup contains keys and values, not permissions. Use a native hive backup when preserving the security descriptor is necessary. Names containing line breaks cannot be safely represented in `.reg` syntax and require a hive backup.
-
-Imports use Windows' parser and may make partial changes before reporting a failure. Key copies require the same computer connection and registry view. A failed copy can leave a partial destination. Remote access requires Windows Remote Registry connectivity and suitable credentials. Cancellation takes effect between Windows RPC calls.
-
-**Connect network registry** first uses your Windows identity. If sign-in fails or access is denied, Windows asks for another account and the app retries. Successful credentials remain as a Windows logon token in memory while a browser or search tab for that computer is open in any window, or while an operation still uses that computer. Closing the last such tab, or navigating it away from that computer, forgets the sign-in once ongoing operations finish so the next connection can use another account. Passwords are cleared from temporary buffers and are not saved in settings. The connection opens the computer's hive list, so an account with access to HKEY_USERS can connect even when HKEY_LOCAL_MACHINE is restricted. Individual keys and edits still require permission on the remote computer.
-
-Settings live in `%LOCALAPPDATA%\RegeditModern`. Registry Editor preserves unreadable settings as a separate backup before replacement. The application uses no telemetry or network service. Network access occurs when you connect to a remote registry or explicitly open a web search in your browser. Web search sends the selected path and value name to the configured search engine after removing the remote computer name and anonymizing the user SID directly under HKEY_USERS.
-
-Normal and elevated sessions for the same Windows account write diagnostic logs to `%LOCALAPPDATA%\RegeditModern\Logs`. Registry Editor keeps the seven newest files and starts a new file each day and when a file reaches 5 MiB. Logs stay on this computer. Failure entries include the operation, exception type, error code and call stack. Registry contents, launch arguments and note text are excluded.
-
-See [Development](../dev/readme.md) for build commands, or return to the [project README](../../README.md).
+See the [development guide](../dev/readme.md) for source builds and prerequisites, or return to the [project README](../../README.md).

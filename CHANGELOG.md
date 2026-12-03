@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.2.0 - 2026-12-02
+
+### Added
+
+- *Registry file preview* shows a `.reg` file’s instructions alongside its highlighted source. Open or drop a file, edit it, and jump from a problem to its line. Save the file or import it into the selected 32-bit or 64-bit view. The preview also shows follow-up reminders supplied by the file.
+- *Tab tear-out* lets you drag registry tabs into new or existing windows. The Move tab to menu works with registry tabs and supported tool pages. Open a saved workspace in its own window and access the same Favorites across windows.
+- *Omnibox shortcuts* let you switch tabs, find favorites and recent locations, search the registry, or run commands. Type `?` for search or `>` for commands. Breadcrumb menus can also filter hives, ancestors, and child keys by name.
+- *Advanced search* can filter by key last-write date, values you edited, or values you explicitly inspected. Inspection history is opt-in. Combine key names, value names, data, and notes in a query, copy the query from results, or save it for reuse.
+- *Find anomalies* scans a branch or all hives for malformed value data, unusual key and value names, broken registry links, and VirtualStore copies. Start a read-only scan from the registry browser or omnibox.
+- *Registry Usage* ranks subkeys by stored value bytes and shows recursive key and value counts. Drill down to a subkey and use Back, Forward, or Up to explore the results.
+- *Value notes* can apply to an individual value or to values with the same name across a branch. Shared notes can also match type and byte length. The inspector shows matching notes, and the Notes organizer searches names, paths, and note text.
+- *Binary editing* uses synchronized hex and ASCII panes with byte-level Undo and Redo, insert and overwrite paste, and Go to offset. The raw-byte viewer and byte interpreter use the same control.
+- *PowerShell integration* is experimental and off by default. Regedit asks for confirmation the first time you enable the terminal. With PowerShell 7, open a shell at a local registry key, send the current key in either direction, or let the browser follow the shell. Review generated scripts before running them. Windows PowerShell 5.1 is available as an optional fallback.
+- *Favorites shortcuts* let you open bookmarks and browse folders from an optional bar or toolbar dropdown. Switch open folder menus on hover, organize favorites by drag and drop, and pin or unpin toolbar shortcuts directly from Tools.
+- *Rectangle selection* lets you select registry rows by dragging across them. You can also use row checkboxes or Select All. Drag selected entry names to copy their paths as text. The status bar shows how many rows match a filter, and the status bar, inline preview, and detail pane show selection counts.
+- *Close confirmation* is optional. When enabled, it asks before closing a window with multiple tabs, including tabs in the bottom panel.
+
+### Changed
+
+- *In-app notifications* show operation progress, cancellation, and follow-up actions over the workspace. Reopen earlier messages from Recent notifications.
+- *Registry exports* and snapshot patches use quoted strings, `dword:` values, and wrapped hex lines like Windows Registry Editor. Values that cannot be represented losslessly as text retain their exact bytes in hex.
+- *Forward button visibility* now defaults to When available, which shows the button when the tab has forward history. Choose Always or Never in Settings. Existing visibility preferences are preserved.
+- *Omnibox suggestions* rank exact and prefix matches first and show favorites, recent locations, and hives when the field is empty. The separate search box is optional, and Ctrl+F opens omnibox search when it is hidden.
+- *Search results* keep up to 16 MiB of full value data per search alongside compact previews. Choose Inspect current value to read the latest value from the registry.
+- *Large registry lists* do less work while scrolling, selecting rows, and navigating. Moving on cancels pending reads, and closing browser tabs releases their list and tree data.
+- *Registry dialogs* have clearer layouts.
+- *The app icon* is easier to distinguish at caption and taskbar sizes.
+- *Runtime updates* bring the self-contained app to .NET 11 and Windows App SDK 2.6.5.
+
+### Fixed
+
+- *Snapshot comparison* returns control to the window after it finishes.
+- *Toolbar menus* show submenu arrows in overflow again, and the Tools menu opens without crashing in Native AOT builds.
+- *Keyboard focus* stays in the registry list after address-bar navigation and Undo or Redo. Returning through history restores the selected row.
+- *Favorites folder selection* now follows the folder you click in the organizer and sidebar.
+- *Status bar buttons* respond to clicks again.
+- *Registry list scrolling* keeps the vertical scrollbar at the edge of wide lists. Fast scrolling in light and dark themes no longer flashes the list background.
+- *The tab strip* keeps overflowing tabs clear of the window caption buttons.
+
 ## 0.1.0 - 2026-11-16
 
 Initial release of Modern Registry Editor.

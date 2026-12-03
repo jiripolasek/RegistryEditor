@@ -19,7 +19,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Regedit' or '$(MSBuildProjectName)' == 'Regedit.Core'">
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Modern Registry Editor</Product>
     <Company>Jiří Polášek</Company>
     <Authors>Jiří Polášek</Authors>
