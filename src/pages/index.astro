@@ -3,12 +3,23 @@ import '../styles/global.css';
 import themeScript from '../scripts/theme.js?raw';
 import soraFont from '../assets/fonts/sora-latin.woff2?url';
 import creatorMark from '../assets/jiri-polasek.webp?url';
-import browserScreenshot from '../assets/capture-browser.png';
+import browserScreenshot from '../assets/capture-browser-inspector.png';
+import omniboxModesScreenshot from '../assets/capture-omnibox-modes.png';
+import omniboxCommandsScreenshot from '../assets/capture-omnibox-commands.png';
+import omniboxSearchScreenshot from '../assets/capture-omnibox-search.png';
+import advancedSearchScreenshot from '../assets/capture-advanced-search.png';
+import registryFileScreenshot from '../assets/capture-registry-file-editor.png';
+import registryUsageScreenshot from '../assets/capture-registry-usage.png';
+import terminalScreenshot from '../assets/capture-terminal.png';
 import searchScreenshot from '../assets/capture-search.png';
 import inspectorScreenshot from '../assets/capture-inspector.png';
+import editingScreenshot from '../assets/capture-editing.png';
+import compactScreenshot from '../assets/capture-density-compact.png';
+import comfortableScreenshot from '../assets/capture-density-comfortable.png';
 import watchScreenshot from '../assets/capture-watch.png';
 import workspaceScreenshot from '../assets/capture-workspace.png';
 import ScreenshotCapture from '../components/ScreenshotCapture.astro';
+import ScreenshotLightbox from '../components/ScreenshotLightbox.astro';
 import ScreenshotPlaceholder from '../components/ScreenshotPlaceholder.astro';
 import OpenIcon from '../assets/icons/open.svg';
 import ArrowRight from '../assets/icons/arrow-right.svg';
@@ -26,70 +37,115 @@ const socialImageAlt = 'Modern Registry Editor for Windows 10 and 11, with the t
 const features = [
   {
     id: 'search',
+    workflow: 'explore',
     image: searchScreenshot,
     window: true,
     alt: 'Scoped search results retained below the registry, with the matching Enabled value selected in the Contoso Orion Telemetry key.',
-    title: 'Find it. Keep the context.',
-    description: 'Search keys and values without losing your place. Keep matches in the bottom panel while you explore the registry above, and return to your results when you need them.',
-    highlights: 'Retained results · Value-type filters · Saved searches',
+    title: 'Search with retained results.',
+    description: 'Search keys and values, then keep the matches open while browsing other keys. Filter by value type, your recent activity, or when keys were last modified. Save a search and return to it later.',
     screenshot: 'Search alongside the registry',
-    caption: 'Search results below, with a matching value selected in the browser above.',
+    caption: 'Retained results below the browser, with the matching Enabled value selected.',
+  },
+  {
+    id: 'omnibox',
+    workflow: 'explore',
+    image: omniboxModesScreenshot,
+    window: false,
+    alt: 'The omnibox after typing @, with modes for favorites, tab history, open tabs, search, and commands.',
+    title: 'Switch modes in the address bar.',
+    description: 'Type @ in the address bar to see the available modes. Find favorites, search the current tab history, switch tabs, search the registry, or run a command. Type ? for Search or > for Commands to go straight there.',
+    caption: 'The mode picker also shows shortcuts for Favorites, Search, and Commands.',
   },
   {
     id: 'inspector',
+    workflow: 'explore',
     image: inspectorScreenshot,
     window: false,
-    alt: 'BatchPayload raw hex and ASCII bytes, with the first 18 bytes interpreted as the UTF-8 text ORIONTLM version=1.',
-    title: 'Understand what you’re looking at.',
-    description: 'Read full value contents, inspect key details and notes, or interpret selected bytes as numbers, text, GUIDs, and timestamps. Follow supported registry links and reveal local file paths in File Explorer, with the detail panel beside or below your list.',
-    highlights: 'Key and value details · Hex and ASCII · Byte interpretations',
-    screenshot: 'Raw bytes, explained',
-    caption: 'The selected bytes of a demo telemetry payload, decoded as UTF-8 text in the detail panel.',
+    alt: 'BufferDirectory REG_EXPAND_SZ preview showing the complete stored path, value type and size, and Reveal in File Explorer action.',
+    title: 'Inspect full values.',
+    description: 'Read complete values, inspect key details, and follow supported registry or file paths. Interpret selected bytes as numbers, text, GUIDs, or timestamps in a panel beside or below the list.',
+    screenshot: 'Full value contents',
+    caption: 'BufferDirectory with its complete path and File Explorer action.',
   },
   {
     id: 'editing',
-    image: null,
+    workflow: 'review',
+    image: editingScreenshot,
     window: false,
-    alt: '',
+    alt: 'The change journal filtered to Contoso, with five completed edits and the selected Compression change from gzip to zstd shown before and after.',
     title: 'Edit. Review. Undo.',
-    description: 'Edit strings, numbers, or raw bytes, then undo or redo supported edits in the current tab. Review persistent before-and-after records in the change journal. Conflict checks can block an undo or revert when later changes would be affected.',
-    highlights: 'Per-tab Undo and Redo · Persistent journal · Conflict checks',
+    description: 'Undo or redo supported edits in the current tab, and review before-and-after data in the persistent change journal. Conflict checks can block an undo or revert when later changes would be affected.',
     screenshot: 'An edit and its history',
-    caption: 'A value edit in the main window, with Undo and the change journal visible.',
+    caption: 'Five completed edits, with Compression selected for review.',
+  },
+  {
+    id: 'reg-files',
+    workflow: 'review',
+    image: registryFileScreenshot,
+    window: true,
+    alt: 'Orion telemetry .reg source beside a structured preview of its keys and value operations, with Endpoint selected in both.',
+    title: 'Preview .reg files before importing.',
+    description: 'Open a .reg file to edit its source and review which keys and values it will affect. Select an operation in the preview to find the corresponding line.',
+    caption: 'The Endpoint operation and its source line in the split editor.',
   },
   {
     id: 'changes',
+    workflow: 'review',
     image: null,
     window: false,
     alt: '',
-    title: 'See exactly what changed.',
-    description: 'Capture a branch snapshot, then compare it with the registry to see added, changed, and removed items. Examine before-and-after data and raw bytes. Export selected differences or copy them as PowerShell or reg.exe scripts.',
-    highlights: 'Branch snapshots · Before-and-after details · Selected difference export',
+    title: 'Compare registry snapshots.',
+    description: 'Compare a saved branch snapshot with the registry to find added, changed, and removed items. Review before-and-after data, then export selected differences or copy them as PowerShell or reg.exe scripts.',
     screenshot: 'Snapshot comparison',
-    caption: 'Added, changed, and removed entries, with raw before-and-after details for a selected difference and export or script-copy commands visible.',
+    caption: '',
+  },
+  {
+    id: 'terminal',
+    workflow: 'review',
+    image: terminalScreenshot,
+    window: true,
+    alt: 'PowerShell 7 open below the registry browser, with both views at the Contoso Orion Telemetry key.',
+    title: 'Open PowerShell at a key.',
+    description: 'Open an embedded PowerShell 7 session at the current registry key. Move between the browser and the shell, or let the browser follow as you navigate in PowerShell. Enable the terminal under Settings > Terminal.',
+    caption: 'An embedded PowerShell session at the selected Telemetry key.',
   },
   {
     id: 'watches',
+    workflow: 'observe',
     image: watchScreenshot,
     window: false,
     alt: 'Six timestamped demo registry observations, with before and after data for the selected BatchSize change.',
-    title: 'Watch your registry at work.',
-    description: 'Watch a local key or value and follow timestamped observations as changes happen. Inspect raw before-and-after data and copy selected changes as PowerShell or reg.exe scripts. Pause viewing to examine an observation while capture continues.',
-    highlights: 'Local live watches · Timestamped observations · Follow latest',
+    title: 'Follow live registry changes.',
+    description: 'Follow timestamped changes to a local key or value. Pause the view to inspect before-and-after data while capture continues, then copy selected changes as PowerShell or reg.exe scripts.',
     screenshot: 'Live changes in context',
-    caption: 'Six timestamped observations, with the selected BatchSize change showing its before-and-after data.',
+    caption: 'BatchSize selected among six timestamped changes.',
+  },
+  {
+    id: 'usage',
+    workflow: 'observe',
+    image: registryUsageScreenshot,
+    window: true,
+    alt: 'Registry Usage for Contoso Orion with subkeys ranked by stored value data and counts of keys and values.',
+    title: 'See what a branch contains.',
+    description: 'Rank subkeys by how much value data they store, see key and value counts, and open a branch in the registry browser for a closer look.',
+    caption: 'Telemetry accounts for the most value data under Orion.',
   },
   {
     id: 'workspace',
+    workflow: 'observe',
     image: workspaceScreenshot,
     window: true,
     alt: 'Telemetry and Scheduling registry tabs, retained searches below, and numeric BatchSize details beside the list.',
-    title: 'Make room for the way you work.',
-    description: 'Keep favorites and key notes close, and save named workspaces with tabs, searches, and watch definitions. Arrange tools in tabs, the sidebar, or the bottom panel; choose columns, data fonts, toolbar buttons, and row spacing from compact to comfortable.',
-    highlights: 'Saved workspaces · Dockable tools · Customizable density',
+    title: 'Save and restore workspaces.',
+    description: 'Save tabs, searches, and watch definitions as named workspaces. Arrange tool panels and customize columns, data fonts, toolbar buttons, and row spacing. Keep favorites and notes close.',
     screenshot: 'Your tools, where you need them',
     caption: 'Two registry tabs, retained searches below, and numeric value details beside the list.',
   },
+];
+const workflows = [
+  { id: 'explore', title: 'Find and understand.' },
+  { id: 'review', title: 'Edit and verify.' },
+  { id: 'observe', title: 'Observe and organize.' },
 ];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const canonicalUrl = new URL(`${base}/`, Astro.site).href;
@@ -137,13 +193,15 @@ const socialImageUrl = new URL(`${base}/social-preview.png`, Astro.site).href;
             <a href="#features">Features</a>
             <a href={guide}>Documentation</a>
             <a class="source-link" href={repo}>GitHub <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
-            <a class="button primary header-download" href={downloadUrl}><ArrowDownload class="fluent-icon" width="20" height="20" aria-hidden="true" focusable="false" />Download</a>
           </nav>
-          <div class="theme-control" data-theme-control hidden>
+          <div class="header-actions">
+            <a class="button primary header-download" href={downloadUrl} aria-label="Download for Windows"><ArrowDownload class="fluent-icon" width="20" height="20" aria-hidden="true" focusable="false" /><span class="header-download-label">Download</span></a>
+            <div class="theme-control" data-theme-control hidden>
             <button type="button" class="theme-toggle" aria-label="Switch color theme" data-theme-toggle>
               <WeatherSunny class="fluent-icon theme-icon-light" width="20" height="20" aria-hidden="true" focusable="false" />
               <WeatherMoon class="fluent-icon theme-icon-dark" width="20" height="20" aria-hidden="true" focusable="false" />
             </button>
+            </div>
           </div>
         </div>
       </div>
@@ -151,53 +209,109 @@ const socialImageUrl = new URL(`${base}/social-preview.png`, Astro.site).href;
 
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-stage">
-          <div class="container hero-layout">
-            <div class="hero-copy">
-              <h1 id="hero-title">A clearer<br /> view of your <span>registry.</span></h1>
-              <p class="product-meta">Native Windows app · Open source</p>
-              <p class="hero-description">A familiar place to explore. A better way to investigate. Meet a modern registry editor built for the way you work.</p>
-              <div class="actions">
-                <a class="button primary" href={downloadUrl}>Download for Windows <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
-                <a class="button secondary" href={guide}>Read the guide <ArrowRight class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
-              </div>
-              <p class="availability">For Windows 10 & 11 <span aria-hidden="true">·</span> x64 &amp; ARM64</p>
+        <div class="container hero-layout">
+          <div class="hero-copy">
+            <h1 id="hero-title">A clearer view of your <span>registry.</span></h1>
+            <p class="product-meta">Native Windows app · Open source</p>
+            <p class="hero-description">Explore keys, inspect values, and track changes in one native Windows workspace.</p>
+            <div class="actions">
+              <a class="button primary" href={downloadUrl}>Download from GitHub <ArrowDownload class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
+              <a class="button secondary" href={guide}>Read the guide <ArrowRight class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
             </div>
-
-            <figure class="app-preview">
-              <p class="hero-intro" aria-hidden="true">A clearer view of your <span>registry.</span></p>
-              <div class="app-preview-frame">
-                <img src={browserScreenshot.src} width={browserScreenshot.width} height={browserScreenshot.height} alt="Modern Registry Editor browsing synthetic Contoso Orion Telemetry settings, with the BatchSize DWORD selected and numeric details in the preview pane." loading="eager" fetchpriority="high" />
-              </div>
-              <figcaption>A familiar view. More room to explore.</figcaption>
-            </figure>
+            <p class="availability">For Windows 10 & 11 <span aria-hidden="true">·</span> x64 &amp; ARM64</p>
           </div>
+
+          <figure class="app-preview">
+            <div class="app-preview-frame" style={`--capture-width: ${browserScreenshot.width}; --capture-height: ${browserScreenshot.height};`}>
+              <a href={browserScreenshot.src} data-lightbox target="_blank" rel="noopener" aria-label="Enlarge Modern Registry Editor screenshot">
+                <img src={browserScreenshot.src} width={browserScreenshot.width} height={browserScreenshot.height} alt="Modern Registry Editor browsing synthetic Contoso Orion Telemetry settings, with the BatchSize DWORD selected and numeric details in the preview pane." loading="eager" fetchpriority="high" />
+              </a>
+            </div>
+          </figure>
         </div>
       </section>
 
       <nav class="feature-nav" id="features" aria-label="Feature sections">
-        <div class="container feature-nav-links">
-          <a href="#search">Search</a>
-          <a href="#inspector">Inspector</a>
-          <a href="#editing">Editing &amp; journal</a>
-          <a href="#changes">Snapshots</a>
-          <a href="#watches">Watches</a>
-          <a href="#workspace">Workspace</a>
+        <div class="container feature-nav-inner">
+          <span class="feature-nav-label" aria-hidden="true">Features</span>
+          <div class="feature-nav-links">
+            <div class="feature-nav-group feature-nav-group--explore" role="group" aria-label="Find and understand">
+              <a href="#search">Search</a>
+              <a href="#omnibox">Omnibox</a>
+              <a href="#inspector">Inspector</a>
+            </div>
+            <div class="feature-nav-group feature-nav-group--review" role="group" aria-label="Edit and verify">
+              <a href="#editing">Editing &amp; journal</a>
+              <a href="#reg-files">.reg files</a>
+              <a href="#changes">Snapshots</a>
+            </div>
+            <div class="feature-nav-group" role="group" aria-label="Observe and organize">
+              <a href="#watches">Watches</a>
+              <a href="#usage">Usage</a>
+              <a href="#workspace">Workspace</a>
+            </div>
+          </div>
         </div>
       </nav>
 
-      {features.map((feature) => (
-        <section class:list={["feature-section", "container", { "feature-section--wide": feature.id === "watches" }]} id={feature.id} aria-labelledby={`${feature.id}-title`}>
-          <div class="feature-copy">
-            <h2 id={`${feature.id}-title`}>{feature.title}</h2>
-            <p>{feature.description}</p>
-            <p class="feature-highlights">{feature.highlights}</p>
-          </div>
-          {feature.image ? (
-            <ScreenshotCapture image={feature.image} alt={feature.alt} caption={feature.caption} window={feature.window} wide={feature.id === 'watches'} />
-          ) : (
-            <ScreenshotPlaceholder label={feature.screenshot} caption={feature.caption} />
-          )}
+      {workflows.map((workflow) => (
+        <section class={`workflow workflow--${workflow.id}`} aria-labelledby={`${workflow.id}-title`}>
+          <header class="workflow-heading container">
+            <h2 id={`${workflow.id}-title`}>{workflow.title}</h2>
+          </header>
+          {features.filter((feature) => feature.workflow === workflow.id).map((feature) => (
+            <section class:list={['feature-section', 'container', { 'feature-section--supporting': ['inspector', 'changes', 'workspace'].includes(feature.id) }]} id={feature.id} aria-labelledby={`${feature.id}-title`}>
+              <div class="feature-copy">
+                {feature.id === 'terminal' && <span class="feature-badge">Experimental</span>}
+                <h3 id={`${feature.id}-title`}>{feature.title}</h3>
+                <p>{feature.description}</p>
+                {feature.id === 'search' && (
+                  <div class="search-filter-example">
+                    <ScreenshotCapture image={advancedSearchScreenshot} alt="Advanced search dialog scoped to the current branch, with expanded filters and Key last modified set to Last 30 days." caption="Advanced search filters, with a 30-day limit on key changes." window />
+                  </div>
+                )}
+                {feature.id === 'editing' && (
+                  <div class="change-example">
+                    <p><code>Compression</code><span>Example from the change journal</span></p>
+                    <dl>
+                      <div><dt>Before</dt><dd><code>gzip</code></dd></div>
+                      <div><dt>After</dt><dd><code>zstd</code></dd></div>
+                    </dl>
+                  </div>
+                )}
+              </div>
+              <div class="feature-media">
+                {feature.image && feature.id === 'workspace' ? (
+                  <a class="text-link workspace-example" href={feature.image.src} data-lightbox target="_blank" rel="noopener" aria-label="Enlarge workspace screenshot">
+                    <img src={feature.image.src} width={feature.image.width} height={feature.image.height} alt={feature.alt} loading="lazy" style={`border-radius: ${8 / feature.image.width * 100}% / ${8 / feature.image.height * 100}%;`} />
+                    <span>View full workspace <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></span>
+                  </a>
+                ) : feature.image ? (
+                  <ScreenshotCapture image={feature.image} alt={feature.alt} caption={feature.caption} window={feature.window} />
+                ) : (
+                  <ScreenshotPlaceholder label={feature.screenshot} />
+                )}
+                {feature.id === 'search' && (
+                  <ScreenshotCapture image={omniboxSearchScreenshot} alt="Omnibox in Search mode, showing Advanced search and three recent queries." caption="Open Advanced search or reuse a recent query from the address bar." />
+                )}
+                {feature.id === 'omnibox' && (
+                  <ScreenshotCapture image={omniboxCommandsScreenshot} alt="Omnibox in Commands mode, with registry actions, tool shortcuts, and keyboard hints." caption="Commands grouped by task, with keyboard shortcuts shown where available." />
+                )}
+              </div>
+              {feature.id === 'workspace' && (
+                <figure class="density-comparison" aria-labelledby="density-title">
+                  <figcaption>
+                    <h4 id="density-title">Customizable row spacing</h4>
+                    <p>The same view and font sizes. Choose the spacing that suits your work.</p>
+                  </figcaption>
+                  <div class="density-captures">
+                    <ScreenshotCapture image={compactScreenshot} alt="Compact spacing in the Contoso Telemetry value list, showing more rows with the original font sizes." caption="Compact" />
+                    <ScreenshotCapture image={comfortableScreenshot} alt="Comfortable spacing in the same Contoso Telemetry value list, with more space between rows and unchanged font sizes." caption="Comfortable" />
+                  </div>
+                </figure>
+              )}
+            </section>
+          ))}
         </section>
       ))}
 
@@ -216,14 +330,19 @@ const socialImageUrl = new URL(`${base}/social-preview.png`, Astro.site).href;
         <p class="availability">Remote registry connections are available as a preview.</p>
       </section>
       <section class="getting-started container" aria-labelledby="start-title">
-        <div><h2 id="start-title">Familiar by design.<br />Open by nature.</h2><p>A native Fluent interface with light and dark appearance. Open source, so you can explore the code as easily as your registry.</p><a class="text-link" href={repo}>Explore the project <ArrowRight class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a></div>
+        <div><h2 id="start-title">Built for Windows.<br />Open source.</h2><p>Read the source, report an issue, or build the app yourself.</p><a class="text-link" href={repo}>Explore the project <ArrowRight class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a></div>
         <div class="start-card">
-          <h3>Download and get started.</h3>
-          <p>Choose an installer or a portable ZIP for x64 or ARM64. Current installers are unsigned.</p>
+          <h3>Get the latest release.</h3>
+          <dl class="download-facts">
+            <div><dt>System</dt><dd>Windows 10 &amp; 11</dd></div>
+            <div><dt>Architectures</dt><dd>x64 &amp; ARM64</dd></div>
+            <div><dt>Packages</dt><dd>Installer or portable ZIP</dd></div>
+          </dl>
+          <p class="release-status">Current installers are unsigned.</p>
           <div class="actions">
-            <a class="button primary" href={downloadUrl}>Download for Windows <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
-            <a class="button secondary" href={`${repo}#development`}>Build from source <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
+            <a class="button primary" href={downloadUrl}>Download from GitHub <ArrowDownload class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
           </div>
+          <a class="text-link" href={`${repo}#development`}>Build from source <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
           <p class="safety-note">Registry edits apply immediately. Back up important keys before making changes.</p>
         </div>
       </section>
@@ -236,6 +355,12 @@ const socialImageUrl = new URL(`${base}/social-preview.png`, Astro.site).href;
         <a class="text-link" href={repo}>Say hello on GitHub <OpenIcon class="fluent-icon" width="16" height="16" aria-hidden="true" focusable="false" /></a>
       </section>
     </main>
+
+    <ScreenshotLightbox />
+
+    <script>
+      import '../scripts/feature-navigation.js';
+    </script>
 
     <footer class="container site-footer">
       <div class="footer-top">

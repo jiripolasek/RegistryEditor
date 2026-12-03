@@ -54,3 +54,15 @@ test('social previews use absolute site URLs and the published image dimensions'
   assert.equal(Number(meta.get('og:image:width')), image.readUInt32BE(16));
   assert.equal(Number(meta.get('og:image:height')), image.readUInt32BE(20));
 });
+
+test('Workspace keeps both row-spacing captures visible in one comparison figure', () => {
+  const start = html.indexOf('id="workspace"');
+  const end = html.indexOf('id="capabilities-title"');
+  assert.ok(start >= 0 && end > start);
+  const workspace = html.slice(start, end);
+  assert.ok(workspace.includes('<figure class="density-comparison"'));
+  assert.ok(!workspace.includes('<details'));
+  assert.ok(workspace.includes('capture-density-compact'));
+  assert.ok(workspace.includes('capture-density-comfortable'));
+  assert.ok(workspace.includes('Enlarge workspace screenshot'));
+});
