@@ -20,22 +20,26 @@ Browse, edit, and investigate the Windows registry in a native app with tabs, fa
 
 ## Features
 
-- **Tabbed navigation:** Reorder and duplicate registry tabs, reopen closed tabs, and restore saved sessions. Navigate with breadcrumbs, address suggestions, and independent back/forward history. Paste standard registry paths, PowerShell paths, or `.reg` headers, and jump between matching local HKCU and HKLM paths.
-- **Flexible browsing:** Browse a lazy-loading registry tree and a sortable, filterable list of keys and values. Resize, reorder, and choose columns, including key last-modified times and link targets; switch between combined and values-only lists and follow supported registry links.
-- **Registry editing:** Create, copy, delete, and rename keys and values, including inline rename in the list. Duplicate a value under a new name while preserving its type and exact bytes. Edit strings, multi-strings, DWORD/QWORD numbers, and raw bytes with a hex and ASCII editor, including uncommon registry types.
-- **Undo and redo:** Undo or redo committed registry edits with per-tab history and Ctrl+Z / Ctrl+Y. Conflict checks protect later changes, and blocked actions link to the journal for review.
-- **Search:** Use Find Next or progressively populated result tabs in the bottom panel. Filter by value type, cancel a scan while keeping its matches, and save searches for later.
-- **Web search:** Look up a key path or value name in your default browser using Bing, Google, DuckDuckGo, or a custom search URL. Searches exclude value data and remote computer names.
-- **Value inspector:** Keep a resizable inspector beside or below the registry list as you select values. Read full text and interpret bytes as numbers, text, GUIDs, or timestamps. Reveal supported local file paths in File Explorer.
-- **Snapshots and change journal:** Compare branch snapshots, export selected differences, and review persistent before-and-after records of app edits. Revert recorded edits with conflict checks and archive entries from the journal view.
-- **Live watches:** Watch local keys or individual values and inspect timestamped before-and-after data. Pause viewing while capture continues, follow the latest changes, or stop and restart a watch.
-- **Script export:** Copy selected snapshot differences, journal entries, or watch observations as PowerShell or `reg.exe` scripts for review and reuse.
-- **Favorites, notes, and workspaces:** Organize favorites into folders, attach automatically saved notes to keys, and save named workspaces containing registry tabs, searches, and watch definitions.
-- **Files and reports:** Import and export `.reg` files, export the entire registry, save/load/unload native hives, and print a key, branch, or the entire registry.
-- **Windows integration:** Switch between 32-bit and 64-bit registry views, edit permissions in native Windows dialogs, and open a location as administrator. Use `regedit2://` links and taskbar Jump List shortcuts for windows and favorites. Remote registry connections are available as a preview.
-- **Fluent interface:** Choose system, light, or dark appearance with Mica or Acrylic backdrops. Customize toolbar buttons, data fonts, list spacing, and the status bar; use tools in tabs, the right sidebar, or the resizable bottom panel.
+- *Tabbed navigation* keeps independent back and forward history for each tab. Reorder, duplicate, or reopen tabs, restore saved sessions, and drag registry tabs into new or existing windows. Filter breadcrumb menus by name or jump between matching local HKCU and HKLM paths.
+- *The omnibox* accepts standard registry paths, PowerShell paths, and `.reg` headers. Find favorites, recent locations, and open tabs from the address bar. Type `?` to search the registry or `>` to run a command.
+- *Registry browsing* pairs a lazy-loading tree with a sortable, filterable list of keys and values. Resize, reorder, and choose columns for details such as key last-write times and link targets. Switch to a values-only list, follow supported registry links, or select multiple rows with checkboxes or a drag rectangle.
+- *Registry editing* supports creating, copying, deleting, and renaming keys and values, including inline rename. Duplicate a value while preserving its type and exact bytes. Use typed editors for strings, multi-strings, DWORDs, and QWORDs, or edit the bytes of any registry value in synchronized hex and ASCII panes.
+- *Undo and redo* track registry edits per tab. Use Ctrl+Z or Ctrl+Y to undo or reapply an edit. Conflict checks protect later changes, and blocked actions link to the journal.
+- *Registry search* offers Find Next and progressive result tabs. Search names, data, and saved notes. Filter by value type, key last-write date, or values you edited or explicitly inspected. Inspection history is opt-in. Save a search for later or cancel a scan and keep its matches.
+- *Registry Usage* ranks subkeys by the size of their stored value data. Drill down to see which branches account for the most bytes and how many keys and values they contain.
+- *Find anomalies* scans for malformed values, unusual key and value names, broken registry links, and VirtualStore copies. The scan is read-only.
+- *Web search* looks up a key path or value name in your default browser using Bing, Google, DuckDuckGo, or a custom search URL. Searches exclude value data and remote computer names.
+- *The value inspector* follows your selection beside or below the registry list. Read full text, interpret bytes as numbers, text, GUIDs, or timestamps, and reveal supported local file paths in File Explorer.
+- *Snapshots and the change journal* let you compare branch snapshots, export selected differences, and review persistent before-and-after records of app edits. Revert recorded edits with conflict checks or archive them.
+- *Live watches* show timestamped before-and-after data for local keys and individual values. Pause the view while capture continues, follow the latest changes, or stop and restart a watch.
+- *Script export* copies selected snapshot differences, journal entries, or watch observations as PowerShell or `reg.exe` scripts for review and reuse.
+- *The experimental PowerShell terminal* opens at a local registry key. After enabling it, you can share a registry path in either direction between the browser and PowerShell 7, or let the browser follow the shell as you navigate.
+- *Favorites, notes, and workspaces* keep frequently used locations and context together. Organize bookmarks into folders and open them from an optional Favorites bar or dropdown. Attach notes to keys or individual values, and share a note across a branch for values with the same name. Save tabs, searches, and watch definitions as a workspace and reopen it in its own window.
+- *Registry files and reports* include a `.reg` editor that shows highlighted source alongside the key and value instructions. Jump to errors by line, save edits, and choose the 32-bit or 64-bit view before importing. Export a branch or the entire registry. Save, load, or unload native hives, and print individual keys, branches, or the entire registry.
+- *Windows integration* includes 32-bit and 64-bit registry views, native permissions dialogs, and opening a location as administrator. Use `regedit2://` links and taskbar Jump List shortcuts for windows and favorites. Remote registry connections are available as a preview.
+- *Appearance settings* include system, light, and dark themes with Mica or Acrylic backdrops. Customize toolbar buttons, data fonts, list spacing, and the status bar. Open tools in tabs, the right sidebar, or the resizable bottom panel.
 
-See the [user guide](docs/user/Guide.md) for workflows and keyboard shortcuts, or the [changelog](CHANGELOG.md) for project changes.
+For workflows and keyboard shortcuts, see the [user guide](docs/user/Guide.md). Changes since 0.1.0 are in the [0.2.0 release notes](CHANGELOG.md#020---2026-12-02).
 
 ## Installation
 
