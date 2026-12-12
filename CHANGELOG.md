@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 - 2026-12-12
+
+### Added
+
+- *Agent chat (preview)* can explain a key, compare registry views, or run the anomaly scanner. Press Ctrl+Shift+J or type `@agent` followed by a question in the address bar. Connect GitHub Copilot, Codex, Claude Code, or a custom Agent Client Protocol (ACP) agent in Settings.
+- *Chat context* follows the current key. Pin it, drag in another key, attach a text file, or opt in to sharing registry notes. By default, the agent must ask before reading outside the current scope.
+- *Change proposals* let you review edits to existing values and a key rename together. Check the original and proposed values, confirm the destination path, and choose whether to apply the changes. You can save value-only proposals as `.reg` files.
+- *Saved chats* keep drafts and proposals across windows and restarts. Return to the source tab, rename a chat, or copy or save the conversation as Markdown.
+- *All changes* groups entries by key in the registry file preview. Press Alt+4 to see changes across the file. Switch back to the preview tree to inspect one key at a time.
+
+### Fixed
+
+- *Change Journal* keeps Undo on the key it checked, even if another key takes its place at the same path.
+- *Key rename proposals* detect changes to the source key’s values or immediate subkey names even when the last-write timestamp stays the same.
+- *Taskbar grouping* keeps modal dialogs with the main window. Registry file previews stay independently accessible and group with Registry Editor.
+- *Debug builds* compile with XAML binding diagnostics enabled for the registry tree and list.
+
 ## 0.2.0 - 2026-12-02
 
 ### Added

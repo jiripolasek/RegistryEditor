@@ -3,7 +3,7 @@
 To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter. Select a value and press Ctrl+I to inspect its data. Edits take effect immediately. [Backups, imports, and permissions](#data-and-permissions)
 
 - [Open a path or link](#open-a-registry-path-or-link) · [Browse and edit](#browse-and-edit) · [Search the registry](#search-the-registry)
-- [Investigate a branch](#investigation-tools) · [Compare snapshots](#snapshots-and-comparison) · [Organize your work](#organize-your-work)
+- [Investigate a branch](#investigation-tools) · [Agent chat](#agent-chat-preview) · [Compare snapshots](#snapshots-and-comparison) · [Organize your work](#organize-your-work)
 - [Manage files and access](#data-and-permissions) · [Use PowerShell at a key](#use-powershell-at-a-key) · [Keyboard shortcuts](#keyboard)
 
 ## Open a registry path or link
@@ -190,6 +190,38 @@ Select snapshot differences, journal entries, or watch observations and choose *
 
 Copying a script puts it on the clipboard. Review it before running it. It applies the selected after-state without the journal’s conflict checks.
 
+## Agent chat (preview)
+
+Open a local key in a standard-access window. Press Ctrl+Shift+J to focus the chat box, or type `@agent What does this key configure?` in the address bar and choose **Send to Agent chat**. Agent chat is unavailable in administrator windows.
+
+### Connect an agent
+
+1. Install and sign in to GitHub Copilot CLI, Codex, or Claude Code. Open **Settings > Agents** to check detection or enter an executable path. Codex and Claude Code use an Agent Client Protocol (ACP) adapter. Choose **Set up adapter** in chat if prompted. You can also configure a custom ACP agent.
+2. Choose **Test connection** to check the executable, authentication, and model. This sends a short test prompt and may use your provider’s quota. The built-in agents also offer **Bring your own key (BYOK)** settings for compatible endpoints.
+3. Start a new chat and select an agent. Use the model button below the message to choose a model and, when supported, reasoning effort. If the agent rejects a model, select another and resend the saved draft.
+
+By default, Enter starts a new line and Ctrl+Enter sends the message. Change this in **Settings > Agents**. You can also save instructions for all agents or for an individual agent.
+
+### Choose what to share
+
+The dashed tag above the message follows the current key. Click it to keep a reference when you navigate away. Drag keys from the tree or list, or use **+** to attach a registry key or a text file. Right-click a key tag to change its scope, copy the path, or open the key in another tab.
+
+**Settings > Agents > Registry access** defaults to **Ask before expanding**. If the agent needs more access, check each path and choose **This key** or **This key and its subkeys**. You can allow access once, allow it for the chat, or deny the request. **Stay within context** limits reads to the supplied context. Use **+ > Read entire local registry** for a single chat or **Allow all local registry reads** for all agents. These grants cover accessible local keys in both registry views.
+
+Use a trusted agent. The selected provider can receive your prompts, attached file contents, and registry data returned by the tools. With a key selected under `HKCU`, turn on **+ > Use registry notes** to let the agent search notes and draft a note for you to review and save. Registry Editor’s access settings govern its own tools. A custom agent runs with your Windows account’s permissions.
+
+### Review a proposal
+
+For example, select a test key under `HKCU` with a DWORD named `RetryDelayMs` and ask the agent to change it to `3000`. Choose **Review changes** in the reply and compare the old and new data. Closing the preview leaves the registry unchanged. Choose **Apply proposal…** and confirm to write the changes.
+
+Registry Editor’s agent tools can propose up to 16 edits to existing string, expandable string, DWORD, or QWORD values in the selected local `HKCU` branch and view. A proposal can also rename the selected key. Use **By key** to inspect a single key or **All changes** to see edits grouped by path. Value edits run first, followed by the rename. Check both paths and any values that refer to the old path. Renaming a key does not update references automatically.
+
+If the proposal is out of date, request a fresh one. If an operation fails after some edits have succeeded, check the change journal before retrying. You can save a value-only proposal as a `.reg` file. The file format cannot express a key rename.
+
+### Reopen or share a chat
+
+Use **Chats** to resume a conversation in any window after a restart. Drafts and proposals stay with the chat. The source-tab shortcut works while the original tab is open or restored. Click the title to rename a chat. Use **Copy conversation** or **Save conversation as…** to export Markdown. Review the export for private paths, values, and notes before sharing it.
+
 ## Organize your work
 
 ### Favorites and folders
@@ -247,7 +279,7 @@ Edits are written immediately with the permissions of your Windows account. Choo
 
 Import applies to the local registry. When you open Import or **Export entire registry…** from Settings or a tool tab, the most recently active registry tab supplies the target and view. With no registry tabs, the default is the local 64-bit view.
 
-**View layout** switches between **Editor only**, **Editor and preview** (the default), and **Preview only**, preserving edits and Undo history. Alt+1, Alt+2, and Alt+3 select those views. **File > Settings…** (Ctrl+,) sets the default layout and editor font for registry files.
+**View layout** switches between **Editor only** (Alt+1), **Editor and preview** (Alt+2, the default), **Preview only** (Alt+3), and **All changes** (Alt+4). Switching views preserves edits and Undo history. In the preview tree, select a key to see its own entries. **All changes** groups entries by key across the file. Select a row and choose **Open key in registry** to visit that key. **File > Settings…** (Ctrl+,) sets the default layout and editor font for registry files.
 
 The **File** menu has **Open** (Ctrl+O), **Reload**, **Save** (Ctrl+S), **Save as** (Ctrl+Shift+S), and **Close** (Ctrl+W). Press Alt+F for the menu’s key hints. Within File, O opens, R reloads, S saves, A opens Save as, T opens settings, and C closes. Ctrl+Z undoes a source edit and Ctrl+Y or Ctrl+Shift+Z redoes it. If a file changed on disk, reload it or save your edits to another file. Opening a different file or closing the window prompts for unsaved changes. The editor preserves encoding and line endings. It accepts files up to 10 MiB in UTF-16 or UTF-8 with a byte order mark, or Windows ANSI.
 
@@ -314,6 +346,7 @@ Press Ctrl+/ or choose **Application menu > Keyboard shortcuts** for the in-app 
 | Alt+E / Alt+K / Alt+S / Alt+A / Alt+T | Edit address / toggle favorite / start search / advanced search / tools |
 | F9 | Open or close the right sidebar |
 | Ctrl+J | Open or close the bottom panel |
+| Ctrl+Shift+J | Open Agent chat and focus the message box in a standard-access window |
 | Esc in the tool panel | Close the panel and return focus |
 | F5 / F6 | Refresh / cycle focus through the tree, list, open detail panel, right sidebar, and bottom panel |
 

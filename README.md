@@ -21,6 +21,7 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 
 ### Investigate
 
+- *[Agent chat (preview)](docs/user/Guide.md#agent-chat-preview)* lets you ask about the current key with GitHub Copilot, Codex, Claude Code, or a custom ACP agent. Review proposed edits before applying them.
 - *Find anomalies* scans a branch for broken registry links and malformed values.
 - *Registry Usage* ranks subkeys by how much value data they store.
 - *Track changes* with live watches on local keys. Compare a branch with a saved snapshot or revert an edit from the journal.
@@ -32,7 +33,7 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 - *Back up a branch* as a hive file that preserves permissions. Load it under a temporary key for inspection, then unload it.
 - *Script changes* by copying selected snapshot differences as PowerShell or `reg.exe` commands. Open the experimental PowerShell 7 terminal at a local key.
 
-[User guide](docs/user/Guide.md) · [What’s new in 0.2.0](CHANGELOG.md#020---2026-12-02) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
+[User guide](docs/user/Guide.md) · [What’s new in 0.3.0](CHANGELOG.md#030---2026-12-12) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
 
 ## Installation
 
@@ -53,7 +54,7 @@ Open a registry location with the address bar, or pass a path to the executable:
 
 After the first launch, `regedit2://` links can open local registry locations. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
 
-Registry edits apply immediately. See [data and permissions](docs/user/Guide.md#data-and-permissions) for backup, import, and recovery behavior.
+Direct registry edits apply immediately. Agent proposals require your review and confirmation. See [data and permissions](docs/user/Guide.md#data-and-permissions) for backup, import, and recovery behavior.
 
 ## Development
 
