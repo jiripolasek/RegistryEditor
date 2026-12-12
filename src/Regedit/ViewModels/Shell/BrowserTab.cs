@@ -18,13 +18,16 @@ internal sealed class BrowserTab : WindowTab
 
     internal string? InitialValue { get; }
 
+    internal Guid Id { get; }
+
     public override string Title => this._header.Title;
 
     public override string Tooltip => this._header.Tooltip;
 
-    internal BrowserTab(BrowserViewModel browser, string? selectedValue)
+    internal BrowserTab(BrowserViewModel browser, string? selectedValue, Guid? id = null)
         : base(string.Empty, "\uE8B7")
     {
+        this.Id = id is { } savedId && savedId != Guid.Empty ? savedId : Guid.NewGuid();
         this.InitialValue = selectedValue;
         this.ReplaceBrowser(browser);
     }

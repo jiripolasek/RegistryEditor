@@ -13,8 +13,9 @@ namespace JPSoftworks.Regedit.Models.Tools;
 
 internal static class ToolPresentation
 {
-    internal const string AnomalyScanDescription =
-        "Checks names for embedded NULs, edge spaces, and control characters, and finds malformed values, broken links, and VirtualStore copies.";
+    internal const string AnomalyScanDescription
+        = "Checks names for embedded NULs, edge spaces, and control characters, and finds malformed values, broken links, and VirtualStore copies.";
+
     internal const string RemoteKeyNameScanCoverage = "Embedded NUL checks in key names are available on local branches.";
 
     internal const string FluentSystemIconsFontFamily = "/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular";
@@ -24,7 +25,8 @@ internal static class ToolPresentation
         new(ToolKind.Favorites, "Favorites", "Favorites", "\uE728"),
         new(ToolKind.Watches, "Watches", "Watches", "\uE7B3"),
         new(ToolKind.Journal, "Journal", "Change journal", "\uE81C"),
-        new(ToolKind.Notes, "Notes", "Notes", "\uF56B")
+        new(ToolKind.Notes, "Notes", "Notes", "\uF56B"),
+        new(ToolKind.Agent, "Agent chat", "Agent chat", "\uE8BD")
     ];
 
     internal static ToolChoice Choice(this ToolKind kind)
@@ -48,9 +50,7 @@ internal static class ToolPresentation
 
         var fields = new[]
         {
-            options.Keys ? "Key names" : null,
-            options.Values ? "Value names" : null,
-            options.Data ? "Value data" : null,
+            options.Keys ? "Key names" : null, options.Values ? "Value names" : null, options.Data ? "Value data" : null,
             options.Notes ? "Notes" : null
         };
         var types = options.Types is { Length: > 0 }
@@ -64,9 +64,14 @@ internal static class ToolPresentation
                + (options.Whole ? "Whole text" : "Substring")
                + "\nValue types: "
                + types
-               + (options.Activity == SearchActivity.None ? string.Empty : "\nMy activity: " + options.Activity
-                   + (options.ActivityWithin is { } within ? " · within " + SearchQueryText.FormatWindow(within) : string.Empty))
-               + (options.KeyModified is { } modified ? "\nKey last modified: " + SearchQueryText.FormatKeyModified(modified) : string.Empty);
+               + (options.Activity == SearchActivity.None
+                   ? string.Empty
+                   : "\nMy activity: "
+                     + options.Activity
+                     + (options.ActivityWithin is { } within ? " · within " + SearchQueryText.FormatWindow(within) : string.Empty))
+               + (options.KeyModified is { } modified
+                   ? "\nKey last modified: " + SearchQueryText.FormatKeyModified(modified)
+                   : string.Empty);
     }
 
     internal static IEnumerable<ToolComparison> WorkspaceComparisons(RegistryWorkspace workspace)

@@ -8,5 +8,6 @@ public enum RegistryFileLayout
 {
     Editor,
     Split,
-    Preview
+    Preview,
+    AllChanges
 }

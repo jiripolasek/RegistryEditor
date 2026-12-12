@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
+using JPSoftworks.Regedit.Resources;
 using JPSoftworks.Regedit.Views.Pages;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -83,6 +84,15 @@ public sealed partial class MainWindow
                     Command = this.ViewModel.OpenWorkspacesCommand,
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Workspaces)
                 }),
+            (ToolbarButtons.AgentChat,
+                new ToolCommand(ToolKind.Agent.Choice().Label, Symbol.Message)
+                {
+                    IconSourceFactory = static () => ToolRowResources.AgentChatToolIcon,
+                    AutomationId = "ToolbarAgentChat",
+                    ToolTip = "Open Agent chat in the right sidebar",
+                    Command = new RelayCommand(() => this.ShowTools(ToolKind.Agent, true)),
+                    Attach = control => this.AttachToolbarButton(control, ToolbarButtons.AgentChat)
+                }),
             (ToolbarButtons.Sidebar,
                 new ToolCommand("Right sidebar", Symbol.DockRight)
                 {
@@ -115,9 +125,11 @@ public sealed partial class MainWindow
             if (button == ToolbarButtons.Favorites)
             {
                 command.Flyout = this.Settings.OpenFavoritesMenu ? this._favoritesMenu : null;
-                command.ToolTip = this.Settings.OpenFavoritesMenu
-                    ? "Show favorites menu"
-                    : "Show Favorites";
+                command.ToolTip = this.Settings.OpenFavoritesMenu ? "Show favorites menu" : "Show Favorites";
+            }
+            else if (button == ToolbarButtons.AgentChat)
+            {
+                command.ShortcutText = this.IsAdministrator ? null : this.Settings.EffectiveAgentChatShortcut.ToString();
             }
 
             command.IsChecked = button switch
@@ -135,14 +147,16 @@ public sealed partial class MainWindow
     }
 
     internal void FillToolsMenu(
-        MenuFlyout menu, IList<MenuFlyoutItemBase> items, Action<ToolbarButtons, ToolCommand, MenuFlyoutItem>? attach = null)
+        MenuFlyout menu,
+        IList<MenuFlyoutItemBase> items,
+        Action<ToolbarButtons, ToolCommand, MenuFlyoutItem>? attach = null)
     {
         this.UpdateToolbarCommands();
         items.Clear();
         this._toolMenuToggles.Clear();
         foreach (var (button, command) in this.ToolbarCommands)
         {
-            if (button == ToolbarButtons.Sidebar)
+            if (button == ToolbarButtons.AgentChat)
             {
                 var usage = new MenuFlyoutItem
                 {
@@ -164,19 +178,32 @@ public sealed partial class MainWindow
                     inspections.Click += async (_, _) => await this.ShowRecentInspectionsAsync();
                     items.Add(inspections);
                 }
+
                 items.Add(this.CreatePowerShellMenuItem());
+            }
+            else if (button == ToolbarButtons.Sidebar)
+            {
                 items.Add(new MenuFlyoutSeparator());
             }
 
             MenuFlyoutItem item = command.IsToggle ? new ToggleMenuFlyoutItem { IsChecked = command.IsChecked } : new MenuFlyoutItem();
             item.Text = command.Label;
-            item.KeyboardAcceleratorTextOverride =
-                button == ToolbarButtons.Favorites ? "Ctrl+Shift+O" : command.ShortcutText ?? string.Empty;
-            item.Icon = command.IconSource is { } source
+            item.KeyboardAcceleratorTextOverride
+                = button == ToolbarButtons.Favorites ? "Ctrl+Shift+O" : command.ShortcutText ?? string.Empty;
+            item.Icon = command.CreateIconSource() is { } source
                 ? new IconSourceElement { IconSource = source }
                 : new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
-            item.Command = command.Command;
-            item.CommandParameter = command.CommandParameter;
+            if (button == ToolbarButtons.AgentChat)
+            {
+                AutomationProperties.SetAutomationId(item, "ToolsAgentChat");
+                item.Click += (_, _) => this.RunAfterMenuCloses(menu, () => command.Command?.Execute(command.CommandParameter));
+            }
+            else
+            {
+                item.Command = command.Command;
+                item.CommandParameter = command.CommandParameter;
+            }
+
             if (item is ToggleMenuFlyoutItem toggle)
             {
                 this._toolMenuToggles.Add((command, toggle));
@@ -233,11 +260,7 @@ public sealed partial class MainWindow
         menu.Items.Add(customize);
         if (button != ToolbarButtons.None)
         {
-            var hide = new MenuFlyoutItem
-            {
-                Text = "Hide from toolbar",
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) }
-            };
+            var hide = new MenuFlyoutItem { Text = "Hide from toolbar", Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) } };
             hide.Click += (_, _) =>
             {
                 this.Preferences.HideToolbarButtonCommand.Execute(button);

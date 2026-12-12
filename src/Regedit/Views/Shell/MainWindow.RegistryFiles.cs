@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit.Core.Import;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
@@ -26,9 +27,37 @@ public sealed partial class MainWindow
             return;
         }
 
+        await this.CreateRegistryFileWindow(view).OpenAsync(file);
+    }
+
+    internal async Task OpenRegistryProposalAsync(
+        RegistryProposal proposal,
+        Func<RegistryProposal, Task<RegistryProposal.ApplyOutcome>> apply)
+    {
+        if (!this.ViewModel.CanOpenRegistryFile)
+        {
+            return;
+        }
+
+        if (this._registryFileWindows.FirstOrDefault(window => window.ViewModel.IsForProposal(proposal)) is { } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
+        var preview = this.CreateRegistryFileWindow(proposal.Target.View, proposal, apply);
+        preview.Activate();
+        await preview.ViewModel.OpenProposalAsync();
+    }
+
+    private RegistryFileWindow CreateRegistryFileWindow(
+        RegistryView view,
+        RegistryProposal? proposal = null,
+        Func<RegistryProposal, Task<RegistryProposal.ApplyOutcome>>? apply = null)
+    {
         var preview = new RegistryFileWindow(
             this.AppWindow, this.Shell.RequestedTheme, this.Settings, this.Shell.XamlRoot.RasterizationScale,
-            dialogs => this.RegistryMenu.CreateFilePreview(view, dialogs));
+            dialogs => this.RegistryMenu.CreateFilePreview(view, dialogs, proposal, apply));
         this.ViewModel.RegisterRegistryFile(preview.ViewModel);
         preview.ViewModel.OpenKeyRequested += this.ActivateForRegistryFileKey;
         preview.ViewModel.SettingsRequested += this.Activate;
@@ -40,7 +69,7 @@ public sealed partial class MainWindow
             preview.ViewModel.OpenKeyRequested -= this.ActivateForRegistryFileKey;
             preview.ViewModel.SettingsRequested -= this.Activate;
         };
-        await preview.OpenAsync(file);
+        return preview;
     }
 
     private void RegistryFile_DragOver(object sender, DragEventArgs args)

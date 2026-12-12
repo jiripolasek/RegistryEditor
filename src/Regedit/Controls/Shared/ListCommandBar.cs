@@ -91,7 +91,7 @@ public sealed partial class ListCommandBar : CommandBar
 
     private static ButtonBase CreateButton(ToolCommand command)
     {
-        var iconSource = command.IconSource ?? new FontIconSource { Glyph = SymbolGlyphs.Get(command.Symbol) };
+        var iconSource = command.CreateIconSource() ?? new FontIconSource { Glyph = SymbolGlyphs.Get(command.Symbol) };
         ButtonBase button;
         if (command.IsToggle)
         {
@@ -122,7 +122,7 @@ public sealed partial class ListCommandBar : CommandBar
 
     private static void Apply(ToolCommand command, ButtonBase button)
     {
-        if (command.IconSource is null)
+        if (!command.HasIconSource)
         {
             var icon = button is AppBarButton action ? action.Icon : ((AppBarToggleButton)button).Icon;
             if (icon is CommandIcon commandIcon)

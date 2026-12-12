@@ -4047,6 +4047,7 @@ try {
         $menu = Read-ToolbarTools
         $favorites = @($menu.Items | Where-Object automationId -eq 'ToolsMenuFavorites')[0]
         $pin = @($menu.Items | Where-Object automationId -eq 'ToolsMenuPinFavorites')[0]
+        if ($menu.Items.name -notcontains 'Pin Agent chat to toolbar') { throw 'Agent chat needs its own pin button.' }
         if ($pin.name -ne 'Pin Favorites to toolbar' -or $pin.x -le $favorites.x + $favorites.width / 2 -or
             $pin.x + $pin.width -gt $favorites.x + $favorites.width) {
             throw 'Favorites needs a separate pin button to the right of its action.'
@@ -4081,7 +4082,7 @@ try {
         if ((Read-Ui).automationId -contains 'ToolbarShortcuts') { throw 'Optional toolbar buttons should start hidden.' }
         Press 'Tools'
         $menu = Read-ToolbarTools
-        foreach ($name in @('Favorites', 'Notes', 'Watches', 'Change journal', 'Saved searches', 'Workspaces', 'Right sidebar', 'Bottom panel', 'Customize toolbar…')) {
+        foreach ($name in @('Favorites', 'Notes', 'Watches', 'Change journal', 'Saved searches', 'Workspaces', 'Agent chat', 'Right sidebar', 'Bottom panel', 'Customize toolbar…')) {
             if ($menu.Items.name -notcontains $name) { throw "Missing Tools option: $name" }
         }
         Ui @('send-keys', 'esc', '--via', 'send-input') | Out-Null
@@ -4104,10 +4105,10 @@ try {
 
         Tool-Option 'Customize toolbar…'
         Wait-Ui { param($items) $items.automationId -contains 'ToolbarFavoritesOption' }
-        $features = 'Favorites', 'Notes', 'Watches', 'Journal', 'SavedSearches', 'Workspaces', 'Sidebar', 'BottomPanel'
+        $features = 'Favorites', 'Notes', 'Watches', 'Journal', 'SavedSearches', 'Workspaces', 'AgentChat', 'Sidebar', 'BottomPanel'
         foreach ($feature in $features) { Ui @('invoke', "Toolbar${feature}Option", '--action', 'toggle-on') | Out-Null }
         $toolbarSettings = Join-Path $dataFolder 'settings.json'
-        if ((Get-Content $toolbarSettings -Raw | ConvertFrom-Json).ToolbarButtons -ne 255) { throw 'Toolbar choices were not persisted.' }
+        if ((Get-Content $toolbarSettings -Raw | ConvertFrom-Json).ToolbarButtons -ne 511) { throw 'Toolbar choices were not persisted.' }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'toolbar-settings.png')) | Out-Null
         Browser
         if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1600, 950, 0x16)) { throw 'Could not widen the toolbar fixture.' }
@@ -4144,7 +4145,7 @@ try {
         Set-TestWindowForeground
         Ui @('click', '--at', "$([int]($shortcutsMore[0].x + $shortcutsMore[0].width / 2)),$([int]($shortcutsMore[0].y + $shortcutsMore[0].height / 2))") | Out-Null
         $shortcutMenu = Read-ContextMenu 'Favorites'
-        foreach ($name in 'Favorites', 'Notes', 'Watches', 'Change journal', 'Saved searches', 'Workspaces', 'Right sidebar', 'Bottom panel') {
+        foreach ($name in 'Favorites', 'Notes', 'Watches', 'Change journal', 'Saved searches', 'Workspaces', 'Agent chat', 'Right sidebar', 'Bottom panel') {
             if ($shortcutMenu.Items.name -notcontains $name) { throw "Missing overflow shortcut: $name" }
         }
         $favoriteShortcut = @($shortcutMenu.Items | Where-Object name -eq 'Favorites')[0]
@@ -5649,8 +5650,10 @@ try {
             Ui @('invoke', ('RegFileLayout' + $Mode), '--action', 'select') | Out-Null
             Wait-Ui { param($items)
                 $hasEditor = $items.automationId -contains 'RegFileSource'
-                $hasPreview = $items.automationId -contains 'RegFileKeys'
-                $hasEditor -eq ($Mode -ne 'Preview') -and $hasPreview -eq ($Mode -ne 'Editor')
+                $hasTree = $items.automationId -contains 'RegFileKeys'
+                $hasValues = $items.automationId -contains 'RegFileValues'
+                $hasEditor -eq ($Mode -in 'Editor', 'Both') -and $hasTree -eq ($Mode -in 'Preview', 'Both') -and
+                    $hasValues -eq ($Mode -ne 'Editor')
             }
         }
         function Read-SourceCharacterMetrics {
@@ -5849,6 +5852,8 @@ try {
                 $leaf = Pick 'TreeItem' ($classKey.Split([char]92))[-1]
                 Ui @('invoke', $leaf.selector, '--action', 'expand') | Out-Null
                 Wait-Ui { param($items) $items.name -contains 'Removed (Delete)' -and $items.name -contains 'Reset (Delete, then recreate)' }
+                Ui @('click', $leaf.selector) | Out-Null
+                Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*RegeditViewFixture*' }).Count -eq 1 }
 
                 for ($navigation = 0; $navigation -lt 3; $navigation++) {
                     $valueRow = @(Read-Ui | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*RegeditViewFixture*' })
@@ -5904,9 +5909,30 @@ try {
                 if ($editorOnly.width -le $splitSource.width + 100) { throw 'Editor-only layout did not reclaim preview space.' }
                 Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'registry-file-editor-only.png')) | Out-Null
                 Set-PreviewLayout 'Preview'
-                $previewOnly = @(Read-Ui | Where-Object automationId -eq 'RegFileKeys')[0]
-                if ($previewOnly.width -le $splitSource.width + 100) { throw 'Preview-only layout did not reclaim editor space.' }
+                $previewOnly = @(Read-Ui)
+                $previewKeys = @($previewOnly | Where-Object automationId -eq 'RegFileKeys')[0]
+                $previewValues = @($previewOnly | Where-Object automationId -eq 'RegFileValues')[0]
+                $previewDivider = @($previewOnly | Where-Object automationId -eq 'RegFileValuesResize')[0]
+                if (-not $previewKeys -or -not $previewValues -or -not $previewDivider -or
+                    $previewKeys.x + $previewKeys.width -gt $previewValues.x -or
+                    [Math]::Abs($previewKeys.y - $previewValues.y) -gt 2 -or
+                    $previewValues.x + $previewValues.width - $previewKeys.x -le $splitSource.width + 100) {
+                    throw 'Preview-only layout did not put keys and values side by side across the available width.'
+                }
+                Ui @('send-keys', 'right', '--target', 'RegFileValuesResize', '--via', 'send-input') | Out-Null
+                Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'RegFileValuesResize' -and $_.x -gt $previewDivider.x + 10 }).Count -eq 1 }
                 Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'registry-file-preview-only.png')) | Out-Null
+                Set-PreviewLayout 'AllChanges'
+                Wait-Ui { param($items)
+                    $paths = @($items | Where-Object automationId -eq 'RegFileGroupPath').name
+                    $paths -contains "HKEY_CURRENT_USER\$classKey" -and $paths -contains "HKEY_CURRENT_USER\$classKey\Removed"
+                }
+                Ui @('wait-for', 'RegFileOpenKey', '-p', 'IsEnabled', '--value', 'True', '-t', '3000') | Out-Null
+                $allValues = @(Read-Ui | Where-Object automationId -eq 'RegFileValues')[0]
+                if ($allValues.width -le $previewValues.width + 100) { throw 'All changes did not use the space from the key tree.' }
+                Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'registry-file-all-changes.png')) | Out-Null
+                Set-PreviewLayout 'Preview'
+                if ((Read-Ui).automationId -contains 'RegFileGroupPath') { throw 'The single-key preview kept the All changes groups.' }
                 Ui @('send-keys', 'left', '--target', 'RegFileLayoutPreview', '--via', 'send-input') | Out-Null
                 Ui @('wait-for', 'RegFileLayoutBoth', '-p', 'IsSelected', '--value', 'True', '-t', '3000') | Out-Null
                 Wait-Ui { param($items) $items.automationId -contains 'RegFileSource' -and $items.automationId -contains 'RegFileKeys' }
@@ -5924,7 +5950,7 @@ try {
                 Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*RegeditViewFixture*REG_SZ, 32abcd, line*' }).Count -eq 1 }
                 Set-PreviewLayout 'Both'
                 Ui @('focus', $typingEditor.selector) | Out-Null
-                foreach ($mode in @(@('alt+1','Editor'), @('alt+3','Preview'), @('alt+2','Both'))) {
+                foreach ($mode in @(@('alt+1','Editor'), @('alt+3','Preview'), @('alt+4','AllChanges'), @('alt+2','Both'))) {
                     Ui @('send-keys', $mode[0], '--via', 'send-input') | Out-Null
                     Ui @('wait-for', ('RegFileLayout' + $mode[1]), '-p', 'IsSelected', '--value', 'True', '-t', '3000') | Out-Null
                 }
@@ -5979,15 +6005,16 @@ try {
                 Ui @('send-keys', 'ctrl+c', '--target', $typingEditor.selector, '--via', 'send-input') | Out-Null
                 Assert-Clipboard '32abcd' 'registry-file-selection-after-font.txt' 'font selection sentinel'
 
-                foreach ($defaultView in 0, 2) {
-                    if ($defaultView -eq 2) {
+                foreach ($defaultView in 0, 3, 2) {
+                    if ($defaultView -ne 0) {
                         Ui @('send-keys', 'ctrl+,', '--via', 'send-input', '--target', $typingEditor.selector) | Out-Null
                         try {
                             $script:mainWindow = $originalWindow
                             [UxTestWindow]::TargetWindow = $originalWindow
                             Wait-Ui { param($items) $items.automationId -contains 'EditorLayoutSelector' }
-                            Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'EditorLayoutSelector') | Out-Null
-                            Wait-Ui { param($items) (Get-Content $settingsFile -Raw | ConvertFrom-Json).RegistryFileLayout -eq 2 }
+                            $layoutKey = if ($defaultView -eq 3) { 'end' } else { 'up' }
+                            Ui @('send-keys', $layoutKey, '--via', 'send-input', '--target', 'EditorLayoutSelector') | Out-Null
+                            Wait-Ui { param($items) (Get-Content $settingsFile -Raw | ConvertFrom-Json).RegistryFileLayout -eq $defaultView }
                         } finally {
                             $script:mainWindow = $previewWindow
                             [UxTestWindow]::TargetWindow = $previewWindow
@@ -6015,10 +6042,11 @@ try {
                         Ui @('wait-for', 'RegFileImport', '-p', 'IsEnabled', '--value', 'True', '-t', '10000') | Out-Null
                         Wait-Ui { param($items)
                             $hasEditor = $items.automationId -contains 'RegFileSource'
-                            $hasPreview = $items.automationId -contains 'RegFileKeys'
-                            $hasEditor -eq ($defaultView -eq 0) -and $hasPreview -eq ($defaultView -eq 2)
+                            $hasTree = $items.automationId -contains 'RegFileKeys'
+                            $hasGroups = $items.automationId -contains 'RegFileGroupPath'
+                            $hasEditor -eq ($defaultView -eq 0) -and $hasTree -eq ($defaultView -eq 2) -and $hasGroups -eq ($defaultView -eq 3)
                         }
-                        $layoutName = if ($defaultView -eq 0) { 'editor' } else { 'preview' }
+                        $layoutName = @('editor', 'split', 'preview', 'all-changes')[$defaultView]
                         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory ('registry-file-default-' + $layoutName + '.png'))) | Out-Null
                         $closeTarget = 'RegFileMenu'
                         if ($defaultView -eq 0) {
@@ -6137,8 +6165,7 @@ try {
                 Ui @('send-keys', 'alt+i', '--via', 'send-input') | Out-Null
                 Wait-Ui { param($items) @($items | Where-Object { $_.name -like '*32-bit registry*' -and $_.name -like '*current editor contents*' }).Count -gt 0 }
                 Primary
-                Wait-Ui { param($items) $items.name -contains 'Import complete' }
-                Wait-Ui { param($items) @($items | Where-Object { $_.name -like '*File recommends: Sign out.*' }).Count -gt 0 }
+                Wait-Ui { param($items) $items.name -contains 'Import complete' -and ($items.name -like '*File recommends: Sign out.*') }
                 Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'registry-file-follow-up.png')) | Out-Null
                 if ([IO.File]::ReadAllText($importFile) -match 'unsaved') { throw 'Import saved the edited source file.' }
                 [UxTestWindow]::CloseWindow($originalWindow)

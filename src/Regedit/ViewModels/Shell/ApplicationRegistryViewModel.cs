@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.Input;
+using JPSoftworks.Regedit.Core.Import;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
@@ -80,12 +81,30 @@ internal sealed partial class ApplicationRegistryViewModel(
             });
     }
 
-    internal RegistryFilePreviewViewModel CreateFilePreview(RegistryView view, IRegistryFileDialogs fileDialogs)
+    internal RegistryFilePreviewViewModel CreateFilePreview(
+        RegistryView view,
+        IRegistryFileDialogs fileDialogs,
+        RegistryProposal? proposal = null,
+        Func<RegistryProposal, Task<RegistryProposal.ApplyOutcome>>? applyProposal = null)
     {
-        var model = new RegistryFilePreviewViewModel(view, window.RegistryFileLayout, fileDialogs, this.ImportPreviewAsync, logger);
+        var model = new RegistryFilePreviewViewModel(
+            view, window.RegistryFileLayout, fileDialogs, this.ImportPreviewAsync, logger, proposal, applyProposal);
         model.OpenKeyRequested += location => window.OpenBrowser(location);
         model.SettingsRequested += () => window.OpenRegistryFileEditorSettingsCommand.Execute(null);
         return model;
+    }
+
+    internal async Task<RegistryProposal.ApplyOutcome> ApplyProposalAsync(RegistryProposal proposal)
+    {
+        try
+        {
+            return await Task.Run(() => proposal.Apply(registry));
+        }
+        finally
+        {
+            await this.RefreshAfterImportAsync();
+            journal.RegistryActivityCompleted();
+        }
     }
 
     internal async Task ImportPreviewAsync(string snapshot, string source, RegistryView view)

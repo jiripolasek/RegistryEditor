@@ -17,6 +17,12 @@ using JPSoftworks.Regedit.ViewModels.Browser;
 using Microsoft.Win32;
 using Registry = Microsoft.Win32.Registry;
 
+if (args.FirstOrDefault() == "--model-selection-agent")
+{
+    AgentSessionOptionsTests.RunModelAgent();
+    return;
+}
+
 if (args.FirstOrDefault() == "--settings-writer")
 {
     await SettingsConcurrencyTests.RunWriterAsync(args);
@@ -119,6 +125,12 @@ AddAsync("investigation-view-model", () => InvestigationViewModelTests.RunAsync(
 AddAsync("branch-workflow", () => BranchWorkflowTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("registry-file", () => RegistryFileTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("registry-file-view-model", () => RegistryFilePreviewViewModelTests.RunAsync(Check));
+AddAsync("copilot-proposal", () => RegistryFilePreviewViewModelTests.ProposalAsync(Check, args.Contains("--registry")));
+AddAsync("agent-session-options", () => AgentSessionOptionsTests.RunAsync(Check));
+AddAsync("agent-registry-tools", () => RegistryAgentToolsTests.RunAsync(Check, args.Contains("--registry")));
+AddAsync("agent-notes", () => RegistryAgentToolsTests.RunNotesAsync(Check));
+Add("conversation-history", () => ConversationHistoryTests.Run(Check));
+AddAsync("agent-chat-persistence", () => AgentChatPersistenceTests.RunAsync(Check));
 AddAsync("large-value", () => LargeValueTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("registry-export", () => RegistryExportTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("registry-usage", () => RegistryUsageTests.RunAsync(Check, Throws<OperationCanceledException>, args.Contains("--registry")));

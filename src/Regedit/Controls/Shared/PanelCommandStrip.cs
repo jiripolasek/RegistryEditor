@@ -101,7 +101,7 @@ public sealed partial class PanelCommandStrip : StackPanel
 
     private ButtonBase CreateButton(ToolCommand command)
     {
-        IconElement icon = command.IconSource is { } source
+        IconElement icon = command.CreateIconSource() is { } source
             ? new IconSourceElement { IconSource = source }
             : new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol), FontSize = 16 };
         ButtonBase button;
@@ -128,7 +128,7 @@ public sealed partial class PanelCommandStrip : StackPanel
 
     private static void Apply(ToolCommand command, ButtonBase button)
     {
-        if (command.IconSource is null && button.Content is FontIcon icon)
+        if (!command.HasIconSource && button.Content is FontIcon icon)
         {
             icon.Glyph = SymbolGlyphs.Get(command.Symbol);
         }
@@ -171,7 +171,7 @@ public sealed partial class PanelCommandStrip : StackPanel
             MenuFlyoutItem item = command.IsToggle ? new ToggleMenuFlyoutItem { IsChecked = command.IsChecked } : new MenuFlyoutItem();
             item.Text = command.Label;
             item.KeyboardAcceleratorTextOverride = command.ShortcutText ?? string.Empty;
-            item.Icon = command.IconSource is { } source
+            item.Icon = command.CreateIconSource() is { } source
                 ? new IconSourceElement { IconSource = source }
                 : new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
             item.Command = command.Flyout is null ? command.Command : null;

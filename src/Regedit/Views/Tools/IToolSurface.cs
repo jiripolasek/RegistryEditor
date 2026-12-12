@@ -12,7 +12,7 @@ internal interface IToolSurface
 {
     ToolKind Tool { get; }
 
-    Button MenuButton { get; }
+    Button? MenuButton { get; }
 
     IReadOnlyList<ToolCommand> PanelCommands { get; }
 

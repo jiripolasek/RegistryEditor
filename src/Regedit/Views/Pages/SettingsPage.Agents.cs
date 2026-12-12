@@ -1,0 +1,536 @@
+// ------------------------------------------------------------
+// Copyright (c) Jiri Polasek. All rights reserved.
+// ------------------------------------------------------------
+
+using System.ComponentModel;
+using System.Text.Json;
+using CommunityToolkit.WinUI.Controls;
+using JPSoftworks.Regedit.Dialogs;
+using JPSoftworks.Regedit.Infrastructure.Input;
+using JPSoftworks.Regedit.Models.Settings;
+using JPSoftworks.Regedit.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Windows.System;
+
+namespace JPSoftworks.Regedit.Views.Pages;
+
+public sealed partial class SettingsPage
+{
+    private ComboBox? _registryAccessPicker;
+
+    internal void ShowAgentSettings()
+    {
+        if (this._registryAccessPicker is { } picker)
+        {
+            this.ShowShortcuts(false, picker, this.AgentSettingsHeading);
+        }
+    }
+
+    private void AddAgentSettings(AgentChatStore store, WindowDialogPresenter dialogs)
+    {
+        this.AgentChatShortcutButton.Click += async (_, _) => await this.ChangeAgentChatShortcutAsync(dialogs);
+        this.AgentSettingsSection.Children.Add(this.CreateRegistryAccessSettings(store));
+        this.AgentSettingsSection.Children.Add(CreateAgentInstructionsSettings(store));
+        foreach (var provider in AgentProviderInfo.All)
+        {
+            this.AgentSettingsSection.Children.Add(CreateAgentSettings(provider, store));
+        }
+
+        this.AgentSettingsSection.Children.Add(CreateCustomAgentSettings(store, ((App)Application.Current).AgentChats, dialogs));
+        this.AgentSettingsSection.Visibility = Visibility.Visible;
+        this.SettingsScroll.RegisterAnchorCandidate(this.AgentSettingsHeading);
+    }
+
+    private async Task ChangeAgentChatShortcutAsync(WindowDialogPresenter dialogs)
+    {
+        var saved = this.ViewModel.AgentChatShortcut;
+        var candidate = saved;
+        var recorder = new TextBox
+        {
+            IsReadOnly = true,
+            Text = this.ViewModel.AgentChatShortcutLabel
+        };
+        AutomationProperties.SetName(recorder, "Agent chat shortcut");
+        AutomationProperties.SetAutomationId(recorder, "RecordAgentChatShortcut");
+        var status = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Warning };
+        var dialog = new ContentDialog
+        {
+            Title = "Open Agent chat shortcut",
+            Content = new StackPanel { Spacing = 8, Children = { recorder, status } },
+            PrimaryButtonText = "Save",
+            SecondaryButtonText = "Reset to default",
+            CloseButtonText = "Cancel",
+            IsPrimaryButtonEnabled = false,
+            IsSecondaryButtonEnabled = saved is not null
+        };
+        dialog.Opened += (_, _) => recorder.Focus(FocusState.Keyboard);
+        recorder.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key is VirtualKey.Tab or VirtualKey.Escape or VirtualKey.Enter
+                or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl
+                or VirtualKey.Menu or VirtualKey.LeftMenu or VirtualKey.RightMenu
+                or VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift
+                or VirtualKey.LeftWindows or VirtualKey.RightWindows)
+            {
+                return;
+            }
+
+            args.Handled = true;
+            var shortcut = new AgentChatShortcut((ConsoleKey)args.Key, RegistryKeyboardShortcuts.Modifiers);
+            var error = RegistryKeyboardShortcuts.IsWindowsDown || RegistryKeyboardShortcuts.IsAltGraphDown
+                ? "Try a function key, or hold Ctrl with a letter or number."
+                : shortcut.ValidationError();
+            status.Message = error ?? string.Empty;
+            status.IsOpen = error is not null;
+            dialog.IsPrimaryButtonEnabled = error is null && shortcut != saved;
+            if (error is null)
+            {
+                candidate = shortcut;
+                recorder.Text = shortcut.ToString();
+            }
+        };
+
+        var result = await dialogs.ShowAsync(dialog);
+        if (result == ContentDialogResult.Primary)
+        {
+            this.ViewModel.AgentChatShortcut = candidate;
+        }
+        else if (result == ContentDialogResult.Secondary)
+        {
+            this.ViewModel.AgentChatShortcut = null;
+        }
+    }
+
+    private StackPanel CreateRegistryAccessSettings(AgentChatStore store)
+    {
+        const string title = "Registry access";
+        var picker = new ComboBox
+        {
+            ItemsSource = new[] { "Ask before expanding", "Stay within context", "Allow all local registry reads" }
+        };
+        this._registryAccessPicker = picker;
+        AutomationProperties.SetName(picker, title);
+        AutomationProperties.SetAutomationId(picker, "AgentRegistryAccessPolicy");
+        var card = new SettingsCard { Header = title, Content = picker };
+        var status = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
+        var syncing = false;
+        var saved = AgentRegistryAccess.AskBeforeExpanding;
+        card.Loaded += (_, _) =>
+        {
+            try
+            {
+                saved = store.ReadRegistryAccess();
+                status.IsOpen = false;
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                ShowError(ex);
+            }
+
+            ShowChoice();
+        };
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (syncing || picker.SelectedIndex < 0 || (AgentRegistryAccess)picker.SelectedIndex == saved)
+            {
+                return;
+            }
+
+            try
+            {
+                var access = (AgentRegistryAccess)picker.SelectedIndex;
+                store.SaveRegistryAccess(access);
+                saved = access;
+                UpdateDescription();
+                status.IsOpen = false;
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                ShowError(ex);
+                ShowChoice();
+            }
+        };
+        return new StackPanel { Spacing = 4, Children = { card, status } };
+
+        void ShowChoice()
+        {
+            syncing = true;
+            picker.SelectedIndex = (int)saved;
+            syncing = false;
+            UpdateDescription();
+        }
+
+        void UpdateDescription() =>
+            card.Description = saved == AgentRegistryAccess.AllowAllLocalReads
+                ? "All agents can read accessible local keys in both registry views. Only you can apply proposed changes after review."
+                : "Shared by all agents. Registry access is read-only. Only you can apply proposed changes after review.";
+
+        void ShowError(Exception ex)
+        {
+            status.Message = ex.Message;
+            status.IsOpen = true;
+        }
+    }
+
+    private static SettingsCard CreateAgentInstructionsSettings(AgentChatStore store)
+    {
+        const string title = "Custom instructions";
+        var editor = CreateInstructionsEditor("AgentInstructions");
+        var save = new Button { Content = "Save instructions", IsEnabled = false };
+        var status = new InfoBar { IsClosable = false };
+        AutomationProperties.SetName(editor, title);
+        AutomationProperties.SetAutomationId(save, "SaveAgentInstructions");
+        var card = new SettingsCard
+        {
+            Header = title,
+            Description = "Included with chat messages to all agents.",
+            ContentAlignment = ContentAlignment.Vertical,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new StackPanel { Spacing = 8, Children = { editor, save, status } }
+        };
+
+        var saved = string.Empty;
+        card.Loaded += (_, _) =>
+        {
+            if (save.IsEnabled)
+            {
+                return;
+            }
+
+            try
+            {
+                saved = store.ReadInstructions();
+                editor.Text = saved;
+                status.IsOpen = false;
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                ShowStatus(ex.Message, InfoBarSeverity.Error);
+            }
+        };
+        editor.TextChanged += (_, _) =>
+        {
+            save.IsEnabled = ReadEditor() != saved;
+            if (save.IsEnabled)
+            {
+                status.IsOpen = false;
+            }
+        };
+        save.Click += (_, _) =>
+        {
+            var instructions = ReadEditor();
+            try
+            {
+                store.SaveInstructions(instructions);
+                saved = instructions;
+                save.IsEnabled = false;
+                ShowStatus("Instructions saved.", InfoBarSeverity.Success);
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                ShowStatus(ex.Message, InfoBarSeverity.Error);
+            }
+        };
+        return card;
+
+        string ReadEditor() => ReadInstructionsText(editor) ?? string.Empty;
+
+        void ShowStatus(string message, InfoBarSeverity severity)
+        {
+            status.Message = message;
+            status.Severity = severity;
+            status.IsOpen = true;
+        }
+    }
+
+    private static SettingsExpander CreateAgentSettings(AgentProviderInfo provider, AgentChatStore store)
+    {
+        var id = $"AgentSettings{provider.Id}";
+        var expander = new SettingsExpander { Header = provider.Name };
+        AutomationProperties.SetAutomationId(expander, id);
+        var executable = new TextBox
+        {
+            Header = provider.Id == AgentProvider.Copilot ? "CLI executable path" : "ACP adapter path",
+            PlaceholderText = "Detect automatically",
+            MaxLength = 1024
+        };
+        var model = new TextBox { Header = "Default model ID", PlaceholderText = "Provider default", MaxLength = 128 };
+        var effort = new TextBox { Header = "Default reasoning effort ID", PlaceholderText = "Model default", MaxLength = 64 };
+        var instructions = CreateInstructionsEditor(id + "Instructions", header: "Additional instructions");
+        var useByok = new CheckBox { Content = "Bring your own key (BYOK)" };
+        var apiUrl = new TextBox
+        {
+            Header = provider.Id switch
+            {
+                AgentProvider.Copilot => "OpenAI-compatible API base URL",
+                AgentProvider.Codex => "Responses API base URL",
+                _ => "Anthropic API base URL"
+            },
+            PlaceholderText = provider.DefaultApiBaseUrl,
+            MaxLength = 1024
+        };
+        var apiModel = new TextBox
+        {
+            Header = "API model ID",
+            MaxLength = 128,
+            Visibility = provider.Id == AgentProvider.Copilot ? Visibility.Visible : Visibility.Collapsed
+        };
+        var apiFormat = new ComboBox
+        {
+            Header = "API format",
+            ItemsSource = new[] { "Chat Completions", "Responses" },
+            SelectedIndex = 0,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Visibility = apiModel.Visibility
+        };
+        var password = new PasswordBox { Header = "API key", MaxLength = 4096, PasswordRevealMode = PasswordRevealMode.Hidden };
+        var apiFields = new StackPanel
+        {
+            Spacing = 8, Visibility = Visibility.Collapsed, Children = { apiUrl, apiFormat, apiModel, password }
+        };
+        var save = new Button { Content = "Save", IsEnabled = false };
+        var status = new InfoBar { IsClosable = false };
+        AgentProviderSettings? saved = null;
+        AutomationProperties.SetAutomationId(executable, id + "Path");
+        AutomationProperties.SetAutomationId(model, id + "Model");
+        AutomationProperties.SetAutomationId(effort, id + "Effort");
+        AutomationProperties.SetAutomationId(useByok, id + "Byok");
+        AutomationProperties.SetAutomationId(apiUrl, id + "ApiUrl");
+        AutomationProperties.SetAutomationId(apiFormat, id + "ApiFormat");
+        AutomationProperties.SetAutomationId(apiModel, id + "ApiModel");
+        AutomationProperties.SetAutomationId(password, id + "ApiKey");
+        AutomationProperties.SetAutomationId(save, id + "Save");
+        AutomationProperties.SetAutomationId(status, id + "Status");
+        AutomationProperties.SetName(save, $"Save {provider.Name} settings");
+        var connection = CreateAgentConnectionTest(provider, id, ReadTestSettings, executable, model, apiModel, apiUrl, password);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { save, connection.Button } };
+        var card = new SettingsCard
+        {
+            ContentAlignment = ContentAlignment.Vertical,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    executable,
+                    model,
+                    effort,
+                    instructions,
+                    useByok,
+                    apiFields,
+                    actions,
+                    status,
+                    connection.Status
+                }
+            }
+        };
+        expander.Items.Add(card);
+
+        executable.TextChanged += Inputs_Changed;
+        model.TextChanged += Inputs_Changed;
+        effort.TextChanged += Inputs_Changed;
+        instructions.TextChanged += Inputs_Changed;
+        apiUrl.TextChanged += Inputs_Changed;
+        apiModel.TextChanged += Inputs_Changed;
+        apiFormat.SelectionChanged += (_, _) => UpdateEditState();
+        password.PasswordChanged += (_, _) => UpdateEditState();
+        useByok.Checked += (_, _) => UpdateEditState();
+        useByok.Unchecked += (_, _) => UpdateEditState();
+        expander.Collapsed += (_, _) => connection.Reset();
+        expander.Expanded += (_, _) =>
+        {
+            if (HasEdits())
+            {
+                return;
+            }
+
+            try
+            {
+                ShowSettings(store.ReadSettings(provider));
+                status.IsOpen = false;
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                ShowStatus(ex.Message, InfoBarSeverity.Error);
+            }
+        };
+
+        save.Click += (_, _) =>
+        {
+            if (saved is not { } original)
+            {
+                return;
+            }
+
+            var edited = ReadInputs(original);
+            if (edited.Executable != original.Executable && edited.Executable is { } path && !provider.IsExecutablePath(path))
+            {
+                ShowStatus("Enter the full path of an installed executable.", InfoBarSeverity.Error);
+                executable.Focus(FocusState.Programmatic);
+                return;
+            }
+
+            try
+            {
+                var key = ReadKey(edited);
+                var changeByok = edited.Byok != original.Byok || key is not null;
+                if (changeByok && edited.Byok is { } byok)
+                {
+                    provider.ValidateByok(byok, key is not null || byok.ProtectedKey is not null);
+                    edited = PrepareCredentials(original, edited, key);
+                }
+
+                ShowSettings(
+                    store.UpdateSettings(
+                        provider, latest =>
+                        {
+                            if (changeByok && latest.Byok != original.Byok)
+                            {
+                                throw new IOException("BYOK settings changed in another window. Reopen Settings and apply your changes.");
+                            }
+
+                            return latest with
+                            {
+                                Executable = edited.Executable != original.Executable ? edited.Executable : latest.Executable,
+                                Model = edited.Model != original.Model ? edited.Model : latest.Model,
+                                Effort = edited.Effort != original.Effort ? edited.Effort : latest.Effort,
+                                Instructions = edited.Instructions != original.Instructions ? edited.Instructions : latest.Instructions,
+                                Byok = changeByok ? edited.Byok : latest.Byok
+                            };
+                        }));
+                ShowStatus("Settings saved.", InfoBarSeverity.Success);
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                ShowStatus(ex.Message, InfoBarSeverity.Error);
+            }
+        };
+        return expander;
+
+        AgentProviderSettings ReadTestSettings()
+        {
+            var baseline = saved ?? store.ReadSettings(provider);
+            var edited = ReadInputs(baseline);
+            return PrepareCredentials(baseline, edited, ReadKey(edited));
+        }
+
+        string? ReadKey(AgentProviderSettings settings)
+        {
+            var key = settings.Byok is null ? null : OptionalAgentSetting(password.Password);
+            if (key?.Any(char.IsControl) == true)
+            {
+                throw new ArgumentException("Enter the API key on a single line.");
+            }
+
+            return key;
+        }
+
+        AgentProviderSettings PrepareCredentials(AgentProviderSettings original, AgentProviderSettings edited, string? key)
+        {
+            if (edited.Byok is not { } byok || (byok == original.Byok && key is null))
+            {
+                return edited;
+            }
+
+            if (key is null
+                && original.Byok is { ProtectedKey: not null } previous
+                && provider.GetApiEndpoint(previous).GetLeftPart(UriPartial.Authority)
+                != provider.GetApiEndpoint(byok).GetLeftPart(UriPartial.Authority))
+            {
+                throw new ArgumentException("Enter an API key for the new host. To clear a saved key, turn off BYOK and save.");
+            }
+
+            return edited with
+            {
+                Byok = byok with
+                {
+                    Revision = Guid.NewGuid(), ProtectedKey = key is null ? byok.ProtectedKey : AgentApiKeyProtection.Protect(key)
+                }
+            };
+        }
+
+        AgentProviderSettings ReadInputs(AgentProviderSettings baseline) => baseline with
+        {
+            Executable = OptionalAgentSetting(executable.Text),
+            Model = OptionalAgentSetting(model.Text),
+            Effort = OptionalAgentSetting(effort.Text),
+            Instructions = ReadInstructionsText(instructions),
+            Byok = useByok.IsChecked == true
+                ? new AgentByokSettings(
+                    baseline.Byok?.Revision ?? Guid.Empty, OptionalAgentSetting(apiUrl.Text), OptionalAgentSetting(apiModel.Text),
+                    baseline.Byok?.ProtectedKey, apiFormat.SelectedIndex == 1)
+                : null
+        };
+
+        bool HasEdits() => saved is not null
+                           && (ReadInputs(saved) != saved || useByok.IsChecked == true && !string.IsNullOrWhiteSpace(password.Password));
+
+        void Inputs_Changed(object sender, TextChangedEventArgs args) => UpdateEditState();
+
+        void UpdateEditState()
+        {
+            connection.Reset();
+            var useApiModel = provider.Id == AgentProvider.Copilot && useByok.IsChecked == true;
+            apiFields.Visibility = useByok.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            model.Visibility = useApiModel ? Visibility.Collapsed : Visibility.Visible;
+            card.Description = useApiModel
+                ? "Use the model ID your API endpoint expects."
+                : "Leave the model blank to reuse the last model used with this agent.";
+            save.IsEnabled = HasEdits();
+            if (save.IsEnabled)
+            {
+                status.IsOpen = false;
+            }
+        }
+
+        void ShowSettings(AgentProviderSettings settings)
+        {
+            saved = settings;
+            executable.Text = settings.Executable ?? string.Empty;
+            model.PlaceholderText = settings.LastModelId is { } last ? $"Last used: {last}" : "Provider default";
+            model.Text = settings.Model ?? string.Empty;
+            effort.Text = settings.Effort ?? string.Empty;
+            instructions.Text = settings.Instructions ?? string.Empty;
+            useByok.IsChecked = settings.Byok is not null;
+            apiUrl.Text = settings.Byok?.BaseUrl ?? string.Empty;
+            apiModel.Text = settings.Byok?.Model ?? string.Empty;
+            apiFormat.SelectedIndex = settings.Byok?.UseResponsesApi == true ? 1 : 0;
+            password.Password = string.Empty;
+            password.PlaceholderText = settings.Byok?.ProtectedKey is not null ? "Leave blank to keep the saved key" :
+                provider.Id == AgentProvider.Claude ? "Enter your Anthropic API key" : "Optional for endpoints without authentication";
+            UpdateEditState();
+        }
+
+        void ShowStatus(string message, InfoBarSeverity severity)
+        {
+            status.Message = message;
+            status.Severity = severity;
+            status.IsOpen = true;
+        }
+    }
+
+    private static string? OptionalAgentSetting(string value) => value.Trim() is { Length: > 0 } text ? text : null;
+
+    private static TextBox CreateInstructionsEditor(string id, string? header = null, string? value = null)
+    {
+        var editor = new TextBox
+        {
+            Header = header,
+            Text = value ?? string.Empty,
+            AcceptsReturn = true,
+            Height = 96,
+            TextWrapping = TextWrapping.Wrap
+        };
+        AutomationProperties.SetAutomationId(editor, id);
+        return editor;
+    }
+
+    private static string? ReadInstructionsText(TextBox editor) =>
+        string.IsNullOrWhiteSpace(editor.Text) ? null : editor.Text.ReplaceLineEndings("\n");
+
+    private static bool IsAgentSettingsError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or JsonException or ArgumentException or Win32Exception;
+}

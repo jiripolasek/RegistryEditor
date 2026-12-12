@@ -3,9 +3,13 @@
 // ------------------------------------------------------------
 
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using JPSoftworks.Regedit.Core.Import;
+using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Dialogs;
+using JPSoftworks.Regedit.Models.Files;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
@@ -42,6 +46,625 @@ internal static class RegistryFilePreviewViewModelTests
         {
             directory.Delete(true);
         }
+    }
+
+    internal static async Task ProposalAsync(Action<bool, string> check, bool registry)
+    {
+        var target = RegistryLocation.Parse(Key, RegistryView.Registry32);
+        var before = new RegistryValue(
+            "TimeoutSeconds", RegistryValueType.DWord, RegistryValue.ParseData(RegistryValueType.DWord, "60", hex: false));
+        var multi = new RegistryValue(
+            "New Value #99", RegistryValueType.MultiString, Encoding.Unicode.GetBytes("first\0two\r\nlines\0 space \0\0"));
+        var emptyMulti = new RegistryValue("New Value #999", RegistryValueType.MultiString, [0, 0]);
+        var binary = new RegistryValue("Bytes", RegistryValueType.Binary, [0x00, 0xff]);
+        var malformed = new RegistryValue("Malformed DWORD", RegistryValueType.DWord, [0x01]);
+        var mcp = new RegistryProposalMcp(
+            new RegistryService(), (location, offset, _) =>
+            {
+                check(location == target, "The active prompt supplies the observed key and view");
+                return offset switch
+                {
+                    0 => new(6, 1, [Snapshot(before)]),
+                    1 => new(
+                        6, null, [
+                            Snapshot(multi), Snapshot(emptyMulti), Snapshot(binary), Snapshot(malformed),
+                            new("Large value", RegistryValueType.Binary, 4096, null)
+                        ]),
+                    _ => new(6, null, [])
+                };
+            });
+        const string read = """
+                            { "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "read_key", "arguments": {} } }
+                            """;
+        const string submit = """
+                              { "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "submit_proposal", "arguments": {
+                                "reason": "Restore the timeout.\r\n[-HKEY_CURRENT_USER\\Software]", "edits": [{ "name": "TimeoutSeconds", "data": "120" }]
+                              } } }
+                              """;
+        check(IsError(await mcp.HandleAsync(read)), "Copilot registry tools reject calls outside an active prompt");
+        mcp.BeginTurn(target, CancellationToken.None);
+        check(IsError(await mcp.HandleAsync(submit)), "A proposal requires observed values");
+        using var firstPage = ReadToolResult(await mcp.HandleAsync(read));
+        check(
+            firstPage.RootElement.GetProperty("totalValues").GetInt32() == 6
+            && firstPage.RootElement.GetProperty("nextOffset").GetInt32() == 1,
+            "The MCP tool reports the total value count and how to continue");
+        check(
+            IsError(await mcp.HandleAsync(read.Replace("{}", "{\"offset\": -1}", StringComparison.Ordinal)))
+            && IsError(await mcp.HandleAsync(read.Replace("{}", "{\"path\": \"elsewhere\"}", StringComparison.Ordinal))),
+            "The read tool rejects an invalid offset or a target override");
+        using var lastPage = ReadToolResult(await mcp.HandleAsync(read.Replace("{}", "{\"offset\": 1}", StringComparison.Ordinal)));
+        var values = lastPage.RootElement.GetProperty("values");
+        check(
+            !lastPage.RootElement.TryGetProperty("nextOffset", out _)
+            && values[0].GetProperty("name").GetString() == multi.Name
+            && values[0].GetProperty("type").GetString() == "REG_MULTI_SZ"
+            && values[0].GetProperty("data").EnumerateArray().Select(item => item.GetString())
+                .SequenceEqual(["first", "two\r\nlines", " space "])
+            && values[1].GetProperty("name").GetString() == emptyMulti.Name
+            && values[1].GetProperty("data").GetArrayLength() == 0,
+            "The read tool exposes multi-strings as arrays and preserves item boundaries and whitespace");
+        check(
+            !values[2].GetProperty("canPropose").GetBoolean()
+            && values[2].GetProperty("data").GetString() == "00FF"
+            && values[3].GetProperty("dataFormat").GetString() == "hex"
+            && values[3].TryGetProperty("warning", out _), "Binary and malformed data remain visible without granting proposal access");
+        check(
+            values[4].GetProperty("dataOmitted").GetBoolean()
+            && values[4].GetProperty("size").GetInt32() == 4096
+            && !values[4].TryGetProperty("data", out _), "Oversized values retain identifying metadata");
+        check(
+            IsError(await mcp.HandleAsync(submit.Replace("TimeoutSeconds", "Unknown", StringComparison.Ordinal))),
+            "Copilot cannot stage an unobserved value");
+        check(
+            IsError(await mcp.HandleAsync(submit.Replace("TimeoutSeconds", multi.Name, StringComparison.Ordinal))),
+            "Copilot cannot stage an edit to a read-only multi-string");
+        check(
+            IsError(await mcp.HandleAsync(submit.Replace("\"data\":", "\"path\": \"elsewhere\", \"data\":", StringComparison.Ordinal))),
+            "The MCP tool rejects proposals that include a target override");
+        check(!IsError(await mcp.HandleAsync(submit)), "A proposal can use a value observed on an earlier page");
+        var proposal = mcp.EndTurn().Proposal ?? throw new InvalidOperationException("Missing staged proposal.");
+        var exportFolder = Directory.CreateTempSubdirectory("Regedit.ProposalExport.");
+        try
+        {
+            var exportPath = Path.Combine(exportFolder.FullName, "Proposal.reg");
+            await File.WriteAllTextAsync(exportPath, "Previous file contents");
+            await proposal.SaveAsync(exportPath);
+            var exported = await File.ReadAllBytesAsync(exportPath);
+            check(
+                exported.AsSpan().StartsWith(Encoding.Unicode.GetPreamble())
+                && Encoding.Unicode.GetString(
+                    exported, Encoding.Unicode.GetPreamble().Length, exported.Length - Encoding.Unicode.GetPreamble().Length)
+                == proposal.Source
+                && exportFolder.GetFiles().Length == 1,
+                "Saving a proposal writes the unchanged registry source with a UTF-16 BOM and cleans up the temporary file");
+        }
+        finally
+        {
+            exportFolder.Delete(recursive: true);
+        }
+
+        mcp.BeginTurn(target, CancellationToken.None);
+        check(IsError(await mcp.HandleAsync(submit)) && mcp.EndTurn().Proposal is null, "A new prompt must observe the current key again");
+
+        var dialogs = new Dialogs();
+        var applied = 0;
+        var outcome = new RegistryProposal.ApplyOutcome(RegistryProposal.ApplyStatus.Applied, proposal.Edits.Count, Guid.NewGuid());
+        var model = new RegistryFilePreviewViewModel(
+            RegistryView.Registry64, RegistryFileLayout.Split, dialogs,
+            (_, _, _) => throw new InvalidOperationException("A proposal must use journaled writes."), NullLogger.Instance, proposal,
+            appliedProposal =>
+            {
+                check(ReferenceEquals(appliedProposal, proposal), "Apply receives the exact reviewed proposal");
+                applied++;
+                return Task.FromResult(outcome);
+            });
+        await model.OpenProposalAsync();
+        model.SelectRegistry64Command.Execute(null);
+        check(
+            model.TargetRegistryView == RegistryView.Registry32
+            && !model.SelectRegistry64Command.CanExecute(null)
+            && !model.OpenCommand.CanExecute(null), "Proposal preview pins the captured registry view and source");
+        check(
+            model.Document?.Sections is [{ IsDeletion: false }]
+            && model.Rows.Any(row =>
+                row.PreviousData?.Contains("(60)", StringComparison.Ordinal) == true
+                && row.Data.Contains("(120)", StringComparison.Ordinal)),
+            "The .reg proposal displays its old and new values separately without injecting new sections");
+        await model.ImportCommand.ExecuteAsync(null);
+        check(applied == 0 && dialogs.ProposalCalls == 1, "Declining proposal confirmation prevents writes");
+        dialogs.ImportConfirmed = true;
+        await model.ImportCommand.ExecuteAsync(null);
+        check(
+            applied == 1 && dialogs.ImportCalls == 0 && proposal.Outcome == outcome && !model.ImportCommand.CanExecute(null),
+            "An approved proposal applies once through the proposal path");
+        var reopened = new RegistryFilePreviewViewModel(
+            RegistryView.Registry64, RegistryFileLayout.Split, dialogs, (_, _, _) => Task.CompletedTask, NullLogger.Instance, proposal,
+            _ => Task.FromResult(outcome));
+        var reopenedNotices = CaptureNotices(reopened);
+        await reopened.OpenProposalAsync();
+        check(
+            !reopened.ImportCommand.CanExecute(null) && reopenedNotices.Any(notice => notice.Title == "Proposal applied"),
+            "Reviewing a completed proposal shows its outcome and disables apply");
+
+        var linkedProposal = RegistryProposal.Restore(target, [before], proposal.Source);
+        var blockedOutcome = new RegistryProposal.ApplyOutcome(
+            RegistryProposal.ApplyStatus.LinkedTarget, 0, Detail: "Open the destination key and ask for a new proposal there.");
+        var linkedPreview = new RegistryFilePreviewViewModel(
+            RegistryView.Registry32, RegistryFileLayout.Split, dialogs, (_, _, _) => Task.CompletedTask, NullLogger.Instance,
+            linkedProposal, _ => Task.FromResult(blockedOutcome));
+        var linkedNotices = CaptureNotices(linkedPreview);
+        await linkedPreview.OpenProposalAsync();
+        await linkedPreview.ImportCommand.ExecuteAsync(null);
+        check(
+            linkedProposal.Outcome == blockedOutcome
+            && !linkedPreview.ImportCommand.CanExecute(null)
+            && linkedNotices.Any(notice =>
+                notice.Title == "Proposal path contains a registry link" && notice.Message == blockedOutcome.Detail)
+            && AgentChat.CreateArtifact(linkedProposal, 1, DateTimeOffset.UtcNow).Action == "Review original proposal",
+            "A proposal with a linked target remains reviewable and explains how to start a new proposal at the destination");
+
+        var orion = target.Child("Orion");
+        var connectivity = orion.Child("Connectivity");
+        var branchEdits = await RegistryProposal.CreateAsync(
+            target, [new(orion, before, "120"), new(connectivity, before, "180")], "Edit two keys", CancellationToken.None);
+        var mixed = branchEdits.WithRename(RegistryProposal.RestoreRename(target, new("Fabrikam", target.Path, DateTimeOffset.UtcNow)));
+        var mixedPreview = new RegistryFilePreviewViewModel(
+            target.View, RegistryFileLayout.Preview, dialogs, (_, _, _) => Task.CompletedTask, NullLogger.Instance, mixed);
+        await mixedPreview.OpenProposalAsync();
+        check(mixedPreview.Rows is [{ Operation: "Rename key" }], "The proposal opens with only the changes directly on the selected key");
+        mixedPreview.SelectedKeyPath = orion.Address;
+        check(
+            mixedPreview.Rows is [{ TargetKey: var editedKey }] && editedKey == orion,
+            "Selecting a key shows only the edits directly on that key");
+        check(mixedPreview.KeyColumnText(mixedPreview.Rows[0]) == "Orion", "By key shows the proposal-relative key name");
+        mixedPreview.SelectedKeyPath = target.Parent!.Address;
+        check(mixedPreview.Rows.Count == 0, "An ancestor with no changes of its own shows an empty list");
+        mixedPreview.SelectedKeyPath = orion.Address;
+        mixedPreview.Layout = RegistryFileLayout.AllChanges;
+        var groups = RegistryFilePreviewGroup.GroupByKey(mixedPreview.Rows);
+        check(
+            groups.Select(group => group.Key).SequenceEqual([target, orion, connectivity])
+            && groups.SelectMany(group => group).SequenceEqual(mixedPreview.Rows)
+            && mixedPreview.Rows[0] is { Operation: "Rename key", PreviousData: var oldPath }
+            && oldPath == target.Address, "All changes shows the renamed parent under its original path before its descendants");
+        check(
+            mixedPreview.Rows.Select(mixedPreview.KeyColumnText).SequenceEqual([target.Name, "Orion", @"Orion\Connectivity"]),
+            "The Key column keeps the original name and distinguishes nested proposal paths");
+        var opened = new List<RegistryLocation>();
+        mixedPreview.OpenKeyRequested += opened.Add;
+        check(!mixedPreview.OpenKeyCommand.CanExecute(null), "All changes ignores the hidden tree when no row is selected");
+        mixedPreview.SelectedValue = groups[0][0];
+        check(mixedPreview.OpenKeyCommand.CanExecute(null), "Selecting the rename enables opening its original key");
+        mixedPreview.OpenKeyCommand.Execute(null);
+        mixedPreview.SelectedValue = groups[2][0];
+        mixedPreview.OpenKeyCommand.Execute(null);
+        check(opened.SequenceEqual([target, connectivity]), "Open key follows each selected proposal change");
+        mixedPreview.Layout = RegistryFileLayout.Preview;
+        check(
+            mixedPreview.SelectedKeyPath == orion.Address && mixedPreview.Rows is [{ TargetKey: var restoredKey }] && restoredKey == orion,
+            "Switching back to By key restores the selected key");
+
+        if (registry)
+        {
+            await ApplyProposalToRegistryAsync(check);
+            await RenameProposalAsync(check);
+            await MixedProposalAsync(check);
+        }
+
+        static RegistryProposal.ValueSnapshot Snapshot(RegistryValue value) => new(value.Name, value.Type, (uint)value.Data.Length, value);
+
+        static bool IsError(JsonObject? response) => response?["result"]?["isError"]?.GetValue<bool>() == true;
+
+        static JsonDocument ReadToolResult(JsonObject? response) => JsonDocument.Parse(
+            response?["result"]?["content"]?[0]?["text"]?.GetValue<string>()
+            ?? throw new InvalidOperationException("Missing tool result."));
+    }
+
+    private static async Task ApplyProposalToRegistryAsync(Action<bool, string> check)
+    {
+        var target = RegistryLocation.Parse(@"HKCU\Software\Regedit.Copilot.Tests." + Guid.NewGuid().ToString("N"));
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, target.View);
+        var folder = Directory.CreateTempSubdirectory("Regedit.Copilot.JournalTests.");
+        var journal = new RegistryJournal(folder.FullName);
+        var service = new RegistryService { Journal = journal };
+        try
+        {
+            var linkedBranch = RegistryLocation.Parse(@"HKLM\SYSTEM\CurrentControlSet\Control");
+            try
+            {
+                using var linkedKey = service.OpenProposalKey(linkedBranch);
+                check(false, "The proposal handle rejects a registry link anywhere in the path");
+            }
+            catch (RegistryService.SymbolicLinkException)
+            {
+                check(true, "The proposal handle rejects a registry link anywhere in the path");
+            }
+
+            using var key = root.CreateSubKey(target.SubKey);
+            key.SetValue("Timeout", 60, RegistryValueKind.DWord);
+            key.SetValue("Label", "old", RegistryValueKind.String);
+            key.SetValue("New Value #99", new[] { "first", "line 1\r\nline 2" }, RegistryValueKind.MultiString);
+            key.SetValue("New Value #999", new[] { " second ", "third" }, RegistryValueKind.MultiString);
+            key.SetValue("Large value", new byte[4096], RegistryValueKind.Binary);
+            for (var index = 0; index < 32; index++)
+            {
+                key.SetValue($"Fixture {index:00}", index, RegistryValueKind.DWord);
+            }
+
+            var first = RegistryProposal.ReadValuePage(service, target, 0, CancellationToken.None);
+            var last = RegistryProposal.ReadValuePage(
+                service, target, first.NextOffset ?? throw new InvalidOperationException("Missing page continuation."),
+                CancellationToken.None);
+            var values = first.Values.Concat(last.Values).ToArray();
+            check(
+                first.TotalCount == key.ValueCount
+                && last.NextOffset is null
+                && values.Select(value => value.Name).SequenceEqual(key.GetValueNames().Order(StringComparer.OrdinalIgnoreCase)),
+                "Paged reads include every value name in the selected key");
+            check(
+                last.Values.Count(value => value is { Type: RegistryValueType.MultiString, Value: not null }) == 2
+                && values.Single(value => value.Name == "Large value") is { Type: RegistryValueType.Binary, Size: 4096, Value: null },
+                "The registry read includes both multi-strings and preserves metadata for oversized data");
+            var observed = values.Select(value => value.Value).OfType<RegistryValue>().ToArray();
+            var proposal = await RegistryProposal.CreateAsync(
+                target, observed, new Dictionary<string, string> { ["Timeout"] = "120", ["Label"] = "new" }, "Update test values.",
+                CancellationToken.None);
+
+            key.SetValue("Label", "changed after review", RegistryValueKind.String);
+            var conflict = proposal.Apply(service);
+            check(
+                conflict is { Status: RegistryProposal.ApplyStatus.OutOfDate, AppliedCount: 0, JournalEntryId: null }
+                && (int?)key.GetValue("Timeout") == 60
+                && journal.ReadEntries().Length == 0, "A stale value blocks the proposal before any other edit is written");
+            key.SetValue("Label", "old", RegistryValueKind.String);
+            var applied = proposal.Apply(service);
+            var entries = journal.ReadEntries();
+            check(
+                applied is { Status: RegistryProposal.ApplyStatus.Applied, AppliedCount: 2, JournalEntryId: { } entry }
+                && entries.Any(item => item.Id == entry && item.Error is null)
+                && (int?)key.GetValue("Timeout") == 120
+                && (string?)key.GetValue("Label") == "new"
+                && entries.Length == 2, "Applying a valid proposal changes both values and links to its recorded journal edit");
+            check(
+                proposal.Edits.All(edit => entries.Any(item =>
+                    item.Before[0].Snapshot.Keys[0].Values is [var prior]
+                    && item.After?[0].Snapshot.Keys[0].Values is [var updated]
+                    && prior.Name == edit.Before.Name
+                    && prior.SameData(edit.Before)
+                    && updated.SameData(edit.After))), "Proposal journal entries record each value before and after the edit");
+
+            var smallJournal = new RegistryJournal(
+                folder.CreateSubdirectory("partial").FullName, administratorOnly: false, captureLimit: 2700);
+            var partial = await RegistryProposal.CreateAsync(
+                target, proposal.Edits.Select(edit => edit.After).ToArray(),
+                new Dictionary<string, string> { ["Timeout"] = "180", ["Label"] = new string('x', 900) },
+                "Verify that a failed second write reports the first write.", CancellationToken.None);
+            var result = partial.Apply(new RegistryService { Journal = smallJournal });
+            check(
+                result is { Status: RegistryProposal.ApplyStatus.Incomplete, AppliedCount: 1, JournalEntryId: { } partialEntry }
+                && smallJournal.ReadEntries().Single().Id == partialEntry
+                && (int?)key.GetValue("Timeout") == 180
+                && (string?)key.GetValue("Label") == "new",
+                $"A partial apply reports the confirmed edit and links to its journal entry ({result.Status}, {result.AppliedCount} confirmed)");
+        }
+        finally
+        {
+            root.DeleteSubKey(target.SubKey, throwOnMissingSubKey: false);
+            folder.Delete(true);
+        }
+    }
+
+    private static async Task RenameProposalAsync(Action<bool, string> check)
+    {
+        const string request = """
+                               { "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                                 "name": "propose_key_rename", "arguments": { "newName": "Fabrikam" }
+                               } }
+                               """;
+        var fixture = RegistryLocation.Parse(
+            @"HKCU\Software\Regedit.AgentRename.Tests." + Guid.NewGuid().ToString("N"), RegistryView.Registry32);
+        var source = fixture.Child("Contoso");
+        var destination = fixture.Child("Fabrikam");
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, fixture.View);
+        var folder = Directory.CreateTempSubdirectory("Regedit.KeyRename.");
+        var journal = new RegistryJournal(Path.Combine(folder.FullName, "journal"));
+        var registry = new RegistryService { Journal = journal };
+        var reader = new RegistryService(followLinks: false);
+        var mcp = new RegistryProposalMcp(
+            reader, (_, _, _) => throw new InvalidOperationException("A rename should not require a value read."));
+        try
+        {
+            using (var child = root.CreateSubKey(source.Child("Orion").SubKey))
+            {
+                child.SetValue("Label", "Contoso");
+            }
+
+            mcp.BeginTurn(null, CancellationToken.None, [new(Key: source)], allowFullRegistryRead: true);
+            check(
+                IsError(await mcp.HandleAsync(request)) && mcp.EndTurn().Proposal is null,
+                "Attachments and registry-wide read access do not grant an agent permission to propose a key rename");
+            mcp.BeginTurn(source, CancellationToken.None);
+            var overrideSource = request.Replace("\"newName\":", "\"path\": \"HKLM\", \"newName\":", StringComparison.Ordinal);
+            check(IsError(await mcp.HandleAsync(overrideSource)), "The rename tool rejects a source path supplied by the agent");
+            check(
+                (await mcp.HandleAsync(request))?["result"]?["isError"]?.GetValue<bool>() == false,
+                "The agent can stage a rename of the selected key without reading any values first");
+            var proposal = mcp.EndTurn().Proposal ?? throw new InvalidOperationException("Missing staged rename proposal.");
+            check(
+                proposal.Target == source
+                && proposal.RenameDestination == destination
+                && proposal.Edits.Count == 0
+                && SiblingNames().SequenceEqual(["Contoso"])
+                && !journal.ReadEntries().Any(), "Staging the rename leaves the original subtree in place and the journal empty");
+
+            var chat = new AgentChat { Target = source };
+            chat.History.Entries.Add(AgentChat.CreateArtifact(proposal, 1, DateTimeOffset.UtcNow));
+            var chatFolder = Path.Combine(folder.FullName, "chats");
+            new AgentChatStore(chatFolder, NullLogger<AgentChatStore>.Instance).Save(chat);
+            var restartedStore = new AgentChatStore(chatFolder, NullLogger<AgentChatStore>.Instance);
+            var restored = AgentChat.Restore(restartedStore.Read(chat.Id) ?? throw new InvalidOperationException("Missing rename chat."));
+            var artifact = restored.Proposals.Single();
+            var reviewed = (RegistryProposal)artifact.Data;
+            check(
+                reviewed.Rename == proposal.Rename && reviewed.Outcome is null && artifact.Preview == "Contoso → Fabrikam",
+                "A reopened chat preserves the rename operation and displays the old and new names in the artifact");
+
+            var dialogs = new Dialogs();
+            var model = new RegistryFilePreviewViewModel(
+                RegistryView.Registry64, RegistryFileLayout.Split, dialogs,
+                (_, _, _) => throw new InvalidOperationException("A rename must not be sent to the .reg importer."), NullLogger.Instance,
+                reviewed, approved => Task.FromResult(approved.Apply(registry)));
+            await model.OpenProposalAsync();
+            check(
+                model.IsKeyRename
+                && model.Layout == RegistryFileLayout.Preview
+                && model.SelectedKeyPath == source.Address
+                && model.Rows is [{ Operation: "Rename key", Data: var destinationPath }]
+                && destinationPath == destination.Address
+                && model.ChangeDetails == $"{source.Address}\n→ {destination.Address}"
+                && model.TargetRegistryView == RegistryView.Registry32
+                && model.ImportCommand.CanExecute(null),
+                "The change grid lists the rename under its selected key and shows both paths in the details pane");
+            await model.ImportCommand.ExecuteAsync(null);
+            check(
+                dialogs.ProposalCalls == 1 && reviewed.Outcome is null && SiblingNames().SequenceEqual(["Contoso"]),
+                "Canceling confirmation leaves the key in place");
+
+            dialogs.ImportConfirmed = true;
+            await model.ImportCommand.ExecuteAsync(null);
+            var recorded = journal.ReadEntries().Single();
+            check(
+                reviewed.Outcome == new RegistryProposal.ApplyOutcome(RegistryProposal.ApplyStatus.Applied, 1, recorded.Id)
+                && SiblingNames().SequenceEqual(["Fabrikam"])
+                && registry.ReadValue(destination.Child("Orion"), "Label")?.DisplayPreview == "Contoso"
+                && recorded.OperationKind == JournalOperation.RenameKey
+                && !model.ImportCommand.CanExecute(null),
+                "Apply renames the subtree once, preserves its data, and records the native rename");
+            restartedStore.Save(restored);
+            var saved = AgentChat.Restore(restartedStore.Read(chat.Id)!).Proposals.Single().Data as RegistryProposal;
+            check(saved?.Outcome == reviewed.Outcome, "The applied rename retains its journal entry after reopening");
+
+            journal.Revert(recorded.Id);
+            check(SiblingNames().SequenceEqual(["Contoso"]), "The Change Journal can revert an applied key rename");
+            var collision = RegistryProposal.ProposeRename(reader, source, destination.Name, CancellationToken.None);
+            using (root.CreateSubKey(destination.SubKey))
+            {
+                check(
+                    collision.Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate
+                    && SiblingNames().Order().SequenceEqual(["Contoso", "Fabrikam"]),
+                    "Apply refuses a proposed name that became occupied after review");
+            }
+
+            var stale = RegistryProposal.ProposeRename(reader, source, "AnotherName", CancellationToken.None);
+            using (var key = root.OpenSubKey(source.SubKey, writable: true)!)
+            {
+                key.SetValue("Changed", "since review");
+            }
+
+            check(
+                stale.Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate && SiblingNames().Contains("Contoso"),
+                "Apply refuses to rename a source key that changed after staging");
+        }
+        finally
+        {
+            root.DeleteSubKeyTree(fixture.SubKey, throwOnMissingSubKey: false);
+            folder.Delete(recursive: true);
+        }
+
+        string[] SiblingNames() => registry.SubKeys(fixture);
+        static bool IsError(JsonObject? response) => response?["result"]?["isError"]?.GetValue<bool>() == true;
+    }
+
+    private static async Task MixedProposalAsync(Action<bool, string> check)
+    {
+        const string read = """
+                            { "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "read_key", "arguments": {} } }
+                            """;
+        const string submit = """
+                              { "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "submit_proposal", "arguments": {
+                                "reason": "Edit the values and rename the key", "newName": "Fabrikam",
+                                "edits": [{ "name": "Timeout", "data": "120" }, { "name": "Label", "data": "new" }]
+                              } } }
+                              """;
+        const string renameOnly = """
+                                  { "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
+                                    "name": "propose_key_rename", "arguments": { "newName": "OtherName" }
+                                  } }
+                                  """;
+        var fixture = RegistryLocation.Parse(
+            @"HKCU\Software\Regedit.MixedProposal." + Guid.NewGuid().ToString("N"), RegistryView.Registry32);
+        var source = fixture.Child("Contoso");
+        var destination = fixture.Child("Fabrikam");
+        var orion = source.Child("Orion");
+        var connectivity = orion.Child("Connectivity");
+        var renamedOrion = destination.Child("Orion");
+        var renamedConnectivity = renamedOrion.Child("Connectivity");
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, fixture.View);
+        var folder = Directory.CreateTempSubdirectory("Regedit.MixedProposal.");
+        var journal = new RegistryJournal(folder.CreateSubdirectory("journal").FullName);
+        var registry = new RegistryService { Journal = journal };
+        var reader = new RegistryService(followLinks: false);
+        var mcp = new RegistryProposalMcp(reader, (key, offset, token) => RegistryProposal.ReadValuePage(reader, key, offset, token));
+        try
+        {
+            using (var key = root.CreateSubKey(orion.SubKey))
+            {
+                key.SetValue("Timeout", 60);
+            }
+
+            using (var key = root.CreateSubKey(connectivity.SubKey))
+            {
+                key.SetValue("Label", "old");
+            }
+
+            mcp.BeginTurn(source, CancellationToken.None);
+            foreach (var target in new[] { orion, connectivity })
+            {
+                var readRequest = JsonNode.Parse(read)!;
+                readRequest["params"]!["arguments"] = new JsonObject { ["key"] = Key(target) };
+                await mcp.HandleAsync(readRequest.ToJsonString());
+            }
+
+            var label = new string('x', 300) + "\r\nend ";
+            var request = JsonNode.Parse(submit)!;
+            var requestedEdits = request["params"]!["arguments"]!["edits"]!.AsArray();
+            requestedEdits[0]!["key"] = Key(orion);
+            requestedEdits[1]!["key"] = Key(connectivity);
+            requestedEdits[1]!["data"] = label;
+            check(
+                (await mcp.HandleAsync(request.ToJsonString()))?["result"]?["isError"]?.GetValue<bool>() == false,
+                "One MCP call stages deeper subkey edits and the selected key rename");
+            check(
+                (await mcp.HandleAsync(renameOnly))?["result"]?["isError"]?.GetValue<bool>() == true,
+                "A rename-only tool call cannot replace the value edits in a mixed draft");
+            var proposal = mcp.EndTurn().Proposal ?? throw new InvalidOperationException("Missing mixed proposal.");
+            check(
+                proposal.ChangeCount == 3
+                && proposal.RenameDestination == destination
+                && registry.Read(source).Values.Length == 0
+                && proposal.Edits.Select(edit => edit.Key).SequenceEqual([orion, connectivity])
+                && registry.SubKeys(fixture).SequenceEqual(["Contoso"])
+                && journal.ReadEntries().Length == 0, "Staging the combined proposal keeps the original registry key and journal intact");
+
+            var chat = new AgentChat { Target = source };
+            chat.History.Entries.Add(AgentChat.CreateArtifact(proposal, 1, DateTimeOffset.UtcNow));
+            var store = new AgentChatStore(folder.CreateSubdirectory("chats").FullName, NullLogger<AgentChatStore>.Instance);
+            store.Save(chat);
+            var reopened = AgentChat.Restore(store.Read(chat.Id) ?? throw new InvalidOperationException("Missing mixed chat."));
+            var transcript = reopened.ExportMarkdown();
+            check(
+                transcript.Contains(orion.Path, StringComparison.Ordinal)
+                && transcript.Contains(connectivity.Path, StringComparison.Ordinal)
+                && transcript.Contains(new string('x', 300) + "\\r\\nend ", StringComparison.Ordinal)
+                && transcript.IndexOf("Rename key: " + source.Path, StringComparison.Ordinal)
+                > transcript.IndexOf(connectivity.Path, StringComparison.Ordinal)
+                && transcript.Contains(destination.Path, StringComparison.Ordinal),
+                "Conversation export shows full subkey edits followed by the old and new paths of the rename");
+            var reviewed = (RegistryProposal)reopened.Proposals.Single().Data;
+            var dialogs = new Dialogs();
+            var model = new RegistryFilePreviewViewModel(
+                RegistryView.Registry64, RegistryFileLayout.Split, dialogs,
+                (_, _, _) => throw new InvalidOperationException("A mixed proposal must use journaled writes."), NullLogger.Instance,
+                reviewed, approved => Task.FromResult(approved.Apply(registry)));
+            await model.OpenProposalAsync();
+            check(
+                model.IsKeyRename
+                && model.SelectedKeyPath == source.Address
+                && model.OpenKeyCommand.CanExecute(null)
+                && model.Rows is [{ Operation: "Rename key", TargetKey: var renameKey, Data: var destinationPath }]
+                && renameKey == source
+                && destinationPath == destination.Address
+                && model.ChangeDetails == $"{source.Address}\n→ {destination.Address}"
+                && model.TargetRegistryView == fixture.View
+                && model.ImportCommand.CanExecute(null), "A reopened mixed proposal initially shows the rename on its selected key");
+            check(
+                model.CreatePreviewKey(fixture.Path, fixture.Name, RegistryFileKeyChange.None).ChangeSuffix.Length == 0
+                && model.CreatePreviewKey(source.Path, source.Name, RegistryFileKeyChange.None) is
+                    { ChangeSuffix: "  → Fabrikam", AccessibleName: "Contoso, rename to Fabrikam" }
+                && model.CreatePreviewKey(orion.Path, orion.Name, RegistryFileKeyChange.None) is
+                    { ChangeSuffix: "  *", AccessibleName: "Orion, value edits" },
+                "The proposal tree marks direct value edits and shows the new name beside the rename source");
+            model.SelectedKeyPath = connectivity.Address;
+            model.SelectedValue = model.Rows.Single();
+            check(
+                model.ChangeDetailsHeading == "Label"
+                && model.ChangeDetails == $"{connectivity.Address}\n\"old\" → \"" + new string('x', 300) + "\\r\\nend \"",
+                "Selecting a subkey filters its changes and reveals the full before and after values");
+            await model.ImportCommand.ExecuteAsync(null);
+            check(
+                dialogs.ProposalCalls == 1 && reviewed.Outcome is null && journal.ReadEntries().Length == 0,
+                "One confirmation controls the entire mixed proposal");
+
+            using (root.CreateSubKey(destination.SubKey))
+            {
+                var blocked = reviewed.Apply(registry);
+                check(
+                    blocked is { Status: RegistryProposal.ApplyStatus.OutOfDate, AppliedCount: 0 }
+                    && registry.ReadValue(orion, "Timeout")?.EditText(hex: false) == "60"
+                    && registry.ReadValue(connectivity, "Label")?.DisplayData == "old"
+                    && journal.ReadEntries().Length == 0, "An occupied rename destination blocks every value edit in the batch");
+            }
+
+            root.DeleteSubKey(destination.SubKey);
+            using (var changed = root.OpenSubKey(connectivity.SubKey, writable: true)!)
+            {
+                changed.SetValue("Label", "changed outside the proposal");
+                var stale = reviewed.Apply(registry);
+                check(
+                    stale is { Status: RegistryProposal.ApplyStatus.OutOfDate, AppliedCount: 0 }
+                    && registry.ReadValue(orion, "Timeout")?.EditText(hex: false) == "60"
+                    && journal.ReadEntries().Length == 0, "A conflict in a later subkey prevents the first value edit and the rename");
+                changed.SetValue("Label", "old");
+            }
+
+            dialogs.ImportConfirmed = true;
+            await model.ImportCommand.ExecuteAsync(null);
+            var journalEntries = journal.ReadEntries();
+            check(
+                reviewed.Outcome == new RegistryProposal.ApplyOutcome(RegistryProposal.ApplyStatus.Applied, 3, journalEntries.Last().Id)
+                && registry.SubKeys(fixture).SequenceEqual(["Fabrikam"])
+                && registry.ReadValue(renamedOrion, "Timeout")?.EditText(hex: false) == "120"
+                && registry.ReadValue(renamedConnectivity, "Label")?.DisplayData == label
+                && !model.ImportCommand.CanExecute(null),
+                "Confirming Apply from a filtered preview edits both subkeys before renaming their parent in one batch");
+
+            check(
+                journalEntries.Select(entry => entry.OperationKind).SequenceEqual(
+                    [JournalOperation.EditValue, JournalOperation.EditValue, JournalOperation.RenameKey])
+                && journalEntries.Take(2).Select(entry => entry.Before[0].Scope.ValueNames!.Single()).SequenceEqual(["Timeout", "Label"]),
+                "The journal records the two reviewed value edits before the key rename");
+            check(
+                journalEntries.Take(2).Select(entry => entry.Before[0].Scope.Location).SequenceEqual([orion, connectivity]),
+                "Journal entries name the exact subkeys edited before the rename");
+
+            using (var key = root.OpenSubKey(destination.SubKey, writable: true)!)
+            {
+                key.SetValue("Large value", new byte[12000]);
+            }
+
+            var timeout = registry.ReadValue(renamedOrion, "Timeout")!;
+            var next = await RegistryProposal.CreateAsync(
+                destination, [new(renamedOrion, timeout, "180")], "Update the value before renaming the key", CancellationToken.None);
+            var partial = next.WithRename(RegistryProposal.ProposeRename(reader, destination, "OtherName", CancellationToken.None));
+            var smallJournal = new RegistryJournal(
+                folder.CreateSubdirectory("partial").FullName, administratorOnly: false, captureLimit: 6000);
+            var result = partial.Apply(new RegistryService { Journal = smallJournal });
+            using var retained = root.OpenSubKey(renamedOrion.SubKey);
+            check(
+                result is { Status: RegistryProposal.ApplyStatus.Incomplete, AppliedCount: 1, JournalEntryId: { } entryId }
+                && smallJournal.ReadEntries().Single().Id == entryId
+                && (int?)retained!.GetValue("Timeout") == 180
+                && registry.SubKeys(fixture).SequenceEqual(["Fabrikam"]),
+                "A failed rename after a confirmed write reports the applied value edit and its journal entry");
+        }
+        finally
+        {
+            root.DeleteSubKeyTree(fixture.SubKey, throwOnMissingSubKey: false);
+            folder.Delete(recursive: true);
+        }
+
+        static JsonObject Key(RegistryLocation key) => new() { ["path"] = key.Path, ["view"] = 32 };
     }
 
     private static RegistryFilePreviewViewModel Create(Dialogs dialogs, Func<string, string, RegistryView, Task>? import = null)
@@ -134,6 +757,29 @@ internal static class RegistryFilePreviewViewModelTests
                 .SequenceEqual(["Create/open key", "Set value", "Delete key", "Create/open key", "Set value"]),
             "The preview model retains sequential delete/recreate instructions");
         check(jumps.Count == 0, "Parsing and source-driven selection never request a caret jump");
+        check(model.Rows.All(row => model.KeyColumnText(row) == Key), "File instructions show the selected path in the Key column");
+
+        model.Layout = RegistryFileLayout.AllChanges;
+        var groups = RegistryFilePreviewGroup.GroupByKey(model.Rows);
+        check(
+            groups.Select(group => group.Key.Address).SequenceEqual([Key, Key + "\\Child", Key])
+            && groups.Select(group => group.Count).SequenceEqual([2, 2, 3])
+            && groups.SelectMany(group => group).Select(row => row.Line).SequenceEqual([2, 3, 4, 5, 6, 7, 8]),
+            "All changes groups adjacent instructions without moving a later delete and recreate ahead of a child key");
+        model.SelectedValue = model.Rows[3];
+        check(model.KeyColumnText(model.Rows[3]) == Key + "\\Child", "All changes shows each file instruction's own key");
+        RegistryLocation? child = null;
+        model.OpenKeyRequested += key => child = key;
+        model.SelectRegistry64Command.Execute(null);
+        model.OpenKeyCommand.Execute(null);
+        check(
+            child?.Address == Key + "\\Child" && child.View == RegistryView.Registry64 && !model.GoToSelectedKeyCommand.CanExecute(null),
+            "All changes opens the row in the current import view without moving the caret");
+        model.SelectRegistry32Command.Execute(null);
+        model.Layout = RegistryFileLayout.Preview;
+        check(
+            model.SelectedKeyPath == Key && model.Rows.Count == 5 && jumps.Count == 0,
+            "Switching back from All changes restores the key and keeps the editor caret");
 
         model.Text = Header + "[" + Key + "]\r\n\"Broken\"=unknown\r\n";
         await SettledAsync(model);
@@ -143,7 +789,7 @@ internal static class RegistryFilePreviewViewModelTests
             && notices.Count == 0
             && model.HasDiagnostics
             && model.IsProblemsExpanded, "Invalid source disables import and opens Problems without an operation notice");
-        model.Layout = RegistryFileLayout.Preview;
+        model.Layout = RegistryFileLayout.AllChanges;
         model.GoToErrorCommand.Execute(null);
         check(
             model.Layout == RegistryFileLayout.Split && jumps[^1] == (3, true),
@@ -491,7 +1137,8 @@ internal static class RegistryFilePreviewViewModelTests
         check(discard.IsClosed && discard.Document is null && !discard.IsParsing, "A canceled parse cannot publish a document after close");
     }
 
-    private static Task<bool> UnexpectedTabPrompt(int tabCount) => throw new InvalidOperationException($"Unexpected prompt for {tabCount} tabs.");
+    private static Task<bool> UnexpectedTabPrompt(int tabCount) =>
+        throw new InvalidOperationException($"Unexpected prompt for {tabCount} tabs.");
 
     private static async Task ShellCloseAsync(string directory, Action<bool, string> check)
     {
@@ -519,11 +1166,12 @@ internal static class RegistryFilePreviewViewModelTests
         var reply = new TaskCompletionSource<RegistryFileSaveChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
         firstDialogs.CloseReply = reply.Task;
         var releaseWatch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        shell.StartWatch(RegistryLocation.Parse(@"HKCU\Software"), "RegeditCloseTest", async update =>
-        {
-            await releaseWatch.Task;
-            update();
-        });
+        shell.StartWatch(
+            RegistryLocation.Parse(@"HKCU\Software"), "RegeditCloseTest", async update =>
+            {
+                await releaseWatch.Task;
+                update();
+            });
         var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         shell.PropertyChanged += (_, args) =>
         {
@@ -677,6 +1325,8 @@ internal static class RegistryFilePreviewViewModelTests
 
         internal int ImportCalls { get; private set; }
 
+        internal int ProposalCalls { get; private set; }
+
         public Task<string?> PickOpenAsync()
         {
             this.OpenCalls++;
@@ -698,6 +1348,12 @@ internal static class RegistryFilePreviewViewModelTests
         {
             this.ImportCalls++;
             this.OnImportConfirmation?.Invoke();
+            return Task.FromResult(this.ImportConfirmed);
+        }
+
+        public Task<bool> ConfirmProposalAsync(RegistryProposal proposal)
+        {
+            this.ProposalCalls++;
             return Task.FromResult(this.ImportConfirmed);
         }
     }

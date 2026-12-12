@@ -12,6 +12,7 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Watching;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
+using JPSoftworks.Regedit.Infrastructure.Input;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
@@ -33,7 +34,6 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.System;
-using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 
 namespace JPSoftworks.Regedit.Views.Shell;
@@ -53,8 +53,7 @@ public sealed partial class MainWindow : Window
     // Reuse the windowed popup's native composition target across browser tabs.
     internal Popup AddressEditorPopup { get; } = new()
     {
-        DesiredPlacement = PopupPlacementMode.BottomEdgeAlignedLeft,
-        ShouldConstrainToRootBounds = false
+        DesiredPlacement = PopupPlacementMode.BottomEdgeAlignedLeft, ShouldConstrainToRootBounds = false
     };
 
     internal Lazy<SearchableItemsFlyout> BreadcrumbFlyout { get; } = new(Omnibox.CreateBreadcrumbFlyout);
@@ -210,7 +209,8 @@ public sealed partial class MainWindow : Window
         this.WindowIconArea.LayoutUpdated += this.UpdateTitleBarRegions;
         this.Activated += this.UpdateTitleBarRegions;
         titleBarInput.WindowRectChanged += this.UpdateTitleBarRegions;
-        this._windowPlacement = new WindowPlacementController(this.AppWindow, this.Handle, initialPlacement ?? viewModel.Placement, initialPosition);
+        this._windowPlacement = new WindowPlacementController(
+            this.AppWindow, this.Handle, initialPlacement ?? viewModel.Placement, initialPosition);
         viewModel.CapturePlacement = this._windowPlacement.Capture;
         this.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         this.ApplyTheme(this.Settings.Theme);
@@ -224,6 +224,7 @@ public sealed partial class MainWindow : Window
                     terminal.RefreshRecoveryActions();
                 }
             }
+
             if (property == nameof(SettingsViewModel.ThemeIndex))
             {
                 this.ApplyTheme(this.Settings.Theme);
@@ -239,7 +240,8 @@ public sealed partial class MainWindow : Window
                     preview.ApplyEditorFont(this.Settings.EditorFont);
                 }
             }
-            else if (property is not (nameof(SettingsViewModel.ColumnLayout) or nameof(SettingsViewModel.EditorLayoutIndex)))
+            else if (property is not (nameof(SettingsViewModel.ColumnLayout) or nameof(SettingsViewModel.EditorLayoutIndex)
+                     or nameof(SettingsViewModel.AgentChatEnterBehaviorIndex) or nameof(SettingsViewModel.AgentChatShortcutLabel)))
             {
                 this.ApplyViewSettings();
             }
@@ -249,6 +251,14 @@ public sealed partial class MainWindow : Window
             if (args.PropertyName == nameof(SettingsViewModel.DataFont))
             {
                 this.ApplyViewSettings();
+            }
+            else if (args.PropertyName == nameof(SettingsViewModel.AgentChatEnterBehaviorIndex))
+            {
+                (this._toolPanels.GetValueOrDefault(ToolKind.Agent) as AgentChatView)?.ApplyComposerSettings();
+            }
+            else if (args.PropertyName == nameof(SettingsViewModel.AgentChatShortcutLabel))
+            {
+                this.UpdateToolbarCommands();
             }
         };
         preferences.SaveFailed += ex =>
@@ -388,8 +398,7 @@ public sealed partial class MainWindow : Window
         var titleBar = this.AppWindow.TitleBar;
         var rightInset = CaptionLayout.InsetWidth(titleBar.RightInset, scale);
         // Reserve caption and drag space before TabView measures its tabs.
-        this.Tabs.Margin = new Thickness(
-            CaptionLayout.InsetWidth(titleBar.LeftInset, scale), 0, rightInset + TitleBarDragWidth, 0);
+        this.Tabs.Margin = new Thickness(CaptionLayout.InsetWidth(titleBar.LeftInset, scale), 0, rightInset + TitleBarDragWidth, 0);
         this.TabDropIndicator.Margin = new Thickness(this.Tabs.Margin.Left, 0, rightInset, 0);
         this.TitleBarDragRegion.Margin = new Thickness(0, 0, rightInset, 0);
     }
@@ -497,7 +506,9 @@ public sealed partial class MainWindow : Window
         view = tab switch
         {
             BrowserTab browser => new BrowserPage(this, browser.Browser, browser.InitialValue),
-            SettingsTab => new SettingsPage(this.Preferences, this.ConfirmExperimentalTerminalAsync),
+            SettingsTab => new SettingsPage(
+                this.Preferences, this.ConfirmExperimentalTerminalAsync,
+                this.IsAdministrator ? null : ((App)Application.Current).AgentStore, this.Dialogs),
             ToolTab tool => (FrameworkElement)this.CreateTool(tool.Tool),
             PowerShellTab shell => this.CreatePowerShellView(shell),
             RegistryUsageTab usage => new RegistryUsagePage(this, usage),
@@ -667,20 +678,38 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        static bool Down(VirtualKey key)
+        if (args.Handled || this.Dialogs.IsOpen || RegistryKeyboardShortcuts.IsWindowsDown)
         {
-            return (InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;
+            return;
         }
 
-        if (args.Handled || this.Dialogs.IsOpen || !Down(VirtualKey.Control) ||
-            Down(VirtualKey.LeftWindows) || Down(VirtualKey.RightWindows))
+        var modifiers = RegistryKeyboardShortcuts.Modifiers;
+        var binding = this.Settings.EffectiveAgentChatShortcut;
+        if (binding.Key == (ConsoleKey)args.Key
+            && binding.Modifiers == modifiers
+            && !this.IsAdministrator
+            && !this.ViewModel.IsClosing
+            && !RegistryKeyboardShortcuts.IsAltGraphDown)
+        {
+            args.Handled = true;
+            if (!args.KeyStatus.WasKeyDown)
+            {
+                this.FocusAgentChat();
+            }
+
+            return;
+        }
+
+        if (!modifiers.HasFlag(ConsoleModifiers.Control))
         {
             return;
         }
 
         bool Matches(short key) =>
-            key != -1 && args.Key == (VirtualKey)(key & 0xFF) &&
-            Down(VirtualKey.Shift) == ((key & 0x100) != 0) && Down(VirtualKey.Menu) == ((key & 0x400) != 0);
+            key != -1
+            && args.Key == (VirtualKey)(key & 0xFF)
+            && modifiers.HasFlag(ConsoleModifiers.Shift) == ((key & 0x100) != 0)
+            && modifiers.HasFlag(ConsoleModifiers.Alt) == ((key & 0x400) != 0);
 
         // Resolve punctuation against the current keyboard layout.
         var slash = args.Key == VirtualKey.Divide ? (short)VirtualKey.Divide : VkKeyScan('/');
@@ -693,7 +722,7 @@ public sealed partial class MainWindow : Window
 
         var semicolon = VkKeyScan(';');
         // AltGr can synthesize left Ctrl. Require right Ctrl when typing a semicolon needs AltGr.
-        if (Matches(semicolon) && ((semicolon & 0x600) != 0x600 || Down(VirtualKey.RightControl)))
+        if (Matches(semicolon) && ((semicolon & 0x600) != 0x600 || RegistryKeyboardShortcuts.IsDown(VirtualKey.RightControl)))
         {
             args.Handled = true;
             if (!args.KeyStatus.WasKeyDown)

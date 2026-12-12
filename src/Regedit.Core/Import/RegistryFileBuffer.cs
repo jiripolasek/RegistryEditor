@@ -94,6 +94,14 @@ public sealed class RegistryFileBuffer
             }
         }
 
+        await WriteFileAsync(path, bytes);
+        this.FilePath = path;
+        this._savedBytes = bytes;
+        this._savedText = text;
+    }
+
+    internal static async Task WriteFileAsync(string path, byte[] bytes)
+    {
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -107,10 +115,6 @@ public sealed class RegistryFileBuffer
                 File.Delete(temporary);
             }
         }
-
-        this.FilePath = path;
-        this._savedBytes = bytes;
-        this._savedText = text;
     }
 
     public byte[] ImportBytes()

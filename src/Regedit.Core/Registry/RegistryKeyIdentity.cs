@@ -57,6 +57,8 @@ internal static class RegistryKeyIdentity
         return [Resolve(location)];
     }
 
+    internal static string Path(RegistryKey key) => ExpandUserClasses(KeyName(key));
+
     private static string Resolve(RegistryLocation location)
     {
         using var root = RegistryKey.OpenBaseKey(location.Hive!.Value, location.View);

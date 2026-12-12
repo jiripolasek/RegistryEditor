@@ -16,5 +16,6 @@ public enum ToolbarButtons
     Workspaces = 32,
     Sidebar = 64,
     BottomPanel = 128,
-    All = Favorites | Notes | Watches | Journal | SavedSearches | Workspaces | Sidebar | BottomPanel
+    AgentChat = 256,
+    All = Favorites | Notes | Watches | Journal | SavedSearches | Workspaces | Sidebar | BottomPanel | AgentChat
 }

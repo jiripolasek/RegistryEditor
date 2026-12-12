@@ -32,6 +32,8 @@ internal static class AppServices
         services.AddSingleton(provider => new InspectionHistoryStore(
             Path.Combine(Path.GetDirectoryName(settingsPath)!, "inspection-history.json"),
             provider.GetRequiredService<ILogger<InspectionHistoryStore>>()));
+        services.AddSingleton(provider => new AgentChatStore(
+            Path.Combine(Path.GetDirectoryName(settingsPath)!, "CopilotChats"), provider.GetRequiredService<ILogger<AgentChatStore>>()));
         services.AddSingleton<IJumpListBackend>(jumpListBackend);
         services.AddSingleton(provider => new JumpListService(
             provider.GetRequiredService<Func<AppSettings>>(), provider.GetRequiredService<IJumpListBackend>(), settingsPath,
@@ -71,8 +73,8 @@ internal static class AppServices
             var inspections = provider.GetRequiredService<InspectionHistoryStore>();
             var notes = provider.GetRequiredService<NotesStore>();
             return location => new BrowserViewModel(
-                registry, location, clipboard, favorites, settings, preferences,
-                historyBroadcaster: history, inspectionHistory: inspections, notes: notes);
+                registry, location, clipboard, favorites, settings, preferences, historyBroadcaster: history,
+                inspectionHistory: inspections, notes: notes);
         });
         services.AddScoped(provider => new MainWindowViewModel(
             provider.GetRequiredService<AppSettings>(), provider.GetRequiredService<InvestigationStore>(),

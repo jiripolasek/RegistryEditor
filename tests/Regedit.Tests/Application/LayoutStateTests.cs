@@ -91,6 +91,22 @@ internal static class LayoutStateTests
             check(
                 loaded.Tabs.Count == 2 && loaded.Tabs[0].Layout!.TreeHidden && !loaded.Tabs[1].Layout!.TreeHidden,
                 "Saving a window preserves distinct layouts for every browser tab");
+            var originalTab = (BrowserTab)reopened.Tabs[0];
+            var duplicate = reopened.OpenBrowser(originalTab.Browser.Location);
+            reopened.SaveLayout(file);
+            var restoredDuplicates = Shell(AppSettings.Load(file));
+            restoredDuplicates.Initialize(null);
+            check(
+                originalTab.Id != duplicate.Id
+                && ((BrowserTab)restoredDuplicates.Tabs[0]).Id == originalTab.Id
+                && ((BrowserTab)restoredDuplicates.Tabs[^1]).Id == duplicate.Id,
+                "Tabs at the same registry key retain separate identities after a restart");
+            restoredDuplicates.CloseTab(restoredDuplicates.Tabs[0]);
+            restoredDuplicates.ReopenClosedTabCommand.Execute(null);
+            check(
+                restoredDuplicates.ActiveTab is BrowserTab tab && tab.Id == originalTab.Id,
+                "Reopening a closed tab preserves its source-link identity");
+
             var before = File.ReadAllBytes(file);
             var previousTabs = loaded.Tabs;
             try

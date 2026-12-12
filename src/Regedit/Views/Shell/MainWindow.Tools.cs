@@ -87,6 +87,12 @@ public sealed partial class MainWindow
         ((SettingsPage)this.ActiveTabContent.Content).ShowAbout();
     }
 
+    internal void ShowAgentSettings()
+    {
+        this.ViewModel.OpenSettingsCommand.Execute(null);
+        (this.ActiveTabContent.Content as SettingsPage)?.ShowAgentSettings();
+    }
+
     private void FocusApplicationMenu_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         if (this.ApplicationMenuButton is not { } button)
@@ -103,13 +109,14 @@ public sealed partial class MainWindow
         this.InitializeToolbarCommands();
         this.Favorites.Changed += this.Favorites_Changed;
         this.Closed += (_, _) => this.Favorites.Changed -= this.Favorites_Changed;
-        if (this.ViewModel.SelectedTool is not (ToolKind.Favorites or ToolKind.Notes))
+        if (this.ViewModel.SelectedTool is not (ToolKind.Favorites or ToolKind.Notes or ToolKind.Agent))
         {
             this.ViewModel.SelectedTool = ToolKind.Favorites;
         }
 
         this.UpdatePinButton();
-        this.ToolSelector.ItemsSource = ToolPresentation.Tools.Where(tool => tool.Kind is ToolKind.Favorites or ToolKind.Notes).ToArray();
+        this.ToolSelector.ItemsSource = ToolPresentation.Tools
+            .Where(tool => tool.Kind is ToolKind.Favorites or ToolKind.Notes or ToolKind.Agent).ToArray();
         this.ToolSelector.SelectedItem = this.ViewModel.SelectedTool.Choice();
         this._toolsReady = true;
         if (this.ViewModel.IsPaneOpen)
@@ -122,6 +129,11 @@ public sealed partial class MainWindow
 
     private IToolSurface CreateTool(ToolKind tool, bool compact = false)
     {
+        if (tool == ToolKind.Agent)
+        {
+            return new AgentChatView(this);
+        }
+
         if (tool != ToolKind.Favorites)
         {
             return new ToolView(this, tool, compact);
@@ -147,6 +159,7 @@ public sealed partial class MainWindow
             favorites.SetCurrentLocation(this.ViewModel.VisibleBrowser?.Location);
         }
 
+        (this._toolPanels.GetValueOrDefault(ToolKind.Agent) as AgentChatView)?.UpdateTarget();
         (this.BottomContent.Content as PowerShellView)?.SetBrowserLocation(this.ViewModel.VisibleBrowser?.Location);
         this.UpdateTitle();
         this.ContextChanged?.Invoke(this, EventArgs.Empty);
@@ -184,11 +197,14 @@ public sealed partial class MainWindow
             favorites.SetCurrentLocation(this.ViewModel.VisibleBrowser?.Location);
         }
 
+        (view as AgentChatView)?.UpdateTarget();
+        Grid.SetColumnSpan(this.ToolContent, tool == ToolKind.Agent ? 2 : 1);
         this.ToolContent.Content = view;
         this.SidebarActions.SetCommands(view.PanelCommands);
         this.ToolSelector.SelectedItem = tool.Choice();
         this.ViewModel.SelectedTool = tool;
         var expandLabel = tool == ToolKind.Notes ? "Open Notes organizer" : "Open tool in tab";
+        this.ExpandToolButton.Visibility = tool == ToolKind.Agent ? Visibility.Collapsed : Visibility.Visible;
         AutomationProperties.SetName(this.ExpandToolButton, expandLabel);
         ToolTipService.SetToolTip(this.ExpandToolButton, expandLabel);
         this._returnToolFocus = false;
@@ -197,6 +213,34 @@ public sealed partial class MainWindow
         if (focus)
         {
             view.RequestFocus();
+        }
+    }
+
+    internal Task SubmitAgentQueryAsync(string prompt, RegistryLocation? target, Guid sourceTabId)
+    {
+        this.ShowTools(ToolKind.Agent);
+        return ((AgentChatView)this.ToolContent.Content).SubmitOmniboxQueryAsync(prompt, target, sourceTabId);
+    }
+
+    private void FocusAgentChat()
+    {
+        if (!this.ViewModel.IsPaneOpen)
+        {
+            this._toolsTrigger = FocusManager.GetFocusedElement(this.Shell.XamlRoot) as Control;
+        }
+
+        this.ShowTools(ToolKind.Agent);
+        var chat = (AgentChatView)this.ToolContent.Content;
+        if (!chat.FocusPrompt())
+        {
+            this.DispatcherQueue.TryEnqueue(
+                Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (this.ViewModel.IsPaneOpen && ReferenceEquals(this.ToolContent.Content, chat))
+                    {
+                        chat.FocusPrompt();
+                    }
+                });
         }
     }
 
@@ -467,7 +511,8 @@ public sealed partial class MainWindow
     private async Task<bool> ConfirmCloseMultipleTabsAsync(int tabCount)
     {
         var dialog = new AppDialog(
-            "Close this window?", $"All {tabCount:N0} tabs in this window will close.", "Close window", defaultButton: ContentDialogButton.Close);
+            "Close this window?", $"All {tabCount:N0} tabs in this window will close.", "Close window",
+            defaultButton: ContentDialogButton.Close);
         return await this.Dialogs.ShowCloseConfirmationAsync(dialog) == ContentDialogResult.Primary;
     }
 

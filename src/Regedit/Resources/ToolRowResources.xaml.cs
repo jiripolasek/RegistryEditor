@@ -14,15 +14,19 @@ namespace JPSoftworks.Regedit.Resources;
 public sealed partial class ToolRowResources : ResourceDictionary
 {
     // WinUI cannot share one path geometry between multiple rendered icons.
-    public static IconSource BinaryIcon => new PathIconSource
-    {
-        Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), Application.Current.Resources["RegistryBinaryIconData"])
-    };
+    public static IconSource BinaryIcon => CreatePathIconSource("RegistryBinaryIconData");
+
+    public static IconSource AgentChatToolIcon => CreatePathIconSource("AgentChatToolIconData");
 
     public ToolRowResources()
     {
         this.InitializeComponent();
     }
+
+    private static IconSource CreatePathIconSource(string resourceKey) => new PathIconSource
+    {
+        Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), Application.Current.Resources[resourceKey])
+    };
 
     private void NoteMatches_Changed(FrameworkElement sender, DataContextChangedEventArgs args)
     {
@@ -52,11 +56,8 @@ public sealed partial class ToolRowResources : ResourceDictionary
                 continue;
             }
 
-            highlight.Ranges.Add(new TextRange
-            {
-                StartIndex = index,
-                Length = char.IsHighSurrogate(display[index]) && index + 1 < display.Length ? 2 : 1
-            });
+            highlight.Ranges.Add(
+                new TextRange { StartIndex = index, Length = char.IsHighSurrogate(display[index]) && index + 1 < display.Length ? 2 : 1 });
         }
 
         if (highlight.Ranges.Count > 0)

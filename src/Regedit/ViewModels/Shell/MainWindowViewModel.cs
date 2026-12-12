@@ -49,12 +49,12 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private readonly Dictionary<SearchResultsViewModel, (BrowserTab Tab, int Navigation)> _searchDestinations = [];
     private readonly SearchHistoryStore? _searchHistory;
-
-    internal InspectionHistoryStore? InspectionHistory { get; }
     private readonly AppSettings _settings;
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
+
+    internal InspectionHistoryStore? InspectionHistory { get; }
 
     internal Func<Action, Task> DispatchWatchUpdate { get; set; } = action =>
     {
@@ -91,6 +91,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     public RegistryLocation? ContextLocation => this.ContextBrowser?.Location;
 
+    internal Guid? ContextTabId => this._contextTab?.Id;
+
     [ObservableProperty]
     public partial bool IsPaneOpen { get; set; }
 
@@ -105,6 +107,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     internal WindowPlacement? Placement { get; set; }
 
     internal Func<WindowPlacement>? CapturePlacement { get; set; }
+
+    internal Action? FlushAgentChats { get; set; }
 
     public bool IsClosing { get; private set; }
 
@@ -196,12 +200,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             this.BottomPaneHeight = layout.BottomPaneHeight;
         }
 
+        var restoredTabIds = new HashSet<Guid>();
         foreach (var tab in this._settings.Tabs)
         {
             try
             {
-                this.OpenBrowser(RegistryLocation.Parse(tab.Address, tab.Is32Bit ? RegistryView.Registry32 : RegistryView.Registry64));
-                ((BrowserTab)this.Tabs[^1]).Browser.RestoreLayout(tab.Layout);
+                var location = RegistryLocation.Parse(tab.Address, tab.Is32Bit ? RegistryView.Registry32 : RegistryView.Registry64);
+                var id = tab.Id is { } savedId && restoredTabIds.Add(savedId) ? savedId : (Guid?)null;
+                this.OpenBrowser(location, id: id).Browser.RestoreLayout(tab.Layout);
             }
             catch (ArgumentException)
             {
@@ -263,9 +269,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.DisconnectCommand.NotifyCanExecuteChanged();
     }
 
-    internal BrowserTab OpenBrowser(RegistryLocation location, string? selectedValue = null, bool select = true)
+    internal BrowserTab OpenBrowser(RegistryLocation location, string? selectedValue = null, bool select = true, Guid? id = null)
     {
-        var tab = new BrowserTab(this._createBrowser(location), selectedValue);
+        var tab = new BrowserTab(this._createBrowser(location), selectedValue, id);
         this.AttachBrowser(tab, select);
         return tab;
     }
@@ -577,6 +583,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 await browser.NavigateToMatchAsync(new SearchHit(location, valueName), CancellationToken.None);
             }
+
             if (browser.Error is { } error)
             {
                 throw new IOException(error);
@@ -602,7 +609,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     {
         this.Placement = this.CapturePlacement?.Invoke() ?? this.Placement;
         var tabs = this.Tabs.OfType<BrowserTab>().Select(tab => new SavedTab(
-            tab.Browser.Location.Address, tab.Browser.Location.View == RegistryView.Registry32, tab.Browser.CaptureLayout())).ToList();
+                tab.Browser.Location.Address, tab.Browser.Location.View == RegistryView.Registry32, tab.Browser.CaptureLayout(), tab.Id))
+            .ToList();
         this._settings.SaveSession(
             tabs, this._replaceRestored, filePath,
             new WindowLayout(
@@ -635,17 +643,21 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private async Task<RegistrySearchResults> FindRegistryAsync(
-        SavedSearch search, Action<RegistrySearchMatch[]>? progress, CancellationToken token)
+        SavedSearch search,
+        Action<RegistrySearchMatch[]>? progress,
+        CancellationToken token)
     {
         if (search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either && this.InspectionHistory is { } store)
         {
             var history = await store.ReadAsync().WaitAsync(token).ConfigureAwait(false);
-            return RegistrySearch.FindAll(this._registry, search, token,
-                inspections: history.Visits.Select(visit => new RegistryValueInspection(visit.Location, visit.ValueName, visit.LastInspectedUtc)),
-                progress: progress);
+            return RegistrySearch.FindAll(
+                this._registry, search, token,
+                inspections: history.Visits.Select(visit => new RegistryValueInspection(
+                    visit.Location, visit.ValueName, visit.LastInspectedUtc)), progress: progress);
         }
 
-        return RegistrySearch.FindAll(this._registry, search, token, inspections: null, progress: progress,
+        return RegistrySearch.FindAll(
+            this._registry, search, token, inspections: null, progress: progress,
             notes: search.Options.Notes ? this.NoteStore.SavedNotes : null);
     }
 
@@ -1157,6 +1169,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             }
 
             CheckDrafts();
+            this.FlushAgentChats?.Invoke();
             this.SaveLayout();
             var watchesStopped = Task.WhenAll(this.Watches.Select(watch => watch.Completion));
             this.IsStoppingWatches = !watchesStopped.IsCompleted;

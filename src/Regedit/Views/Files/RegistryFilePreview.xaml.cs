@@ -15,13 +15,17 @@ using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Files;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Windows.UI.Core;
 using WinUIEditor;
 using VirtualKey = Windows.System.VirtualKey;
 using VirtualKeyModifiers = Windows.System.VirtualKeyModifiers;
+
+[assembly: WinRT.GeneratedWinRTExposedExternalType(typeof(RegistryFilePreviewGroup))]
 
 namespace JPSoftworks.Regedit.Views.Files;
 
@@ -39,6 +43,8 @@ public sealed partial class RegistryFilePreview : UserControl
     private bool _loadingSource, _synchronizingSource;
     private Control? _previousFocus;
     private GridLength _splitSourceWidth = new(1, GridUnitType.Star);
+    private GridLength _previewKeysWidth = new(0.3, GridUnitType.Star);
+    private GridLength _splitKeysHeight = new(1, GridUnitType.Star);
     private TreeViewNode? _synchronizedNode;
 
     internal RegistryFilePreviewViewModel ViewModel { get; private set; } = null!;
@@ -48,18 +54,21 @@ public sealed partial class RegistryFilePreview : UserControl
 
     internal JPSoftworks.Notifications.WinUI.NotificationHost NotificationHost => this.NotificationOverlay;
 
+    private int LayoutIndexOffset => this.ViewModel.IsKeyRename ? (int)RegistryFileLayout.Preview : 0;
+
     public RegistryFilePreview()
     {
         this.InitializeComponent();
         this.NotificationOverlay.Attach(this._notifications);
         this.NotificationOverlay.ActionFailed += error => this.ViewModel.ReportFailure(error);
-        this.LayoutModes.SelectionChanged += this.Layout_SelectionChanged;
         this.SourceEditor.Editor.Modified += this.Source_Modified;
         this.SourceEditor.Editor.UpdateUI += this.Source_UpdateUI;
         this.SourceEditor.Editor.ModEventMask = (ModificationFlags)3;
         this.SourceEditor.Editor.SetMarginWidthN(0, 48);
         this.InitializeHighlighting();
         this.InitializeDiagnostics();
+        this.Values.ListView.IsSynchronizedWithCurrentItem = false;
+        this.Values.ListView.GroupStyle.Add((GroupStyle)this.Resources["FileKeyGroups"]);
         this.Values.Columns.Add(
             new ListColumn
             {
@@ -69,6 +78,15 @@ public sealed partial class RegistryFilePreview : UserControl
                 MinWidth = 120,
                 CellTemplate = (DataTemplate)this.Resources["FileNameCell"],
                 CellText = row => (row as RegistryFilePreviewRow)?.Name
+            });
+        this.Values.Columns.Add(
+            new ListColumn
+            {
+                Id = "key",
+                Header = "Key",
+                DefaultVisible = false,
+                DefaultWidth = 240,
+                CellText = row => row is RegistryFilePreviewRow change ? this.ViewModel.KeyColumnText(change) : null
             });
         this.Values.Columns.Add(
             new ListColumn
@@ -100,6 +118,40 @@ public sealed partial class RegistryFilePreview : UserControl
     internal void Initialize(RegistryFilePreviewViewModel model, RegistryFont font)
     {
         this.ViewModel = model;
+        if (model.IsProposal && this.Values.FindColumn("data") is { } dataColumn)
+        {
+            AutomationProperties.SetName(this.Values, "Registry proposal changes");
+            dataColumn.Header = "New value";
+            this.Values.Columns.Insert(
+                this.Values.Columns.IndexOf(dataColumn),
+                new ListColumn
+                {
+                    Id = "previousData",
+                    Header = "Old value",
+                    MinWidth = 120,
+                    CellText = row => (row as RegistryFilePreviewRow)?.PreviousData
+                });
+        }
+
+        if (model.IsKeyRename)
+        {
+            this.LayoutModes.Items.Remove(this.EditorOnlyMode);
+            this.LayoutModes.Items.Remove(this.BothMode);
+            this.LayoutModes.Width = double.NaN;
+            this.PreviewOnlyMode.Content = "By key";
+            this.PreviewOnlyMode.AccessKey = "1";
+            AutomationProperties.SetName(this.PreviewOnlyMode, "By key");
+            ToolTipService.SetToolTip(this.PreviewOnlyMode, "Show changes on the selected key");
+            this.AllChangesMode.Content = "All changes";
+            this.AllChangesMode.AccessKey = "2";
+            if (this.Values.FindColumn("line") is { } lineColumn)
+            {
+                this.Values.Columns.Remove(lineColumn);
+            }
+
+            AutomationProperties.SetName(this.Keys, "Registry keys in the proposal");
+        }
+
         model.PropertyChanged += this.Model_Changed;
         model.Notice += this.ShowNotice;
         model.SourceLoaded += this.LoadEditorSource;
@@ -107,8 +159,10 @@ public sealed partial class RegistryFilePreview : UserControl
         model.EditHistoryRequested += this.EditHistory;
         model.SourceLineRequested += this.GoToSourceLine;
         // Segmented remembers its first selection when the template loads.
-        this.LayoutModes.SelectedIndex = (int)model.Layout;
+        this.LayoutModes.SelectedIndex = (int)model.Layout - this.LayoutIndexOffset;
+        this.LayoutModes.SelectionChanged += this.Layout_SelectionChanged;
         this.Bindings.Update();
+        this.ApplyLayout();
         this.ApplyEditorFont(font);
         this.LoadEditorSource();
         this.RenderDocument();
@@ -118,6 +172,7 @@ public sealed partial class RegistryFilePreview : UserControl
 
     internal void Detach()
     {
+        this.LayoutModes.SelectionChanged -= this.Layout_SelectionChanged;
         this.ViewModel.PropertyChanged -= this.Model_Changed;
         this.ViewModel.Notice -= this.ShowNotice;
         this.NotificationOverlay.Dispose();
@@ -144,7 +199,15 @@ public sealed partial class RegistryFilePreview : UserControl
                 break;
             case nameof(RegistryFilePreviewViewModel.Rows):
                 this._selectedValues.Clear();
-                this.Values.ItemsSource = this.ViewModel.Rows;
+                this.Values.ItemsSource = this.ViewModel.IsAllChanges
+                    ? new CollectionViewSource { IsSourceGrouped = true, Source = RegistryFilePreviewGroup.GroupByKey(this.ViewModel.Rows) }
+                        .View
+                    : this.ViewModel.Rows;
+                if (this.ViewModel.IsAllChanges && this.ViewModel.Rows.Count > 0)
+                {
+                    this.Values.ListView.SelectedIndex = 0;
+                }
+
                 break;
             case nameof(RegistryFilePreviewViewModel.SelectedKeyPath):
                 this.SelectNode(this.ViewModel.SelectedKeyPath);
@@ -153,7 +216,7 @@ public sealed partial class RegistryFilePreview : UserControl
                 this.UpdateMetadata(this.ViewModel.Metadata);
                 break;
             case nameof(RegistryFilePreviewViewModel.Layout):
-                this.LayoutModes.SelectedIndex = (int)this.ViewModel.Layout;
+                this.LayoutModes.SelectedIndex = (int)this.ViewModel.Layout - this.LayoutIndexOffset;
                 this.ApplyLayout();
                 break;
             case nameof(RegistryFilePreviewViewModel.IsBusy):
@@ -195,8 +258,9 @@ public sealed partial class RegistryFilePreview : UserControl
 
     private void UpdateInteraction()
     {
-        this.Commands.IsEnabled = this.SourceEditor.IsEnabled = this.TargetView.IsEnabled = this.ViewModel.CanInteract;
-        this.SourceEditor.Editor.ReadOnly = !this.ViewModel.CanInteract;
+        this.Commands.IsEnabled = this.SourceEditor.IsEnabled = this.ViewModel.CanInteract;
+        this.TargetView.IsEnabled = this.ViewModel.CanInteract && !this.ViewModel.IsProposal;
+        this.SourceEditor.Editor.ReadOnly = !this.ViewModel.CanInteract || this.ViewModel.IsProposal;
         this.Keys.IsEnabled = this.Values.IsEnabled = this.ViewModel.CanPreview;
     }
 
@@ -225,7 +289,7 @@ public sealed partial class RegistryFilePreview : UserControl
         }
         finally
         {
-            this.SourceEditor.Editor.ReadOnly = !this.ViewModel.CanInteract;
+            this.SourceEditor.Editor.ReadOnly = !this.ViewModel.CanInteract || this.ViewModel.IsProposal;
             this._loadingSource = false;
         }
     }
@@ -269,7 +333,8 @@ public sealed partial class RegistryFilePreview : UserControl
 
     private void RenderDocument()
     {
-        if (this.ViewModel.Document is not { } document)
+        var document = this.ViewModel.Document;
+        if (document is null && !this.ViewModel.IsKeyRename)
         {
             return;
         }
@@ -280,19 +345,20 @@ public sealed partial class RegistryFilePreview : UserControl
         this.Keys.RootNodes.Clear();
         this._nodes.Clear();
         this._paths.Clear();
-        foreach (var section in document.Sections)
+        var keyPaths = document?.Sections.Select(section => section.Path) ?? this.ViewModel.ProposalKeyPaths;
+        foreach (var keyPath in keyPaths)
         {
             TreeViewNode? parent = null;
             var path = string.Empty;
-            foreach (var part in section.Path.Split('\\'))
+            foreach (var part in keyPath.Split('\\'))
             {
                 path = path.Length == 0 ? part : path + "\\" + part;
                 if (!this._nodes.TryGetValue(path, out var node))
                 {
                     node = new TreeViewNode
                     {
-                        Content = new RegistryFilePreviewKey(part, document.KeyChanges[path]),
-                        IsExpanded = parent is null || expandedPaths.Contains(path)
+                        Content = this.ViewModel.CreatePreviewKey(path, part, document?.KeyChanges[path] ?? RegistryFileKeyChange.None),
+                        IsExpanded = parent is null || this.ViewModel.IsKeyRename || expandedPaths.Contains(path)
                     };
                     this._nodes.Add(path, node);
                     this._paths.Add(node, path);
@@ -310,15 +376,18 @@ public sealed partial class RegistryFilePreview : UserControl
             }
         }
 
-        this.EmptyPreview.Visibility = document.Sections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         this.SelectNode(this.ViewModel.SelectedKeyPath);
     }
 
     private void SelectNode(string? path)
     {
-        this.SelectedPath.Text = path ?? "No key instructions in this file.";
+        var allChanges = this.ViewModel.IsAllChanges;
+        this.EmptyPreview.Visibility = !allChanges && this.Keys.RootNodes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        this.SelectedPath.Text = !allChanges ? path ?? "No key instructions in this file." :
+            this.ViewModel.IsKeyRename && this.ViewModel.Rows.Count > 1 ? "All keys · The key is renamed after value updates" : "All keys";
         ToolTipService.SetToolTip(this.SelectedPath, this.SelectedPath.Text);
-        if (path is null || !this._nodes.TryGetValue(path, out var node))
+
+        if (allChanges || path is null || !this._nodes.TryGetValue(path, out var node))
         {
             return;
         }
@@ -446,8 +515,7 @@ public sealed partial class RegistryFilePreview : UserControl
             return;
         }
 
-        this.ViewModel.Layout = (RegistryFileLayout)this.LayoutModes.SelectedIndex;
-        this.ApplyLayout();
+        this.ViewModel.Layout = (RegistryFileLayout)(this.LayoutModes.SelectedIndex + this.LayoutIndexOffset);
     }
 
     private void ApplyLayout()
@@ -457,7 +525,7 @@ public sealed partial class RegistryFilePreview : UserControl
             this._splitSourceWidth = this.SourceColumn.Width;
         }
 
-        var editor = this.ViewModel.Layout != RegistryFileLayout.Preview;
+        var editor = this.ViewModel.Layout is RegistryFileLayout.Editor or RegistryFileLayout.Split;
         var preview = this.ViewModel.Layout != RegistryFileLayout.Editor;
         var both = editor && preview;
         this.EditorPane.Visibility = editor ? Visibility.Visible : Visibility.Collapsed;
@@ -468,6 +536,39 @@ public sealed partial class RegistryFilePreview : UserControl
         this.SourceColumn.Width = editor ? both ? this._splitSourceWidth : new GridLength(1, GridUnitType.Star) : new GridLength(0);
         this.PreviewColumn.Width = preview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         this.SplitColumn.Width = new GridLength(both ? 8 : 0);
+        this.ApplyPreviewLayout(this.ViewModel.Layout == RegistryFileLayout.Preview, this.ViewModel.IsAllChanges);
+        this.SelectNode(this.ViewModel.SelectedKeyPath);
+    }
+
+    private void ApplyPreviewLayout(bool sideBySide, bool allChanges)
+    {
+        var listAtTop = sideBySide || allChanges;
+        this.KeysHeading.Visibility
+            = this.Keys.Visibility = this.KeysSplitter.Visibility = allChanges ? Visibility.Collapsed : Visibility.Visible;
+        this.KeysColumn.MinWidth = sideBySide ? 168 : 0;
+        this.KeysColumn.Width = sideBySide ? this._previewKeysWidth : new GridLength(0);
+        this.KeysSplitColumn.Width = new GridLength(sideBySide ? 8 : 0);
+        this.KeysRow.Height = listAtTop ? new GridLength(1, GridUnitType.Star) : this._splitKeysHeight;
+        this.KeysSplitRow.Height = new GridLength(listAtTop ? 0 : 8);
+        this.ValuesHeadingRow.Height = new GridLength(listAtTop ? 0 : 40);
+        this.ValuesRow.MinHeight = listAtTop ? 0 : 80;
+        this.ValuesRow.Height = listAtTop ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+
+        var keysColumn = sideBySide ? 0 : 2;
+        Grid.SetColumn(this.KeysHeading, keysColumn);
+        Grid.SetColumn(this.Keys, keysColumn);
+        Grid.SetColumn(this.EmptyPreview, keysColumn);
+        Grid.SetRowSpan(this.Keys, sideBySide ? 5 : 1);
+        Grid.SetRow(this.ValuesHeading, listAtTop ? 0 : 3);
+        Grid.SetRow(this.Values, listAtTop ? 1 : 4);
+        Grid.SetColumn(this.KeysSplitter, sideBySide ? 1 : 2);
+        Grid.SetRow(this.KeysSplitter, sideBySide ? 0 : 2);
+        Grid.SetRowSpan(this.KeysSplitter, sideBySide ? 6 : 1);
+        this.ValuesDivider.ResizeDirection = sideBySide ? Orientation.Horizontal : Orientation.Vertical;
+        this.KeysSplitterLine.Width = sideBySide ? 1 : double.NaN;
+        this.KeysSplitterLine.Height = sideBySide ? double.NaN : 1;
+        this.KeysSplitterLine.HorizontalAlignment = sideBySide ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        this.KeysSplitterLine.VerticalAlignment = sideBySide ? VerticalAlignment.Stretch : VerticalAlignment.Center;
     }
 
     private void SourceResize_DragDelta(object sender, DragDeltaEventArgs args)
@@ -477,7 +578,7 @@ public sealed partial class RegistryFilePreview : UserControl
 
     private void ValuesResize_DragDelta(object sender, DragDeltaEventArgs args)
     {
-        this.ResizeValues(args.VerticalChange);
+        this.ResizeValues(this.ValuesDivider.ResizeDirection == Orientation.Horizontal ? args.HorizontalChange : args.VerticalChange);
     }
 
     private void SourceResize_KeyDown(object sender, KeyRoutedEventArgs args)
@@ -491,9 +592,12 @@ public sealed partial class RegistryFilePreview : UserControl
 
     private void ValuesResize_KeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key is VirtualKey.Up or VirtualKey.Down)
+        var horizontal = this.ValuesDivider.ResizeDirection == Orientation.Horizontal;
+        var decrease = horizontal ? VirtualKey.Left : VirtualKey.Up;
+        var increase = horizontal ? VirtualKey.Right : VirtualKey.Down;
+        if (args.Key == decrease || args.Key == increase)
         {
-            this.ResizeValues(args.Key == VirtualKey.Up ? -24 : 24);
+            this.ResizeValues(args.Key == decrease ? -24 : 24);
             args.Handled = true;
         }
     }
@@ -507,7 +611,21 @@ public sealed partial class RegistryFilePreview : UserControl
 
     private void ResizeValues(double delta)
     {
-        this.KeysRow.Height = new GridLength(
+        if (this.ValuesDivider.ResizeDirection == Orientation.Horizontal)
+        {
+            var available = this.KeysColumn.ActualWidth + this.ValuesColumn.ActualWidth;
+            var minimum = this.KeysColumn.MinWidth;
+            var maximum = Math.Min(this.KeysColumn.MaxWidth, Math.Max(minimum, available - 280));
+            var width = Math.Clamp(this.KeysColumn.ActualWidth + delta, minimum, maximum);
+            if (width < available)
+            {
+                this.KeysColumn.Width = this._previewKeysWidth = new GridLength(width / (available - width), GridUnitType.Star);
+            }
+
+            return;
+        }
+
+        this.KeysRow.Height = this._splitKeysHeight = new GridLength(
             Math.Clamp(this.KeysRow.ActualHeight + delta, 80, Math.Max(80, this.KeysRow.ActualHeight + this.ValuesRow.ActualHeight - 80)));
     }
 

@@ -109,6 +109,13 @@ public sealed partial class AppSettings
 
     public bool ConfirmCloseMultipleTabs { get; set; }
 
+    internal bool AgentChatSendOnEnter { get; set; }
+
+    internal AgentChatShortcut? AgentChatShortcut { get; set; }
+
+    internal AgentChatShortcut EffectiveAgentChatShortcut =>
+        this.AgentChatShortcut ?? new AgentChatShortcut(ConsoleKey.J, ConsoleModifiers.Control | ConsoleModifiers.Shift);
+
     public bool ShowBackButton { get; set; } = true;
 
     private const ForwardButtonMode DefaultForwardButtonMode = ForwardButtonMode.WhenAvailable;
@@ -235,6 +242,8 @@ public sealed partial class AppSettings
             settings.ShowListToolbar = saved.ShowListToolbar;
             settings.PanelTabsAtBottom = saved.PanelTabsAtBottom;
             settings.ConfirmCloseMultipleTabs = saved.ConfirmCloseMultipleTabs;
+            settings.AgentChatSendOnEnter = saved.AgentChatSendOnEnter;
+            settings.AgentChatShortcut = saved.AgentChatShortcut is { } shortcut && shortcut.ValidationError() is null ? shortcut : null;
             settings.ToolbarButtons = saved.ToolbarButtons & ToolbarButtons.All;
             settings.ShowFavoritesBar = saved.ShowFavoritesBar;
             settings.OpenFavoritesMenu = saved.OpenFavoritesMenu;
@@ -255,7 +264,7 @@ public sealed partial class AppSettings
             settings.ShowValuePreview = saved.ShowValuePreview;
             settings.ToolPanePinned = saved.ToolPanePinned;
             settings.ToolPaneWidth = double.IsFinite(saved.ToolPaneWidth) ? Math.Clamp(saved.ToolPaneWidth, 300, 680) : 360;
-            settings.SelectedTool = saved.SelectedTool is "Watches" or "Journal" or "Notes" ? saved.SelectedTool : "Favorites";
+            settings.SelectedTool = WindowLayout.NormalizeSelectedTool(saved.SelectedTool);
             settings.RecentSearches = NormalizeRecentSearches(saved.RecentSearches ?? []);
             settings.Searches = saved.Searches ?? [];
             foreach (var search in settings.Searches)
@@ -307,9 +316,9 @@ public sealed partial class AppSettings
             this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
             this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode, this.ShowUpButton,
             this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl, this.RegistryFileLayout,
-            this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
-            this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled,
-            this.TerminalFontFamily, this.TerminalFontSize, this.ConfirmCloseMultipleTabs);
+            this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
+            this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily, this.TerminalFontSize,
+            this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut);
         try
         {
             change(this);
@@ -375,6 +384,11 @@ public sealed partial class AppSettings
                 throw new ArgumentException("Choose when to show the Forward button.");
             }
 
+            if (this.AgentChatShortcut?.ValidationError() is { } error)
+            {
+                throw new ArgumentException(error);
+            }
+
             this.FontFamily = this.FontFamily.Trim();
             this.WebSearchUrl = RegistryWebSearch.ValidateTemplate(this.WebSearchUrl);
             this.Save(filePath ?? FilePath);
@@ -386,8 +400,8 @@ public sealed partial class AppSettings
                 this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode,
                 this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl,
                 this.RegistryFileLayout, this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
-                this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled,
-                this.TerminalFontFamily, this.TerminalFontSize, this.ConfirmCloseMultipleTabs) = previous;
+                this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily,
+                this.TerminalFontSize, this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut) = previous;
             throw;
         }
     }
@@ -442,5 +456,7 @@ public sealed partial class AppSettings
         string? TerminalFontFamily = null,
         int TerminalFontSize = DefaultTerminalFontSize,
         bool ExperimentalTerminalEnabled = false,
-        bool ConfirmCloseMultipleTabs = false);
+        bool ConfirmCloseMultipleTabs = false,
+        bool AgentChatSendOnEnter = false,
+        AgentChatShortcut? AgentChatShortcut = null);
 }

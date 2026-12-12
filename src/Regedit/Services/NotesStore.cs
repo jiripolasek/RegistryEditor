@@ -30,6 +30,7 @@ internal sealed class NotesStore : IDisposable
     internal ReadOnlyObservableCollection<NoteDraft> Notes { get; }
 
     internal IReadOnlyList<KeyNote> SavedNotes => Volatile.Read(ref this._savedNotes);
+
     internal bool IsPaused => this._paused || this._disposed;
 
     internal NotesStore(AppSettings settings, Action<NoteScopeMove?> save, Func<CancellationToken, Task>? delay = null)
@@ -95,6 +96,7 @@ internal sealed class NotesStore : IDisposable
         }
 
         var drafts = this._drafts.Where(draft => draft.IsDirty).ToArray();
+
         bool HasDraft(KeyNote note) => drafts.Any(draft => draft.Target.HasSameTarget(note));
         // Keep the original saved version of each dirty draft for the next conflict check.
         var saved = latest.Notes.Where(note => !HasDraft(note)).Concat(this._settings.Notes.Where(HasDraft)).ToList();
@@ -131,49 +133,22 @@ internal sealed class NotesStore : IDisposable
 
     internal IEnumerable<NoteDraft> ForValue(RegistryLocation location, string name, RegistryValue? value)
     {
-        return RankValueNotes(this._drafts.Where(note => note.HasContent && note.Target.MatchesValue(location, name, value)),
-            note => note.Target);
+        return RankValueNotes(
+            this._drafts.Where(note => note.HasContent && note.Target.MatchesValue(location, name, value)), note => note.Target);
     }
 
     internal SavedNoteLookup SavedAt(RegistryLocation location) => new(this.SavedNotes, location);
 
     private static IOrderedEnumerable<T> RankValueNotes<T>(IEnumerable<T> notes, Func<T, KeyNote> target)
     {
-        return notes.OrderBy(note => target(note).MatchRule is not null)
-            .ThenByDescending(note => target(note).Location.SubKey.Length);
-    }
-
-    internal sealed class SavedNoteLookup
-    {
-        private readonly RegistryLocation _location;
-        private readonly ILookup<string, KeyNote> _keys;
-        private readonly ILookup<string, KeyNote> _values;
-
-        internal SavedNoteLookup(IReadOnlyList<KeyNote> notes, RegistryLocation location)
-        {
-            this._location = location;
-            this._keys = notes.Where(note => note.ValueName is null && note.Location.View == location.View)
-                .ToLookup(note => note.Location.Address, StringComparer.OrdinalIgnoreCase);
-            this._values = RankValueNotes(notes.Where(note => note.ValueName is not null && note.AppliesAt(location)), note => note)
-                .ToLookup(note => note.ValueName!, StringComparer.OrdinalIgnoreCase);
-        }
-
-        internal KeyNote? ForKey(RegistryLocation key)
-        {
-            return this._keys[key.Address].FirstOrDefault(note => note.Matches(key));
-        }
-
-        internal KeyNote? ForValue(RegistryValue? value)
-        {
-            var name = value?.Name ?? string.Empty;
-            return this._values[name].FirstOrDefault(note => note.MatchesValue(this._location, name, value));
-        }
+        return notes.OrderBy(note => target(note).MatchRule is not null).ThenByDescending(note => target(note).Location.SubKey.Length);
     }
 
     internal static void ValidateScope(KeyNote original, KeyNote target)
     {
-        if (target.Location is null || target.Location.IsComputer ||
-            !string.Equals(target.Location.Machine, original.Location.Machine, StringComparison.OrdinalIgnoreCase))
+        if (target.Location is null
+            || target.Location.IsComputer
+            || !string.Equals(target.Location.Machine, original.Location.Machine, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException("Enter a registry key on the same computer.");
         }
@@ -254,7 +229,8 @@ internal sealed class NotesStore : IDisposable
             this.Schedule(note);
         }
 
-        if (args.PropertyName is nameof(NoteDraft.Text) or nameof(NoteDraft.IsDirty) or nameof(NoteDraft.SaveError) or nameof(NoteDraft.Target))
+        if (args.PropertyName is nameof(NoteDraft.Text) or nameof(NoteDraft.IsDirty) or nameof(NoteDraft.SaveError)
+            or nameof(NoteDraft.Target))
         {
             this.Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -335,8 +311,32 @@ internal sealed class NotesStore : IDisposable
         }
     }
 
-    private void Persist(
-        NoteDraft note, string text, bool replaceText, KeyNote? newTarget = null, NoteDraft? destination = null)
+    internal void SaveReviewedNote(KeyNote note, string? expectedText)
+    {
+        if (this.IsPaused)
+        {
+            throw new InvalidOperationException("The note store is unavailable.");
+        }
+
+        note.Validate();
+        if (string.IsNullOrWhiteSpace(note.Text))
+        {
+            throw new ArgumentException("Enter a note to save.");
+        }
+
+        var saved = this.SavedNotes.FirstOrDefault(note.HasSameTarget);
+        if (this.Find(note) is { IsDirty: true } || !string.Equals(saved?.Text, expectedText, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The note changed while this draft was open. Review the current note before saving.");
+        }
+
+        if (saved?.Text != note.Text)
+        {
+            this.Persist(this.Get(note), note.Text, replaceText: true);
+        }
+    }
+
+    private void Persist(NoteDraft note, string text, bool replaceText, KeyNote? newTarget = null, NoteDraft? destination = null)
     {
         ObjectDisposedException.ThrowIf(this._disposed, this);
         var previous = this._settings.Notes.ToList();
@@ -351,8 +351,8 @@ internal sealed class NotesStore : IDisposable
 
         try
         {
-            this._settings.Notes.RemoveAll(saved => saved.HasSameTarget(previousTarget) ||
-                newTarget is not null && saved.HasSameTarget(target));
+            this._settings.Notes.RemoveAll(saved =>
+                saved.HasSameTarget(previousTarget) || newTarget is not null && saved.HasSameTarget(target));
             if (!string.IsNullOrWhiteSpace(text))
             {
                 this._settings.Notes.Add(target with { Text = text });
@@ -360,8 +360,9 @@ internal sealed class NotesStore : IDisposable
 
             try
             {
-                var move = previousTarget.HasSameTarget(target) ? null :
-                    new NoteScopeMove(previousTarget, previous.Find(saved => saved.HasSameTarget(previousTarget)), target);
+                var move = previousTarget.HasSameTarget(target)
+                    ? null
+                    : new NoteScopeMove(previousTarget, previous.Find(saved => saved.HasSameTarget(previousTarget)), target);
                 this._save(move);
             }
             catch (Exception ex)
@@ -465,6 +466,33 @@ internal sealed class NotesStore : IDisposable
         foreach (var note in this._drafts)
         {
             this.Schedule(note);
+        }
+    }
+
+    internal sealed class SavedNoteLookup
+    {
+        private readonly RegistryLocation _location;
+        private readonly ILookup<string, KeyNote> _keys;
+        private readonly ILookup<string, KeyNote> _values;
+
+        internal SavedNoteLookup(IReadOnlyList<KeyNote> notes, RegistryLocation location)
+        {
+            this._location = location;
+            this._keys = notes.Where(note => note.ValueName is null && note.Location.View == location.View).ToLookup(
+                note => note.Location.Address, StringComparer.OrdinalIgnoreCase);
+            this._values = RankValueNotes(notes.Where(note => note.ValueName is not null && note.AppliesAt(location)), note => note)
+                .ToLookup(note => note.ValueName!, StringComparer.OrdinalIgnoreCase);
+        }
+
+        internal KeyNote? ForKey(RegistryLocation key)
+        {
+            return this._keys[key.Address].FirstOrDefault(note => note.Matches(key));
+        }
+
+        internal KeyNote? ForValue(RegistryValue? value)
+        {
+            var name = value?.Name ?? string.Empty;
+            return this._values[name].FirstOrDefault(note => note.MatchesValue(this._location, name, value));
         }
     }
 }

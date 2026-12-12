@@ -43,25 +43,35 @@ internal static partial class EmbeddedNulKeyTests
                 using var outside = Create(hive, "Outside\0Branch");
 
                 var result = RegistryService.FindEmbeddedNulKeys(branch, scope.Address, RegistryView.Registry64, default, 3);
-                check(!result.Truncated && result.SkippedBranches == 0 && result.Matches.Length == 3 &&
-                      result.Matches.ToHashSet().SetEquals(
-                      [
-                          new EmbeddedNulKey(@"Sibling\0Suffix\0End", scope.Address + @"\Sibling\0Suffix\0End"),
-                          new EmbeddedNulKey(@"Nested\0Tail", scope.Address + @"\Sibling\0Suffix\0End\OrdinaryChild\Nested\0Tail"),
-                          new EmbeddedNulKey(@"Trailing\0", scope.Address + @"\Trailing\0")
-                      ]), "The scan preserves every NUL, reaches malformed descendants and ignores the normal siblings and outside keys");
+                check(
+                    !result.Truncated
+                    && result.SkippedBranches == 0
+                    && result.Matches.Length == 3
+                    && result.Matches.ToHashSet().SetEquals(
+                    [
+                        new EmbeddedNulKey(@"Sibling\0Suffix\0End", scope.Address + @"\Sibling\0Suffix\0End"),
+                        new EmbeddedNulKey(@"Nested\0Tail", scope.Address + @"\Sibling\0Suffix\0End\OrdinaryChild\Nested\0Tail"),
+                        new EmbeddedNulKey(@"Trailing\0", scope.Address + @"\Trailing\0")
+                    ]), "The scan preserves every NUL, reaches malformed descendants and ignores the normal siblings and outside keys");
 
                 var key = result.Matches.Single(match => match.DisplayName == @"Sibling\0Suffix\0End");
                 var row = new InvestigationRow(RegistrySearchMatch.ForEmbeddedNulKey(scope, key));
-                check(row.Title == key.DisplayName && row.Path == key.DisplayPath && row.MatchEntry is null
-                      && row.TableSummary == "Embedded NUL in key name." && ResultText.Paths([row]) == key.DisplayPath,
+                check(
+                    row.Title == key.DisplayName
+                    && row.Path == key.DisplayPath
+                    && row.MatchEntry is null
+                    && row.TableSummary == "Embedded NUL in key name."
+                    && ResultText.Paths([row]) == key.DisplayPath,
                     "An anomaly result shows and copies the full escaped key path as display text");
 
-                var limited = RegistryService.FindEmbeddedNulKeys(branch, scope.Address, RegistryView.Registry32, default, 1);
-                check(limited.Truncated && limited.Matches is [var first] && first == result.Matches[0],
+                var limited = RegistryService.FindEmbeddedNulKeys(
+                    branch, scope.Address, RegistryView.Registry32, default, 1, skipLinkKeys: true);
+                check(
+                    limited.Truncated && limited.Matches is [var first] && first == result.Matches[0],
                     "The scan reports when more matches exist than it can display");
                 throwsCanceled(
-                    () => RegistryService.FindEmbeddedNulKeys(branch, scope.Address, RegistryView.Registry64, new CancellationToken(true), 3),
+                    () => RegistryService.FindEmbeddedNulKeys(
+                        branch, scope.Address, RegistryView.Registry64, new CancellationToken(true), 3),
                     "The scan observes cancellation before reading a branch");
             }
         }
@@ -83,17 +93,23 @@ internal static partial class EmbeddedNulKeyTests
         browser.CopyTextRequested += text => copied = text;
         browser.SelectedEntry = ordinaryRow;
         browser.CopyCommand.Execute(null);
-        check(clipboard.Entry?.Key == scope.Child("Sibling") && browser.ActivateEntryCommand.CanExecute(null),
+        check(
+            clipboard.Entry?.Key == scope.Child("Sibling") && browser.ActivateEntryCommand.CanExecute(null),
             "A valid same-prefix sibling retains ordinary navigation and copying");
 
         browser.SelectedEntry = malformedRow;
-        check(malformedRow is { HasEmbeddedNul: true, IsKey: true, IsStored: false, Key: null, Value: null, Name: @"Sibling\0Suffix\0End" }
-              && malformedRow.AccessibleName.Contains("embedded NULs", StringComparison.Ordinal)
-              && !browser.ActivateEntryCommand.CanExecute(null) && !browser.WatchValueCommand.CanExecute(null)
-              && !browser.EditValueCommand.CanExecute(null) && !browser.RenameCommand.CanExecute(null) && !browser.DeleteCommand.CanExecute(null),
+        check(
+            malformedRow is { HasEmbeddedNul: true, IsKey: true, IsStored: false, Key: null, Value: null, Name: @"Sibling\0Suffix\0End" }
+            && malformedRow.AccessibleName.Contains("embedded NULs", StringComparison.Ordinal)
+            && !browser.ActivateEntryCommand.CanExecute(null)
+            && !browser.WatchValueCommand.CanExecute(null)
+            && !browser.EditValueCommand.CanExecute(null)
+            && !browser.RenameCommand.CanExecute(null)
+            && !browser.DeleteCommand.CanExecute(null),
             "The visible warning row cannot be opened, watched or edited as a key or default value");
         browser.CopyCommand.Execute(null);
-        check(copied == scope.Address + @"\Sibling\0Suffix\0End" && clipboard.Entry is null && !browser.PasteCommand.CanExecute(null),
+        check(
+            copied == scope.Address + @"\Sibling\0Suffix\0End" && clipboard.Entry is null && !browser.PasteCommand.CanExecute(null),
             "Copying a warning row shares only its displayed path and clears the prior pasteable registry item");
     }
 
@@ -125,6 +141,12 @@ internal static partial class EmbeddedNulKeyTests
     private static partial int RegLoadAppKey(string file, out SafeRegistryHandle handle, uint access, uint options, uint reserved);
 
     [LibraryImport("ntdll.dll")]
-    private static unsafe partial int NtCreateKey(out SafeRegistryHandle key, uint access, RegistryNative.ObjectAttributes* attributes,
-        uint titleIndex, nint keyClass, uint options, out uint disposition);
+    private static unsafe partial int NtCreateKey(
+        out SafeRegistryHandle key,
+        uint access,
+        RegistryNative.ObjectAttributes* attributes,
+        uint titleIndex,
+        nint keyClass,
+        uint options,
+        out uint disposition);
 }

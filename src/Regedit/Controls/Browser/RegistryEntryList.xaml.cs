@@ -465,6 +465,7 @@ public sealed partial class RegistryEntryList : UserControl
 
         args.AllowedOperations = args.Data.RequestedOperation = DataPackageOperation.Copy;
         args.Data.SetText(text);
+        RegistryKeyDrag.SetKey(args.Data, entry.Key);
     }
 
     private void Entries_DoubleTapped(object sender, DoubleTappedRoutedEventArgs args)

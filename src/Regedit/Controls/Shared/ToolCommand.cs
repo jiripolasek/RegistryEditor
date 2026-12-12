@@ -27,9 +27,13 @@ public sealed partial class ToolCommand : ObservableObject
 
     public IconSource? IconSource { get; init; }
 
+    public Func<IconSource>? IconSourceFactory { get; init; }
+
+    internal bool HasIconSource => this.IconSource is not null || this.IconSourceFactory is not null;
+
     public ToolCommandPlacement Placement { get; }
 
-    public string? ShortcutText { get; init; }
+    public string? ShortcutText { get; set; }
 
     /// <summary>Stable UI Automation id for generated buttons.</summary>
     public string? AutomationId { get; init; }
@@ -76,4 +80,6 @@ public sealed partial class ToolCommand : ObservableObject
         this.Symbol = symbol;
         this.Placement = placement;
     }
+
+    internal IconSource? CreateIconSource() => this.IconSourceFactory?.Invoke() ?? this.IconSource;
 }

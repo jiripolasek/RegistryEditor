@@ -1,23 +1,28 @@
-<UserControl
+﻿<UserControl
     x:Class="JPSoftworks.Regedit.Controls.Browser.RegistryTreePane"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:JPSoftworks.Regedit.Controls.Browser">
+    xmlns:controls="using:JPSoftworks.Regedit.Controls.Browser"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared">
     <TreeView
         x:Name="RegistryTree"
         Margin="6,0,0,8"
         AllowDrop="False"
         AutomationProperties.Name="Registry keys"
-        CanDragItems="False"
+        CanDragItems="True"
         CanReorderItems="False"
+        DragItemsStarting="Tree_DragItemsStarting"
         Expanding="Tree_Expanding"
         ItemInvoked="Tree_ItemInvoked"
         PreviewKeyDown="Tree_KeyDown"
         SelectionMode="Single">
         <TreeView.ItemTemplate>
             <DataTemplate x:DataType="TreeViewNode">
-                <Grid ColumnSpacing="10">
+                <Grid
+                    Background="Transparent"
+                    ColumnSpacing="10"
+                    Tag="{x:Bind}"
+                    Tapped="TreeKey_Tapped">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -41,10 +46,10 @@
                         Glyph="&#xE7BA;" />
                     <TextBlock
                         Grid.Column="1"
+                        shared:WindowToolTip.Text="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}"
                         AutomationProperties.HelpText="{x:Bind controls:RegistryTreePane.TreeHelpText(Content), Mode=OneWay}"
                         Text="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        shared:WindowToolTip.Text="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}" />
+                        TextTrimming="CharacterEllipsis" />
                 </Grid>
             </DataTemplate>
         </TreeView.ItemTemplate>

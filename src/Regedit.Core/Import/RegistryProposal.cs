@@ -1,0 +1,590 @@
+// ------------------------------------------------------------
+// Copyright (c) Jiri Polasek. All rights reserved.
+// ------------------------------------------------------------
+
+using System.Globalization;
+using System.Security.AccessControl;
+using System.Text;
+using JPSoftworks.Regedit.Core.Export;
+using JPSoftworks.Regedit.Core.Journal;
+using JPSoftworks.Regedit.Core.Registry;
+using Microsoft.Win32;
+
+namespace JPSoftworks.Regedit.Core.Import;
+
+public sealed class RegistryProposal
+{
+    public enum ApplyStatus { Applied, OutOfDate, Incomplete, LinkedTarget }
+
+    public event EventHandler? OutcomeChanged;
+
+    public const int MaximumEdits = 16;
+    private const int MaximumValuesPerPage = 32;
+    private const int MaximumValueBytes = 2048;
+
+    public RegistryLocation Target { get; }
+
+    public IReadOnlyList<ValueEdit> Edits { get; }
+
+    public string Source { get; }
+
+    public KeyRename? Rename { get; }
+
+    public RegistryLocation? RenameDestination => this.Rename is { } rename ? this.Target.Parent!.Child(rename.NewName) : null;
+
+    public int ChangeCount => this.Edits.Count + (this.Rename is null ? 0 : 1);
+
+    public ApplyOutcome? Outcome { get; private set; }
+
+    private RegistryProposal(RegistryLocation target, ValueEdit[] edits, string source, KeyRename? rename = null)
+    {
+        this.Target = target;
+        this.Edits = Array.AsReadOnly(edits);
+        this.Source = source;
+        this.Rename = rename;
+    }
+
+    public static bool SupportsReadTarget(RegistryLocation? target) => target is
+                                                                       {
+                                                                           Hive: { } hive, SubKey: not null, Machine: null,
+                                                                           View: RegistryView.Registry32 or RegistryView.Registry64
+                                                                       }
+                                                                       && RegistryLocation.Roots.Any(root => root.Hive == hive)
+                                                                       && !target.SubKey.Any(IsNonPrinting);
+
+    public static bool SupportsTarget(RegistryLocation? target) =>
+        target is { Hive: RegistryHive.CurrentUser, SubKey.Length: > 0 } && SupportsReadTarget(target);
+
+    public static bool SupportsValueTarget(RegistryLocation target, RegistryLocation key) =>
+        SupportsTarget(key) && key.IsAtOrBelow(target);
+
+    public static RegistryProposal ProposeRename(RegistryService registry, RegistryLocation target, string newName, CancellationToken token)
+    {
+        var destination = RenameTo(target, newName);
+        using var key = registry.OpenProposalKey(target, additionalRights: 0, token);
+        var lastWrite = RegistryService.ReadLastWriteTime(key) ?? throw new IOException("Could not check the key's last write time.");
+        var sourceKeyPath = RegistryKeyIdentity.Path(key);
+        if (DestinationExists(registry, target, destination, token))
+        {
+            throw new IOException("A key with the proposed name already exists.");
+        }
+
+        return new(target, [], string.Empty, new KeyRename(newName, sourceKeyPath, lastWrite));
+    }
+
+    public static RegistryProposal RestoreRename(RegistryLocation target, KeyRename rename)
+    {
+        _ = RenameTo(target, rename.NewName);
+        if (string.IsNullOrEmpty(rename.SourceKeyPath) || rename.SourceLastWrite == default)
+        {
+            throw new ArgumentException("The saved rename is missing its source key identity.", nameof(rename));
+        }
+
+        return new(target, [], string.Empty, rename);
+    }
+
+    public RegistryProposal WithRename(RegistryProposal proposal)
+    {
+        if (this.Rename is not null
+            || this.Outcome is not null
+            || !this.Target.IsSameLocation(proposal.Target)
+            || proposal is not { Rename: { } rename, Edits.Count: 0, Outcome: null })
+        {
+            throw new ArgumentException("Value edits and a key rename must use the same selected key and registry view.", nameof(proposal));
+        }
+
+        return new(this.Target, this.Edits.ToArray(), this.Source, rename);
+    }
+
+    public static ValuePage ReadValuePage(RegistryService registry, RegistryLocation target, int offset, CancellationToken token)
+    {
+        if (!SupportsReadTarget(target))
+        {
+            throw new ArgumentException("Select a local registry key.", nameof(target));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        using var key = registry.Open(target);
+        var names = RegistryService.ReadNames(key, target, subKeys: false, cancellationToken: token);
+        var first = Math.Min(offset, names.Length);
+        var count = Math.Min(names.Length - first, MaximumValuesPerPage);
+        var values = new List<ValueSnapshot>(count);
+        foreach (var name in names.AsSpan(first, count))
+        {
+            token.ThrowIfCancellationRequested();
+            if (RegistryService.ReadValueMetadata(key, name) is not { } metadata)
+            {
+                continue;
+            }
+
+            RegistryValue? value = null;
+            if (metadata.Size <= MaximumValueBytes)
+            {
+                try
+                {
+                    value = RegistryService.ReadValue(key, name, new JournalCaptureBudget(MaximumValueBytes), cancellationToken: token);
+                }
+                catch (IOException)
+                {
+                    // Keep the metadata if the data grows past the limit or changes repeatedly during the read.
+                }
+            }
+
+            values.Add(
+                value is null ? new(name, metadata.Type, metadata.Size, null) : new(name, value.Type, (uint)value.Data.Length, value));
+        }
+
+        var next = first + count;
+        return new(names.Length, next < names.Length ? next : null, values.ToArray());
+    }
+
+    public static bool CanProposeValue(RegistryValue value) => SupportsName(value.Name)
+                                                               && SupportsType(value.Type)
+                                                               && value.Data.Length <= MaximumValueBytes
+                                                               && value.GetAnomaly() is null;
+
+    public static Task<RegistryProposal> CreateAsync(
+        RegistryLocation target,
+        IReadOnlyCollection<RegistryValue> observed,
+        IReadOnlyDictionary<string, string> replacements,
+        string reason,
+        CancellationToken token) => CreateAsync(
+        target,
+        replacements.Select(replacement => new ValueReplacement(
+                target,
+                observed.FirstOrDefault(value => StringComparer.OrdinalIgnoreCase.Equals(value.Name, replacement.Key))
+                ?? throw new ArgumentException("Each edit must reference a supported value returned by read_key."), replacement.Value))
+            .ToArray(), reason, token);
+
+    public static async Task<RegistryProposal> CreateAsync(
+        RegistryLocation target,
+        IReadOnlyList<ValueReplacement> replacements,
+        string reason,
+        CancellationToken token)
+    {
+        CheckTarget(target);
+        if (replacements.Count is < 1 or > MaximumEdits)
+        {
+            throw new ArgumentException($"Propose between 1 and {MaximumEdits} value edits.");
+        }
+
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 512)
+        {
+            throw new ArgumentException("Supply a short reason for the proposal.");
+        }
+
+        var edits = new List<ValueEdit>();
+        var namesByKey = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, before, data) in replacements)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!SupportsValueTarget(target, key) || !CanProposeValue(before) || !AddValueName(namesByKey, key, before.Name))
+            {
+                throw new ArgumentException("Each edit must reference a different supported value in the selected branch and view.");
+            }
+
+            if (data.Length > MaximumValueBytes)
+            {
+                throw new ArgumentException("The proposed value is too large.");
+            }
+
+            var after = before with { Data = RegistryValue.ParseData(before.Type, data, hex: false) };
+            if (after.Data.Length > MaximumValueBytes)
+            {
+                throw new ArgumentException("The proposed value is too large.");
+            }
+
+            if (!before.SameData(after))
+            {
+                edits.Add(new(key, before, after));
+            }
+        }
+
+        if (edits.Count == 0)
+        {
+            throw new ArgumentException("The proposed values already match the observed values.");
+        }
+
+        using var writer = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\r\n" };
+        writer.WriteLine("Windows Registry Editor Version 5.00");
+        writer.WriteLine();
+        writer.WriteLine(";Title=Registry proposal");
+        writer.WriteLine(";Description=" + string.Concat(reason.Select(character => IsNonPrinting(character) ? ' ' : character)));
+        writer.WriteLine($"; Registry view {(target.View == RegistryView.Registry32 ? "32" : "64")}-bit");
+        RegistryLocation? previousKey = null;
+        foreach (var edit in edits)
+        {
+            if (!edit.Key.IsSameLocation(previousKey))
+            {
+                writer.WriteLine();
+                writer.WriteLine($"[{edit.Key.Path}]");
+                previousKey = edit.Key;
+            }
+
+            await RegistryExport.WriteValueAsync(writer, edit.After, token).ConfigureAwait(false);
+        }
+
+        var source = writer.ToString();
+        var restored = Restore(
+            target, edits.Select(edit => edit.Before).ToArray(), source, editTargets: edits.Select(edit => edit.Key).ToArray());
+        if (!restored.Edits.Zip(edits).All(pair => pair.First.After.SameData(pair.Second.After)))
+        {
+            throw new InvalidOperationException("These edits cannot be represented in a registry file preview.");
+        }
+
+        return restored;
+    }
+
+    public static RegistryProposal Restore(
+        RegistryLocation target,
+        IReadOnlyList<RegistryValue> observed,
+        string source,
+        KeyRename? rename = null,
+        IReadOnlyList<RegistryLocation>? editTargets = null)
+    {
+        CheckTarget(target);
+        var renameProposal = rename is null ? null : RestoreRename(target, rename);
+        if (renameProposal is not null && observed.Count == 0 && source.Length == 0 && (editTargets is null || editTargets.Count == 0))
+        {
+            return renameProposal;
+        }
+
+        if (observed.Count is < 1 or > MaximumEdits || editTargets is not null && editTargets.Count != observed.Count)
+        {
+            throw new ArgumentException("The saved proposal has an invalid number of value edits.");
+        }
+
+        var parsed = RegistryFileDocument.Parse(source);
+        if (!parsed.CanImport
+            || parsed.IsLegacy
+            || parsed.Sections.Any(section => section.IsDeletion || section.Values.Count == 0)
+            || parsed.Sections.Sum(section => section.Values.Count) != observed.Count)
+        {
+            throw new ArgumentException("The saved proposal does not match its captured value edits.");
+        }
+
+        var namesByKey = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var edits = new List<ValueEdit>();
+        foreach (var section in parsed.Sections)
+        {
+            var key = RegistryLocation.Parse(section.Path, target.View);
+            if (!SupportsValueTarget(target, key))
+            {
+                throw new ArgumentException("The saved proposal contains a key outside its selected branch.");
+            }
+
+            foreach (var instruction in section.Values)
+            {
+                var before = observed[edits.Count];
+                var expectedKey = editTargets is null ? target : editTargets[edits.Count];
+                if (!key.IsSameLocation(expectedKey)
+                    || before is not { Name: not null, Data: not null }
+                    || instruction.Value is not { } after
+                    || before.Name != after.Name
+                    || !AddValueName(namesByKey, key, before.Name)
+                    || before.Type != after.Type
+                    || !CanProposeValue(before)
+                    || !CanProposeValue(after)
+                    || before.SameData(after))
+                {
+                    throw new ArgumentException("The saved proposal does not match its captured keys and values.");
+                }
+
+                edits.Add(new(key, before, after));
+            }
+        }
+
+        return new(target, edits.ToArray(), source, rename);
+    }
+
+    private static bool AddValueName(Dictionary<string, HashSet<string>> namesByKey, RegistryLocation key, string name)
+    {
+        if (!namesByKey.TryGetValue(key.Path, out var names))
+        {
+            namesByKey[key.Path] = names = new(StringComparer.OrdinalIgnoreCase);
+        }
+
+        return names.Add(name);
+    }
+
+    public Task SaveAsync(string path) => this.Rename is null
+        ? RegistryFileBuffer.WriteFileAsync(
+            Path.GetFullPath(path), [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(this.Source)])
+        : Task.FromException(new InvalidOperationException("Key rename proposals cannot be exported as registry files."));
+
+    public void RecordOutcome(ApplyOutcome outcome)
+    {
+        if (this.Outcome == outcome)
+        {
+            return;
+        }
+
+        var valid = outcome.Status switch
+        {
+            ApplyStatus.Applied => outcome.AppliedCount == this.ChangeCount,
+            ApplyStatus.OutOfDate or ApplyStatus.LinkedTarget => outcome.AppliedCount == 0 && outcome.JournalEntryId is null,
+            ApplyStatus.Incomplete => outcome.AppliedCount >= 0
+                                      && outcome.AppliedCount <= this.ChangeCount
+                                      && (outcome.AppliedCount > 0 || outcome.JournalEntryId is not null),
+            _ => false
+        };
+        if (this.Outcome is not null || !valid || outcome.JournalEntryId == Guid.Empty)
+        {
+            throw new ArgumentException("The apply outcome does not match the proposal.", nameof(outcome));
+        }
+
+        this.Outcome = outcome;
+        this.OutcomeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public ApplyOutcome Apply(RegistryService registry)
+    {
+        if (this.Outcome is { } recorded)
+        {
+            return recorded;
+        }
+
+        var targets = this.Edits.Select(edit => edit.Key);
+        if (this.Rename is not null)
+        {
+            targets = targets.Prepend(this.Target);
+        }
+
+        var keys = new Dictionary<string, (RegistryKey Handle, string Path)>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var target in targets.DistinctBy(location => location.Path, StringComparer.OrdinalIgnoreCase))
+            {
+                RegistryKey key;
+                try
+                {
+                    var rights = this.Rename is not null && target.IsSameLocation(this.Target)
+                        ? RegistryRights.WriteKey
+                        : RegistryRights.SetValue;
+                    key = registry.OpenProposalKey(target, rights);
+                }
+                catch (RegistryService.SymbolicLinkException)
+                {
+                    return new(
+                        ApplyStatus.LinkedTarget, 0,
+                        Detail: $"{target.Address} contains a registry link. Open the destination key to request a new proposal.");
+                }
+                catch (FileNotFoundException ex)
+                {
+                    return new(ApplyStatus.OutOfDate, 0, Detail: ex.Message);
+                }
+
+                try
+                {
+                    keys.Add(target.Path, (key, RegistryKeyIdentity.Path(key)));
+                }
+                catch
+                {
+                    key.Dispose();
+                    throw;
+                }
+            }
+
+            return this.ApplyThroughOpenKeys(registry, keys);
+        }
+        finally
+        {
+            foreach (var key in keys.Values)
+            {
+                key.Handle.Dispose();
+            }
+        }
+    }
+
+    private ApplyOutcome ApplyThroughOpenKeys(RegistryService registry, Dictionary<string, (RegistryKey Handle, string Path)> keys)
+    {
+        var destination = this.RenameDestination;
+        var renameKey = destination is null ? null : keys[this.Target.Path].Handle;
+        var lastWrite = this.Rename?.SourceLastWrite;
+        if (destination is not null && this.CheckRename(registry, renameKey!, destination, lastWrite) is { } changed)
+        {
+            return new(ApplyStatus.OutOfDate, 0, Detail: changed);
+        }
+
+        foreach (var (target, before, _) in this.Edits)
+        {
+            if (!ValueMatches(keys[target.Path].Handle, before))
+            {
+                return new(ApplyStatus.OutOfDate, 0, Detail: $"{before.DisplayName} in {target.Address} changed since the agent read it.");
+            }
+        }
+
+        var applied = 0;
+        var entries = new List<JournalEntry>();
+        string? applyConflict = null;
+        try
+        {
+            if (registry.Journal is { } journal)
+            {
+                journal.TrackEdits(WriteEdits, entries);
+            }
+            else
+            {
+                WriteEdits();
+            }
+
+            return new(ApplyStatus.Applied, applied, entries.LastOrDefault()?.Id);
+        }
+        catch (Exception ex) when (applied > 0 || entries.Any(entry => entry.After is null))
+        {
+            return new(ApplyStatus.Incomplete, applied, entries.LastOrDefault(entry => entry.Error is null)?.Id, ex.Message);
+        }
+        catch (IOException) when (applyConflict is not null)
+        {
+            return new(ApplyStatus.OutOfDate, 0, Detail: applyConflict);
+        }
+
+        void WriteEdits()
+        {
+            foreach (var (target, before, after) in this.Edits)
+            {
+                var key = keys[target.Path].Handle;
+                registry.WriteProposalValue(
+                    target, key, after, before, () =>
+                    {
+                        CheckKeyPath(target);
+                        if (destination is not null)
+                        {
+                            CheckRenameState();
+                        }
+                    }, () =>
+                    {
+                        applied++;
+                        if (destination is not null && target.IsSameLocation(this.Target))
+                        {
+                            lastWrite = RegistryService.ReadLastWriteTime(key)
+                                        ?? throw new IOException("Could not check the key after editing its value.");
+                        }
+                    });
+            }
+
+            if (destination is not null)
+            {
+                registry.RenameKey(
+                    this.Target, destination.Name, CancellationToken.None, () =>
+                    {
+                        CheckRenameState();
+                        foreach (var (target, _, after) in this.Edits)
+                        {
+                            CheckKeyPath(target);
+                            if (!ValueMatches(keys[target.Path].Handle, after))
+                            {
+                                throw new IOException($"{after.DisplayName} in {target.Address} changed before the key could be renamed.");
+                            }
+                        }
+
+                        RegistryService.RenameOpenKey(renameKey!, destination.Name);
+                        applied++;
+                    });
+            }
+        }
+
+        void CheckKeyPath(RegistryLocation target)
+        {
+            var (key, path) = keys[target.Path];
+            if (!string.Equals(RegistryKeyIdentity.Path(key), path, StringComparison.OrdinalIgnoreCase))
+            {
+                applyConflict = $"{target.Address} moved after Apply started.";
+                throw new IOException(applyConflict);
+            }
+        }
+
+        void CheckRenameState()
+        {
+            applyConflict = this.CheckRename(registry, renameKey!, destination!, lastWrite);
+            if (applyConflict is not null)
+            {
+                throw new IOException(applyConflict);
+            }
+        }
+    }
+
+    private static bool ValueMatches(RegistryKey key, RegistryValue expected) =>
+        RegistryService.ReadValueMetadata(key, expected.Name)?.Size == expected.Data.Length
+        && expected.SameData(RegistryService.ReadValue(key, expected.Name, new JournalCaptureBudget(MaximumValueBytes)));
+
+    private string? CheckRename(RegistryService registry, RegistryKey key, RegistryLocation destination, DateTimeOffset? lastWrite)
+    {
+        var rename = this.Rename!;
+        if (!string.Equals(RegistryKeyIdentity.Path(key), rename.SourceKeyPath, StringComparison.OrdinalIgnoreCase)
+            || RegistryService.ReadLastWriteTime(key) != lastWrite)
+        {
+            return "The source key changed since the proposal was prepared.";
+        }
+
+        return DestinationExists(registry, this.Target, destination, CancellationToken.None)
+            ? "A key with the proposed name already exists."
+            : null;
+    }
+
+    private static RegistryLocation RenameTo(RegistryLocation target, string name)
+    {
+        CheckTarget(target);
+        RegistryLocation.ValidateKeyName(name);
+        if (name.Any(IsNonPrinting) || name.Equals(target.Name, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("Supply a different key name containing visible characters.", nameof(name));
+        }
+
+        return target.Parent!.Child(name);
+    }
+
+    private static bool DestinationExists(
+        RegistryService registry,
+        RegistryLocation source,
+        RegistryLocation destination,
+        CancellationToken token)
+    {
+        if (source.IsSameLocation(destination))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var key = registry.OpenProposalKey(destination, additionalRights: 0, token);
+            return true;
+        }
+        catch (RegistryService.SymbolicLinkException)
+        {
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static bool SupportsName(string name) => name.Length <= 256 && !name.Any(IsNonPrinting);
+
+    private static bool SupportsType(RegistryValueType type) =>
+        type is RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.DWord or RegistryValueType.QWord;
+
+    private static bool IsNonPrinting(char character) =>
+        char.IsControl(character) || char.GetUnicodeCategory(character) == UnicodeCategory.Format;
+
+    private static void CheckTarget(RegistryLocation target)
+    {
+        if (!SupportsTarget(target))
+        {
+            throw new ArgumentException("Select a local key under HKEY_CURRENT_USER.", nameof(target));
+        }
+    }
+
+    public sealed record ValuePage(int TotalCount, int? NextOffset, IReadOnlyList<ValueSnapshot> Values);
+
+    public readonly record struct ValueSnapshot(string Name, RegistryValueType Type, uint Size, RegistryValue? Value);
+
+    public sealed record ValueReplacement(RegistryLocation Key, RegistryValue Before, string Data);
+
+    public sealed record ValueEdit(RegistryLocation Key, RegistryValue Before, RegistryValue After);
+
+    public sealed record KeyRename(string NewName, string SourceKeyPath, DateTimeOffset SourceLastWrite);
+
+    public sealed record ApplyOutcome(ApplyStatus Status, int AppliedCount, Guid? JournalEntryId = null, string? Detail = null);
+}

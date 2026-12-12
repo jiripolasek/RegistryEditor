@@ -4,4 +4,4 @@
 
 namespace JPSoftworks.Regedit.Models.Tools;
 
-public enum ToolKind { Favorites, Watches, Journal, Notes }
+public enum ToolKind { Favorites, Watches, Journal, Notes, Agent }

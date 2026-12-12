@@ -26,8 +26,7 @@ public sealed partial class RegistryService
     private const uint OpenRegistryLink = 8;
 
     /// <summary>Finds key names with embedded NULs in a local branch, without following registry links.</summary>
-    public EmbeddedNulKeySearchResult FindEmbeddedNulKeys(
-        RegistryLocation scope, CancellationToken token = default, int limit = 100_000)
+    public EmbeddedNulKeySearchResult FindEmbeddedNulKeys(RegistryLocation scope, CancellationToken token = default, int limit = 100_000)
     {
         RegistryWorkspace.ValidateLocation(scope);
         if (scope.Machine is not null)
@@ -37,6 +36,14 @@ public sealed partial class RegistryService
 
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
         token.ThrowIfCancellationRequested();
+        if (!this._followLinks)
+        {
+            using var branch = this.OpenAnomalyKey(scope, token);
+            return branch is null
+                ? new EmbeddedNulKeySearchResult([], 1, false)
+                : FindEmbeddedNulKeys(branch.Handle, scope.Address, scope.View, token, limit, skipLinkKeys: true);
+        }
+
         if (scope.Hive != RegistryHive.ClassesRoot)
         {
             return ScanScope(scope, token, limit);
@@ -51,8 +58,8 @@ public sealed partial class RegistryService
         }
 
         var machine = ScanClasses(RegistryHive.LocalMachine, limit - user.Matches.Length);
-        return new EmbeddedNulKeySearchResult([.. user.Matches, .. machine.Matches],
-            user.SkippedBranches + machine.SkippedBranches, machine.Truncated);
+        return new EmbeddedNulKeySearchResult(
+            [.. user.Matches, .. machine.Matches], user.SkippedBranches + machine.SkippedBranches, machine.Truncated);
 
         EmbeddedNulKeySearchResult ScanClasses(RegistryHive hive, int remaining)
         {
@@ -95,11 +102,21 @@ public sealed partial class RegistryService
     }
 
     internal static EmbeddedNulKeySearchResult FindEmbeddedNulKeys(
-        SafeRegistryHandle root, string address, RegistryView view, CancellationToken token, int limit)
+        SafeRegistryHandle root,
+        string address,
+        RegistryView view,
+        CancellationToken token,
+        int limit,
+        bool skipLinkKeys = false)
     {
         const int noMoreItems = 259;
         var names = new char[256];
         var access = (uint)RegistryRights.EnumerateSubKeys | (uint)view;
+        if (skipLinkKeys)
+        {
+            access |= (uint)RegistryRights.QueryValues;
+        }
+
         var matches = new List<EmbeddedNulKey>();
         var skipped = 0;
         var completed = Scan(root, address, 0);
@@ -107,7 +124,13 @@ public sealed partial class RegistryService
 
         bool Scan(SafeRegistryHandle parent, string path, int depth)
         {
-            for (uint index = 0; ; index++)
+            token.ThrowIfCancellationRequested();
+            if (skipLinkKeys && RegistryNative.IsSymbolicLink(parent))
+            {
+                return true;
+            }
+
+            for (uint index = 0;; index++)
             {
                 token.ThrowIfCancellationRequested();
                 var length = (uint)names.Length;

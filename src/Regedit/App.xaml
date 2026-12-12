@@ -18,6 +18,7 @@
                 <ResourceDictionary x:Key="Dark">
                     <StaticResource x:Key="WorkspaceBackgroundBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
                     <StaticResource x:Key="PanelBackgroundBrush" ResourceKey="LayerOnMicaBaseAltFillColorSecondaryBrush" />
+                    <SolidColorBrush x:Key="RegistryProposalBlocksBrush" Color="#64D8D6" />
                     <Style x:Key="RegistryNavigationIconStyle" TargetType="IconElement">
                         <Setter Property="Foreground" Value="#F2C94C" />
                     </Style>
@@ -34,6 +35,7 @@
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="WorkspaceBackgroundBrush" Color="#FFFFFF" />
                     <StaticResource x:Key="PanelBackgroundBrush" ResourceKey="LayerOnMicaBaseAltFillColorDefaultBrush" />
+                    <SolidColorBrush x:Key="RegistryProposalBlocksBrush" Color="#00838A" />
                     <Style x:Key="RegistryNavigationIconStyle" TargetType="IconElement">
                         <Setter Property="Foreground" Value="#A67C00" />
                     </Style>
@@ -50,6 +52,7 @@
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="WorkspaceBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
                     <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <StaticResource x:Key="RegistryProposalBlocksBrush" ResourceKey="TextFillColorPrimaryBrush" />
                     <!--  Inherit the row foreground so selected icons follow the system highlight text.  -->
                     <Style x:Key="RegistryNavigationIconStyle" TargetType="IconElement" />
                     <Style x:Key="RegistryStringIconStyle" TargetType="IconElement" />

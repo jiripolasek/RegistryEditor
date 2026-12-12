@@ -1,0 +1,548 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="JPSoftworks.Regedit.Views.Tools.AgentChatView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conversation="using:JPSoftworks.Regedit.Controls.Conversation"
+    xmlns:services="using:JPSoftworks.Regedit.Services"
+    xmlns:tools="using:JPSoftworks.Regedit.Views.Tools"
+    Loaded="View_Loaded">
+    <UserControl.Resources>
+        <Style
+            x:Key="ChatCaptionStyle"
+            BasedOn="{StaticResource CaptionTextBlockStyle}"
+            TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style
+            x:Key="ChatActionButtonStyle"
+            BasedOn="{StaticResource SubtleButtonStyle}"
+            TargetType="Button">
+            <Setter Property="MinWidth" Value="28" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+    <Grid
+        Padding="12,4,0,10"
+        AllowDrop="True"
+        Background="Transparent"
+        ColumnDefinitions="*,20"
+        DragOver="RegistryKey_DragOver"
+        Drop="RegistryKey_Drop"
+        RowDefinitions="Auto,*"
+        RowSpacing="8">
+        <Grid
+            x:Name="ConversationHeader"
+            ColumnDefinitions="*,Auto,Auto,Auto"
+            ColumnSpacing="4">
+            <Button
+                x:Name="ChatTitleButton"
+                MinWidth="0"
+                MinHeight="32"
+                Padding="2,0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="AgentChatTitle"
+                AutomationProperties.HeadingLevel="Level2"
+                AutomationProperties.HelpText="Edit chat title"
+                Click="ChatTitle_Click"
+                Style="{StaticResource SubtleButtonStyle}">
+                <TextBlock
+                    x:Name="ChatTitle"
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
+            </Button>
+            <TextBox
+                x:Name="ChatTitleInput"
+                MinWidth="0"
+                MinHeight="32"
+                Padding="2,5,4,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="InlineAgentChatName"
+                AutomationProperties.Name="Chat name"
+                FontSize="16"
+                FontWeight="SemiBold"
+                KeyDown="ChatTitleInput_KeyDown"
+                LostFocus="ChatTitleInput_LostFocus"
+                Visibility="Collapsed" />
+            <Button
+                x:Name="ChatsButton"
+                Grid.Column="1"
+                MinHeight="32"
+                Padding="8,4"
+                AutomationProperties.AutomationId="AgentChatPicker"
+                AutomationProperties.Name="Show chats"
+                Click="ShowChats_Click"
+                Content="Chats"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="Show saved chats" />
+            <Button
+                x:Name="NewChatButton"
+                Grid.Column="2"
+                MinWidth="32"
+                MinHeight="32"
+                Padding="6,4"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="NewAgentChat"
+                AutomationProperties.Name="New chat"
+                Click="NewChat_Click"
+                Style="{StaticResource SubtleButtonStyle}"
+                ToolTipService.ToolTip="New chat">
+                <FontIcon FontSize="15" Glyph="&#xE710;" />
+            </Button>
+            <Button
+                x:Name="ChatActionsButton"
+                Grid.Column="3"
+                MinHeight="32"
+                AutomationProperties.AutomationId="AgentChatActions"
+                AutomationProperties.Name="Chat actions"
+                Style="{StaticResource ChatActionButtonStyle}"
+                ToolTipService.ToolTip="Chat actions"
+                Visibility="Collapsed">
+                <FontIcon FontSize="14" Glyph="&#xE712;" />
+                <Button.Flyout>
+                    <MenuFlyout x:Name="ChatActionsMenu" Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem
+                            x:Name="RenameChatItem"
+                            AutomationProperties.AutomationId="RenameAgentChat"
+                            Click="RenameChat_Click"
+                            Text="Rename chat…">
+                            <MenuFlyoutItem.Icon>
+                                <SymbolIcon Symbol="Rename" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            x:Name="SourceTabItem"
+                            AutomationProperties.AutomationId="AgentSourceTab"
+                            Click="SourceTab_Click"
+                            Text="Go to source tab"
+                            Visibility="Collapsed" />
+                        <MenuFlyoutSubItem
+                            x:Name="ProposalsMenu"
+                            AutomationProperties.AutomationId="AgentProposals"
+                            Visibility="Collapsed" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+        <conversation:ConversationPanel
+            x:Name="Conversation"
+            Grid.Row="1"
+            Grid.ColumnSpan="2">
+            <conversation:ConversationPanel.EmptyContent>
+                <StackPanel x:Name="ProviderSelection" Spacing="8">
+                    <TextBlock
+                        x:Name="ProviderLabel"
+                        HorizontalAlignment="Center"
+                        Text="Agent" />
+                    <DropDownButton
+                        x:Name="ProviderPicker"
+                        MinWidth="152"
+                        MinHeight="32"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="AgentProviderPicker"
+                        AutomationProperties.LabeledBy="{x:Bind ProviderLabel}"
+                        AutomationProperties.Name="Chat agent">
+                        <TextBlock x:Name="ProviderPickerLabel" TextTrimming="CharacterEllipsis" />
+                        <DropDownButton.Flyout>
+                            <MenuFlyout
+                                x:Name="ProviderMenu"
+                                Opening="ProviderMenu_Opening"
+                                Placement="BottomEdgeAlignedLeft" />
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </StackPanel>
+            </conversation:ConversationPanel.EmptyContent>
+            <conversation:ConversationPanel.ComposerContext>
+                <ContentControl
+                    x:Name="ContextItemsHost"
+                    Margin="4,2,4,0"
+                    HorizontalContentAlignment="Stretch"
+                    IsTabStop="False">
+                    <ItemsRepeater x:Name="ContextItems">
+                        <ItemsRepeater.Layout>
+                            <conversation:ComposerContextLayout />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="tools:AgentContextItem">
+                                <Grid MaxWidth="220">
+                                    <Border
+                                        Padding="{x:Bind ExplicitPadding}"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Tag="{x:Bind}"
+                                        ToolTipService.ToolTip="{x:Bind Description}"
+                                        Visibility="{x:Bind ExplicitVisibility}">
+                                        <Border.ContextFlyout>
+                                            <MenuFlyout Opening="ContextItemMenu_Opening" />
+                                        </Border.ContextFlyout>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5">
+                                            <FontIcon
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontFamily="{x:Bind IconFont}"
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Glyph="{x:Bind Glyph}" />
+                                            <TextBlock
+                                                Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="AgentContextLabel"
+                                                AutomationProperties.Name="{x:Bind Description}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind Label}"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap"
+                                                Visibility="{x:Bind LabelVisibility}" />
+                                            <Button
+                                                Grid.Column="1"
+                                                MinWidth="0"
+                                                MinHeight="24"
+                                                Padding="0"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left"
+                                                AutomationProperties.AutomationId="AgentApprovedRegistryKeys"
+                                                AutomationProperties.Name="{x:Bind Label}"
+                                                Click="OpenRegistryGrants_Click"
+                                                Style="{StaticResource SubtleButtonStyle}"
+                                                Visibility="{x:Bind GrantVisibility}">
+                                                <TextBlock
+                                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Text="{x:Bind Label}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <Button
+                                                Grid.Column="2"
+                                                Width="24"
+                                                Height="24"
+                                                MinWidth="0"
+                                                MinHeight="0"
+                                                Padding="0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="RemoveAgentContext"
+                                                AutomationProperties.Name="{x:Bind RemoveName}"
+                                                Click="RemoveContext_Click"
+                                                CornerRadius="4"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Style="{StaticResource SubtleButtonStyle}"
+                                                Tag="{x:Bind}"
+                                                ToolTipService.ToolTip="Remove from chat"
+                                                Visibility="{x:Bind RemoveVisibility}">
+                                                <FontIcon FontSize="9" Glyph="&#xE711;" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <Grid Visibility="{x:Bind ImplicitVisibility}">
+                                        <Button
+                                            MinWidth="0"
+                                            MinHeight="26"
+                                            Padding="8,1,7,1"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            AutomationProperties.AutomationId="AttachCurrentAgentKey"
+                                            AutomationProperties.HelpText="{x:Bind ScopeLabel}"
+                                            AutomationProperties.Name="{x:Bind AttachName}"
+                                            Background="{ThemeResource SubtleFillColorTransparentBrush}"
+                                            BorderThickness="0"
+                                            Click="AttachCurrentKey_Click"
+                                            CornerRadius="6"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            IsEnabled="{x:Bind CanAttach}"
+                                            Style="{StaticResource SubtleButtonStyle}"
+                                            Tag="{x:Bind}"
+                                            ToolTipService.ToolTip="{x:Bind AttachHint}">
+                                            <Button.ContextFlyout>
+                                                <MenuFlyout Opening="ContextItemMenu_Opening" />
+                                            </Button.ContextFlyout>
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5">
+                                                <FontIcon
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontFamily="{x:Bind IconFont}"
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Glyph="{x:Bind Glyph}" />
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    Style="{StaticResource ChatCaptionStyle}"
+                                                    Text="{x:Bind Label}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="11"
+                                                    Style="{StaticResource ChatCaptionStyle}"
+                                                    Text="{x:Bind CompactScope}" />
+                                            </Grid>
+                                        </Button>
+                                        <Rectangle
+                                            IsHitTestVisible="False"
+                                            Opacity="0.55"
+                                            RadiusX="6"
+                                            RadiusY="6"
+                                            Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                                            StrokeDashArray="3,2"
+                                            StrokeThickness="1" />
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </ContentControl>
+            </conversation:ConversationPanel.ComposerContext>
+            <conversation:ConversationPanel.ComposerTools>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                    <Button
+                        x:Name="ContextButton"
+                        Width="28"
+                        Height="28"
+                        MinWidth="0"
+                        MinHeight="0"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="AgentContext"
+                        AutomationProperties.Name="Add context"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        BorderThickness="0"
+                        CornerRadius="14"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Add or manage context">
+                        <FontIcon FontSize="13" Glyph="&#xE710;" />
+                        <Button.Flyout>
+                            <MenuFlyout
+                                x:Name="ContextMenu"
+                                Opening="ContextMenu_Opening"
+                                Placement="TopEdgeAlignedLeft" />
+                        </Button.Flyout>
+                    </Button>
+                    <Button
+                        x:Name="AgentOptionsButton"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        MinHeight="28"
+                        Padding="9,3"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Center"
+                        HorizontalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="AgentOptions"
+                        AutomationProperties.Name="Agent session options"
+                        CornerRadius="14"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="AgentOptionsLabel"
+                            VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis" />
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedLeft">
+                                <StackPanel Width="240" Spacing="12">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                        <Border
+                                            x:Name="AgentOptionsLogoBadge"
+                                            Width="32"
+                                            Height="32"
+                                            Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8">
+                                            <Viewbox
+                                                Width="20"
+                                                Height="20"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                IsHitTestVisible="False">
+                                                <PathIcon
+                                                    x:Name="AgentOptionsLogo"
+                                                    Width="24"
+                                                    Height="24"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                                            </Viewbox>
+                                        </Border>
+                                        <TextBlock
+                                            x:Name="AgentOptionsTitle"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="AgentOptionsProvider"
+                                            AutomationProperties.HeadingLevel="Level2"
+                                            FontSize="16"
+                                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    </Grid>
+                                    <StackPanel Spacing="8">
+                                        <ComboBox
+                                            x:Name="ModelPicker"
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.AutomationId="AgentModel"
+                                            AutomationProperties.Name="Agent model"
+                                            Header="Model"
+                                            PlaceholderText="Choose a model"
+                                            SelectionChanged="ModelPicker_Changed">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="services:AgentChoice">
+                                                    <TextBlock Text="{x:Bind ToString()}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <ComboBox
+                                            x:Name="EffortPicker"
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.AutomationId="AgentEffort"
+                                            AutomationProperties.Name="Reasoning effort"
+                                            Header="Reasoning effort"
+                                            PlaceholderText="Choose an effort level"
+                                            SelectionChanged="EffortPicker_Changed"
+                                            Visibility="Collapsed" />
+                                    </StackPanel>
+                                    <Border
+                                        Padding="10"
+                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="{ThemeResource ControlCornerRadius}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Context window" />
+                                            <StackPanel
+                                                x:Name="ContextMeter"
+                                                Spacing="4"
+                                                Visibility="Collapsed">
+                                                <ProgressBar x:Name="ContextUsageBar" AutomationProperties.Name="Context window used" />
+                                                <TextBlock
+                                                    x:Name="ContextUsageText"
+                                                    AutomationProperties.AutomationId="AgentContextUsage"
+                                                    Style="{StaticResource ChatCaptionStyle}" />
+                                                <TextBlock
+                                                    x:Name="SessionCostText"
+                                                    AutomationProperties.AutomationId="AgentSessionCost"
+                                                    Style="{StaticResource ChatCaptionStyle}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                x:Name="ContextUnavailableText"
+                                                Style="{StaticResource ChatCaptionStyle}"
+                                                Text="Context usage unavailable" />
+                                            <Button
+                                                x:Name="ContextReportButton"
+                                                AutomationProperties.AutomationId="CheckAgentContextUsage"
+                                                Click="ContextReport_Click"
+                                                Content="Check context usage"
+                                                Visibility="Collapsed" />
+                                            <ScrollViewer
+                                                x:Name="ContextReportScroll"
+                                                MaxHeight="180"
+                                                HorizontalScrollMode="Disabled"
+                                                VerticalScrollBarVisibility="Auto"
+                                                Visibility="Collapsed">
+                                                <TextBlock
+                                                    x:Name="ContextReportText"
+                                                    AutomationProperties.AutomationId="AgentContextReport"
+                                                    IsTextSelectionEnabled="True"
+                                                    TextWrapping="Wrap" />
+                                            </ScrollViewer>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button
+                        x:Name="ConnectButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="ConnectAgent"
+                        Click="Connect_Click"
+                        Content="Connect"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        Visibility="Collapsed" />
+                </Grid>
+            </conversation:ConversationPanel.ComposerTools>
+        </conversation:ConversationPanel>
+        <Grid
+            x:Name="ChatHistory"
+            Grid.RowSpan="2"
+            RowDefinitions="Auto,*"
+            RowSpacing="8"
+            Visibility="Collapsed">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Button
+                    x:Name="BackToChatButton"
+                    MinWidth="32"
+                    MinHeight="32"
+                    Padding="6,4"
+                    AutomationProperties.AutomationId="BackToAgentChat"
+                    AutomationProperties.Name="Back to chat"
+                    Click="BackToChat_Click"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="Back to chat">
+                    <FontIcon FontSize="15" Glyph="&#xE72B;" />
+                </Button>
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    AutomationProperties.HeadingLevel="Level2"
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    Text="Chats" />
+                <Button
+                    Grid.Column="2"
+                    MinHeight="32"
+                    Padding="8,4"
+                    AutomationProperties.AutomationId="ManageAgentChats"
+                    AutomationProperties.Name="Manage chats"
+                    Content="Manage"
+                    Style="{StaticResource SubtleButtonStyle}">
+                    <Button.Flyout>
+                        <MenuFlyout Opening="ManageChats_Opening" Placement="BottomEdgeAlignedRight">
+                            <MenuFlyoutItem
+                                x:Name="DeleteOlderChatsItem"
+                                AutomationProperties.AutomationId="DeleteOlderAgentChats"
+                                Click="DeleteOlderChats_Click"
+                                Text="Delete chats older than 3 days…" />
+                            <MenuFlyoutItem
+                                x:Name="DeleteAllChatsItem"
+                                AutomationProperties.AutomationId="DeleteAllAgentChats"
+                                Click="DeleteAllChats_Click"
+                                Text="Delete all chats…" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button
+                    x:Name="HistoryNewChatButton"
+                    Grid.Column="3"
+                    AutomationProperties.AutomationId="NewAgentHistoryChat"
+                    AutomationProperties.Name="New chat"
+                    Click="NewChat_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="13" Glyph="&#xE710;" />
+                        <TextBlock Text="New chat" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <ListView
+                x:Name="ChatList"
+                Grid.Row="1"
+                AutomationProperties.AutomationId="AgentChatList"
+                AutomationProperties.Name="Saved chats"
+                IsSynchronizedWithCurrentItem="False"
+                SelectionChanged="ChatList_SelectionChanged"
+                SelectionMode="Single"
+                SingleSelectionFollowsFocus="False">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="Padding" Value="12,8,6,8" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+        </Grid>
+    </Grid>
+</UserControl>

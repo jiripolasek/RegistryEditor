@@ -500,7 +500,7 @@ try {
         Wait-State {
             param($elements)
             $contexts = @($elements | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '@*' })
-            ($contexts.name -join ' ') -eq '@favorites @history @tabs @search @commands'
+            ($contexts.name -join ' ') -eq '@favorites @history @tabs @search @agent @commands'
         }
         $contexts = @(Read-Ui | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '@*' })
         foreach ($context in $contexts) {
@@ -535,6 +535,14 @@ try {
         Expect-Scope 'Favorites' 'Find favorites'
         Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
         Expect-Location 'HKEY_CURRENT_USER\Software'
+    }
+    Test-Omnibox 'The Agent chat context offers Send only with a query' {
+        Enter-Scope '@agent' 'Space' 'Agent chat' 'Ask the agent'
+        Expect-SuggestionRows '' @('Type a message to send to Agent chat')
+        $query = 'Describe this key.'
+        Invoke-Ui @('send-keys', $query, '--verbatim', '--via', 'send-input', '--target', 'OmniboxInput') | Out-Null
+        Expect-SuggestionRows $query @('Send to Agent chat')
+        Invoke-Ui @('send-keys', 'Escape', '--via', 'send-input') | Out-Null
     }
     Test-Omnibox 'The Favorites alias opens immediately and Backspace clears it' {
         Enter-Scope '*' '' 'Favorites' 'Find favorites'

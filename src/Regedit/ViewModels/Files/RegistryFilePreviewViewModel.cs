@@ -2,6 +2,9 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Regedit.Core.Import;
@@ -40,6 +43,8 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     private readonly IRegistryFileDialogs _dialogs;
     private readonly Func<string, string, RegistryView, Task> _import;
+    private readonly RegistryProposal? _proposal;
+    private readonly Func<RegistryProposal, Task<RegistryProposal.ApplyOutcome>>? _applyProposal;
     private readonly ILogger _logger;
     private long _approvedCloseRevision;
     private RegistryFileBuffer? _buffer;
@@ -63,15 +68,19 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     public partial RegistryFileMetadata Metadata { get; private set; } = RegistryFileMetadata.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ChangeDetails), nameof(ChangeDetailsHeading), nameof(HasChangeDetails))]
     public partial IReadOnlyList<RegistryFilePreviewRow> Rows { get; private set; } = [];
 
     [ObservableProperty]
     public partial string? SelectedKeyPath { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenKeyCommand))]
+    [NotifyPropertyChangedFor(nameof(ChangeDetails), nameof(ChangeDetailsHeading), nameof(HasChangeDetails))]
     public partial RegistryFilePreviewRow? SelectedValue { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewRowsHeading))]
     public partial RegistryFileLayout Layout { get; set; }
 
     [ObservableProperty]
@@ -96,7 +105,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     public string Text
     {
-        get => this._buffer?.Text ?? string.Empty;
+        get => this._proposal?.Source ?? this._buffer?.Text ?? string.Empty;
         set
         {
             if (this._buffer is null || this.IsClosed || this._buffer.Text == value)
@@ -111,11 +120,42 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         }
     }
 
-    public string FilePath => this._buffer?.FilePath ?? "Open a registry file";
+    public string FilePath => this._proposal?.Target.Address ?? this._buffer?.FilePath ?? "Open a registry file";
 
-    public string Title => this._buffer is null
-        ? "Open a .reg file"
-        : Path.GetFileName(this._buffer.FilePath) + (this.IsDirty ? " *" : string.Empty);
+    public string Title => this.IsProposal ? "Registry proposal" :
+        this._buffer is null ? "Open a .reg file" : Path.GetFileName(this._buffer.FilePath) + (this.IsDirty ? " *" : string.Empty);
+
+    public bool IsProposal => this._proposal is not null;
+
+    public bool IsKeyRename => this._proposal?.Rename is not null;
+
+    public bool HasFileLayout => !this.IsKeyRename;
+
+    internal bool IsAllChanges => this.Layout == RegistryFileLayout.AllChanges;
+
+    public string PreviewRowsHeading => this.IsKeyRename || this.IsAllChanges ? "Changes" : "Values";
+
+    internal bool ShowsEditKeys => this._proposal is { } proposal && proposal.Edits.Any(edit => !edit.Key.IsSameLocation(proposal.Target));
+
+    internal string[] ProposalKeyPaths => this._proposal is { } proposal
+        ? proposal.Edits.Select(edit => edit.Key.Path).Prepend(proposal.Target.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+        : [];
+
+    private RegistryFilePreviewRow? DetailRow => this.IsKeyRename ? this.SelectedValue ?? this.Rows.LastOrDefault() : null;
+
+    public bool HasChangeDetails => this.DetailRow is not null;
+
+    public string ChangeDetailsHeading => this.DetailRow is { } row ? row.Entry.Key is not null ? row.Operation : row.Name : string.Empty;
+
+    public string ChangeDetails => this.DetailRow switch
+    {
+        { Entry.Key: { } source } row => $"{source.Address}\n→ {row.Data}",
+        { TargetKey: { } key } row when this.ShowsEditKeys => $"{key.Address}\n{row.ChangeData}",
+        { } row => row.ChangeData,
+        _ => string.Empty
+    };
+
+    public string ImportLabel => this.IsProposal ? "Apply proposal…" : "Import…";
 
     public string EncodingName => this._buffer?.EncodingName ?? string.Empty;
 
@@ -123,11 +163,11 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     public bool CanInteract => !this.IsBusy && !this.IsClosed && !this.IsClosePending;
 
-    public bool CanPreview => this.CanInteract && this.Document is not null;
+    public bool CanPreview => this.CanInteract && (this.IsKeyRename || this.Document is not null);
 
     public string TargetViewLabel => this.IsRegistry32 ? "32-bit" : "64-bit";
 
-    public string TargetViewHelp => "Import registry view: " + this.TargetViewLabel;
+    public string TargetViewHelp => (this.IsProposal ? "Proposal registry view " : "Import registry view: ") + this.TargetViewLabel;
 
     public bool IsRegistry32 => this.TargetRegistryView == RegistryView.Registry32;
 
@@ -137,6 +177,11 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     {
         get
         {
+            if (this._proposal is { Rename: not null } proposal)
+            {
+                return proposal.ChangeCount == 1 ? "Rename key" : $"{proposal.ChangeCount} changes";
+            }
+
             if (this.IsParsing)
             {
                 return "Updating file preview…";
@@ -166,13 +211,23 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     private bool HasFile => this.CanInteract && this._buffer is not null;
 
-    private bool CanImport => this.HasFile && this.Document?.CanImport == true;
+    private bool CanOpenFile => this.CanInteract && !this.IsProposal;
 
-    private bool CanOpenKey => this.CanPreview && this.SelectedKeyPath is not null;
+    private bool CanApplyProposal => this._proposal is { Outcome: null }
+                                     && this._applyProposal is not null
+                                     && (this.IsKeyRename || this.Document?.CanImport == true);
 
-    private bool CanGoToSelectedKey => this.CanOpenKey
-                                       && this.Document!.Sections.Any(section =>
-                                           StringComparer.OrdinalIgnoreCase.Equals(section.Path, this.SelectedKeyPath));
+    private bool CanImport => this.CanInteract && (this.CanApplyProposal || this.HasFile && this.Document?.CanImport == true);
+
+    private string? KeyPathToOpen => this.IsAllChanges ? this.SelectedValue?.TargetKey?.Address : this.SelectedKeyPath;
+
+    private bool CanOpenKey => this.CanPreview && this.KeyPathToOpen is not null;
+
+    private bool CanGoToSelectedKey => !this.IsAllChanges
+                                       && this.CanOpenKey
+                                       && this.Document?.Sections.Any(section =>
+                                           StringComparer.OrdinalIgnoreCase.Equals(section.Path, this.SelectedKeyPath))
+                                       == true;
 
     private bool CanGoToError => this.CanNavigateDiagnostics;
 
@@ -187,14 +242,64 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         RegistryFileLayout layout,
         IRegistryFileDialogs dialogs,
         Func<string, string, RegistryView, Task> import,
-        ILogger logger)
+        ILogger logger,
+        RegistryProposal? proposal = null,
+        Func<RegistryProposal, Task<RegistryProposal.ApplyOutcome>>? applyProposal = null)
     {
-        this.TargetRegistryView = view;
-        this.Layout = layout;
+        this.TargetRegistryView = proposal?.Target.View ?? view;
+        this.Layout = proposal?.Rename is not null ? RegistryFileLayout.Preview : layout;
         this._dialogs = dialogs;
         this._import = import;
         this._logger = logger;
+        this._proposal = proposal;
+        this._applyProposal = applyProposal;
+        if (proposal is not null)
+        {
+            proposal.OutcomeChanged += this.ProposalOutcome_Changed;
+        }
     }
+
+    internal string? KeyColumnText(RegistryFilePreviewRow row)
+    {
+        var path = row.TargetKey?.Address ?? this.SelectedKeyPath;
+        if (path is null || this._proposal is not { } proposal)
+        {
+            return path;
+        }
+
+        var root = proposal.Target.Address;
+        return path.Equals(root, StringComparison.OrdinalIgnoreCase) ? proposal.Target.Name :
+            path.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase) ? path[(root.Length + 1)..] : path;
+    }
+
+    internal RegistryFilePreviewKey CreatePreviewKey(string path, string name, RegistryFileKeyChange change)
+    {
+        var proposal = this._proposal;
+        return new(name, change)
+        {
+            HasValueEdits = proposal?.Edits.Any(edit => StringComparer.OrdinalIgnoreCase.Equals(edit.Key.Path, path)) == true,
+            RenameTo = proposal is { Rename: { } rename } && StringComparer.OrdinalIgnoreCase.Equals(proposal.Target.Path, path)
+                ? rename.NewName
+                : null
+        };
+    }
+
+    internal bool IsForProposal(RegistryProposal proposal) => ReferenceEquals(this._proposal, proposal);
+
+    internal Task OpenProposalAsync() => this.RunAsync(
+        "Couldn't open the registry proposal", async () =>
+        {
+            if (this.HasFileLayout)
+            {
+                await this.ScheduleParse(false);
+            }
+            else
+            {
+                this.SelectedKeyPath = this.FilePath;
+            }
+
+            this.ShowProposalOutcome();
+        });
 
     internal Task OpenAsync(string file)
     {
@@ -294,11 +399,25 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         }
     }
 
-    partial void OnSelectedKeyPathChanged(string? value) => this.UpdateRows();
+    partial void OnLayoutChanged(RegistryFileLayout oldValue, RegistryFileLayout newValue)
+    {
+        if (oldValue == RegistryFileLayout.AllChanges || newValue == RegistryFileLayout.AllChanges)
+        {
+            this.UpdateRows();
+        }
+    }
+
+    partial void OnSelectedKeyPathChanged(string? value)
+    {
+        if (!this.IsAllChanges)
+        {
+            this.UpdateRows();
+        }
+    }
 
     partial void OnSelectedValueChanged(RegistryFilePreviewRow? value)
     {
-        if (value is not null)
+        if (value is { Line: > 0 } && !this.IsAllChanges)
         {
             this.SourceLineRequested?.Invoke(value.Line, false);
         }
@@ -307,26 +426,69 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     private void UpdateRows()
     {
         List<RegistryFilePreviewRow> rows = [];
-        if (this.Document is { } document && this.SelectedKeyPath is { } path)
+        var allChanges = this.IsAllChanges;
+        var selectedPath = this.SelectedKeyPath;
+        bool ShowsPath(string path) => allChanges || StringComparer.OrdinalIgnoreCase.Equals(path, selectedPath);
+
+        if (this._proposal is { RenameDestination: { } destination } proposal)
         {
-            foreach (var section in document.Sections.Where(section => StringComparer.OrdinalIgnoreCase.Equals(section.Path, path)))
+            rows.AddRange(
+                proposal.Edits.Where(edit => ShowsPath(edit.Key.Path)).Select(edit =>
+                    new RegistryFilePreviewRow(
+                        "Update value", edit.After.DisplayName, edit.After.TypeName, DescribeProposalValue(edit.After), 0,
+                        new RegistryEntry(null, edit.After), edit.Key) { PreviousData = DescribeProposalValue(edit.Before) }));
+            if (ShowsPath(proposal.Target.Path))
             {
                 rows.Add(
                     new(
-                        section.IsDeletion ? "Delete key" : "Create/open key", "(Key)", string.Empty,
-                        section.IsDeletion ? "Removes the entire subtree" : string.Empty, section.Line,
-                        new RegistryEntry(RegistryLocation.Parse(section.Path), null)));
+                        "Rename key", proposal.Target.Name, string.Empty, destination.Address, 0, new RegistryEntry(proposal.Target, null),
+                        proposal.Target) { PreviousData = proposal.Target.Address });
+            }
+        }
+        else if (this.Document is { } document)
+        {
+            foreach (var section in document.Sections.Where(section => ShowsPath(section.Path)))
+            {
+                var key = RegistryLocation.Parse(section.Path, this.TargetRegistryView);
+                var target = allChanges ? key : null;
+                rows.Add(
+                    new(
+                        this.IsProposal ? "Existing key" : section.IsDeletion ? "Delete key" : "Create/open key", "(Key)", string.Empty,
+                        section.IsDeletion ? "Removes the entire subtree" : string.Empty, section.Line, new RegistryEntry(key, null),
+                        target));
                 rows.AddRange(
                     section.Values.Select(value => new RegistryFilePreviewRow(
                         value.Operation, value.DisplayName, value.Value?.TypeName ?? string.Empty,
-                        value.Value?.DisplayPreview ?? string.Empty, value.Line, new RegistryEntry(null, value.Value))));
+                        value.Value?.DisplayPreview ?? string.Empty, value.Line, new RegistryEntry(null, value.Value), target)
+                    {
+                        PreviousData = this.FindPreviousData(section.Path, value)
+                    }));
             }
         }
 
         this.SelectedValue = null;
-        this.Rows = rows;
+        // Sort only the proposal preview. A .reg file can delete and recreate the same key in source order.
+        this.Rows = allChanges && this.IsProposal
+            ? rows.OrderBy(row => row.TargetKey!.Path, StringComparer.OrdinalIgnoreCase).ToArray()
+            : rows;
         this.OpenKeyCommand.NotifyCanExecuteChanged();
         this.GoToSelectedKeyCommand.NotifyCanExecuteChanged();
+    }
+
+    private string? FindPreviousData(string path, RegistryFileValue value) =>
+        this._proposal?.Edits.FirstOrDefault(edit => StringComparer.OrdinalIgnoreCase.Equals(edit.Key.Path, path)
+                                                     && StringComparer.OrdinalIgnoreCase.Equals(edit.Before.Name, value.Name))?.Before
+            .DisplayPreview;
+
+    private static string DescribeProposalValue(RegistryValue value)
+    {
+        if (value.Type is not (RegistryValueType.String or RegistryValueType.ExpandString))
+        {
+            return value.DisplayData;
+        }
+
+        var text = Encoding.Unicode.GetString(value.Data.AsSpan(0, value.Data.Length - sizeof(char)));
+        return $"\"{JsonEncodedText.Encode(text, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
     }
 
     partial void OnDocumentChanged(RegistryFileDocument? value)
@@ -507,6 +669,11 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         }
 
         this.IsClosed = true;
+        if (this._proposal is { } proposal)
+        {
+            proposal.OutcomeChanged -= this.ProposalOutcome_Changed;
+        }
+
         this.IsClosePending = false;
         this._revision++;
         this._parseCancellation?.Cancel();
@@ -558,13 +725,13 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         return this.TryCloseAsync();
     }
 
-    [RelayCommand(CanExecute = nameof(CanInteract))]
+    [RelayCommand(CanExecute = nameof(CanOpenFile))]
     private Task OpenAsync()
     {
         return this.RunAsync(
             "Couldn't open the registry file", async () =>
             {
-                if (await this.ConfirmChangesAsync() && await this._dialogs.PickOpenAsync() is { } file)
+                if (!this.IsProposal && await this.ConfirmChangesAsync() && await this._dialogs.PickOpenAsync() is { } file)
                 {
                     await this.LoadAsync(file);
                 }
@@ -600,8 +767,18 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     private Task ImportAsync()
     {
         return this.RunAsync(
-            "Couldn't import the registry file", async () =>
+            this.IsProposal ? "Couldn't apply the registry proposal" : "Couldn't import the registry file", async () =>
             {
+                if (this._proposal is { } proposal && this._applyProposal is { } apply)
+                {
+                    if (this.CanApplyProposal && await this._dialogs.ConfirmProposalAsync(proposal) && proposal.Outcome is null)
+                    {
+                        proposal.RecordOutcome(await apply(proposal));
+                    }
+
+                    return;
+                }
+
                 if (this._buffer is null)
                 {
                     return;
@@ -650,7 +827,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     {
         if (this.CanOpenKey)
         {
-            this.OpenKeyRequested?.Invoke(RegistryLocation.Parse(this.SelectedKeyPath!, this.TargetRegistryView));
+            this.OpenKeyRequested?.Invoke(RegistryLocation.Parse(this.KeyPathToOpen!, this.TargetRegistryView));
         }
     }
 
@@ -670,7 +847,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     {
         if (this.CanNavigateDiagnostics)
         {
-            if (this.Layout == RegistryFileLayout.Preview)
+            if (this.Layout is RegistryFileLayout.Preview or RegistryFileLayout.AllChanges)
             {
                 this.Layout = RegistryFileLayout.Split;
             }
@@ -713,20 +890,20 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanInteract))]
+    [RelayCommand(CanExecute = nameof(CanOpenFile))]
     private void SelectRegistry32()
     {
-        if (this.CanInteract)
+        if (this.CanOpenFile)
         {
             this.TargetRegistryView = RegistryView.Registry32;
             this.OnPropertyChanged(nameof(this.IsRegistry32));
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanInteract))]
+    [RelayCommand(CanExecute = nameof(CanOpenFile))]
     private void SelectRegistry64()
     {
-        if (this.CanInteract)
+        if (this.CanOpenFile)
         {
             this.TargetRegistryView = RegistryView.Registry64;
             this.OnPropertyChanged(nameof(this.IsRegistry64));
@@ -737,6 +914,34 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     {
         this._logger.LogFailure(LogLevel.Warning, "Registry file preview", ex);
         this.ShowNotice(title, ex.Message, NoticeKind.Error);
+    }
+
+    private void ProposalOutcome_Changed(object? sender, EventArgs args)
+    {
+        this.ImportCommand.NotifyCanExecuteChanged();
+        this.ShowProposalOutcome();
+    }
+
+    private void ShowProposalOutcome()
+    {
+        if (this._proposal is not { Outcome: { } outcome } proposal)
+        {
+            return;
+        }
+
+        var (title, message, kind) = outcome.Status switch
+        {
+            RegistryProposal.ApplyStatus.Applied => ("Proposal applied", "You can review the edits in the change journal.",
+                NoticeKind.Success),
+            RegistryProposal.ApplyStatus.OutOfDate => ("Proposal out of date", $"{outcome.Detail} Request a fresh proposal from the chat.",
+                NoticeKind.Warning),
+            RegistryProposal.ApplyStatus.LinkedTarget => ("Proposal path contains a registry link", outcome.Detail ?? string.Empty,
+                NoticeKind.Warning),
+            _ => ("Proposal apply incomplete",
+                $"{outcome.AppliedCount} of {proposal.ChangeCount} edits confirmed. {outcome.Detail} Check the change journal.",
+                NoticeKind.Warning)
+        };
+        this.ShowNotice(title, message, kind);
     }
 
     private void ShowNotice(string title, string message, NoticeKind kind)

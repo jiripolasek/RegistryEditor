@@ -69,7 +69,7 @@ public sealed record RegistryLocation(
             };
     }
 
-    internal bool IsAtOrBelow(RegistryLocation root)
+    public bool IsAtOrBelow(RegistryLocation root)
     {
         return this.Hive == root.Hive
                && this.View == root.View

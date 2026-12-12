@@ -82,7 +82,8 @@ public sealed partial class MainWindow
         if (inMainTabs)
         {
             ListContextMenu.Add(menu, "Close other tabs", () => this.ViewModel.CloseOtherTabs(tab), this.ViewModel.Tabs.Count > 1);
-            ListContextMenu.Add(menu, "Close tabs to the right", () => this.ViewModel.CloseTabsToRight(tab), this.ViewModel.Tabs[^1] != tab);
+            ListContextMenu.Add(
+                menu, "Close tabs to the right", () => this.ViewModel.CloseTabsToRight(tab), this.ViewModel.Tabs[^1] != tab);
         }
 
         if (args.TryGetPosition(item, out var point))
@@ -143,8 +144,10 @@ public sealed partial class MainWindow
 
         return this.ViewModel.FindMatchingToolTab(tab) switch
         {
-            ToolTab { Tool: ToolKind.Favorites } existing =>
-                this._views.GetValueOrDefault(existing) is not FavoritesView { ViewModel.IsBusy: true },
+            ToolTab { Tool: ToolKind.Favorites } existing => this._views.GetValueOrDefault(existing) is not FavoritesView
+            {
+                ViewModel.IsBusy: true
+            },
             { } existing => this.CanMoveToolTab(existing),
             null => true
         };
@@ -154,7 +157,10 @@ public sealed partial class MainWindow
         this.ViewModel.CanMoveToolTab(tab) && this._views.GetValueOrDefault(tab) is not ToolView { CanMoveToNewWindow: false };
 
     private async Task MoveTabToWindowAsync(
-        WindowTab tab, MainWindow? destination, int? destinationIndex = null, PointInt32? newWindowPosition = null)
+        WindowTab tab,
+        MainWindow? destination,
+        int? destinationIndex = null,
+        PointInt32? newWindowPosition = null)
     {
         if (!this.CanMoveTab(tab) || destination is not null && !destination.CanReceiveTab(tab))
         {
@@ -171,8 +177,11 @@ public sealed partial class MainWindow
         var moved = false;
         try
         {
-            if (tab is BrowserTab && newWindow && newWindowPosition is { } position
-                && this.ViewModel.Tabs.Count == 1 && this.ViewModel.BottomTabs.Count == 0)
+            if (tab is BrowserTab
+                && newWindow
+                && newWindowPosition is { } position
+                && this.ViewModel.Tabs.Count == 1
+                && this.ViewModel.BottomTabs.Count == 0)
             {
                 this._windowPlacement.MoveToDropPoint(position);
                 return;
@@ -182,14 +191,18 @@ public sealed partial class MainWindow
             {
                 if (!this.ViewModel.NoteStore.Flush())
                 {
-                    this.ShowApplicationNotice("Couldn't move Notes", "Retry saving the pending notes, then move the tab again.", NoticeKind.Warning);
+                    this.ShowApplicationNotice(
+                        "Couldn't move Notes", "Retry saving the pending notes, then move the tab again.", NoticeKind.Warning);
                     return;
                 }
 
-                if (destination is not null && this.GetView(tab) is ToolView { Notes.Selected: { } note }
-                    && destination.ViewModel.NoteStore.Find(note.Target) is { IsDirty: true } draft && draft.Text != note.Text)
+                if (destination is not null
+                    && this.GetView(tab) is ToolView { Notes.Selected: { } note }
+                    && destination.ViewModel.NoteStore.Find(note.Target) is { IsDirty: true } draft
+                    && draft.Text != note.Text)
                 {
-                    this.ShowApplicationNotice("Couldn't move Notes", "The destination window has unsaved edits to this note.", NoticeKind.Warning);
+                    this.ShowApplicationNotice(
+                        "Couldn't move Notes", "The destination window has unsaved edits to this note.", NoticeKind.Warning);
                     return;
                 }
 
@@ -200,7 +213,8 @@ public sealed partial class MainWindow
             if (tab is BrowserTab browser)
             {
                 moved = this.ViewModel.TryMoveBrowserTabTo(
-                    browser, destination.ViewModel, model => destination._views.Add(
+                    browser, destination.ViewModel,
+                    model => destination._views.Add(
                         tab, new BrowserPage(destination, model, model.HasSnapshot ? null : browser.InitialValue, restoreSelection: true)),
                     destinationIndex);
                 if (moved)
@@ -223,21 +237,22 @@ public sealed partial class MainWindow
             }
 
             var source = this.GetView(tab);
-            moved = this.ViewModel.TryMoveToolTabTo(tab, destination.ViewModel, replacement =>
-            {
-                switch (source, destination.GetView(replacement))
+            moved = this.ViewModel.TryMoveToolTabTo(
+                tab, destination.ViewModel, replacement =>
                 {
-                    case (IToolSurface from, IToolSurface to):
-                        to.CopyContextFrom(from);
-                        to.RequestFocus(true);
-                        break;
-                    case (InvestigationPage from, InvestigationPage to):
-                        to.CopyContextFrom(from);
-                        break;
-                }
+                    switch (source, destination.GetView(replacement))
+                    {
+                        case (IToolSurface from, IToolSurface to):
+                            to.CopyContextFrom(from);
+                            to.RequestFocus(true);
+                            break;
+                        case (InvestigationPage from, InvestigationPage to):
+                            to.CopyContextFrom(from);
+                            break;
+                    }
 
-                destination.ActivateTabWindow();
-            });
+                    destination.ActivateTabWindow();
+                });
         }
         catch (Exception error)
         {
@@ -273,7 +288,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private void ActivateTabWindow()
+    internal void ActivateTabWindow()
     {
         if (this.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
         {

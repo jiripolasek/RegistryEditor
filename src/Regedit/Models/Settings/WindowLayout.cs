@@ -22,7 +22,14 @@ public sealed record WindowLayout(
             PaneWidth = double.IsFinite(this.PaneWidth) ? Math.Clamp(this.PaneWidth, 300, 680) : 360,
             BottomPaneHeight = double.IsFinite(this.BottomPaneHeight) ? Math.Clamp(this.BottomPaneHeight, 180, 600) : 240,
             BottomTool = this.BottomTool is "Journal" or "Watches" ? this.BottomTool : null,
-            SelectedTool = this.SelectedTool is "Watches" or "Journal" or "Notes" ? this.SelectedTool : "Favorites"
+            SelectedTool = NormalizeSelectedTool(this.SelectedTool)
         };
     }
+
+    internal static string NormalizeSelectedTool(string? tool) => tool switch
+    {
+        "Copilot" => "Agent",
+        "Agent" or "Watches" or "Journal" or "Notes" => tool,
+        _ => "Favorites"
+    };
 }

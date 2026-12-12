@@ -19,6 +19,7 @@ internal static class SettingsViewModelTests
         await CheckFontFamiliesAsync(check);
         CheckBackdrop(check);
         CheckForwardButtonMode(check);
+        CheckAgentChatControls(check);
         var directory = Directory.CreateTempSubdirectory("RegeditPreferences.");
         try
         {
@@ -157,8 +158,7 @@ internal static class SettingsViewModelTests
                 ("Back", () => model.ShowBackButton, value => model.ShowBackButton = value, value => value.ShowBackButton),
                 ("Up", () => model.ShowUpButton, value => model.ShowUpButton = value, value => value.ShowUpButton),
                 ("Refresh", () => model.ShowRefreshButton, value => model.ShowRefreshButton = value, value => value.ShowRefreshButton),
-                ("separate search box", () => model.ShowSearchBox, value => model.ShowSearchBox = value,
-                    value => value.ShowSearchBox)
+                ("separate search box", () => model.ShowSearchBox, value => model.ShowSearchBox = value, value => value.ShowSearchBox)
             };
             check(toolbar.All(item => item.Get()), "Navigation buttons and the separate search box are visible by default");
             foreach (var item in toolbar)
@@ -208,7 +208,8 @@ internal static class SettingsViewModelTests
                 "Breadcrumb mode can be restored and survives reload");
             var legacy = Path.Combine(directory.FullName, "legacy.json");
             File.WriteAllText(legacy, "{}");
-            check(!AppSettings.Load(legacy).ConfirmCloseMultipleTabs && !model.ConfirmCloseMultipleTabs,
+            check(
+                !AppSettings.Load(legacy).ConfirmCloseMultipleTabs && !model.ConfirmCloseMultipleTabs,
                 "Profiles without a close confirmation preference retain the existing close behavior");
             model.ConfirmCloseMultipleTabs = true;
             check(AppSettings.Load(path).ConfirmCloseMultipleTabs, "The window close preference survives a reload");
@@ -222,7 +223,8 @@ internal static class SettingsViewModelTests
             otherWindow.UpdatePreferences(s => s.ConfirmCloseMultipleTabs = false, path);
             model.ReloadCloseConfirmation(otherWindow);
             model.ConfirmCloseMultipleTabs = true;
-            check(AppSettings.Load(path).ConfirmCloseMultipleTabs && !model.IsSaveErrorOpen,
+            check(
+                AppSettings.Load(path).ConfirmCloseMultipleTabs && !model.IsSaveErrorOpen,
                 "An open window can change a close preference that another window saved");
             check(!AppSettings.Load(legacy).AlwaysShowAddressAsText, "Legacy settings retain breadcrumbs");
             check(AppSettings.Load(legacy).ToolbarButtons == ToolbarButtons.None, "Existing settings keep every new toolbar button off");
@@ -240,6 +242,60 @@ internal static class SettingsViewModelTests
         }
     }
 
+    private static void CheckAgentChatControls(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditAgentChatControls.");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            File.WriteAllText(path, "{}");
+            var settings = AppSettings.Load(path);
+            var model = new SettingsViewModel(settings, change => settings.UpdatePreferences(change, path));
+            check(
+                model.AgentChatEnterBehaviorIndex == 0 && model.AgentChatShortcut is null && model.AgentChatShortcutLabel == "Ctrl+Shift+J",
+                "Existing profiles default to Enter inserting a new line and Ctrl+Shift+J opening Agent chat");
+
+            var shortcut = new AgentChatShortcut(ConsoleKey.K, ConsoleModifiers.Control | ConsoleModifiers.Shift);
+            model.AgentChatEnterBehaviorIndex = 1;
+            model.AgentChatShortcut = shortcut;
+            var saved = AppSettings.Load(path);
+            check(
+                saved.AgentChatSendOnEnter
+                && saved.AgentChatShortcut == shortcut
+                && saved.EffectiveAgentChatShortcut == shortcut
+                && model.AgentChatShortcutLabel == "Ctrl+Shift+K",
+                "The Enter behavior and recorded shortcut survive a restart, and the recorded shortcut takes precedence");
+
+            model.AgentChatShortcut = new AgentChatShortcut(ConsoleKey.T, ConsoleModifiers.Control);
+            check(
+                model.IsSaveErrorOpen && model.AgentChatShortcut == shortcut && AppSettings.Load(path).AgentChatShortcut == shortcut,
+                "Reserved shortcuts are rejected and preserve the accepted shortcut");
+            check(
+                new AgentChatShortcut(ConsoleKey.A, ConsoleModifiers.Shift).ValidationError() is not null
+                && new AgentChatShortcut(ConsoleKey.F8, 0).ValidationError() is null,
+                "An Agent chat shortcut preserves ordinary typing and can use a spare function key");
+
+            saved.UpdatePreferences(
+                s =>
+                {
+                    s.AgentChatSendOnEnter = false;
+                    s.AgentChatShortcut = null;
+                }, path);
+            model.ReloadAgentChatControls(saved);
+            check(
+                model.AgentChatEnterBehaviorIndex == 0 && model.AgentChatShortcut is null && model.AgentChatShortcutLabel == "Ctrl+Shift+J",
+                "An open window adopts changes to the Enter behavior and falls back to the default shortcut when the override is cleared");
+            model.AgentChatShortcut = shortcut;
+            check(
+                !model.IsSaveErrorOpen && AppSettings.Load(path).AgentChatShortcut == shortcut,
+                "The shortcut can be assigned again after another window clears it");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static void CheckForwardButtonMode(Action<bool, string> check)
     {
         var directory = Directory.CreateTempSubdirectory("RegeditForwardButton.");
@@ -248,7 +304,9 @@ internal static class SettingsViewModelTests
             var path = Path.Combine(directory.FullName, "settings.json");
             check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "New profiles show Forward when available");
             File.WriteAllText(path, "{}");
-            check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "A missing Forward preference uses the default");
+            check(
+                AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable,
+                "A missing Forward preference uses the default");
             File.WriteAllText(path, """{"ForwardButtonMode":99}""");
             check(AppSettings.Load(path).ForwardButtonMode == ForwardButtonMode.WhenAvailable, "An unknown Forward mode uses the default");
             File.WriteAllText(path, """{"ShowForwardButton":true}""");
@@ -263,7 +321,8 @@ internal static class SettingsViewModelTests
             using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 model.ForwardButtonModeIndex = (int)ForwardButtonMode.Never;
-                check(model.IsSaveErrorOpen && model.ForwardButtonModeIndex == (int)ForwardButtonMode.WhenAvailable,
+                check(
+                    model.IsSaveErrorOpen && model.ForwardButtonModeIndex == (int)ForwardButtonMode.WhenAvailable,
                     "A failed save restores the previous Forward choice");
             }
 

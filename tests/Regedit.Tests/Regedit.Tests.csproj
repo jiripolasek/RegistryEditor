@@ -26,6 +26,7 @@
     <Compile Include="..\..\src\Regedit\Infrastructure\Input\MiddleClickGesture.cs" Link="Infrastructure\Input\MiddleClickGesture.cs" />
     <Compile Include="..\..\src\Regedit\Infrastructure\Input\PaneResize.cs" Link="Infrastructure\Input\PaneResize.cs" />
     <Compile Include="..\..\src\Regedit\Controls\Omnibox\OmniboxLayout.cs" Link="Controls\Omnibox\OmniboxLayout.cs" />
+    <Compile Include="..\..\src\Regedit\Controls\Conversation\ConversationHistory.cs" Link="Controls\Conversation\ConversationHistory.cs" />
     <Compile Include="..\..\src\Regedit\Controls\HexEditor\HexEditorBuffer.cs" Link="Controls\HexEditor\HexEditorBuffer.cs" />
     <Compile Include="..\..\src\Regedit\Controls\HexEditor\HexDocument.cs" Link="Controls\HexEditor\HexDocument.cs" />
     <Compile Include="..\..\src\Regedit\Controls\HexEditor\HexDocument.History.cs" Link="Controls\HexEditor\HexDocument.History.cs" />

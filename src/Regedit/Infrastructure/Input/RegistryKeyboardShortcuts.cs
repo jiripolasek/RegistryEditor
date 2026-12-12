@@ -13,13 +13,21 @@ namespace JPSoftworks.Regedit.Infrastructure.Input;
 
 internal static class RegistryKeyboardShortcuts
 {
+    internal static bool IsWindowsDown => IsDown(VirtualKey.LeftWindows) || IsDown(VirtualKey.RightWindows);
+
+    internal static bool IsAltGraphDown =>
+        IsDown(VirtualKey.RightMenu) && IsDown(VirtualKey.LeftControl) && !IsDown(VirtualKey.RightControl);
+
+    internal static ConsoleModifiers Modifiers =>
+        (IsDown(VirtualKey.Control) ? ConsoleModifiers.Control : 0)
+        | (IsDown(VirtualKey.Menu) ? ConsoleModifiers.Alt : 0)
+        | (IsDown(VirtualKey.Shift) ? ConsoleModifiers.Shift : 0);
+
+    internal static bool IsDown(VirtualKey key) =>
+        (InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;
+
     internal static bool IsPlainControl(XamlRoot root)
     {
-        return (InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) & CoreVirtualKeyStates.Down) != 0
-               && ((InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu)
-                    | InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift))
-                   & CoreVirtualKeyStates.Down)
-               == 0
-               && FocusManager.GetFocusedElement(root) is not (TextBox or RichEditBox or PasswordBox);
+        return Modifiers == ConsoleModifiers.Control && FocusManager.GetFocusedElement(root) is not (TextBox or RichEditBox or PasswordBox);
     }
 }

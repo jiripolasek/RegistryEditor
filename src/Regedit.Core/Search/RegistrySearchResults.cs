@@ -8,6 +8,8 @@ public sealed record RegistrySearchResults(RegistrySearchMatch[] Matches, int Sk
 {
     public int SkippedKeyNameBranches { get; init; }
 
+    public int UncheckedLinkTargets { get; init; }
+
     public int SkippedJournalEntries { get; init; }
 
     public int SkippedUnknownTimestamps { get; init; }

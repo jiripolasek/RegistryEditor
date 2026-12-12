@@ -59,7 +59,7 @@ internal static class MiddleClick
         owner.Unloaded += (_, _) => gesture.Cancel();
     }
 
-    public static T? Container<T>(FrameworkElement owner, PointerRoutedEventArgs args)
+    public static T? Container<T>(FrameworkElement owner, PointerRoutedEventArgs args, Predicate<T>? matches = null)
         where T : FrameworkElement
     {
         for (var source = args.OriginalSource as DependencyObject;
@@ -72,7 +72,7 @@ internal static class MiddleClick
                 return null;
             }
 
-            if (source is T container)
+            if (source is T container && (matches is null || matches(container)))
             {
                 return Contains(container, args) ? container : null;
             }

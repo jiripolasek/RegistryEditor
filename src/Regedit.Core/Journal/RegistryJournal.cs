@@ -355,9 +355,10 @@ public sealed class RegistryJournal
         JournalScope[] scopes,
         Action action,
         CancellationToken cancellationToken = default,
-        long minimumAfterBytes = 0)
+        long minimumAfterBytes = 0,
+        RegistryKey? valueKey = null)
     {
-        this.Execute(kind, kind.Label(), scopes, action, null, cancellationToken, minimumAfterBytes);
+        this.Execute(kind, kind.Label(), scopes, action, null, cancellationToken, minimumAfterBytes, valueKey);
     }
 
     public void Execute(
@@ -379,7 +380,8 @@ public sealed class RegistryJournal
         Action action,
         Guid? reverts,
         CancellationToken cancellationToken,
-        long minimumAfterBytes = 0)
+        long minimumAfterBytes = 0,
+        RegistryKey? valueKey = null)
     {
         var started = Stopwatch.GetTimestamp();
         this.EnterGate(started, cancellationToken);
@@ -389,7 +391,8 @@ public sealed class RegistryJournal
             // The file lock also serializes edits from another editor process using this journal.
             using var lease = this.OpenWriterLock(started, cancellationToken);
             this.ExecuteLocked(
-                kind, operation, scopes, action, reverts, cancellationToken: cancellationToken, minimumAfterBytes: minimumAfterBytes);
+                kind, operation, scopes, action, reverts, cancellationToken: cancellationToken, minimumAfterBytes: minimumAfterBytes,
+                valueKey: valueKey);
         }
         finally
         {
@@ -406,7 +409,8 @@ public sealed class RegistryJournal
         JournalState[]? before = null,
         CancellationToken cancellationToken = default,
         JournalCaptureBudget? budget = null,
-        long minimumAfterBytes = 0)
+        long minimumAfterBytes = 0,
+        RegistryKey? valueKey = null)
     {
         budget ??= new JournalCaptureBudget(this._captureLimit);
         var namesBudget = new JournalCaptureBudget(this._captureLimit);
@@ -431,8 +435,8 @@ public sealed class RegistryJournal
             return scope with { ValueNames = unique.ToArray() };
         }).ToArray();
         var entry = new JournalEntry(
-            Guid.NewGuid(), DateTimeOffset.UtcNow, operation, before ?? scopes.Select(scope => this.Capture(scope, budget)).ToArray(), null,
-            Reverts: reverts, Kind: kind);
+            Guid.NewGuid(), DateTimeOffset.UtcNow, operation,
+            before ?? scopes.Select(scope => this.Capture(scope, budget, valueKey)).ToArray(), null, Reverts: reverts, Kind: kind);
         budget.Check(minimumAfterBytes);
         // Once the pending entry is saved, complete the mutation and its final record despite cancellation.
         cancellationToken.ThrowIfCancellationRequested();
@@ -449,7 +453,10 @@ public sealed class RegistryJournal
 
         try
         {
-            entry = entry with { After = scopes.Select(scope => this.Capture(scope, budget)).ToArray(), Error = failure?.Message };
+            entry = entry with
+            {
+                After = scopes.Select(scope => this.Capture(scope, budget, valueKey)).ToArray(), Error = failure?.Message
+            };
             this.Save(entry);
         }
         catch (Exception ex)
@@ -706,14 +713,14 @@ public sealed class RegistryJournal
         }
     }
 
-    private JournalState Capture(JournalScope scope, JournalCaptureBudget budget)
+    private JournalState Capture(JournalScope scope, JournalCaptureBudget budget, RegistryKey? valueKey = null)
     {
         budget.Charge(
             512
             + 2 * JournalCaptureBudget.TextBytes(scope.Location.SubKey)
             + 2 * JournalCaptureBudget.TextBytes(scope.Location.Machine)
             + JournalCaptureBudget.TextBytes(Environment.MachineName));
-        var paths = RegistryKeyIdentity.Paths(scope.Location);
+        var paths = valueKey is null ? RegistryKeyIdentity.Paths(scope.Location) : [RegistryKeyIdentity.Path(valueKey)];
         scope = scope with { KeyPaths = paths };
         foreach (var path in paths)
         {
@@ -739,16 +746,15 @@ public sealed class RegistryJournal
         }
 
         var values = new List<RegistryValue>();
-        using (var key = this._registry.Open(scope.Location))
+        using var opened = valueKey is null ? this._registry.Open(scope.Location) : null;
+        var keyForValues = valueKey ?? opened!;
+        foreach (var name in scope.ValueNames)
         {
-            foreach (var name in scope.ValueNames)
+            budget.Charge(JournalCaptureBudget.TextBytes(name));
+            budget.ValueName(name);
+            if (RegistryService.ReadValue(keyForValues, name, budget) is { } value)
             {
-                budget.Charge(JournalCaptureBudget.TextBytes(name));
-                budget.ValueName(name);
-                if (RegistryService.ReadValue(key, name, budget) is { } value)
-                {
-                    values.Add(value);
-                }
+                values.Add(value);
             }
         }
 

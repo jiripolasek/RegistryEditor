@@ -2,6 +2,7 @@
 // Copyright (c) Jiří Polášek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using JPSoftworks.Regedit.Core.Registry;
@@ -14,6 +15,7 @@ using JPSoftworks.Regedit.ViewModels;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.ViewModels.Tools;
 using JPSoftworks.Regedit.Views.Shell;
+using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
@@ -21,21 +23,33 @@ using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Windows.ApplicationModel.Activation;
 using Windows.Graphics;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
 namespace JPSoftworks.Regedit;
 
 public partial class App : Application
 {
-    private readonly List<Window> _windows = [];
+    internal event EventHandler? BrowserTabsChanged;
 
-    internal IEnumerable<MainWindow> MainWindows => this._windows.OfType<MainWindow>();
+    private readonly List<Window> _windows = [];
     private readonly ServiceProvider _services;
     private readonly ILogger<App> _logger;
     private readonly JumpListService _jumpList;
     private readonly FavoritesStore _favorites;
+    private AgentWorkspace? _agentChats;
     private FileSystemWatcher? _settingsWatcher;
     private int _settingsReloadPending;
     private int _servicesStopped;
+
+    internal IEnumerable<MainWindow> MainWindows => this._windows.OfType<MainWindow>();
+
+    internal AgentChatStore AgentStore => this._services.GetRequiredService<AgentChatStore>();
+
+    internal AgentWorkspace AgentChats => this._agentChats ??= new AgentWorkspace(
+        this.AgentStore, DispatcherQueue.GetForCurrentThread(), this._services.GetRequiredService<ILogger<AgentWorkspace>>());
+
+    internal AgentSourceTabs? AgentSources { get; private set; }
 
     public App()
     {
@@ -158,9 +172,15 @@ public partial class App : Application
     }
 
     internal MainWindow CreateMainWindow(
-        RegistryLocation? location = null, string? startupError = null, bool empty = false,
-        WindowPlacement? placement = null, PointInt32? position = null)
+        RegistryLocation? location = null,
+        string? startupError = null,
+        bool empty = false,
+        WindowPlacement? placement = null,
+        PointInt32? position = null)
     {
+        this.AgentSources ??= new AgentSourceTabs(
+            AppSettings.Folder, DispatcherQueue.GetForCurrentThread(), this.CheckSourceTab,
+            this._services.GetRequiredService<ILogger<AgentSourceTabs>>());
         var scope = this._services.CreateScope();
         MainWindow? window = null;
         try
@@ -172,6 +192,15 @@ public partial class App : Application
                 services.GetRequiredService<SettingsViewModel>(), services.GetRequiredService<MainWindowViewModel>(),
                 services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location, startupError, empty, placement, position);
             this._windows.Add(window);
+            window.ViewModel.Tabs.CollectionChanged += this.BrowserTabs_Changed;
+            window.ViewModel.FlushAgentChats = () =>
+            {
+                if (this._windows.Count == 1)
+                {
+                    this._agentChats?.FlushChats();
+                }
+            };
+            this.BrowserTabsChanged?.Invoke(this, EventArgs.Empty);
 #if !REGEDIT_UI_TESTS
             try
             {
@@ -199,7 +228,9 @@ public partial class App : Application
 #endif
             window.Closed += (_, _) =>
             {
+                window.ViewModel.Tabs.CollectionChanged -= this.BrowserTabs_Changed;
                 this._windows.Remove(window);
+                this.BrowserTabsChanged?.Invoke(this, EventArgs.Empty);
                 scope.Dispose();
                 if (this._windows.Count == 0)
                 {
@@ -218,6 +249,42 @@ public partial class App : Application
             scope.Dispose();
             throw;
         }
+    }
+
+    private void BrowserTabs_Changed(object? sender, NotifyCollectionChangedEventArgs args) =>
+        this.BrowserTabsChanged?.Invoke(this, EventArgs.Empty);
+
+    internal (MainWindow Window, BrowserTab Tab)? FindSourceTab(Guid id)
+    {
+        foreach (var window in this.MainWindows)
+        {
+            if (!window.ViewModel.IsClosing
+                && window.ViewModel.Tabs.OfType<BrowserTab>()
+                    .FirstOrDefault(candidate => candidate.Id == id && candidate.OpenBrowser is not null) is { } tab)
+            {
+                return (window, tab);
+            }
+        }
+
+        return null;
+    }
+
+    internal bool CheckSourceTab(Guid id, bool activate)
+    {
+        if (this.FindSourceTab(id) is not { } source)
+        {
+            return false;
+        }
+
+        if (activate)
+        {
+            source.Window.ViewModel.SelectTab(source.Tab);
+            source.Window.ActivateTabWindow();
+            // A separately launched Regedit window can grant us foreground access for this jump.
+            PInvoke.SetForegroundWindow(new HWND(source.Window.Handle));
+        }
+
+        return true;
     }
 
     private void WatchSharedSettings()
@@ -247,11 +314,12 @@ public partial class App : Application
         {
             if (Interlocked.Exchange(ref this._settingsReloadPending, 1) == 0)
             {
-                dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
-                {
-                    Interlocked.Exchange(ref this._settingsReloadPending, 0);
-                    this.ReloadSharedSettings();
-                });
+                dispatcher.TryEnqueue(
+                    DispatcherQueuePriority.Low, () =>
+                    {
+                        Interlocked.Exchange(ref this._settingsReloadPending, 0);
+                        this.ReloadSharedSettings();
+                    });
             }
         }
     }
@@ -265,6 +333,7 @@ public partial class App : Application
             foreach (var window in this.MainWindows)
             {
                 window.Preferences.ReloadCloseConfirmation(settings);
+                window.Preferences.ReloadAgentChatControls(settings);
             }
         }
     }
@@ -282,6 +351,8 @@ public partial class App : Application
 
         this._logger.LogInformation("Registry Editor stopped");
         this._settingsWatcher?.Dispose();
+        this.AgentSources?.Dispose();
+        this._agentChats?.Dispose();
 #if !REGEDIT_UI_TESTS
         this._favorites.Changed -= this.UpdateJumpListFavorites;
 #endif

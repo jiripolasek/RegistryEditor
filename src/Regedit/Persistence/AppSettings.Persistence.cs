@@ -32,13 +32,23 @@ public sealed partial class AppSettings
     internal void UpdateNotesBaseline(List<KeyNote> notes)
     {
         this.Notes = notes;
-        this._baseline[nameof(Notes)] = JsonSerializer.SerializeToNode(notes, SettingsJsonContext.Default.ListKeyNote);
+        this._baseline[nameof(this.Notes)] = JsonSerializer.SerializeToNode(notes, SettingsJsonContext.Default.ListKeyNote);
     }
 
     internal void ReloadCloseConfirmation(bool enabled)
     {
         this.ConfirmCloseMultipleTabs = enabled;
-        this._baseline[nameof(ConfirmCloseMultipleTabs)] = enabled;
+        this._baseline[nameof(this.ConfirmCloseMultipleTabs)] = enabled;
+    }
+
+    internal void ReloadAgentChatControls(bool sendOnEnter, AgentChatShortcut? shortcut)
+    {
+        this.AgentChatSendOnEnter = sendOnEnter;
+        this.AgentChatShortcut = shortcut;
+        this._baseline[nameof(this.AgentChatSendOnEnter)] = sendOnEnter;
+        this._baseline[nameof(this.AgentChatShortcut)] = shortcut is { } binding
+            ? JsonSerializer.SerializeToNode(binding, SettingsJsonContext.Default.AgentChatShortcut)
+            : null;
     }
 
     private JsonObject Capture()
@@ -53,9 +63,9 @@ public sealed partial class AppSettings
                 new Dictionary<string, ColumnLayout>(this.ColumnLayouts, StringComparer.Ordinal), this.ShowBackButton,
                 this.ForwardButtonMode, this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop,
                 this.HiddenJumpListFavorites.ToArray(), this.WebSearchUrl, this.RegistryFileLayout, this.EditorFont,
-                this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
-                this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize,
-                this.ExperimentalTerminalEnabled, this.ConfirmCloseMultipleTabs),
+                this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
+                this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize, this.ExperimentalTerminalEnabled,
+                this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut),
             SettingsJsonContext.Default.SavedSettings)!.AsObject();
     }
 
@@ -95,7 +105,8 @@ public sealed partial class AppSettings
         if (document[nameof(ForwardButtonMode)] is null && document["ShowForwardButton"] is { } showForward)
         {
             document[nameof(ForwardButtonMode)] = (int)(showForward.Deserialize(SettingsJsonContext.Default.Boolean)
-                ? ForwardButtonMode.Always : ForwardButtonMode.Never);
+                ? ForwardButtonMode.Always
+                : ForwardButtonMode.Never);
         }
 
         return document.Deserialize(SettingsJsonContext.Default.SavedSettings);
@@ -132,12 +143,15 @@ public sealed partial class AppSettings
 
     internal static string[] NormalizeRecentSearches(IEnumerable<string> queries)
     {
-        return queries.Where(query => !string.IsNullOrWhiteSpace(query)).Distinct(StringComparer.Ordinal)
-            .Take(RecentSearchLimit).ToArray();
+        return queries.Where(query => !string.IsNullOrWhiteSpace(query)).Distinct(StringComparer.Ordinal).Take(RecentSearchLimit).ToArray();
     }
 
     private void SaveCore(
-        string filePath, bool captureSession = false, bool replaceRestored = true, string? recentSearch = null, NoteScopeMove? noteMove = null)
+        string filePath,
+        bool captureSession = false,
+        bool replaceRestored = true,
+        string? recentSearch = null,
+        NoteScopeMove? noteMove = null)
     {
         var local = this.Capture();
         var sessions = this._sessions;
@@ -172,11 +186,11 @@ public sealed partial class AppSettings
             throw new IOException("The current settings file cannot be read. It has not been overwritten. " + current.LoadError);
         }
 
-        if (noteMove is { } move &&
-            (current.Notes.FirstOrDefault(note => note.HasSameTarget(move.Source)) != move.SavedSource ||
-             current.Notes.Any(note => note.HasSameTarget(move.Destination))))
+        if (noteMove is { } move
+            && (current.Notes.FirstOrDefault(note => note.HasSameTarget(move.Source)) != move.SavedSource
+                || current.Notes.Any(note => note.HasSameTarget(move.Destination))))
         {
-            throw Conflict(nameof(Notes));
+            throw Conflict(nameof(this.Notes));
         }
 
         var latest = current.LoadError is null ? current.Capture() : this._baseline;
@@ -193,7 +207,7 @@ public sealed partial class AppSettings
 
         if (recentSearch is not null)
         {
-            merged[nameof(RecentSearches)] = JsonSerializer.SerializeToNode(
+            merged[nameof(this.RecentSearches)] = JsonSerializer.SerializeToNode(
                 NormalizeRecentSearches(current.RecentSearches.Prepend(recentSearch)), SettingsJsonContext.Default.StringArray);
         }
 
@@ -241,7 +255,7 @@ public sealed partial class AppSettings
 
             // Keep this window's baseline; unseen changes from other windows are not local deletions.
             this.RecentSearches = saved.RecentSearches ?? [];
-            local[nameof(RecentSearches)] = merged[nameof(RecentSearches)]?.DeepClone();
+            local[nameof(this.RecentSearches)] = merged[nameof(this.RecentSearches)]?.DeepClone();
             this._baseline = local;
             this._sessions = sessions;
             this._loadedContent = text;
@@ -312,8 +326,7 @@ public sealed partial class AppSettings
                         item["Location"]!["Hive"]?.ToJsonString(), item["Location"]!["View"]?.ToJsonString(),
                         item["Location"]!["Machine"]?.GetValue<string>().ToUpperInvariant(),
                         item["Location"]!["SubKey"]!.GetValue<string>().ToUpperInvariant(),
-                        item["ValueName"]?.GetValue<string>().ToUpperInvariant(),
-                        item["MatchRule"] is null ? null : "Rule"
+                        item["ValueName"]?.GetValue<string>().ToUpperInvariant(), item["MatchRule"] is null ? null : "Rule"
                     }, SettingsJsonContext.Default.StringArray),
                 _ => throw Conflict(name)
             };
@@ -441,6 +454,7 @@ public sealed partial class AppSettings
 
     [JsonSourceGenerationOptions(WriteIndented = true, IgnoreReadOnlyProperties = true)]
     [JsonSerializable(typeof(SavedSettings))]
+    [JsonSerializable(typeof(AgentChatShortcut))]
     [JsonSerializable(typeof(string[]))]
     private sealed partial class SettingsJsonContext : JsonSerializerContext;
 }

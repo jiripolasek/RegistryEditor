@@ -33,6 +33,7 @@ internal static class SymbolGlyphs
             Symbol.Find => 0xE721,
             Symbol.Folder => 0xE8B7,
             Symbol.Forward => 0xE72A,
+            Symbol.Message => 0xE8BD,
             Symbol.More => 0xE712,
             Symbol.MoveToFolder => 0xE8DE,
             Symbol.NewFolder => 0xE8F4,

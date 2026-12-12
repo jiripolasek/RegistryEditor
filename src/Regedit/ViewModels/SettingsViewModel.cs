@@ -125,8 +125,7 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
     public bool ExperimentalTerminalEnabled
     {
         get => settings.ExperimentalTerminalEnabled;
-        set => this.Update(
-            this.ExperimentalTerminalEnabled, value, s => s.ExperimentalTerminalEnabled = value);
+        set => this.Update(this.ExperimentalTerminalEnabled, value, s => s.ExperimentalTerminalEnabled = value);
     }
 
     public string TerminalFontFamily
@@ -159,7 +158,7 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         get => (int)settings.RegistryFileLayout;
         set
         {
-            if (value is >= 0 and <= 2)
+            if (Enum.IsDefined((RegistryFileLayout)value))
             {
                 this.Update(this.EditorLayoutIndex, value, s => s.RegistryFileLayout = (RegistryFileLayout)value);
             }
@@ -247,14 +246,25 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         set => this.Update(this.ConfirmCloseMultipleTabs, value, s => s.ConfirmCloseMultipleTabs = value);
     }
 
-    internal void ReloadCloseConfirmation(AppSettings saved)
+    public int AgentChatEnterBehaviorIndex
     {
-        if (saved.LoadError is null && this.ConfirmCloseMultipleTabs != saved.ConfirmCloseMultipleTabs)
+        get => settings.AgentChatSendOnEnter ? 1 : 0;
+        set
         {
-            settings.ReloadCloseConfirmation(saved.ConfirmCloseMultipleTabs);
-            this.OnPropertyChanged(nameof(this.ConfirmCloseMultipleTabs));
+            if (value is 0 or 1)
+            {
+                this.Update(this.AgentChatEnterBehaviorIndex, value, s => s.AgentChatSendOnEnter = value == 1);
+            }
         }
     }
+
+    internal AgentChatShortcut? AgentChatShortcut
+    {
+        get => settings.AgentChatShortcut;
+        set => this.Update(this.AgentChatShortcut, value, s => s.AgentChatShortcut = value, nameof(this.AgentChatShortcutLabel));
+    }
+
+    public string AgentChatShortcutLabel => settings.EffectiveAgentChatShortcut.ToString();
 
     public double ListRowPadding
     {
@@ -305,6 +315,28 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
     {
         get => settings.AutoSyncTree;
         set => this.Update(this.AutoSyncTree, value, s => s.AutoSyncTree = value);
+    }
+
+    internal void ReloadCloseConfirmation(AppSettings saved)
+    {
+        if (saved.LoadError is null && this.ConfirmCloseMultipleTabs != saved.ConfirmCloseMultipleTabs)
+        {
+            settings.ReloadCloseConfirmation(saved.ConfirmCloseMultipleTabs);
+            this.OnPropertyChanged(nameof(this.ConfirmCloseMultipleTabs));
+        }
+    }
+
+    internal void ReloadAgentChatControls(AppSettings saved)
+    {
+        if (saved.LoadError is not null
+            || settings.AgentChatSendOnEnter == saved.AgentChatSendOnEnter && settings.AgentChatShortcut == saved.AgentChatShortcut)
+        {
+            return;
+        }
+
+        settings.ReloadAgentChatControls(saved.AgentChatSendOnEnter, saved.AgentChatShortcut);
+        this.OnPropertyChanged(nameof(this.AgentChatEnterBehaviorIndex));
+        this.OnPropertyChanged(nameof(this.AgentChatShortcutLabel));
     }
 
     partial void OnDefaultDataFontFamilyChanged(string value)

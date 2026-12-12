@@ -5,6 +5,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
+using JPSoftworks.Regedit.Core.Import;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using JPSoftworks.Regedit.ViewModels.Browser;
@@ -13,6 +14,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.Win32;
 using Windows.Win32.System.Memory;
@@ -22,12 +24,12 @@ namespace JPSoftworks.Regedit.Controls.Browser;
 
 public sealed partial class RegistryTreePane : UserControl
 {
-    private const int LargeBranchSize = 4096;
-    private static int _cleanupVersion;
-
     internal event Action<RegistryLocation>? OpenInBackground;
 
     internal event Action<Exception>? LoadFailed;
+
+    private const int LargeBranchSize = 4096;
+    private static int _cleanupVersion;
 
     private readonly Dictionary<TreeViewNode, Task<TreeViewNode>> _treeLoads = [];
     private bool _loadedLargeBranch;
@@ -149,6 +151,7 @@ public sealed partial class RegistryTreePane : UserControl
                 }
             }
         }
+
         if (this._loadedLargeBranch || this.ViewModel.LastSnapshotSize >= LargeBranchSize)
         {
             _ = CollectClosedBranchesAsync(Interlocked.Increment(ref _cleanupVersion));
@@ -186,7 +189,8 @@ public sealed partial class RegistryTreePane : UserControl
     private static unsafe void ReleaseUnusedHeapPages()
     {
         var options = new HEAP_OPTIMIZE_RESOURCES_INFORMATION { Version = PInvoke.HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION };
-        _ = PInvoke.HeapSetInformation(default, HEAP_INFORMATION_CLASS.HeapOptimizeResources, &options, (nuint)sizeof(HEAP_OPTIMIZE_RESOURCES_INFORMATION));
+        _ = PInvoke.HeapSetInformation(
+            default, HEAP_INFORMATION_CLASS.HeapOptimizeResources, &options, (nuint)sizeof(HEAP_OPTIMIZE_RESOURCES_INFORMATION));
     }
 
     internal async Task<bool> InitializeNodesAsync()
@@ -280,6 +284,24 @@ public sealed partial class RegistryTreePane : UserControl
         return content is RegistryLocation { IsComputer: true };
     }
 
+    private void Tree_DragItemsStarting(TreeView sender, TreeViewDragItemsStartingEventArgs args)
+    {
+        var key = args.Items switch
+        {
+            [TreeViewNode { Content: RegistryLocation location }] => location,
+            [RegistryLocation location] => location,
+            _ => null
+        };
+        if (key is null || !RegistryProposal.SupportsReadTarget(key))
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        args.Data.RequestedOperation = DataPackageOperation.Copy;
+        RegistryKeyDrag.SetKey(args.Data, key);
+    }
+
     public static Visibility TreeKeyVisibility(object? content)
     {
         return content is RegistryLocation { IsComputer: false } ? Visibility.Visible : Visibility.Collapsed;
@@ -303,16 +325,6 @@ public sealed partial class RegistryTreePane : UserControl
     private static string ChildName(TreeViewNode node)
     {
         return node.Content is RegistryLocation location ? location.Name : ((EmbeddedNulTreeKey)node.Content).Name;
-    }
-
-    private sealed record EmbeddedNulTreeKey(string Name)
-    {
-        public string DisplayName { get; } = EmbeddedNulKey.EscapeName(Name);
-
-        public override string ToString()
-        {
-            return this.DisplayName + ", key name contains embedded NULs";
-        }
     }
 
     private static TreeViewNode? ChildNamed(TreeViewNode node, string name)
@@ -838,6 +850,16 @@ public sealed partial class RegistryTreePane : UserControl
         }
     }
 
+    private async void TreeKey_Tapped(object sender, TappedRoutedEventArgs args)
+    {
+        if (sender is FrameworkElement { Tag: TreeViewNode { Content: RegistryLocation location } node } && this.IsAttached(node))
+        {
+            args.Handled = true;
+            this.RegistryTree.SelectedNode = node;
+            await this.ViewModel.NavigateAsync(location);
+        }
+    }
+
     private void Tree_DoubleTapped(object sender, DoubleTappedRoutedEventArgs args)
     {
         var element = args.OriginalSource as DependencyObject;
@@ -887,6 +909,16 @@ public sealed partial class RegistryTreePane : UserControl
             {
                 command.Execute(key);
             }
+        }
+    }
+
+    private sealed record EmbeddedNulTreeKey(string Name)
+    {
+        public string DisplayName { get; } = EmbeddedNulKey.EscapeName(Name);
+
+        public override string ToString()
+        {
+            return this.DisplayName + ", key name contains embedded NULs";
         }
     }
 }

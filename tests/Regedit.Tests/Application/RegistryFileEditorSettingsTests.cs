@@ -35,15 +35,15 @@ internal static class RegistryFileEditorSettingsTests
             model.EditorFontFamily = model.EditorFontFamily;
             model.EditorFontSize = model.EditorFontSize;
             model.EditorLayoutIndex = -1;
-            model.EditorLayoutIndex = 3;
+            model.EditorLayoutIndex = 4;
             check(writes == 0, "Initializing editor controls and transient selection indices do not save preferences");
 
-            model.EditorLayoutIndex = 2;
+            model.EditorLayoutIndex = 3;
             model.EditorFontFamily = "  Courier New  ";
             model.EditorFontSize = 17.5;
             var loaded = AppSettings.Load(path);
             check(
-                loaded.RegistryFileLayout == RegistryFileLayout.Preview && loaded.EditorFont == new RegistryFont("Courier New", 17.5),
+                loaded.RegistryFileLayout == RegistryFileLayout.AllChanges && loaded.EditorFont == new RegistryFont("Courier New", 17.5),
                 "Editor view, trimmed family, and fractional point size round-trip through settings");
             check(
                 savedProperties.SequenceEqual(
@@ -72,7 +72,7 @@ internal static class RegistryFileEditorSettingsTests
                 check(
                     rejected
                     && settings.Theme == "Default"
-                    && settings.RegistryFileLayout == RegistryFileLayout.Preview
+                    && settings.RegistryFileLayout == RegistryFileLayout.AllChanges
                     && settings.EditorFont == new RegistryFont("Courier New", 17.5)
                     && saved.SequenceEqual(File.ReadAllBytes(path)), label);
             }

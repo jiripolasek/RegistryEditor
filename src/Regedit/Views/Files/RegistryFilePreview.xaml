@@ -45,7 +45,7 @@
             </DataTemplate>
             <DataTemplate x:Key="FileKeyTemplate" x:DataType="files:RegistryFilePreviewKey">
                 <Grid
-                    AutomationProperties.Name="{x:Bind Label}"
+                    AutomationProperties.Name="{x:Bind AccessibleName}"
                     ColumnSpacing="8"
                     ToolTipService.ToolTip="{x:Bind Help}">
                     <Grid.ColumnDefinitions>
@@ -71,9 +71,14 @@
                         Visibility="{x:Bind IsRecreated}" />
                     <TextBlock
                         Grid.Column="1"
-                        Text="{x:Bind Label}"
                         TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind IsNormal}" />
+                        Visibility="{x:Bind IsNormal}">
+                        <Run Text="{x:Bind Label}" />
+                        <Run
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ChangeSuffix}" />
+                    </TextBlock>
                     <TextBlock
                         Grid.Column="1"
                         Foreground="{ThemeResource FileDeletedBrush}"
@@ -88,6 +93,50 @@
                         Visibility="{x:Bind IsRecreated}" />
                 </Grid>
             </DataTemplate>
+            <GroupStyle x:Key="FileKeyGroups">
+                <GroupStyle.HeaderContainerStyle>
+                    <Style TargetType="ListViewHeaderItem">
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="MinHeight" Value="40" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListViewHeaderItem">
+                                    <ContentPresenter
+                                        Padding="8,16,8,4"
+                                        HorizontalContentAlignment="Stretch"
+                                        Background="{TemplateBinding Background}"
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </GroupStyle.HeaderContainerStyle>
+                <GroupStyle.HeaderTemplate>
+                    <DataTemplate x:DataType="files:RegistryFilePreviewGroup">
+                        <Grid
+                            ColumnDefinitions="20,*"
+                            ColumnSpacing="8"
+                            ToolTipService.ToolTip="{x:Bind Key.Address}">
+                            <FontIcon
+                                FontSize="16"
+                                Glyph="&#xE8B7;"
+                                Style="{ThemeResource RegistryNavigationIconStyle}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="RegFileGroupPath"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                MaxLines="2"
+                                Style="{StaticResource BodyTextBlockStyle}"
+                                Text="{x:Bind Key.Address}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                    </DataTemplate>
+                </GroupStyle.HeaderTemplate>
+            </GroupStyle>
             <DataTemplate x:Key="FileNameCell" x:DataType="files:RegistryFilePreviewRow">
                 <Grid
                     VerticalAlignment="Center"
@@ -299,7 +348,7 @@
                         </MenuFlyout>
                     </AppBarButton.Flyout>
                 </AppBarButton>
-                <AppBarSeparator />
+                <AppBarSeparator Visibility="{x:Bind ViewModel.HasFileLayout}" />
                 <AppBarButton
                     x:Name="UndoButton"
                     AccessKey="Z"
@@ -307,7 +356,8 @@
                     Click="Command_Click"
                     Command="{x:Bind ViewModel.UndoCommand}"
                     Label="Undo"
-                    ToolTipService.ToolTip="Undo source edit (Ctrl+Z)">
+                    ToolTipService.ToolTip="Undo source edit (Ctrl+Z)"
+                    Visibility="{x:Bind ViewModel.HasFileLayout}">
                     <AppBarButton.Icon>
                         <shared:CommandIcon Symbol="Undo" />
                     </AppBarButton.Icon>
@@ -319,7 +369,8 @@
                     Click="Command_Click"
                     Command="{x:Bind ViewModel.RedoCommand}"
                     Label="Redo"
-                    ToolTipService.ToolTip="Redo source edit (Ctrl+Y)">
+                    ToolTipService.ToolTip="Redo source edit (Ctrl+Y)"
+                    Visibility="{x:Bind ViewModel.HasFileLayout}">
                     <AppBarButton.Icon>
                         <shared:CommandIcon Symbol="Redo" />
                     </AppBarButton.Icon>
@@ -343,7 +394,7 @@
                         Spacing="8">
                         <shared:AccessibleSegmented
                             x:Name="LayoutModes"
-                            Width="122"
+                            Width="162"
                             Height="32"
                             Padding="0"
                             VerticalAlignment="Center"
@@ -392,6 +443,20 @@
                                     <SymbolIcon Symbol="Preview" />
                                 </toolkit:SegmentedItem.Icon>
                             </toolkit:SegmentedItem>
+                            <toolkit:SegmentedItem
+                                x:Name="AllChangesMode"
+                                Height="32"
+                                MinWidth="40"
+                                AccessKey="4"
+                                AccessKeyInvoked="Layout_AccessKeyInvoked"
+                                AutomationProperties.AutomationId="RegFileLayoutAllChanges"
+                                AutomationProperties.Name="All changes"
+                                GotFocus="LayoutItem_GotFocus"
+                                ToolTipService.ToolTip="Show all changes grouped by key">
+                                <toolkit:SegmentedItem.Icon>
+                                    <FontIcon FontSize="16" Glyph="&#xE8FD;" />
+                                </toolkit:SegmentedItem.Icon>
+                            </toolkit:SegmentedItem>
                         </shared:AccessibleSegmented>
                         <Button
                             x:Name="ImportButton"
@@ -409,7 +474,7 @@
                                     Height="16"
                                     Accent="False"
                                     Symbol="Download" />
-                                <TextBlock Text="Import…" />
+                                <TextBlock Text="{x:Bind ViewModel.ImportLabel}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -566,20 +631,33 @@
                     BorderThickness="1"
                     CornerRadius="8">
                     <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                x:Name="KeysColumn"
+                                Width="0"
+                                MaxWidth="400" />
+                            <ColumnDefinition x:Name="KeysSplitColumn" Width="0" />
+                            <ColumnDefinition x:Name="ValuesColumn" Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="40" />
                             <RowDefinition
                                 x:Name="KeysRow"
                                 Height="*"
                                 MinHeight="80" />
-                            <RowDefinition Height="8" />
-                            <RowDefinition Height="40" />
+                            <RowDefinition x:Name="KeysSplitRow" Height="8" />
+                            <RowDefinition x:Name="ValuesHeadingRow" Height="40" />
                             <RowDefinition
                                 x:Name="ValuesRow"
                                 Height="*"
                                 MinHeight="80" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Padding="12,0" ColumnSpacing="16">
+                        <Grid
+                            x:Name="KeysHeading"
+                            Grid.Column="2"
+                            Padding="12,0"
+                            ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -600,6 +678,7 @@
                         <TreeView
                             x:Name="Keys"
                             Grid.Row="1"
+                            Grid.Column="2"
                             Margin="0,0,0,8"
                             AllowDrop="False"
                             AutomationProperties.AutomationId="RegFileKeys"
@@ -617,17 +696,24 @@
                         <TextBlock
                             x:Name="EmptyPreview"
                             Grid.Row="1"
+                            Grid.Column="2"
                             Margin="12,12,20,0"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="Open a .reg file to preview its keys."
                             TextWrapping="Wrap" />
-                        <Grid Grid.Row="2" Background="{ThemeResource WorkspaceBackgroundBrush}">
+                        <Grid
+                            x:Name="KeysSplitter"
+                            Grid.Row="2"
+                            Grid.Column="2"
+                            Background="{ThemeResource WorkspaceBackgroundBrush}">
                             <Border
+                                x:Name="KeysSplitterLine"
                                 Height="1"
                                 VerticalAlignment="Center"
                                 Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
                             <shared:ResizeThumb
+                                x:Name="ValuesDivider"
                                 AutomationProperties.AutomationId="RegFileValuesResize"
                                 AutomationProperties.Name="Resize keys and values"
                                 DragDelta="ValuesResize_DragDelta"
@@ -635,7 +721,9 @@
                                 ResizeDirection="Vertical" />
                         </Grid>
                         <Grid
+                            x:Name="ValuesHeading"
                             Grid.Row="3"
+                            Grid.Column="2"
                             Padding="12,0"
                             ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
@@ -647,11 +735,12 @@
                                 AutomationProperties.AutomationId="RegFileValuesHeading"
                                 AutomationProperties.HeadingLevel="Level2"
                                 FontWeight="SemiBold"
-                                Text="Values" />
+                                Text="{x:Bind ViewModel.PreviewRowsHeading, Mode=OneWay}" />
                             <TextBlock
                                 x:Name="SelectedPath"
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="RegFileSelectedKeyPath"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 IsTextSelectionEnabled="True"
                                 Style="{StaticResource CaptionTextBlockStyle}"
@@ -662,12 +751,33 @@
                         <lists:ColumnListView
                             x:Name="Values"
                             Grid.Row="4"
+                            Grid.Column="2"
                             Margin="0,0,0,4"
                             AutomationProperties.AutomationId="RegFileValues"
                             AutomationProperties.Name="Read-only file instructions in source order"
                             ColumnSpacing="4"
                             SelectionMode="Single"
                             ShowColumns="True" />
+                        <Border
+                            Grid.Row="5"
+                            Grid.Column="2"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            Visibility="{x:Bind ViewModel.HasChangeDetails, Mode=OneWay}">
+                            <ScrollViewer
+                                MaxHeight="120"
+                                HorizontalScrollMode="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="12,8" Spacing="4">
+                                    <TextBlock FontWeight="SemiBold" Text="{x:Bind ViewModel.ChangeDetailsHeading, Mode=OneWay}" />
+                                    <TextBlock
+                                        AutomationProperties.AutomationId="RegFileChangeDetails"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind ViewModel.ChangeDetails, Mode=OneWay}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
                     </Grid>
                 </Border>
             </Grid>
@@ -721,14 +831,16 @@
                 VerticalAlignment="Center"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource CaptionTextBlockStyle}"
-                Text="{x:Bind ViewModel.EncodingName, Mode=OneWay}" />
+                Text="{x:Bind ViewModel.EncodingName, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasFileLayout}" />
             <TextBlock
                 x:Name="CaretStatus"
                 Grid.Column="2"
                 Margin="8,0"
                 VerticalAlignment="Center"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Style="{StaticResource CaptionTextBlockStyle}" />
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Visibility="{x:Bind ViewModel.HasFileLayout}" />
             <Button
                 x:Name="TargetView"
                 Grid.Column="3"

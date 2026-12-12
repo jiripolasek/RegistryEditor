@@ -190,11 +190,11 @@
             <TabView.TabItemTemplate>
                 <DataTemplate x:DataType="vm:WindowTab">
                     <TabViewItem
+                        shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}"
                         AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                         AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                         ContextRequested="Tab_ContextRequested"
-                        Loaded="TabDragItem_Loaded"
-                        shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}">
+                        Loaded="TabDragItem_Loaded">
                         <TabViewItem.Header>
                             <TextBlock
                                 MaxWidth="208"
@@ -323,7 +323,10 @@
                         IsTabStop="True"
                         KeyDown="ToolResize_KeyDown"
                         UseSystemFocusVisuals="True" />
-                    <Grid Grid.Column="1" Padding="6,8,8,8">
+                    <Grid
+                        Grid.Column="1"
+                        Padding="6,8,0,8"
+                        ColumnDefinitions="*,8">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -506,10 +509,10 @@
                 <TabView.TabItemTemplate>
                     <DataTemplate x:DataType="vm:WindowTab">
                         <TabViewItem
+                            shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
-                            ContextRequested="Tab_ContextRequested"
-                            shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}">
+                            ContextRequested="Tab_ContextRequested">
                             <TabViewItem.Header>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ProgressRing

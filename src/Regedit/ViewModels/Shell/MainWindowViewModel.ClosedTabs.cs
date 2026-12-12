@@ -18,7 +18,7 @@ internal sealed partial class MainWindowViewModel
     {
         this._closedBrowserTabs.Add(
             new ClosedBrowserTab(
-                tab.Browser.Location, tab.Browser.CaptureLayout(),
+                tab.Id, tab.Browser.Location, tab.Browser.CaptureLayout(),
                 tab.Browser.SelectedEntries.Count == 1 ? tab.Browser.SelectedEntry?.Value?.Name : null, index));
         if (this._closedBrowserTabs.Count > 20)
         {
@@ -37,12 +37,12 @@ internal sealed partial class MainWindowViewModel
         }
 
         var state = this._closedBrowserTabs[^1];
-        var tab = this.OpenBrowser(state.Location, state.Value);
+        var tab = this.OpenBrowser(state.Location, state.Value, id: state.Id);
         tab.Browser.RestoreLayout(state.Layout);
         this.Tabs.Move(this.Tabs.IndexOf(tab), Math.Min(state.Index, this.Tabs.Count - 1));
         this._closedBrowserTabs.RemoveAt(this._closedBrowserTabs.Count - 1);
         this.ReopenClosedTabCommand.NotifyCanExecuteChanged();
     }
 
-    private sealed record ClosedBrowserTab(RegistryLocation Location, BrowserLayout Layout, string? Value, int Index);
+    private sealed record ClosedBrowserTab(Guid Id, RegistryLocation Location, BrowserLayout Layout, string? Value, int Index);
 }

@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit.Core.Import;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32;
@@ -58,6 +59,21 @@ internal sealed class RegistryFileDialogs : IRegistryFileDialogs
             $"Import the current editor contents of {fileName} into this computer's {(view == RegistryView.Registry32 ? "32" : "64")}-bit registry?\n\n"
             + "This can add, replace, or delete keys and values anywhere on this computer. Import can partially succeed before an error and cannot be automatically undone. The original file is not changed.",
             "Import", defaultButton: ContentDialogButton.Close);
+        return await this.ShowAsync(dialog) == ContentDialogResult.Primary;
+    }
+
+    public async Task<bool> ConfirmProposalAsync(RegistryProposal proposal)
+    {
+        var view = proposal.Target.View == RegistryView.Registry32 ? "32-bit" : "64-bit";
+        var count = proposal.Edits.Count;
+        var usesSubkeys = proposal.Edits.Any(edit => !edit.Key.IsSameLocation(proposal.Target));
+        var editCount = $"{count} value {(count == 1 ? "edit" : "edits")}";
+        var scope = usesSubkeys ? "within the branch" : "in";
+        var renameIntro = count == 0 ? "Rename this key" : $"Apply {editCount}, then rename {proposal.Target.Name}";
+        var message = proposal.RenameDestination is { } destination
+            ? $"{renameIntro} in the {view} registry view?\n\n{proposal.Target.Address}\n→ {destination.Address}\n\nThe change journal records each change."
+            : $"Apply {editCount} {scope} {proposal.Target.Address} ({view})? The change journal records each edit.";
+        var dialog = new AppDialog("Apply registry proposal?", message, "Apply", defaultButton: ContentDialogButton.Close);
         return await this.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 

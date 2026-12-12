@@ -17,18 +17,28 @@ namespace JPSoftworks.Regedit.Core.Registry;
 
 public sealed partial class RegistryService
 {
+    private readonly bool _followLinks;
+
     public RegistryJournal? Journal { get; set; }
+
+    public RegistryService()
+        : this(followLinks: true)
+    {
+    }
+
+    public RegistryService(bool followLinks) => this._followLinks = followLinks;
 
     private void Mutate(
         JournalOperation operation,
         JournalScope[] scopes,
         Action action,
         CancellationToken cancellationToken,
-        long minimumAfterBytes = 0)
+        long minimumAfterBytes = 0,
+        RegistryKey? valueKey = null)
     {
         if (this.Journal is { } journal)
         {
-            journal.Execute(operation, scopes, action, cancellationToken, minimumAfterBytes);
+            journal.Execute(operation, scopes, action, cancellationToken, minimumAfterBytes, valueKey);
         }
         else
         {
@@ -41,12 +51,35 @@ public sealed partial class RegistryService
         RegistryLocation location,
         RegistryValue value,
         RegistryValue? expected,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) => this.WriteValue(location, value, expected, cancellationToken, null);
+
+    internal void WriteProposalValue(
+        RegistryLocation location,
+        RegistryKey key,
+        RegistryValue value,
+        RegistryValue expected,
+        Action? verify,
+        Action written) => this.WriteValue(location, value, expected, CancellationToken.None, key, verify, written);
+
+    private void WriteValue(
+        RegistryLocation location,
+        RegistryValue value,
+        RegistryValue? expected,
+        CancellationToken cancellationToken,
+        RegistryKey? key,
+        Action? verify = null,
+        Action? written = null)
     {
         var minimumAfterBytes = this.Journal?.CheckIncomingValue(value) ?? 0;
         this.Mutate(
-            expected is null ? JournalOperation.CreateValue : JournalOperation.EditValue, [new JournalScope(location, [value.Name])],
-            () => this.WriteCore(location, value, expected), cancellationToken, minimumAfterBytes);
+            expected is null ? JournalOperation.CreateValue : JournalOperation.EditValue, [new JournalScope(location, [value.Name])], () =>
+            {
+                ValidateValueName(value.Name);
+                using var opened = key is null ? this.Open(location, true) : null;
+                verify?.Invoke();
+                WriteCore(key ?? opened!, value, expected);
+                written?.Invoke();
+            }, cancellationToken, minimumAfterBytes, key);
     }
 
     public void CreateKey(RegistryLocation parent, string name, CancellationToken cancellationToken = default)
@@ -55,14 +88,19 @@ public sealed partial class RegistryService
             JournalOperation.CreateKey, [new JournalScope(parent.Child(name))], () => this.CreateKeyCore(parent, name), cancellationToken);
     }
 
-    public void RenameKey(RegistryLocation location, string name, CancellationToken cancellationToken = default)
+    public void RenameKey(RegistryLocation location, string name, CancellationToken cancellationToken = default) =>
+        this.RenameKey(location, name, cancellationToken, () => this.RenameKeyCore(location, name));
+
+    internal void RenameKey(RegistryLocation location, string name, CancellationToken cancellationToken, Action rename)
     {
         this.Mutate(
             JournalOperation.RenameKey, [
                 new JournalScope(location),
                 new JournalScope((location.Parent ?? throw new InvalidOperationException("Cannot rename a root hive.")).Child(name))
-            ], () => this.RenameKeyCore(location, name), cancellationToken);
+            ], rename, cancellationToken);
     }
+
+    internal static void RenameOpenKey(RegistryKey key, string name) => Check(RegistryNative.RenameKey(key.Handle, null, name));
 
     public void RenameValue(RegistryLocation location, RegistryValue expected, string name, CancellationToken cancellationToken = default)
     {
@@ -103,6 +141,16 @@ public sealed partial class RegistryService
     private RegistryKey Open(RegistryLocation location, bool writable, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (!this._followLinks)
+        {
+            if (writable || location.Machine is not null)
+            {
+                throw new UnauthorizedAccessException("This registry reader allows only local read access.");
+            }
+
+            return OpenWithoutFollowingLinks(location, cancellationToken);
+        }
+
         return RemoteRegistryCredentials.Run(
             location.Machine, () =>
             {
@@ -123,6 +171,69 @@ public sealed partial class RegistryService
             });
     }
 
+    internal RegistryKey OpenProposalKey(
+        RegistryLocation location,
+        RegistryRights additionalRights = RegistryRights.SetValue,
+        CancellationToken token = default)
+    {
+        if (location.Machine is not null || (additionalRights != 0 && !this._followLinks))
+        {
+            throw new UnauthorizedAccessException("This registry reader allows only local read access.");
+        }
+
+        return OpenWithoutFollowingLinks(location, token, additionalRights: additionalRights);
+    }
+
+    private static RegistryKey OpenWithoutFollowingLinks(
+        RegistryLocation location,
+        CancellationToken token,
+        bool inspectLink = false,
+        RegistryRights additionalRights = 0)
+    {
+        const RegistryRights rights = RegistryRights.QueryValues | RegistryRights.EnumerateSubKeys;
+        using var hive = OpenRoot(location);
+        RegistryKey? parent = hive.OpenSubKey(string.Empty, rights)
+                              ?? throw new UnauthorizedAccessException("Could not read the registry hive.");
+        try
+        {
+            // Opening one component at a time prevents an intermediate registry link from redirecting the read.
+            var parts = location.SubKey.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+            for (var index = 0; index < parts.Length; index++)
+            {
+                token.ThrowIfCancellationRequested();
+                var access = index == parts.Length - 1 ? rights | additionalRights : rights;
+                var error = RegistryNative.OpenKey(
+                    parent.Handle, parts[index], OpenRegistryLink, (uint)access | (uint)location.View, out var handle);
+                if (error != 0)
+                {
+                    handle.Dispose();
+                    if (error is 2 or 3)
+                    {
+                        throw new FileNotFoundException($"The key no longer exists: {location.Address}");
+                    }
+
+                    Check(error);
+                }
+
+                var child = RegistryKey.FromHandle(handle, location.View);
+                parent.Dispose();
+                parent = child;
+                if ((!inspectLink || index < parts.Length - 1) && RegistryNative.IsSymbolicLink(parent.Handle))
+                {
+                    throw new SymbolicLinkException();
+                }
+            }
+
+            var result = parent;
+            parent = null;
+            return result;
+        }
+        finally
+        {
+            parent?.Dispose();
+        }
+    }
+
     private static RegistryKey OpenRoot(RegistryLocation location)
     {
         var hive = location.Hive ?? throw new InvalidOperationException("Select a registry hive or key first.");
@@ -138,40 +249,59 @@ public sealed partial class RegistryService
 
     internal RegistryKey? OpenAnomalyKey(RegistryLocation location, CancellationToken token, bool followLink = false)
     {
-        return RemoteRegistryCredentials.Run<RegistryKey?>(location.Machine, () =>
+        if (!this._followLinks)
         {
-            token.ThrowIfCancellationRequested();
-            const RegistryRights read = RegistryRights.QueryValues | RegistryRights.EnumerateSubKeys;
-            var hive = OpenRoot(location);
-            if (location.Machine is not null && location.SubKey.Length == 0)
+            if (location.Machine is not null || followLink)
             {
-                return hive;
+                throw new UnauthorizedAccessException("This registry reader allows only local reads without following links.");
             }
 
-            using (hive)
+            try
             {
-                // A predefined hive handle can reopen the hive for writing when Handle is requested.
-                using var localRoot = location.Machine is null
-                    ? hive.OpenSubKey(string.Empty, read) ?? throw new UnauthorizedAccessException("Could not read the registry hive.")
-                    : null;
-                token.ThrowIfCancellationRequested();
-                var error = RegistryNative.OpenKey((localRoot ?? hive).Handle, location.SubKey, followLink ? 0 : OpenRegistryLink,
-                    (uint)read | (uint)location.View, out var handle);
-                if (error != 0 || token.IsCancellationRequested)
-                {
-                    handle.Dispose();
-                    token.ThrowIfCancellationRequested();
-                    if (error is 2 or 3)
-                    {
-                        return null;
-                    }
+                return OpenWithoutFollowingLinks(location, token, inspectLink: true);
+            }
+            catch (FileNotFoundException)
+            {
+                return null;
+            }
+        }
 
-                    Check(error);
+        return RemoteRegistryCredentials.Run<RegistryKey?>(
+            location.Machine, () =>
+            {
+                token.ThrowIfCancellationRequested();
+                const RegistryRights read = RegistryRights.QueryValues | RegistryRights.EnumerateSubKeys;
+                var hive = OpenRoot(location);
+                if (location.Machine is not null && location.SubKey.Length == 0)
+                {
+                    return hive;
                 }
 
-                return RegistryKey.FromHandle(handle, location.View);
-            }
-        });
+                using (hive)
+                {
+                    // A predefined hive handle can reopen the hive for writing when Handle is requested.
+                    using var localRoot = location.Machine is null
+                        ? hive.OpenSubKey(string.Empty, read) ?? throw new UnauthorizedAccessException("Could not read the registry hive.")
+                        : null;
+                    token.ThrowIfCancellationRequested();
+                    var error = RegistryNative.OpenKey(
+                        (localRoot ?? hive).Handle, location.SubKey, followLink ? 0 : OpenRegistryLink, (uint)read | (uint)location.View,
+                        out var handle);
+                    if (error != 0 || token.IsCancellationRequested)
+                    {
+                        handle.Dispose();
+                        token.ThrowIfCancellationRequested();
+                        if (error is 2 or 3)
+                        {
+                            return null;
+                        }
+
+                        Check(error);
+                    }
+
+                    return RegistryKey.FromHandle(handle, location.View);
+                }
+            });
     }
 
     /// <summary>Reads the key's modification time and immediate subkey and value counts.</summary>
@@ -455,10 +585,8 @@ public sealed partial class RegistryService
         throw new IOException("The value keeps changing. Refresh and try again.");
     }
 
-    private void WriteCore(RegistryLocation location, RegistryValue value, RegistryValue? expected)
+    private static void WriteCore(RegistryKey key, RegistryValue value, RegistryValue? expected)
     {
-        ValidateValueName(value.Name);
-        using var key = this.Open(location, true);
         var current = ReadValue(key, value.Name);
         if (expected is null ? current is not null : !expected.SameData(current))
         {
@@ -597,7 +725,10 @@ public sealed partial class RegistryService
             throw new ArgumentException("Find anomalies requires a Find all search.", nameof(options));
         }
 
-        if (options.Activity != SearchActivity.None || options.ActivityWithin is not null || options.KeyModified is not null || options.Notes)
+        if (options.Activity != SearchActivity.None
+            || options.ActivityWithin is not null
+            || options.KeyModified is not null
+            || options.Notes)
         {
             throw new ArgumentException("Activity, Key last modified, and key note filters require a Find all search.", nameof(options));
         }
@@ -736,6 +867,8 @@ public sealed partial class RegistryService
             throw new Win32Exception(error);
         }
     }
+
+    internal sealed class SymbolicLinkException() : UnauthorizedAccessException("This registry reader skips symbolic links.");
 
     internal delegate int QueryRegistryValue(byte[]? bytes, out uint type, ref uint size);
 }

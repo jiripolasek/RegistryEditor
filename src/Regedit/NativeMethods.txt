@@ -1,4 +1,8 @@
 CoTaskMemFree
+CryptProtectData
+CryptUnprotectData
+CRYPTPROTECT_UI_FORBIDDEN
+LocalFree
 CredUIPromptForWindowsCredentials
 CredUnPackAuthenticationBuffer
 LogonUser
@@ -13,6 +17,8 @@ CreateProcessW
 STARTUPINFOEXW
 TerminateProcess
 EnableWindow
+AllowSetForegroundWindow
+SetForegroundWindow
 HeapSetInformation
 HEAP_OPTIMIZE_RESOURCES_INFORMATION
 HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION

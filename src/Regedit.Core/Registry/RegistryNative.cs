@@ -19,11 +19,25 @@ internal static partial class RegistryNative
         int length,
         out int required);
 
+    internal static bool IsSymbolicLink(SafeRegistryHandle key)
+    {
+        const int keyFlagsInformation = 5;
+        const uint linkFlag = 0x02;
+        var information = new byte[3 * sizeof(uint)];
+        var status = NtQueryKey(key, keyFlagsInformation, information, information.Length, out var length);
+        if (status != 0 || length != information.Length)
+        {
+            throw new IOException($"Could not verify the registry key type (NTSTATUS 0x{status:X8}).");
+        }
+
+        // KEY_FLAGS_INFORMATION stores KeyFlags after UserFlags.
+        return (BitConverter.ToUInt32(information, sizeof(uint)) & linkFlag) != 0;
+    }
+
     [LibraryImport("ntdll.dll")]
     private static unsafe partial int NtOpenKeyEx(out SafeRegistryHandle key, uint access, ObjectAttributes* attributes, uint options);
 
-    internal static unsafe int OpenCountedKey(
-        SafeRegistryHandle parent, string name, uint options, uint access, out SafeRegistryHandle key)
+    internal static unsafe int OpenCountedKey(SafeRegistryHandle parent, string name, uint options, uint access, out SafeRegistryHandle key)
     {
         var retained = false;
         try
@@ -50,25 +64,6 @@ internal static partial class RegistryNative
                 parent.DangerousRelease();
             }
         }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal unsafe struct UnicodeString
-    {
-        public ushort Length;
-        public ushort MaximumLength;
-        public char* Buffer;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal unsafe struct ObjectAttributes
-    {
-        public uint Length;
-        public nint RootDirectory;
-        public UnicodeString* ObjectName;
-        public uint Attributes;
-        public nint SecurityDescriptor;
-        public nint SecurityQualityOfService;
     }
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegNotifyChangeKeyValue")]
@@ -123,7 +118,7 @@ internal static partial class RegistryNative
         nint data,
         nint dataLength);
 
-[LibraryImport("advapi32.dll", EntryPoint = "RegEnumValueW")]
+    [LibraryImport("advapi32.dll", EntryPoint = "RegEnumValueW")]
     internal static partial int EnumValueSize(
         SafeRegistryHandle key,
         uint index,
@@ -138,7 +133,7 @@ internal static partial class RegistryNative
     internal static partial int SetValue(SafeRegistryHandle key, string name, uint reserved, uint type, byte[] data, uint size);
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegRenameKey", StringMarshalling = StringMarshalling.Utf16)]
-    internal static partial int RenameKey(SafeRegistryHandle key, string oldName, string newName);
+    internal static partial int RenameKey(SafeRegistryHandle key, string? oldName, string newName);
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegCreateKeyExW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial int CreateKey(
@@ -154,4 +149,23 @@ internal static partial class RegistryNative
 
     [LibraryImport("advapi32.dll", EntryPoint = "RegCopyTreeW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial int CopyTree(SafeRegistryHandle source, string? subKey, SafeRegistryHandle destination);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe struct UnicodeString
+    {
+        public ushort Length;
+        public ushort MaximumLength;
+        public char* Buffer;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe struct ObjectAttributes
+    {
+        public uint Length;
+        public nint RootDirectory;
+        public UnicodeString* ObjectName;
+        public uint Attributes;
+        public nint SecurityDescriptor;
+        public nint SecurityQualityOfService;
+    }
 }

@@ -3,8 +3,10 @@
 // ------------------------------------------------------------
 
 using CommunityToolkit.WinUI.Controls;
+using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Settings;
+using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -16,6 +18,7 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class SettingsPage : Page
 {
+    private readonly Func<Task<bool>> _confirmExperimentalTerminal;
     private int _focusRequest;
     private (FrameworkElement Target, RoutedEventHandler Handler)? _pendingFocus;
 
@@ -23,44 +26,37 @@ public sealed partial class SettingsPage : Page
 
     internal Button MenuButton => this.PageHeader.MenuButton;
 
-    internal void StopTrackingBindings()
-    {
-        this.Bindings.StopTracking();
-        foreach (var preset in this.WebSearchPresets.Items.OfType<MenuFlyoutItem>())
-        {
-            preset.Command = null;
-        }
-    }
-
     private string AppVersion => $"Version {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}";
 
     private Visibility TerminalSettingsVisibility => Visibility.Visible;
 
-    private readonly Func<Task<bool>> _confirmExperimentalTerminal;
-
-    internal void ShowTerminalSettings() => this.ShowShortcuts(false, this.PowerShellPathBox);
-
-    internal SettingsPage(SettingsViewModel viewModel, Func<Task<bool>> confirmExperimentalTerminal)
+    internal SettingsPage(
+        SettingsViewModel viewModel,
+        Func<Task<bool>> confirmExperimentalTerminal,
+        AgentChatStore? agentStore,
+        WindowDialogPresenter dialogs)
     {
         this.ViewModel = viewModel;
         this._confirmExperimentalTerminal = confirmExperimentalTerminal;
         this.InitializeComponent();
+        if (agentStore is not null)
+        {
+            this.AddAgentSettings(agentStore, dialogs);
+        }
+
         this.Unloaded += (_, _) => this.CancelDeferredFocus();
         this.AddShortcutGroup(
             "Tabs and navigation", ("Open the application menu", "Alt+F"), ("Open Settings", "Ctrl+,"),
             ("Open Keyboard shortcuts", "Ctrl+/"), ("Open Help and about", "F1"), ("New tab", "Ctrl+T"),
             ("Reopen closed tab", "Ctrl+Shift+T"), ("Close tab", "Ctrl+W"), ("Next / previous tab", "Ctrl+Tab / Ctrl+Shift+Tab"),
-            ("Focus the address bar", "Ctrl+L / Alt+D"),
-            ("Open the command palette from a registry tab", "Ctrl+Shift+P"),
-            ("Open the command palette from the omnibox", ">"),
-            ("Back / forward", "Alt+Left / Alt+Right"),
+            ("Focus the address bar", "Ctrl+L / Alt+D"), ("Open the command palette from a registry tab", "Ctrl+Shift+P"),
+            ("Open the command palette from the omnibox", ">"), ("Back / forward", "Alt+Left / Alt+Right"),
             ("Back in the list / select the parent in the tree", "Backspace"), ("Open the parent key", "Alt+Up"),
             ("Switch between HKLM and HKCU", "Ctrl+Shift+H"), ("Sync tree to current key", "Alt+Shift+L"),
             ("Refresh the current key", "F5"), ("Cycle through visible panes", "F6"), ("Show toolbar key hints", "Alt"));
         this.AddShortcutGroup(
             "Search and filtering", ("Search the registry", "Ctrl+F"), ("Open advanced search", "Ctrl+Shift+F"),
-            ("Search from the omnibox", "?"),
-            ("Find the next match", "F3"), ("Filter the current key", "Ctrl+Alt+F"),
+            ("Search from the omnibox", "?"), ("Find the next match", "F3"), ("Filter the current key", "Ctrl+Alt+F"),
             ("Filter by typing in the registry list", "Start typing"));
         this.AddShortcutGroup(
             "Selection and editing", ("Copy the key path", "Ctrl+Shift+C"),
@@ -71,16 +67,27 @@ public sealed partial class SettingsPage : Page
         this.AddShortcutGroup(
             "Tools and favorites", ("Open / close the right sidebar", "F9"), ("Open / close the bottom panel", "Ctrl+J"),
             ("Show or hide the Favorites bar", "Ctrl+Shift+B"), ("Open Favorites in the sidebar", "Ctrl+Shift+O"),
-            ("Open a PowerShell terminal", "Ctrl+;"),
-            ("Add or remove the selected key or current location in Favorites", "Ctrl+D"), ("Save the current note in Notes", "Ctrl+S"));
+            ("Open a PowerShell terminal", "Ctrl+;"), ("Add or remove the selected key or current location in Favorites", "Ctrl+D"),
+            ("Save the current note in Notes", "Ctrl+S"));
         this.AddShortcutGroup(
             "Registry file editor", ("Open the File menu", "Alt+F"), ("Open / save a registry file", "Ctrl+O / Ctrl+S"),
-            ("Save as", "Ctrl+Shift+S"), ("Editor / split / preview", "Alt+1 / Alt+2 / Alt+3"), ("Open editor settings", "Ctrl+,"),
-            ("Close the preview window", "Ctrl+W / Alt+F4"));
+            ("Save as", "Ctrl+Shift+S"), ("Editor / split / preview / all changes", "Alt+1 / Alt+2 / Alt+3 / Alt+4"),
+            ("Open editor settings", "Ctrl+,"), ("Close the preview window", "Ctrl+W / Alt+F4"));
         this.AddShortcutGroup(
             "Mouse actions", ("Back / forward", "Mouse Back / Forward buttons"),
             ("Open a location in a background tab", "Middle-click the location"), ("Close a tab", "Middle-click the tab"));
     }
+
+    internal void StopTrackingBindings()
+    {
+        this.Bindings.StopTracking();
+        foreach (var preset in this.WebSearchPresets.Items.OfType<MenuFlyoutItem>())
+        {
+            preset.Command = null;
+        }
+    }
+
+    internal void ShowTerminalSettings() => this.ShowShortcuts(false, this.PowerShellPathBox);
 
     private async void FontExpander_Expanded(object? sender, EventArgs args)
     {
@@ -165,7 +172,7 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    internal void ShowShortcuts(bool show, Control? focusTarget = null)
+    internal void ShowShortcuts(bool show, Control? focusTarget = null, FrameworkElement? scrollTarget = null)
     {
         this.CancelDeferredFocus();
         var request = this._focusRequest;
@@ -186,7 +193,7 @@ public sealed partial class SettingsPage : Page
             if (request == this._focusRequest)
             {
                 this._pendingFocus = null;
-                this.ShowShortcuts(show, target);
+                this.ShowShortcuts(show, target, scrollTarget);
             }
         }
 
@@ -198,6 +205,13 @@ public sealed partial class SettingsPage : Page
                     return;
                 }
 
+                if (scrollTarget is not null)
+                {
+                    // The initial Settings layout changes as its cards finish loading.
+                    CompositionTarget.Rendered += RevealSection;
+                    return;
+                }
+
                 var scroll = show ? this.ShortcutsScroll : this.SettingsScroll;
                 scroll.UpdateLayout();
                 scroll.ChangeView(
@@ -205,6 +219,19 @@ public sealed partial class SettingsPage : Page
                 target.Focus(FocusState.Keyboard);
                 target.StartBringIntoView();
             });
+
+        void RevealSection(object? sender, object args)
+        {
+            CompositionTarget.Rendered -= RevealSection;
+            if (request != this._focusRequest || scrollTarget is not { IsLoaded: true } section)
+            {
+                return;
+            }
+
+            target.Focus(FocusState.Programmatic);
+            section.StartBringIntoView(
+                new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0, VerticalOffset = section.Margin.Top });
+        }
     }
 
     private void KeyboardShortcuts_Click(object sender, RoutedEventArgs args)
