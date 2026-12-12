@@ -46,7 +46,7 @@
                         Glyph="&#xE7BA;" />
                     <TextBlock
                         Grid.Column="1"
-                        shared:WindowToolTip.Text="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}"
+                        shared:WindowToolTip.Hint="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}"
                         AutomationProperties.HelpText="{x:Bind controls:RegistryTreePane.TreeHelpText(Content), Mode=OneWay}"
                         Text="{x:Bind controls:RegistryTreePane.TreeDisplayName(Content), Mode=OneWay}"
                         TextTrimming="CharacterEllipsis" />

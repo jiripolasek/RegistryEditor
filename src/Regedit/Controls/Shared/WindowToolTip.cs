@@ -16,8 +16,9 @@ namespace JPSoftworks.Regedit.Controls.Shared;
 
 public sealed partial class WindowToolTip : DependencyObject
 {
-    public static readonly DependencyProperty TextProperty = DependencyProperty.RegisterAttached(
-        "Text", typeof(string), typeof(WindowToolTip), new PropertyMetadata(null, TextChanged));
+    // The x:Bind diagnostics generator would use the same field for an attached Text property and TextBlock.Text.
+    public static readonly DependencyProperty HintProperty = DependencyProperty.RegisterAttached(
+        "Hint", typeof(string), typeof(WindowToolTip), new PropertyMetadata(null, HintChanged));
 
     private readonly UISettings _settings = new();
     private readonly DispatcherTimer _timer = new();
@@ -60,11 +61,11 @@ public sealed partial class WindowToolTip : DependencyObject
         window.Closed += (_, _) => this.Dismiss();
     }
 
-    public static string? GetText(DependencyObject target) => (string?)target.GetValue(TextProperty);
+    public static string? GetHint(DependencyObject target) => (string?)target.GetValue(HintProperty);
 
-    public static void SetText(DependencyObject target, string? value) => target.SetValue(TextProperty, value);
+    public static void SetHint(DependencyObject target, string? value) => target.SetValue(HintProperty, value);
 
-    private static void TextChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
+    private static void HintChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
         if (target is TabViewItem tab && args.OldValue is null)
         {
@@ -92,7 +93,7 @@ public sealed partial class WindowToolTip : DependencyObject
         var content = ToolTipService.GetToolTip(button);
         if ((content is ToolTip tip ? tip.Content : content) is string text)
         {
-            SetText(button, text);
+            SetHint(button, text);
             AutomationProperties.SetHelpText(button, text);
             ToolTipService.SetToolTip(button, null);
         }
@@ -111,7 +112,7 @@ public sealed partial class WindowToolTip : DependencyObject
         FrameworkElement? owner = null;
         for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
         {
-            if (node is FrameworkElement element && !string.IsNullOrEmpty(GetText(element)))
+            if (node is FrameworkElement element && !string.IsNullOrEmpty(GetHint(element)))
             {
                 owner = element;
                 break;
@@ -143,7 +144,7 @@ public sealed partial class WindowToolTip : DependencyObject
     private void Tick(object? sender, object args)
     {
         this._timer.Stop();
-        if (this._popup.IsOpen || this._owner is not { IsLoaded: true } owner || GetText(owner) is not { Length: > 0 } text)
+        if (this._popup.IsOpen || this._owner is not { IsLoaded: true } owner || GetHint(owner) is not { Length: > 0 } text)
         {
             this.Dismiss();
             return;

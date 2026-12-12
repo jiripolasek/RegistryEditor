@@ -190,7 +190,7 @@
             <TabView.TabItemTemplate>
                 <DataTemplate x:DataType="vm:WindowTab">
                     <TabViewItem
-                        shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}"
+                        shared:WindowToolTip.Hint="{x:Bind Tooltip, Mode=OneWay}"
                         AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                         AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                         ContextRequested="Tab_ContextRequested"
@@ -509,7 +509,7 @@
                 <TabView.TabItemTemplate>
                     <DataTemplate x:DataType="vm:WindowTab">
                         <TabViewItem
-                            shared:WindowToolTip.Text="{x:Bind Tooltip, Mode=OneWay}"
+                            shared:WindowToolTip.Hint="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                             ContextRequested="Tab_ContextRequested">
