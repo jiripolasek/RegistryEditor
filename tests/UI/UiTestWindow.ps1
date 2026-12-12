@@ -148,6 +148,45 @@ public static class UxTestWindow {
 
     public static bool IsOwnedBy(nint window, nint owner) => GetWindow(window, 4) == owner;
 
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern uint GetWindowLong(nint hwnd, int index);
+    public static bool HasTaskbarButton(nint window) {
+        const uint toolWindow = 0x80, appWindow = 0x40000;
+        var style = GetWindowLong(window, -20); // GWL_EXSTYLE
+        return (style & appWindow) != 0 || ((style & toolWindow) == 0 && GetWindow(window, 4) == 0);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropertyKey { public System.Guid Format; public uint Id; }
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    private struct PropVariant {
+        [FieldOffset(0)] public ushort Type;
+        [FieldOffset(8)] public nint Text;
+    }
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore {
+        void GetCount(out uint count);
+        void GetAt(uint index, out PropertyKey key);
+        void GetValue(in PropertyKey key, out PropVariant value);
+    }
+    [DllImport("shell32.dll", PreserveSig = false)]
+    private static extern void SHGetPropertyStoreForWindow(nint hwnd, in System.Guid iid, out IPropertyStore store);
+    [DllImport("ole32.dll")]
+    private static extern int PropVariantClear(ref PropVariant value);
+
+    public static string AppUserModelId(nint window) {
+        var key = new PropertyKey { Format = new System.Guid("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3"), Id = 5 };
+        SHGetPropertyStoreForWindow(window, typeof(IPropertyStore).GUID, out var store);
+        PropVariant value = default;
+        try {
+            store.GetValue(key, out value);
+            return value.Type == 31 ? Marshal.PtrToStringUni(value.Text) : null; // VT_LPWSTR
+        } finally {
+            PropVariantClear(ref value);
+            Marshal.ReleaseComObject(store);
+        }
+    }
+
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
 

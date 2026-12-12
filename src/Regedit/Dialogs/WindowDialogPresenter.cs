@@ -161,6 +161,7 @@ internal sealed class WindowDialogPresenter
             var presenter = OverlappedPresenter.CreateForDialog();
             presenter.IsModal = true;
             appWindow.SetPresenter(presenter);
+            appWindow.IsShownInSwitchers = false;
             window.ExtendsContentIntoTitleBar = true;
             window.SetTitleBar(layout.WindowTitleBar);
             appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;

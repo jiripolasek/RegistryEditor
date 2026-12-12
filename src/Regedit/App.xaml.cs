@@ -201,31 +201,7 @@ public partial class App : Application
                 }
             };
             this.BrowserTabsChanged?.Invoke(this, EventArgs.Empty);
-#if !REGEDIT_UI_TESTS
-            try
-            {
-                if (!JumpListNative.IsPackaged)
-                {
-                    JumpListNative.SetWindowIdentity(window.Handle, Environment.ProcessPath!);
-
-                    window.Closed += (_, _) =>
-                    {
-                        try
-                        {
-                            JumpListNative.SetWindowIdentity(window.Handle, null);
-                        }
-                        catch (Exception ex)
-                        {
-                            this._logger.LogFailure(LogLevel.Warning, "Clear taskbar identity", ex);
-                        }
-                    };
-                }
-            }
-            catch (Exception ex)
-            {
-                this._logger.LogFailure(LogLevel.Warning, "Set taskbar identity", ex);
-            }
-#endif
+            this.ConfigureTaskbar(window);
             window.Closed += (_, _) =>
             {
                 window.ViewModel.Tabs.CollectionChanged -= this.BrowserTabs_Changed;
@@ -249,6 +225,37 @@ public partial class App : Application
             scope.Dispose();
             throw;
         }
+    }
+
+    internal void ConfigureTaskbar(Window window)
+    {
+#if !REGEDIT_UI_TESTS
+        try
+        {
+            if (JumpListNative.IsPackaged)
+            {
+                return;
+            }
+
+            var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+            JumpListNative.SetWindowIdentity(handle, Environment.ProcessPath!);
+            window.Closed += (_, _) =>
+            {
+                try
+                {
+                    JumpListNative.SetWindowIdentity(handle, null);
+                }
+                catch (Exception ex)
+                {
+                    this._logger.LogFailure(LogLevel.Warning, "Clear taskbar identity", ex);
+                }
+            };
+        }
+        catch (Exception ex)
+        {
+            this._logger.LogFailure(LogLevel.Warning, "Set taskbar identity", ex);
+        }
+#endif
     }
 
     private void BrowserTabs_Changed(object? sender, NotifyCollectionChangedEventArgs args) =>

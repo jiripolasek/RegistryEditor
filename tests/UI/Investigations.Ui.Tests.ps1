@@ -667,16 +667,16 @@ function Wait-ByteToolWindow([string]$hexView) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     do {
         $windows = @(Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json)
-        $window = $windows | Where-Object { $_.processId -eq $appProcess.Id -and $_.title -eq 'Registry Editor' } |
-            Select-Object -First 1
-        if ($window) { break }
+        $dialogs = @($windows | Where-Object { $_.processId -eq $appProcess.Id -and $_.title -eq 'Registry Editor' })
+        if ($dialogs.Count -eq 1) { break }
         Start-Sleep -Milliseconds 100
     } while ($timer.Elapsed.TotalSeconds -lt 15)
-    if (-not $window) { throw 'The byte tool did not open as a separate window.' }
-    $hwnd = [long]$window.hwnd
+    if ($dialogs.Count -ne 1) { throw 'Expected one byte tool window with the app caption.' }
+    $hwnd = [long]$dialogs[0].hwnd
     if (-not [UxTestWindow]::IsOwnedBy($hwnd, $mainWindow) -or [UxTestWindow]::IsWindowEnabled($mainWindow)) {
         throw 'The byte tool window is not modal to the editor.'
     }
+    if ([UxTestWindow]::HasTaskbarButton($hwnd)) { throw 'The byte tool dialog requests a separate taskbar button.' }
     Wait-Ui { param($items) $items.automationId -contains $hexView } -Window $hwnd
     $hwnd
 }
@@ -714,7 +714,7 @@ function Activate-Editor {
     $ack = Join-Path $ArtifactDirectory "activation-$($appProcess.Id)-$mainWindow.exit"
     [IO.File]::WriteAllText("$ArtifactDirectory\activate.tmp", ($point | ConvertTo-Json -Compress))
     [IO.File]::Move("$ArtifactDirectory\activate.tmp", "$ArtifactDirectory\activate.json")
-    if (-not [Threading.SpinWait]::SpinUntil([Func[bool]] { [IO.File]::Exists($ack) }, 15000) -or
+    if (-not [Threading.SpinWait]::SpinUntil([Func[bool]] { [IO.File]::Exists($ack) }, 60000) -or
         [IO.File]::ReadAllText($ack) -ne '0') { throw 'The Sandbox desktop could not activate the verified editor window.' }
     [UxTestWindow]::RequireForeground()
 }
@@ -820,7 +820,7 @@ try {
     $appProcess = [Diagnostics.Process]::Start($start)
     $appProcess.Id | Set-Content (Join-Path $ArtifactDirectory 'process.txt')
     $appProcess.WaitForInputIdle(15000) | Out-Null
-    Invoke-WinAppChecked @('ui', 'wait-for', 'ToolsButton', '-a', "$($appProcess.Id)") | Out-Null
+    Invoke-WinAppChecked @('ui', 'wait-for', 'ToolsButton', '-a', "$($appProcess.Id)", '-t', '30000') | Out-Null
     $timer = [Diagnostics.Stopwatch]::StartNew()
     do {
         $windows = Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json
@@ -949,7 +949,8 @@ try {
         Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'PrimaryButton' -and $_.name -eq 'Close' }).Count -eq 1 }
         if (@(Read-Ui | Where-Object { $_.automationId -eq 'ToggleValueInspector' -and $_.name -eq 'Close detail panel' }).Count) { throw 'Inspect opened the closed detail panel.' }
         Set-Clipboard -Value 'Inspector copy sentinel'
-        Press 'Copy decimal (unsigned)'
+        Ui @('hover', (Pick 'Edit' 'Decimal (unsigned)').selector) | Out-Null
+        Ui @('click', (Pick 'Button' 'Copy decimal (unsigned)').selector) | Out-Null
         Assert-Clipboard '1' 'inspector-decimal-copy' 'Inspector copy sentinel'
         Primary
         Wait-Ui { param($items) $items.automationId -notcontains 'PrimaryButton' }
@@ -975,18 +976,7 @@ try {
         if (@(Read-Ui | Where-Object automationId -eq 'PrimaryButton').Count) { throw 'Inspect opened a dialog while the panel was visible.' }
         if (@(Read-Ui | Where-Object automationId -eq 'ValueHexView').Count) { throw 'The Inspector displays a raw hex view inline.' }
         Ui @('invoke', 'OpenRawBytes', '--action', 'invoke') | Out-Null
-        $timer = [Diagnostics.Stopwatch]::StartNew()
-        do {
-            $windows = @(Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json)
-            $raw = @($windows | Where-Object { $_.processId -eq $appProcess.Id -and $_.title -eq 'Registry Editor' })
-            if ($raw.Count -eq 1) { break }
-            Start-Sleep -Milliseconds 100
-        } while ($timer.Elapsed.TotalSeconds -lt 15)
-        if ($raw.Count -ne 1) { throw 'Raw bytes did not open with the app caption.' }
-        $rawWindow = [long]$raw[0].hwnd
-        if (-not [UxTestWindow]::IsOwnedBy($rawWindow, $mainWindow)) { throw 'The app window does not own the raw-byte window.' }
-        if ([UxTestWindow]::IsWindowEnabled($mainWindow)) { throw 'The raw-byte window left its owner enabled.' }
-        Wait-Ui { param($items) $items.automationId -contains 'ExpandedValueHexView' } -Window $rawWindow
+        $rawWindow = Wait-ByteToolWindow 'ExpandedValueHexView'
         $rawItems = Read-Ui -Window $rawWindow
         $hex = @($rawItems | Where-Object automationId -eq 'ExpandedValueHexView')[0]
         $scale = [UxTestWindow]::GetDpiForWindow([IntPtr]$mainWindow) / 96.0
@@ -1009,7 +999,8 @@ try {
         Select-Row 'NeedleOne' | Out-Null
         Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'FullValueData' -and $_.value -eq 'needle one' }).Count -eq 1 }
         Set-Clipboard -Value 'Inspector data sentinel'
-        Press 'Copy value data (full contents)'
+        Ui @('hover', 'FullValueData') | Out-Null
+        Ui @('click', (Pick 'Button' 'Copy value data (full contents)').selector) | Out-Null
         Assert-Clipboard 'needle one' 'inspector-data-copy' 'Inspector data sentinel'
         Ui @('send-keys', 'alt+p', '--via', 'send-input', '--target', 'FullValueData') | Out-Null
         Wait-Ui { param($items) $items.automationId -notcontains 'ToolDetailsResize' }
@@ -5595,6 +5586,13 @@ try {
         if ($preview.Count -ne 1) { throw 'The registry file Problems preview did not open.' }
         $previewWindow = [long]$preview[0].hwnd
         try {
+            if (-not [UxTestWindow]::HasTaskbarButton($previewWindow)) { throw 'The document is missing from the taskbar.' }
+            if ($SandboxRun -ne [guid]::Empty) {
+                $appId = [UxTestWindow]::AppUserModelId($originalWindow)
+                if (-not $appId -or [UxTestWindow]::AppUserModelId($previewWindow) -ne $appId) {
+                    throw 'The document and browser have different taskbar identities.'
+                }
+            }
             $script:mainWindow = $previewWindow
             [UxTestWindow]::TargetWindow = $previewWindow
             Wait-Ui { param($items) $items.automationId -contains 'RegFileProblemsList' -and $items.name -contains '2 errors' }

@@ -37,6 +37,7 @@ public partial class SecondaryWindow : Window
         this.ExtendsContentIntoTitleBar = true;
         this.SetTitleBar(titleBar);
         this.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        ((App)Application.Current).ConfigureTaskbar(this);
         var work = DisplayArea.GetFromWindowId(owner.Id, DisplayAreaFallback.Nearest).WorkArea;
         // Move the hidden window onto the owner's monitor before applying its scaled size.
         this.AppWindow.Move(new PointInt32(work.X, work.Y));
