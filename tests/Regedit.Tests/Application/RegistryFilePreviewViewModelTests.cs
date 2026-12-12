@@ -456,15 +456,45 @@ internal static class RegistryFilePreviewViewModelTests
                     "Apply refuses a proposed name that became occupied after review");
             }
 
-            var stale = RegistryProposal.ProposeRename(reader, source, "AnotherName", CancellationToken.None);
-            using (var key = root.OpenSubKey(source.SubKey, writable: true)!)
-            {
-                key.SetValue("Changed", "since review");
-            }
+            root.DeleteSubKey(destination.SubKey);
 
+            var stale = RegistryProposal.ProposeRename(reader, source, "AnotherName", CancellationToken.None);
+            using var key = root.OpenSubKey(source.SubKey, writable: true)!;
+            key.SetValue("Changed", "since review");
             check(
                 stale.Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate && SiblingNames().Contains("Contoso"),
                 "Apply refuses to rename a source key that changed after staging");
+
+            var next = RegistryProposal.ProposeRename(reader, source, "AnotherName", CancellationToken.None);
+            key.SetValue("Changed", "equal length");
+            // Simulate two writes in the same clock tick regardless of the host's timer resolution.
+            var sameTime = next.Rename! with { SourceLastWrite = RegistryService.ReadLastWriteTime(key)!.Value };
+            check(
+                RegistryProposal.RestoreRename(source, sameTime).Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate
+                && SiblingNames().Contains("Contoso"),
+                "A same-size value change blocks a saved rename even when the last-write timestamp matches");
+
+            var beforeChild = RegistryProposal.ProposeRename(reader, source, destination.Name, CancellationToken.None);
+            using (key.CreateSubKey("NewChild"))
+            {
+                var sameTimeWithChild = beforeChild.Rename! with { SourceLastWrite = RegistryService.ReadLastWriteTime(key)!.Value };
+                check(
+                    RegistryProposal.RestoreRename(source, sameTimeWithChild).Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate,
+                    "An immediate child change blocks a rename even when the last-write timestamp matches");
+            }
+
+            var current = RegistryProposal.ProposeRename(reader, source, destination.Name, CancellationToken.None);
+            var legacy = RegistryProposal.RestoreRename(source, current.Rename! with { SourceHash = null });
+            check(
+                legacy.Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate && SiblingNames().Contains("Contoso"),
+                "A legacy rename remains reviewable but cannot be applied without its original source hash");
+
+            var edits = await RegistryProposal.CreateAsync(
+                source, [new(source, registry.ReadValue(source, "Changed")!, "confirmed")], "Edit then rename", CancellationToken.None);
+            check(
+                edits.WithRename(current).Apply(registry) is { Status: RegistryProposal.ApplyStatus.Applied, AppliedCount: 2 }
+                && registry.ReadValue(destination, "Changed")?.DisplayData == "confirmed",
+                "The final rename check accepts the proposal's own direct value edit");
         }
         finally
         {

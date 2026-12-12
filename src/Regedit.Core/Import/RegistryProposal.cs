@@ -3,7 +3,9 @@
 // ------------------------------------------------------------
 
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Text;
 using JPSoftworks.Regedit.Core.Export;
 using JPSoftworks.Regedit.Core.Journal;
@@ -69,7 +71,9 @@ public sealed class RegistryProposal
             throw new IOException("A key with the proposed name already exists.");
         }
 
-        return new(target, [], string.Empty, new KeyRename(newName, sourceKeyPath, lastWrite));
+        var sourceHash = ReadSourceHash(key, target, token)
+                         ?? throw new IOException("The source key changed while preparing the rename. Try again.");
+        return new(target, [], string.Empty, new KeyRename(newName, sourceKeyPath, lastWrite, sourceHash));
     }
 
     public static RegistryProposal RestoreRename(RegistryLocation target, KeyRename rename)
@@ -496,7 +500,7 @@ public sealed class RegistryProposal
 
         void CheckRenameState()
         {
-            applyConflict = this.CheckRename(registry, renameKey!, destination!, lastWrite);
+            applyConflict = this.CheckRename(registry, renameKey!, destination!, lastWrite, applied);
             if (applyConflict is not null)
             {
                 throw new IOException(applyConflict);
@@ -508,18 +512,79 @@ public sealed class RegistryProposal
         RegistryService.ReadValueMetadata(key, expected.Name)?.Size == expected.Data.Length
         && expected.SameData(RegistryService.ReadValue(key, expected.Name, new JournalCaptureBudget(MaximumValueBytes)));
 
-    private string? CheckRename(RegistryService registry, RegistryKey key, RegistryLocation destination, DateTimeOffset? lastWrite)
+    private string? CheckRename(RegistryService registry, RegistryKey key, RegistryLocation destination, DateTimeOffset? lastWrite, int applied = 0)
     {
         var rename = this.Rename!;
+        if (rename.SourceHash is null)
+        {
+            return "Registry Editor can't verify whether the key has changed since this proposal was saved.";
+        }
+
         if (!string.Equals(RegistryKeyIdentity.Path(key), rename.SourceKeyPath, StringComparison.OrdinalIgnoreCase)
             || RegistryService.ReadLastWriteTime(key) != lastWrite)
         {
             return "The source key changed since the proposal was prepared.";
         }
 
+        // A key can change within one timestamp tick. Check its contents before writes and again at the rename.
+        if (applied == 0 || applied == this.Edits.Count)
+        {
+            var written = applied == 0 ? null : this.Edits.Where(edit => edit.Key.IsSameLocation(this.Target))
+                .ToDictionary(edit => edit.Before.Name, StringComparer.OrdinalIgnoreCase);
+            if (ReadSourceHash(key, this.Target, CancellationToken.None, written) != rename.SourceHash)
+            {
+                return "The source key changed since the proposal was prepared.";
+            }
+        }
+
         return DestinationExists(registry, this.Target, destination, CancellationToken.None)
             ? "A key with the proposed name already exists."
             : null;
+    }
+
+    private static string? ReadSourceHash(
+        RegistryKey key, RegistryLocation target, CancellationToken token, Dictionary<string, ValueEdit>? written = null)
+    {
+        var budget = new JournalCaptureBudget(JournalCaptureBudget.DefaultLimit);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var children = RegistryService.ReadNames(key, target, true, budget, token);
+        hash.AppendData(BitConverter.GetBytes(children.Length));
+        foreach (var child in children)
+        {
+            Append(MemoryMarshal.AsBytes(child.AsSpan()));
+        }
+
+        foreach (var name in RegistryService.ReadNames(key, target, false, budget, token))
+        {
+            var value = RegistryService.ReadValue(key, name, budget, cancellationToken: token);
+            if (value is null)
+            {
+                return null;
+            }
+
+            // Compare with the staged state, accounting only for our own confirmed writes.
+            if (written is not null && written.TryGetValue(name, out var edit))
+            {
+                if (!edit.After.SameData(value))
+                {
+                    return null;
+                }
+
+                value = edit.Before;
+            }
+
+            Append(MemoryMarshal.AsBytes(name.AsSpan()));
+            hash.AppendData(BitConverter.GetBytes((uint)value.Type));
+            Append(value.Data);
+        }
+
+        return Convert.ToHexString(hash.GetHashAndReset());
+
+        void Append(ReadOnlySpan<byte> bytes)
+        {
+            hash.AppendData(BitConverter.GetBytes(bytes.Length));
+            hash.AppendData(bytes);
+        }
     }
 
     private static RegistryLocation RenameTo(RegistryLocation target, string name)
@@ -584,7 +649,7 @@ public sealed class RegistryProposal
 
     public sealed record ValueEdit(RegistryLocation Key, RegistryValue Before, RegistryValue After);
 
-    public sealed record KeyRename(string NewName, string SourceKeyPath, DateTimeOffset SourceLastWrite);
+    public sealed record KeyRename(string NewName, string SourceKeyPath, DateTimeOffset SourceLastWrite, string? SourceHash = null);
 
     public sealed record ApplyOutcome(ApplyStatus Status, int AppliedCount, Guid? JournalEntryId = null, string? Detail = null);
 }
