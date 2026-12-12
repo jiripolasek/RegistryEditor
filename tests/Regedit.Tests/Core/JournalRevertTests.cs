@@ -52,6 +52,7 @@ internal static class JournalRevertTests
                 RegistryJournal.Overlaps(new JournalScope(source), new JournalScope(aliasSource.Child("Missing"), ["value"]))
                 && !RegistryJournal.Overlaps(new JournalScope(source, ["A"]), new JournalScope(aliasSource, ["B"])),
                 "Alias conflict checks cover descendants and distinguish independent values");
+            CheckValueTargets(shared, Path.Combine(folder.FullName, "targets"), check);
             await CheckCommandsAsync(shared, Path.Combine(folder.FullName, "commands"), check);
 
             void RefusesCopy(RegistryLocation sourceKey, RegistryLocation parent)
@@ -132,6 +133,49 @@ internal static class JournalRevertTests
             user32.DeleteSubKeyTree(split.SubKey, false);
             folder.Delete(true);
         }
+    }
+
+    private static void CheckValueTargets(RegistryLocation root, string folder, Action<bool, string> check)
+    {
+        var raw = new RegistryService();
+        var journal = new RegistryJournal(folder);
+        var edited = root.Child("Edited");
+        var created = root.Child("Created");
+        var old = new RegistryValue("Value", RegistryValueType.Binary, [1]);
+        var current = old with { Data = [2] };
+        raw.CreateKey(root, edited.Name);
+        raw.CreateKey(root, created.Name);
+        raw.Write(edited, old, null);
+        journal.Execute(
+            "Edit value", [new JournalScope(edited, [old.Name]), new JournalScope(created, [old.Name])], () =>
+            {
+                raw.Write(edited, current, old);
+                raw.Write(created, current, null);
+            });
+
+        var entry = journal.ReadEntries().Single();
+        journal.Revert(
+            [entry.Id], CancellationToken.None, () =>
+            {
+                // Replace each path with matching data between the final check and the actual restore.
+                foreach (var target in new[] { edited, created })
+                {
+                    raw.RenameKey(target, "Moved" + target.Name);
+                    raw.CreateKey(root, target.Name);
+                    raw.Write(target, current, null);
+                }
+            });
+
+        check(
+            current.SameData(raw.ReadValue(edited, old.Name)) && old.SameData(raw.ReadValue(root.Child("MovedEdited"), old.Name)),
+            "Undo restores the checked value and leaves a replacement key with matching data unchanged");
+        check(
+            current.SameData(raw.ReadValue(created, old.Name)) && raw.ReadValue(root.Child("MovedCreated"), old.Name) is null,
+            "Undo removes a newly created value only from the checked key");
+        var after = journal.ReadEntries().Single(item => item.Reverts == entry.Id).After!;
+        check(
+            old.SameData(after[0].Snapshot.Keys.Single().Values.Single()) && after[1].Snapshot.Keys.Single().Values.Length == 0,
+            "Undo captures final values from the same handles used for the restore");
     }
 
     private static async Task CheckCommandsAsync(RegistryLocation root, string folder, Action<bool, string> check)

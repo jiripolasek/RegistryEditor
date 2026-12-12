@@ -392,7 +392,7 @@ public sealed class RegistryJournal
             using var lease = this.OpenWriterLock(started, cancellationToken);
             this.ExecuteLocked(
                 kind, operation, scopes, action, reverts, cancellationToken: cancellationToken, minimumAfterBytes: minimumAfterBytes,
-                valueKey: valueKey);
+                valueKeys: valueKey is null ? null : [valueKey]);
         }
         finally
         {
@@ -410,7 +410,7 @@ public sealed class RegistryJournal
         CancellationToken cancellationToken = default,
         JournalCaptureBudget? budget = null,
         long minimumAfterBytes = 0,
-        RegistryKey? valueKey = null)
+        RegistryKey?[]? valueKeys = null)
     {
         budget ??= new JournalCaptureBudget(this._captureLimit);
         var namesBudget = new JournalCaptureBudget(this._captureLimit);
@@ -436,7 +436,8 @@ public sealed class RegistryJournal
         }).ToArray();
         var entry = new JournalEntry(
             Guid.NewGuid(), DateTimeOffset.UtcNow, operation,
-            before ?? scopes.Select(scope => this.Capture(scope, budget, valueKey)).ToArray(), null, Reverts: reverts, Kind: kind);
+            before ?? scopes.Select((scope, i) => this.Capture(scope, budget, valueKeys?[i])).ToArray(),
+            null, Reverts: reverts, Kind: kind);
         budget.Check(minimumAfterBytes);
         // Once the pending entry is saved, complete the mutation and its final record despite cancellation.
         cancellationToken.ThrowIfCancellationRequested();
@@ -455,7 +456,7 @@ public sealed class RegistryJournal
         {
             entry = entry with
             {
-                After = scopes.Select(scope => this.Capture(scope, budget, valueKey)).ToArray(), Error = failure?.Message
+                After = scopes.Select((scope, i) => this.Capture(scope, budget, valueKeys?[i])).ToArray(), Error = failure?.Message
             };
             this.Save(entry);
         }
@@ -492,7 +493,10 @@ public sealed class RegistryJournal
         this.Revert([id], cancellationToken);
     }
 
-    public void Revert(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default)
+    public void Revert(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default) =>
+        this.Revert(ids, cancellationToken, null);
+
+    internal void Revert(IReadOnlyList<Guid> ids, CancellationToken cancellationToken, Action? afterValidation)
     {
         if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
         {
@@ -544,34 +548,55 @@ public sealed class RegistryJournal
             {
                 var after = entry.After!;
                 var budget = new JournalCaptureBudget(this._captureLimit);
-                var before = after.Select(state => this.Capture(state.Scope, budget)).ToArray();
-                for (var i = 0; i < after.Length; i++)
+                var valueKeys = new RegistryKey?[after.Length];
+                try
                 {
-                    CheckCurrent(after[i], before[i]);
-                }
-
-                this.ExecuteLocked(
-                    JournalOperation.Revert, "Revert: " + entry.Operation, entry.Before.Select(state => state.Scope).ToArray(), () =>
+                    // Hold each value target through validation, mutation and the final journal capture.
+                    var before = new JournalState[after.Length];
+                    for (var i = 0; i < after.Length; i++)
                     {
-                        // External writers can change the key while the pending journal record is flushed.
-                        foreach (var state in after)
+                        var scope = after[i].Scope;
+                        if (scope.ValueNames is not null)
                         {
-                            CheckCurrent(state, this.Capture(state.Scope, new JournalCaptureBudget(this._captureLimit)));
+                            valueKeys[i] = this._registry.Open(scope.Location, writable: true);
                         }
 
-                        if (undoRename is { } reverse)
-                        {
-                            var source = after[reverse ? 1 : 0].Scope.Location;
-                            var destination = entry.Before[reverse ? 0 : 1].Scope.Location;
-                            this._registry.RenameKey(source, destination.Name);
-                            return;
-                        }
+                        before[i] = this.Capture(scope, budget, valueKeys[i]);
+                        CheckCurrent(after[i], before[i]);
+                    }
 
-                        foreach (var pair in entry.Before.Zip(after))
+                    this.ExecuteLocked(
+                        JournalOperation.Revert, "Revert: " + entry.Operation, entry.Before.Select(state => state.Scope).ToArray(), () =>
                         {
-                            this.Restore(pair.First, pair.Second);
-                        }
-                    }, entry.Id, before, cancellationToken, budget, JournalCaptureBudget.MinimumStateBytes(entry.Before));
+                            // External writers can change the key while the pending journal record is flushed.
+                            for (var i = 0; i < after.Length; i++)
+                            {
+                                var current = this.Capture(after[i].Scope, new JournalCaptureBudget(this._captureLimit), valueKeys[i]);
+                                CheckCurrent(after[i], current);
+                            }
+
+                            afterValidation?.Invoke();
+                            if (undoRename is { } reverse)
+                            {
+                                var source = after[reverse ? 1 : 0].Scope.Location;
+                                var destination = entry.Before[reverse ? 0 : 1].Scope.Location;
+                                this._registry.RenameKey(source, destination.Name);
+                                return;
+                            }
+
+                            for (var i = 0; i < after.Length; i++)
+                            {
+                                this.Restore(entry.Before[i], after[i], valueKeys[i]);
+                            }
+                        }, entry.Id, before, cancellationToken, budget, JournalCaptureBudget.MinimumStateBytes(entry.Before), valueKeys);
+                }
+                finally
+                {
+                    foreach (var key in valueKeys)
+                    {
+                        key?.Dispose();
+                    }
+                }
             }
         }
         finally
@@ -720,7 +745,10 @@ public sealed class RegistryJournal
             + 2 * JournalCaptureBudget.TextBytes(scope.Location.SubKey)
             + 2 * JournalCaptureBudget.TextBytes(scope.Location.Machine)
             + JournalCaptureBudget.TextBytes(Environment.MachineName));
-        var paths = valueKey is null ? RegistryKeyIdentity.Paths(scope.Location) : [RegistryKeyIdentity.Path(valueKey)];
+        // A remote handle has no local NT path, and HKCR represents two backing locations.
+        var paths = valueKey is null || scope.Location.Machine is not null || scope.Location.Hive == RegistryHive.ClassesRoot
+            ? RegistryKeyIdentity.Paths(scope.Location)
+            : [RegistryKeyIdentity.Path(valueKey)];
         scope = scope with { KeyPaths = paths };
         foreach (var path in paths)
         {
@@ -784,7 +812,7 @@ public sealed class RegistryJournal
                && new RegistryComparison(left.Snapshot, right.Snapshot).Differences.Count == 0;
     }
 
-    private void Restore(JournalState before, JournalState after)
+    private void Restore(JournalState before, JournalState after, RegistryKey? valueKey)
     {
         var location = before.Scope.Location;
         if (before.Scope.ValueNames is { } names)
@@ -797,11 +825,11 @@ public sealed class RegistryJournal
                     .FirstOrDefault(value => value.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
                 if (previous is not null)
                 {
-                    this._registry.Write(location, previous, expected);
+                    RegistryService.WriteOpenValue(valueKey!, previous, expected);
                 }
                 else if (expected is not null)
                 {
-                    this._registry.DeleteValue(location, expected);
+                    RegistryService.DeleteOpenValue(valueKey!, expected);
                 }
             }
 

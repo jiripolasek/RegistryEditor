@@ -77,7 +77,7 @@ public sealed partial class RegistryService
                 ValidateValueName(value.Name);
                 using var opened = key is null ? this.Open(location, true) : null;
                 verify?.Invoke();
-                WriteCore(key ?? opened!, value, expected);
+                WriteOpenValue(key ?? opened!, value, expected);
                 written?.Invoke();
             }, cancellationToken, minimumAfterBytes, key);
     }
@@ -122,8 +122,11 @@ public sealed partial class RegistryService
     public void DeleteValue(RegistryLocation location, RegistryValue expected, CancellationToken cancellationToken = default)
     {
         this.Mutate(
-            JournalOperation.DeleteValue, [new JournalScope(location, [expected.Name])], () => this.DeleteValueCore(location, expected),
-            cancellationToken);
+            JournalOperation.DeleteValue, [new JournalScope(location, [expected.Name])], () =>
+            {
+                using var key = this.Open(location, true);
+                DeleteOpenValue(key, expected);
+            }, cancellationToken);
     }
 
     public void CopyKey(RegistryLocation source, RegistryLocation destination, string name, CancellationToken cancellationToken = default)
@@ -585,7 +588,7 @@ public sealed partial class RegistryService
         throw new IOException("The value keeps changing. Refresh and try again.");
     }
 
-    private static void WriteCore(RegistryKey key, RegistryValue value, RegistryValue? expected)
+    internal static void WriteOpenValue(RegistryKey key, RegistryValue value, RegistryValue? expected)
     {
         var current = ReadValue(key, value.Name);
         if (expected is null ? current is not null : !expected.SameData(current))
@@ -682,9 +685,8 @@ public sealed partial class RegistryService
         key.DeleteSubKeyTree(location.Name, true);
     }
 
-    private void DeleteValueCore(RegistryLocation location, RegistryValue expected)
+    internal static void DeleteOpenValue(RegistryKey key, RegistryValue expected)
     {
-        using var key = this.Open(location, true);
         if (!expected.SameData(ReadValue(key, expected.Name)))
         {
             throw new IOException("The value changed. Refresh before deleting it.");
