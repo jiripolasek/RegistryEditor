@@ -641,7 +641,6 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         this.RefreshCommands();
         try
         {
-            this.Notice.IsOpen = false;
             await action();
         }
         catch (Exception ex)
