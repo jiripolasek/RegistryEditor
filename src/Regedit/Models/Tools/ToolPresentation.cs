@@ -13,21 +13,20 @@ namespace JPSoftworks.Regedit.Models.Tools;
 
 internal static class ToolPresentation
 {
-    internal const string AnomalyScanDescription
-        = "Checks names for embedded NULs, edge spaces, and control characters, and finds malformed values, broken links, and VirtualStore copies.";
-
-    internal const string RemoteKeyNameScanCoverage = "Embedded NUL checks in key names are available on local branches.";
-
     internal const string FluentSystemIconsFontFamily = "/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular";
 
     internal static readonly ToolChoice[] Tools =
     [
-        new(ToolKind.Favorites, "Favorites", "Favorites", "\uE728"),
-        new(ToolKind.Watches, "Watches", "Watches", "\uE7B3"),
-        new(ToolKind.Journal, "Journal", "Change journal", "\uE81C"),
-        new(ToolKind.Notes, "Notes", "Notes", "\uF56B"),
-        new(ToolKind.Agent, "Agent chat", "Agent chat", "\uE8BD")
+        new(ToolKind.Favorites, AppStrings.Favorites, AppStrings.Favorites, "\uE728"),
+        new(ToolKind.Watches, AppStrings.Watches, AppStrings.Watches, "\uE7B3"),
+        new(ToolKind.Journal, AppStrings.Journal, AppStrings.ChangeJournal, "\uE81C"),
+        new(ToolKind.Notes, AppStrings.Notes, AppStrings.Notes, "\uF56B"),
+        new(ToolKind.Agent, AppStrings.AgentChat, AppStrings.AgentChat, "\uE8BD")
     ];
+
+    internal static string AnomalyScanDescription => AppStrings.AnomalyScanDescription;
+
+    internal static string RemoteKeyNameScanCoverage => AppStrings.RemoteKeyNameScanCoverage;
 
     internal static ToolChoice Choice(this ToolKind kind)
     {
@@ -37,8 +36,9 @@ internal static class ToolPresentation
     internal static string Address(RegistryLocation? location)
     {
         return location is null
-            ? "Select a registry tab"
-            : location.Address + (location.View == Microsoft.Win32.RegistryView.Registry32 ? " · 32-bit" : " · 64-bit");
+            ? AppStrings.SelectARegistryTab
+            : location.Address
+              + (location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix);
     }
 
     internal static string SearchOptionsText(SearchOptions options)
@@ -50,41 +50,43 @@ internal static class ToolPresentation
 
         var fields = new[]
         {
-            options.Keys ? "Key names" : null, options.Values ? "Value names" : null, options.Data ? "Value data" : null,
-            options.Notes ? "Notes" : null
+            options.Keys ? AppStrings.KeyNames : null, options.Values ? AppStrings.ValueNames : null,
+            options.Data ? AppStrings.ValueData : null, options.Notes ? AppStrings.Notes : null
         };
         var types = options.Types is { Length: > 0 }
             ? string.Join(", ", options.Types.Select(type => new RegistryValue(string.Empty, type, []).TypeName))
-            : "All";
-        return "Search in: "
-               + string.Join(", ", fields.Where(field => field is not null))
-               + "\nMatch: "
-               + (options.MatchCase ? "Case sensitive" : "Ignore case")
-               + " · "
-               + (options.Whole ? "Whole text" : "Substring")
-               + "\nValue types: "
-               + types
-               + (options.Activity == SearchActivity.None
-                   ? string.Empty
-                   : "\nMy activity: "
-                     + options.Activity
-                     + (options.ActivityWithin is { } within ? " · within " + SearchQueryText.FormatWindow(within) : string.Empty))
-               + (options.KeyModified is { } modified
-                   ? "\nKey last modified: " + SearchQueryText.FormatKeyModified(modified)
-                   : string.Empty);
+            : AppStrings.All;
+        var activity = options.Activity switch
+        {
+            SearchActivity.Edited => AppStrings.Edited,
+            SearchActivity.Inspected => AppStrings.Inspected,
+            SearchActivity.Either => AppStrings.Either,
+            _ => string.Empty
+        };
+        var window = options.ActivityWithin is { } within
+            ? string.Format(AppStrings.SearchTimeWindow, SearchQueryText.FormatWindow(within))
+            : string.Empty;
+        return string.Format(
+            AppStrings.SearchOptionsSummary, string.Join(", ", fields.Where(field => field is not null)),
+            options.MatchCase ? AppStrings.CaseSensitive : AppStrings.IgnoreCase,
+            options.Whole ? AppStrings.WholeText : AppStrings.Substring, types,
+            options.Activity == SearchActivity.None ? string.Empty : string.Format(AppStrings.SearchActivitySummary, activity, window),
+            options.KeyModified is { } modified
+                ? string.Format(AppStrings.SearchKeyModifiedSummary, SearchQueryText.FormatKeyModified(modified))
+                : string.Empty);
     }
 
     internal static IEnumerable<ToolComparison> WorkspaceComparisons(RegistryWorkspace workspace)
     {
         if (workspace.Tabs.Length > 0)
         {
-            yield return new ToolComparison(string.Empty, string.Join("\n", workspace.Tabs.Select(Address)), string.Empty, "Tabs");
+            yield return new ToolComparison(string.Empty, string.Join("\n", workspace.Tabs.Select(Address)), string.Empty, AppStrings.Tabs);
         }
 
         if (workspace.Searches.Length > 0)
         {
             yield return new ToolComparison(
-                string.Empty, string.Join("\n", workspace.Searches.Select(search => search.Name)), string.Empty, "Saved searches");
+                string.Empty, string.Join("\n", workspace.Searches.Select(search => search.Name)), string.Empty, AppStrings.SavedSearches);
         }
 
         if (workspace.Watches.Length > 0)
@@ -95,8 +97,9 @@ internal static class ToolPresentation
                     "\n",
                     workspace.Watches.Select(watch =>
                         Address(watch.Location)
-                        + (watch.ValueName is { } name ? " · Value: " + (name.Length == 0 ? "(Default)" : name) : " · Branch"))),
-                string.Empty, "Watches");
+                        + (watch.ValueName is { } name
+                            ? string.Format(AppStrings.WatchValueSuffix, (name.Length == 0 ? AppStrings.DefaultValueName : name))
+                            : AppStrings.WatchBranchSuffix))), string.Empty, AppStrings.Watches);
         }
     }
 
@@ -104,29 +107,14 @@ internal static class ToolPresentation
     {
         if (searching)
         {
-            return ("No matches", "Try another name or registry path.");
+            return (AppStrings.NoMatches, AppStrings.TryAnotherNameOrRegistryPath);
         }
 
         return tool switch
         {
-            ToolKind.Watches => ("No observations yet", "Start a watch to see changes to this branch."),
-            ToolKind.Notes => ("No notes yet", "Select a registry key to write your first note."),
-            _ => ("No recorded edits", "Edits made by this app appear here.")
-        };
-    }
-
-    internal static string Glyph(string tool)
-    {
-        return tool switch
-        {
-            "Folder" => "\uE8B7",
-            "Favorite" => "\uE734",
-            "Favorites" => "\uE728",
-            "Watches" => "\uE7B3",
-            "Note" or "Notes" => "\uF56B",
-            "Saved search" => "\uE721",
-            "Workspace" => "\uE8F1",
-            _ => "\uE81C"
+            ToolKind.Watches => (AppStrings.NoObservationsYet, AppStrings.ToolPresentationStartWatchSeeChangesBranch),
+            ToolKind.Notes => (AppStrings.NoNotesYet, AppStrings.ToolPresentationSelectRegistryKeyWriteFirst),
+            _ => (AppStrings.NoRecordedEdits, AppStrings.ToolPresentationEditsMadeByAppAppear)
         };
     }
 
@@ -163,20 +151,21 @@ internal static class ToolPresentation
 
     internal static string JournalTarget(JournalEntry entry)
     {
-        var names = entry.Before.SelectMany(state => state.Scope.ValueNames ?? []).Select(name => name.Length == 0 ? "(Default)" : name)
-            .ToArray();
+        var names = entry.Before.SelectMany(state => state.Scope.ValueNames ?? [])
+            .Select(name => name.Length == 0 ? AppStrings.DefaultValueName : name).ToArray();
         return entry.Path + (names.Length == 0 ? string.Empty : " · " + string.Join(", ", names));
     }
 
     public static string DayLabel(DateTimeOffset time, DateTime today)
     {
         var day = time.LocalDateTime.Date;
-        return day == today.Date ? "Today" : day == today.Date.AddDays(-1) ? "Yesterday" : day.ToString("D");
+        return day == today.Date ? AppStrings.Today : day == today.Date.AddDays(-1) ? AppStrings.Yesterday : day.ToString("D");
     }
 
     public static string JournalStatus(JournalEntry entry, bool reverted)
     {
-        return entry.Status + (reverted ? " · Reverted" : entry.Reverts is not null ? " · Revert edit" : string.Empty);
+        return entry.Status
+               + (reverted ? AppStrings.RevertedSuffix : entry.Reverts is not null ? AppStrings.RevertEditSuffix : string.Empty);
     }
 
     public static ToolComparison Compare(RegistryDifference change)
@@ -185,17 +174,19 @@ internal static class ToolPresentation
             change.Location.Address + (change.Before is not null || change.After is not null ? "\n" + change.Name : string.Empty),
             ValuePreview(
                 change.Before,
-                change.Kind == RegistryChangeKind.KeyRemoved ? "Key exists" :
-                change.Kind == RegistryChangeKind.KeyAdded ? "Key absent" : "Value absent"),
+                change.Kind == RegistryChangeKind.KeyRemoved ? AppStrings.KeyExists :
+                change.Kind == RegistryChangeKind.KeyAdded ? AppStrings.KeyAbsent : AppStrings.ValueAbsent),
             ValuePreview(
                 change.After,
-                change.Kind == RegistryChangeKind.KeyAdded ? "Key exists" :
-                change.Kind == RegistryChangeKind.KeyRemoved ? "Key absent" : "Value absent"), BeforeValue: change.Before,
+                change.Kind == RegistryChangeKind.KeyAdded ? AppStrings.KeyExists :
+                change.Kind == RegistryChangeKind.KeyRemoved ? AppStrings.KeyAbsent : AppStrings.ValueAbsent), BeforeValue: change.Before,
             AfterValue: change.After);
     }
 
-    public static string ValuePreview(RegistryValue? value, string fallback = "Value absent")
+    public static string ValuePreview(RegistryValue? value, string? fallback = null)
     {
-        return value is null ? fallback : $"{value.DisplayName}\n{value.TypeName} · {value.Data.Length:N0} bytes\n{value.DisplayPreview}";
+        return value is null
+            ? fallback ?? AppStrings.ValueAbsent
+            : string.Format(AppStrings.ValuePreview, value.DisplayName, value.TypeName, value.Data.Length, value.DisplayPreview);
     }
 }

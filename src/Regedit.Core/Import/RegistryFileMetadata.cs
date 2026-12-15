@@ -26,9 +26,9 @@ public sealed record RegistryFileMetadata(string Title, string Description, stri
         "; ",
         new[]
         {
-            this.FollowUp.HasFlag(RegistryFileFollowUp.ExplorerRestart) ? "Restart Windows Explorer" : "",
-            this.FollowUp.HasFlag(RegistryFileFollowUp.Logoff) ? "Sign out" : "",
-            this.FollowUp.HasFlag(RegistryFileFollowUp.Restart) ? "Restart Windows" : ""
+            this.FollowUp.HasFlag(RegistryFileFollowUp.ExplorerRestart) ? CoreStrings.RestartWindowsExplorer : "",
+            this.FollowUp.HasFlag(RegistryFileFollowUp.Logoff) ? CoreStrings.SignOut : "",
+            this.FollowUp.HasFlag(RegistryFileFollowUp.Restart) ? CoreStrings.RestartWindows : ""
         }.Where(text => text.Length > 0));
 
     internal RegistryFileMetadata ReadDirective(string comment)

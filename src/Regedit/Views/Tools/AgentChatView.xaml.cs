@@ -70,7 +70,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         this.Conversation.ConfigureComposer("AgentPrompt", "SendAgentPrompt");
         this.ApplyComposerSettings();
         this.Conversation.ConfigureReplyLinks(RegistryLaunch.Scheme, this.RegistryLink_Requested);
-        this.Conversation.EmptyText = "Proposed changes will appear here for review.";
+        this.Conversation.EmptyText = AppStrings.AgentChatProposedChangesWillAppearHere;
 
         this.Conversation.CopyRequested += (_, text) => ClipboardText.Set(text);
         this.Conversation.SendRequested += this.Send_Requested;
@@ -90,8 +90,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         if (this._workspace.HasLoadErrors)
         {
             StatusNotifications.Show(
-                window.Notifications, "Could not restore some agent chats",
-                "Your Registry Editor profile still contains the saved chat files.", NoticeKind.Warning, key: "agent-chats");
+                window.Notifications, AppStrings.CouldNotRestoreSomeAgentChats, AppStrings.AgentChatRegistryEditorProfileStillContains,
+                NoticeKind.Warning, key: "agent-chats");
         }
     }
 
@@ -131,14 +131,10 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         var supported = target is not null && !this._window.IsAdministrator;
         var canPropose = supported && RegistryProposal.SupportsTarget(target);
         var hasAgent = this.HasConfiguredAgent;
-        this.Conversation.AvailabilityNotice = this._window.IsAdministrator
-            ?
-            "Open Registry Editor with standard access to use agent chat."
-            : !hasAgent && !this._chat.IsBusy
-                ? "This custom agent was removed. Start a new chat to use another agent."
-                : null;
-        this.Conversation.PromptPlaceholder = canPropose ? "Ask about this key or describe a change…" :
-            supported ? "Ask about this key…" : "Ask a question…";
+        this.Conversation.AvailabilityNotice = this._window.IsAdministrator ? AppStrings.AgentChatOpenRegistryEditorStandardAccess :
+            !hasAgent && !this._chat.IsBusy ? AppStrings.AgentChatCustomAgentWasRemovedStart : null;
+        this.Conversation.PromptPlaceholder = canPropose ? AppStrings.AgentChatAskAboutKeyDescribeChangeEllipsis :
+            supported ? AppStrings.AskAboutThisKeyEllipsis : AppStrings.AskAQuestionEllipsis;
         this.UpdateSourceTabAction();
         this.ChatsButton.IsEnabled = this.CanInteract;
         this.NewChatButton.IsEnabled = this.CanInteract;
@@ -149,7 +145,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         var includesNotes = canPropose && this._chat.UseNotes;
         var contextCount = this.UpdateComposerContext(target, includesNotes);
         AutomationProperties.SetName(
-            this.ContextButton, contextCount == 0 ? "Add context" : $"Add or manage context ({contextCount} in scope)");
+            this.ContextButton, contextCount == 0 ? AppStrings.AddContext : string.Format(AppStrings.ManageContextCount, contextCount));
         this.ModelPicker.IsEnabled = this.CanEditChat && this._chat.Session?.Models is { Choices.Length: > 0 };
         this.EffortPicker.IsEnabled = this.CanSend && this._chat.Session?.Efforts is { Choices.Length: > 0 };
         this.ContextReportButton.IsEnabled = this.CanSend;
@@ -157,21 +153,26 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         this.EffortPicker.Visibility = this._chat.Session?.Efforts is { Choices.Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
         var showConnect = this.CanEditChat && hasAgent && this._chat.Session is null;
         this.ConnectButton.Visibility = showConnect ? Visibility.Visible : Visibility.Collapsed;
-        this.ConnectButton.Content = this._chat.NeedsAdapterSetup ? "Set up adapter" : "Connect";
+        this.ConnectButton.Content = this._chat.NeedsAdapterSetup ? AppStrings.SetUpAdapter : AppStrings.Connect;
         AutomationProperties.SetName(
-            this.ConnectButton, this._chat.NeedsAdapterSetup ? $"Set up adapter for {provider.Name}" : $"Connect {provider.Name}");
+            this.ConnectButton,
+            this._chat.NeedsAdapterSetup
+                ? string.Format(AppStrings.SetUpAdapterForFormat, provider.Name)
+                : string.Format(AppStrings.ConnectFormat, provider.Name));
         this.ModelPicker.Visibility = this._chat.Session?.Models is null ? Visibility.Collapsed : Visibility.Visible;
         this.UpdateRegistryReadPrompt();
         this.Conversation.SetActions(
             canSend: this.CanSend, workingStatus: this._chat.Turn switch
             {
                 null => null,
-                { IsCancellationRequested: true } => $"Stopping {provider.Name}…",
+                { IsCancellationRequested: true } => string.Format(AppStrings.StoppingFormatEllipsis, provider.Name),
                 _ when this._chat.ReadRequest is not null => null,
-                _ => $"{provider.Name} is working…"
+                _ => string.Format(AppStrings.IsWorkingFormatEllipsis, provider.Name)
             }, canStop: this._chat.Turn is { IsCancellationRequested: false },
             retryDescription: this._chat.RetryRequest is { } retry
-                ? retry.Target is { } retryTarget ? $"Retry at {ToolPresentation.Address(retryTarget)}" : "Retry the last request"
+                ? retry.Target is { } retryTarget
+                    ? string.Format(AppStrings.RetryAtFormat, ToolPresentation.Address(retryTarget))
+                    : AppStrings.RetryTheLastRequest
                 : null, canRetry: this.CanSend);
     }
 
@@ -321,7 +322,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         var title = this._chat.HistoryTitle;
         this.ChatTitle.Text = title;
         AutomationProperties.SetName(this.ChatTitleButton, title);
-        ToolTipService.SetToolTip(this.ChatTitleButton, $"Rename “{title}”");
+        ToolTipService.SetToolTip(this.ChatTitleButton, string.Format(AppStrings.RenameFormat, title));
     }
 
     private void ChatTitle_Click(object sender, RoutedEventArgs args)
@@ -400,18 +401,18 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             var details = new List<string> { chat.ProviderInfo.Name };
             if (chat.ReadRequest is not null && chat.Turn is { IsCancellationRequested: false })
             {
-                details.Insert(0, "Needs approval");
+                details.Insert(0, AppStrings.NeedsApproval);
             }
 
             if (!string.IsNullOrWhiteSpace(chat.History.Draft))
             {
-                details.Add("Draft");
+                details.Add(AppStrings.Draft);
             }
 
             var count = chat.Proposals.Count();
             if (count > 0)
             {
-                details.Add(count == 1 ? "1 proposal" : $"{count} proposals");
+                details.Add(count == 1 ? AppStrings.AgentChat1Proposal : string.Format(AppStrings.ProposalCount, count));
             }
 
             if (chat.Target is { } target)
@@ -456,10 +457,10 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
 
     private Button CreateChatActions(AgentChat chat, string title)
     {
-        var rename = new MenuFlyoutItem { Text = "Rename chat…", Icon = new SymbolIcon(Symbol.Rename) };
+        var rename = new MenuFlyoutItem { Text = AppStrings.RenameChatEllipsis, Icon = new SymbolIcon(Symbol.Rename) };
         AutomationProperties.SetAutomationId(rename, "RenameAgentChat");
         rename.Click += async (_, _) => await this.RenameChatAsync(chat);
-        var delete = new MenuFlyoutItem { Text = "Delete chat…", Icon = new SymbolIcon(Symbol.Delete) };
+        var delete = new MenuFlyoutItem { Text = AppStrings.DeleteChatEllipsis, Icon = new SymbolIcon(Symbol.Delete) };
         AutomationProperties.SetAutomationId(delete, "DeleteAgentChat");
         delete.Click += async (_, _) => await this.ConfirmDeleteChatAsync(chat);
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
@@ -474,8 +475,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             Content = new FontIcon { Glyph = "\uE712", FontSize = 14 },
             Flyout = menu
         };
-        AutomationProperties.SetName(actions, $"Chat actions for {title}");
-        ToolTipService.SetToolTip(actions, "Chat actions");
+        AutomationProperties.SetName(actions, string.Format(AppStrings.ChatActionsForFormat, title));
+        ToolTipService.SetToolTip(actions, AppStrings.ChatActions);
         return actions;
     }
 
@@ -533,7 +534,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
 
     private static DateTimeOffset OlderChatCutoff() => DateTimeOffset.UtcNow.AddDays(-ChatCleanupDays);
 
-    private static string ChatCount(int count) => count == 1 ? "1 chat" : $"{count} chats";
+    private static string ChatCount(int count) => count == 1 ? AppStrings.AgentChat1Chat : string.Format(AppStrings.ChatCount, count);
 
     private async Task ConfirmDeleteChatsAsync(DateTimeOffset? savedBefore)
     {
@@ -543,12 +544,11 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             return;
         }
 
-        const string consequences
-            = "This removes messages, drafts, and proposals from every Registry Editor window. Chats in use are skipped.";
-        var detail = savedBefore is null
-            ? consequences
-            : $"These chats were last saved more than {ChatCleanupDays} days ago. {consequences}";
-        var dialog = new AppDialog($"Delete {ChatCount(chats.Length)}?", detail, "Delete", defaultButton: ContentDialogButton.Close);
+        var consequences = AppStrings.AgentChatRemovesMessagesDraftsProposalsFrom;
+        var detail = savedBefore is null ? consequences : string.Format(AppStrings.OldChatsWarning, ChatCleanupDays, consequences);
+        var dialog = new AppDialog(
+            string.Format(AppStrings.ConfirmDeleteChats, ChatCount(chats.Length)), detail, AppStrings.Delete,
+            defaultButton: ContentDialogButton.Close);
         if (await this._window.Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary || !this.CanInteract)
         {
             return;
@@ -556,9 +556,10 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
 
         var deleted = await this._workspace.DeleteChatsAsync(chats, savedBefore);
         var skipped = chats.Length - deleted;
-        var title = deleted == 0 ? "No chats deleted" : $"Deleted {ChatCount(deleted)}";
+        var title = deleted == 0 ? AppStrings.NoChatsDeleted : string.Format(AppStrings.DeletedFormat, ChatCount(deleted));
         StatusNotifications.Show(
-            this._window.Notifications, title, skipped == 0 ? string.Empty : $"Could not delete {ChatCount(skipped)}.",
+            this._window.Notifications, title,
+            skipped == 0 ? string.Empty : string.Format(AppStrings.CouldNotDeleteFormat, ChatCount(skipped)),
             skipped == 0 ? NoticeKind.Success : NoticeKind.Warning, key: "agent-chat-cleanup");
     }
 
@@ -571,9 +572,9 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             return;
         }
 
-        var form = new NameForm("Chat name", chat.HistoryTitle);
+        var form = new NameForm(AppStrings.ChatName, chat.HistoryTitle);
         AutomationProperties.SetAutomationId(form.Input, "AgentChatName");
-        var dialog = new AppDialog("Rename chat", form, "Rename");
+        var dialog = new AppDialog(AppStrings.RenameChat, form, AppStrings.Rename);
         dialog.FocusOnOpen(form.Input);
         form.Input.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(form.Input.Text);
         if (await this._window.Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary
@@ -594,8 +595,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         if (chat.History.Entries.Count > 0 || chat.History.Draft.Length > 0 || chat.CustomTitle is not null)
         {
             var dialog = new AppDialog(
-                $"Delete “{chat.HistoryTitle}”?", "This will remove its messages, draft, and proposals.", "Delete",
-                defaultButton: ContentDialogButton.Close);
+                string.Format(AppStrings.ConfirmDeleteChat, chat.HistoryTitle), AppStrings.AgentChatWillRemoveItsMessagesDraft,
+                AppStrings.Delete, defaultButton: ContentDialogButton.Close);
             if (await this._window.Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary || !this.CanManageChat(chat))
             {
                 return;
@@ -610,7 +611,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         {
             this._window.Logger.LogFailure(LogLevel.Warning, "Delete agent chat", ex);
             StatusNotifications.Show(
-                this._window.Notifications, "Could not delete the chat", ex.Message, NoticeKind.Error, key: "agent-chats");
+                this._window.Notifications, AppStrings.CouldNotDeleteTheChat, ex.Message, NoticeKind.Error, key: "agent-chats");
         }
     }
 
@@ -706,7 +707,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         }
 
         var count = this.ProposalsMenu.Items.Count;
-        this.ProposalsMenu.Text = $"Proposals ({count})";
+        this.ProposalsMenu.Text = string.Format(AppStrings.ProposalsFormat, count);
         this.ProposalsMenu.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
         this.UpdateChatActions();
     }
@@ -740,7 +741,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         }
         catch (ArgumentException ex)
         {
-            this._chat.History.Status = "Couldn't open the registry link. " + ex.Message;
+            this._chat.History.Status = string.Format(AppStrings.CouldntOpenTheRegistryLinkFormat, ex.Message);
             return;
         }
 
@@ -761,7 +762,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException)
         {
-            chat.History.Status = "Couldn't open the referenced key. " + ex.Message;
+            chat.History.Status = string.Format(AppStrings.CouldntOpenTheReferencedKeyFormat, ex.Message);
         }
     }
 
@@ -795,8 +796,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         if (!this.CanSend)
         {
             chat.History.Status = chat.IsBusy
-                ? "Finish the current request before refreshing this proposal."
-                : "Connect to an agent with an available model to request a fresh proposal.";
+                ? AppStrings.AgentChatFinishCurrentRequestBeforeRefreshing
+                : AppStrings.AgentChatConnectAgentAvailableModelRequest;
             return;
         }
 
@@ -836,7 +837,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         {
             if (!this._closed)
             {
-                chat.History.Status = "Couldn't open the proposal. " + ex.Message;
+                chat.History.Status = string.Format(AppStrings.CouldntOpenTheProposalFormat, ex.Message);
             }
         }
     }
@@ -852,7 +853,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             if (this.ProviderPickerLabel.Text != provider.Name)
             {
                 this.ProviderPickerLabel.Text = provider.Name;
-                AutomationProperties.SetName(this.ProviderPicker, $"Chat agent, {provider.Name}");
+                AutomationProperties.SetName(this.ProviderPicker, string.Format(AppStrings.ChatAgentFormat, provider.Name));
             }
 
             var logo = provider.Id switch
@@ -878,14 +879,14 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             this.ModelPicker.SelectedItem = this._chat.UnavailableModel is null ? models?.Current : null;
             this.EffortPicker.ItemsSource = session?.Efforts?.Choices;
             this.EffortPicker.SelectedItem = session?.Efforts?.Current;
-            var label = this.ModelPicker.SelectedItem?.ToString() ?? (models is null ? provider.Name : "Choose a model");
+            var label = this.ModelPicker.SelectedItem?.ToString() ?? (models is null ? provider.Name : AppStrings.ChooseAModel);
             if (session?.Efforts?.Current is { } effort)
             {
                 label += $" · {effort.Name}";
             }
 
             this.AgentOptionsLabel.Text = label;
-            AutomationProperties.SetName(this.AgentOptionsButton, $"Agent session options, {label}");
+            AutomationProperties.SetName(this.AgentOptionsButton, string.Format(AppStrings.AgentSessionOptionsFormat, label));
             ToolTipService.SetToolTip(this.AgentOptionsButton, label);
             this.RefreshContextUsage(session);
         }
@@ -902,9 +903,9 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         if (usage is not null)
         {
             this.ContextUsageBar.Value = usage.Percentage;
-            this.ContextUsageText.Text = $"{usage.Used:N0} / {usage.Size:N0} tokens";
+            this.ContextUsageText.Text = string.Format(AppStrings.TokenUsage, usage.Used, usage.Size);
             this.SessionCostText.Visibility = usage.Cost is null ? Visibility.Collapsed : Visibility.Visible;
-            this.SessionCostText.Text = usage.Cost is { } cost ? $"Session cost {cost} {usage.Currency}" : string.Empty;
+            this.SessionCostText.Text = usage.Cost is { } cost ? string.Format(AppStrings.SessionCost, cost, usage.Currency) : string.Empty;
         }
 
         var canRequest = usage is null && session?.CanRequestContextReport == true;
@@ -916,7 +917,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
     }
 
     private void Save_Failed(object? sender, string message) =>
-        StatusNotifications.Show(this._window.Notifications, "Could not save agent chats", message, NoticeKind.Error, key: "agent-chats");
+        StatusNotifications.Show(
+            this._window.Notifications, AppStrings.CouldNotSaveAgentChats, message, NoticeKind.Error, key: "agent-chats");
 
     private void Window_Closed(object sender, WindowEventArgs args)
     {

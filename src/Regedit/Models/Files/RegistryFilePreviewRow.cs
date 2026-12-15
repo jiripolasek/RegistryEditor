@@ -18,11 +18,11 @@ public sealed partial record RegistryFilePreviewRow(
 {
     public string? PreviousData { get; init; }
 
-    public bool IsDeletion => this.Operation.StartsWith("Delete", StringComparison.Ordinal);
+    public bool IsDeletion { get; init; }
 
-    public string Glyph => this.Operation == "Delete key" ? "\uE65B" : this.IsDeletion ? "\uE74D" : this.Entry.Glyph;
+    public string Glyph => this.IsDeletion && this.Entry.IsKey ? "\uE65B" : this.IsDeletion ? "\uE74D" : this.Entry.Glyph;
 
-    public string DeletionFontFamily => this.Operation == "Delete key"
+    public string DeletionFontFamily => this.IsDeletion && this.Entry.IsKey
         ? "/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
         : "Segoe Fluent Icons";
 
@@ -42,7 +42,7 @@ public sealed partial record RegistryFilePreviewRow(
 
     public string AccessibleName => this.Line > 0
         ?
-        $"{this.Operation}, {this.Name}, {this.Type}, {this.ChangeData}, line {this.Line}"
+        string.Format(AppStrings.FileRowAccessibleName, this.Operation, this.Name, this.Type, this.ChangeData, this.Line)
         + (this.TargetKey is { } target ? $", {target.Address}" : string.Empty)
         : this.TargetKey is { } key
             ? $"{this.Operation}, {this.Name}, {key.Address}, {this.ChangeData}"

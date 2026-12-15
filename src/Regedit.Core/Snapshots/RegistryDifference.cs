@@ -12,20 +12,20 @@ public sealed record RegistryDifference(
     RegistryValue? Before = null,
     RegistryValue? After = null)
 {
-    public string Name => (this.After ?? this.Before)?.DisplayName ?? "(Key)";
+    public string Name => (this.After ?? this.Before)?.DisplayName ?? CoreStrings.KeyPlaceholder;
 
     public string Change => this.Kind switch
     {
-        RegistryChangeKind.KeyAdded => "Key added",
-        RegistryChangeKind.KeyRemoved => "Key removed",
-        RegistryChangeKind.ValueAdded => "Value added",
-        RegistryChangeKind.ValueRemoved => "Value removed",
-        _ => this.Before!.Type != this.After!.Type ? "Type changed" : "Data changed"
+        RegistryChangeKind.KeyAdded => CoreStrings.KeyAdded,
+        RegistryChangeKind.KeyRemoved => CoreStrings.KeyRemoved,
+        RegistryChangeKind.ValueAdded => CoreStrings.ValueAdded,
+        RegistryChangeKind.ValueRemoved => CoreStrings.ValueRemoved,
+        _ => this.Before!.Type != this.After!.Type ? CoreStrings.TypeChanged : CoreStrings.DataChanged
     };
 
     public string Types => this.Before?.TypeName == this.After?.TypeName
-        ? this.Before?.TypeName ?? "Key"
-        : $"{this.Before?.TypeName ?? "Absent"} → {this.After?.TypeName ?? "Absent"}";
+        ? this.Before?.TypeName ?? CoreStrings.Key
+        : $"{this.Before?.TypeName ?? CoreStrings.Absent} → {this.After?.TypeName ?? CoreStrings.Absent}";
 
     public string BeforeText => Describe(this.Before, this.Kind == RegistryChangeKind.KeyRemoved);
 
@@ -38,6 +38,6 @@ public sealed record RegistryDifference(
 
     private static string Describe(RegistryValue? value, bool key)
     {
-        return value is not null ? value.DisplayData : key ? "Key exists" : "Absent";
+        return value is not null ? value.DisplayData : key ? CoreStrings.KeyExists : CoreStrings.Absent;
     }
 }

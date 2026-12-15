@@ -31,7 +31,7 @@ public sealed partial class RegistryService
         RegistryWorkspace.ValidateLocation(scope);
         if (scope.Machine is not null)
         {
-            throw new ArgumentException("Select a branch on this computer to find keys with embedded NULs.", nameof(scope));
+            throw new ArgumentException(CoreStrings.RegistryServiceSelectBranchComputerFindKeys, nameof(scope));
         }
 
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
@@ -84,7 +84,7 @@ public sealed partial class RegistryService
         var access = (uint)RegistryRights.EnumerateSubKeys | (uint)scope.View;
         using var hive = OpenRoot(scope);
         using var root = hive.OpenSubKey(string.Empty, RegistryRights.EnumerateSubKeys)
-                         ?? throw new UnauthorizedAccessException("Could not read the registry hive.");
+                         ?? throw new UnauthorizedAccessException(CoreStrings.CouldNotReadTheRegistryHive);
         using var branch = scope.SubKey.Length == 0 ? null : OpenBranch();
         return FindEmbeddedNulKeys(branch ?? root.Handle, scope.Address, scope.View, token, limit);
 

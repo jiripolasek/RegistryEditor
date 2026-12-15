@@ -26,13 +26,19 @@ public sealed record JournalEntry(
                                                  this.Reverts.HasValue ? JournalOperation.Revert :
                                                  JournalOperations.FromLegacy(this.Operation));
 
-    public string Summary => $"{this.Time.ToLocalTime():G} · {this.Operation}";
+    [JsonIgnore]
+    public string DisplayOperation => this.OperationKind.DisplayLabel(this.Operation);
+
+    [JsonIgnore]
+    public bool IsCompleted => this.After is not null && this.Error is null && this.Activity is null;
+
+    public string Summary => $"{this.Time.ToLocalTime():G} · {this.DisplayOperation}";
 
     public string Path => this.Before.FirstOrDefault()?.Scope.Location.Address ?? this.ActivityLocation?.Address ?? string.Empty;
 
-    public string Status => this.After is null ? "Incomplete; inspect the registry before continuing" :
-        this.Error is not null ? "Failed or partially applied: " + this.Error :
-        this.Activity is not null ? "Recorded activity; automatic revert unavailable" : "Completed";
+    public string Status => this.After is null ? CoreStrings.JournalEntryIncompleteInspectRegistryBeforeContinuing :
+        this.Error is not null ? string.Format(CoreStrings.JournalFailure, this.Error) :
+        this.Activity is not null ? CoreStrings.JournalEntryRecordedActivityAutomaticRevertUnavailable : CoreStrings.Completed;
 
     [JsonIgnore]
     public bool HasChanges => this.After is { } after
@@ -44,26 +50,27 @@ public sealed record JournalEntry(
 
     internal IEnumerable<RegistryDifference> GetDifferences(CancellationToken token) => this.After is null
         ? []
-        : this.Before.Zip(this.After).SelectMany(pair => new RegistryComparison(pair.First.Snapshot, pair.Second.Snapshot, token).Differences);
+        : this.Before.Zip(this.After)
+            .SelectMany(pair => new RegistryComparison(pair.First.Snapshot, pair.Second.Snapshot, token).Differences);
 
     public string? RevertUnavailableReason(IReadOnlySet<Guid> reverted)
     {
         if (this.Activity is not null || this.OperationKind == JournalOperation.Activity)
         {
-            return "This external Windows operation is recorded as activity. Its prior data is not available for automatic revert.";
+            return CoreStrings.ExternalOperationNotReversible;
         }
 
         if (this.After is null || this.Error is not null)
         {
-            return "Incomplete or partially failed operations require manual review.";
+            return CoreStrings.JournalEntryIncompletePartiallyFailedOperationsRequire;
         }
 
         if (this.OperationKind == JournalOperation.Unknown || !Enum.IsDefined(this.OperationKind))
         {
-            return "This journal operation is unknown. Inspect the recorded change before continuing.";
+            return CoreStrings.JournalEntryJournalOperationUnknownInspectRecorded;
         }
 
-        return reverted.Contains(this.Id) ? "This edit was already reverted." : null;
+        return reverted.Contains(this.Id) ? CoreStrings.ThisEditWasAlreadyReverted : null;
     }
 
     public static HashSet<Guid> GetRevertedIds(IReadOnlyList<JournalEntry> history)

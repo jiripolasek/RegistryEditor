@@ -3,12 +3,13 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:JPSoftworks.Regedit.Controls.Browser"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared">
     <TreeView
         x:Name="RegistryTree"
         Margin="6,0,0,8"
         AllowDrop="False"
-        AutomationProperties.Name="Registry keys"
+        AutomationProperties.Name="{loc:Localize Key=RegistryKeys}"
         CanDragItems="True"
         CanReorderItems="False"
         DragItemsStarting="Tree_DragItemsStarting"

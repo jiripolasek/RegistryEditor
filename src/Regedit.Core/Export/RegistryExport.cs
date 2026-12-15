@@ -77,8 +77,7 @@ public static class RegistryExport
     {
         if (path.IndexOfAny(['\r', '\n']) >= 0)
         {
-            throw new IOException(
-                "A key name contains a line break that cannot be represented in a .reg file. Save a hive backup instead.");
+            throw new IOException(CoreStrings.InvalidKeyNameForExport);
         }
     }
 
@@ -86,8 +85,7 @@ public static class RegistryExport
     {
         if (name.IndexOfAny(['\r', '\n']) >= 0)
         {
-            throw new IOException(
-                "A value name contains a line break that cannot be represented in a .reg file. Save a hive backup instead.");
+            throw new IOException(CoreStrings.InvalidValueNameForExport);
         }
 
         return name.Length == 0 ? "@" : $"\"{name.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";

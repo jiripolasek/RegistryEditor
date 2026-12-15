@@ -106,7 +106,7 @@ public sealed record RegistryLocation(
     {
         if (this.IsComputer)
         {
-            throw new InvalidOperationException("Select a registry hive or key first.");
+            throw new InvalidOperationException(CoreStrings.RegistryLocationSelectRegistryHiveKeyFirst);
         }
 
         ValidateKeyName(name);
@@ -144,7 +144,7 @@ public sealed record RegistryLocation(
     {
         if (string.IsNullOrEmpty(name) || name.Length > 255 || name.Contains('\\') || name.Contains('\0'))
         {
-            throw new ArgumentException("A key name must contain 1 to 255 characters and cannot contain a backslash or a null character.");
+            throw new ArgumentException(CoreStrings.RegistryLocationKeyNameMustContain1);
         }
     }
 
@@ -166,7 +166,7 @@ public sealed record RegistryLocation(
         {
             if (!address.EndsWith(']'))
             {
-                throw new ArgumentException("A registry file header must end with ].");
+                throw new ArgumentException(CoreStrings.RegistryLocationRegistryFileHeaderMustEnd);
             }
 
             address = address[1..^1];
@@ -200,7 +200,7 @@ public sealed record RegistryLocation(
             machine = separator < 0 ? address[2..] : address[2..separator];
             if (machine.Length == 0 || machine.Any(c => char.IsWhiteSpace(c) || c is '/' or '\0'))
             {
-                throw new ArgumentException("The computer name is not valid.");
+                throw new ArgumentException(CoreStrings.TheComputerNameIsNotValid);
             }
 
             if (separator < 0)
@@ -224,17 +224,17 @@ public sealed record RegistryLocation(
             r.Name.Equals(root, StringComparison.OrdinalIgnoreCase) || r.Alias.Equals(root, StringComparison.OrdinalIgnoreCase));
         if (match.Name is null)
         {
-            throw new ArgumentException("Start the address with a registry hive, for example HKCU\\Software.");
+            throw new ArgumentException(CoreStrings.RegistryLocationStartAddressRegistryHiveExample);
         }
 
         if (subKey.Contains('\0') || subKey.Contains("\\\\", StringComparison.Ordinal))
         {
-            throw new ArgumentException("The registry path is not valid.");
+            throw new ArgumentException(CoreStrings.TheRegistryPathIsNotValid);
         }
 
         if (machine is not null && match.Hive is not (RegistryHive.LocalMachine or RegistryHive.Users))
         {
-            throw new ArgumentException("Remote connections support HKEY_LOCAL_MACHINE and HKEY_USERS.");
+            throw new ArgumentException(CoreStrings.RegistryLocationRemoteConnectionsSupportHKEYLOCAL);
         }
 
         return new RegistryLocation(match.Hive, subKey, machine, view);

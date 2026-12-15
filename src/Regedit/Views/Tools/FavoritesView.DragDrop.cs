@@ -111,7 +111,8 @@ public sealed partial class FavoritesView
         args.AcceptedOperation = DataPackageOperation.Move;
         if (preview)
         {
-            args.DragUIOverride.Caption = after ? $"Move after {row.Title}" : $"Move before {row.Title}";
+            args.DragUIOverride.Caption
+                = after ? string.Format(AppStrings.MoveAfterFormat, row.Title) : string.Format(AppStrings.MoveBeforeFormat, row.Title);
         }
 
         return (item, offset);

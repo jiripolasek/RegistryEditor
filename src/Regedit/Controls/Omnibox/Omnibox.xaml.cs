@@ -47,6 +47,9 @@ public sealed partial class Omnibox : UserControl
         new PropertyMetadata(null, (sender, _) => ((Omnibox)sender).UpdateLocationIcon()));
 
     private readonly List<(OmniboxItem Item, StackPanel Panel, Button Label, Button Children)> _segments = [];
+    private readonly double _addressTextInset;
+    private readonly ObservableCollection<OmniboxItem> _suggestionRows = [];
+    private readonly HashSet<string> _expandedSuggestionGroups = new(StringComparer.Ordinal);
     private CancellationTokenSource? _suggestionsCancellation;
     private CancellationTokenSource? _childrenCancellation;
     private SearchableItemsFlyout? _childrenMenu;
@@ -61,17 +64,16 @@ public sealed partial class Omnibox : UserControl
     private Border? _suggestionsPanel;
     private Action? _detachSuggestionLayout;
     private OmniboxScope? _scope;
+
     private string _queryText = string.Empty;
+
     // Opening the editor requests an empty query while the textbox still displays the current address.
     private string _providerQuery = string.Empty;
     private OmniboxItem? _previewItem;
-    private readonly double _addressTextInset;
     private ListView? _suggestionsList;
     private IReadOnlyList<OmniboxItem> _suggestions = [];
-    private readonly ObservableCollection<OmniboxItem> _suggestionRows = [];
     private OmniboxSuggestionGroup[] _suggestionGroups = [];
     private ICollectionView? _groupedSuggestionsView;
-    private readonly HashSet<string> _expandedSuggestionGroups = new(StringComparer.Ordinal);
 
     public string Address
     {
@@ -123,7 +125,7 @@ public sealed partial class Omnibox : UserControl
 
     public IReadOnlyList<OmniboxScope> Scopes { get; set; } = Array.Empty<OmniboxScope>();
 
-    public string AddressPlaceholder { get; set; } = "Enter an address";
+    public string AddressPlaceholder { get; set; } = AppStrings.EnterAnAddress;
 
     public UIElement? TrailingContent
     {
@@ -131,13 +133,22 @@ public sealed partial class Omnibox : UserControl
         set => this.TrailingPresenter.Content = value;
     }
 
+    private bool IsEditorPopupAbove => this._editorHost.ActualPlacement is PopupPlacementMode.Top or PopupPlacementMode.TopEdgeAlignedLeft
+        or PopupPlacementMode.TopEdgeAlignedRight;
+
+    private string? PreviewText => this._previewItem?.Scope?.Keyword ?? this._previewItem?.Address;
+
+    private string InputText => FindVisualChild<TextBox>(this.Editor)?.Text ?? this.Editor.Text;
+
+    private bool IsSuggestionListOpen => this._suggestionsPanel?.Visibility == Visibility.Visible;
+
     public Omnibox()
     {
         this.InitializeComponent();
         this._editorHost = this.EditorPopup;
-        var iconInset = ((Thickness)this.Resources["SuggestionPopupBorderThickness"]).Left +
-                        ((Thickness)this.Resources["SuggestionListMargin"]).Left +
-                        ((Thickness)this.Resources["SuggestionRowPadding"]).Left;
+        var iconInset = ((Thickness)this.Resources["SuggestionPopupBorderThickness"]).Left
+                        + ((Thickness)this.Resources["SuggestionListMargin"]).Left
+                        + ((Thickness)this.Resources["SuggestionRowPadding"]).Left;
         this.AddressEditorIcon.Margin = new Thickness(iconInset, 0, 0, 0);
         this._addressTextInset = iconInset + this.AddressEditorIcon.Width + (double)this.Resources["SuggestionColumnSpacing"];
         this.ClearInputButton.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => this.UpdateInputPadding());
@@ -194,9 +205,12 @@ public sealed partial class Omnibox : UserControl
         void RestorePreviewSelection(object sender, TextChangedEventArgs args)
         {
             // AutoSuggestBox can clear the row selection while applying a queued preview to its textbox.
-            if (suggestionsList.SelectedIndex == -1 && this._previewItem is { } preview &&
-                input.Text == this.PreviewText && input.Text != this._queryText &&
-                this.IsSuggestionListOpen && suggestionsList.Items.Contains(preview))
+            if (suggestionsList.SelectedIndex == -1
+                && this._previewItem is { } preview
+                && input.Text == this.PreviewText
+                && input.Text != this._queryText
+                && this.IsSuggestionListOpen
+                && suggestionsList.Items.Contains(preview))
             {
                 suggestionsList.SelectedItem = preview;
             }
@@ -230,9 +244,11 @@ public sealed partial class Omnibox : UserControl
         // AutoSuggestBox clears its open flag when focus moves into the results.
         void UpdateSuggestionVisibility(DependencyObject sender, DependencyProperty property)
         {
-            if (!this.Editor.IsSuggestionListOpen && panel.Visibility == Visibility.Visible &&
-                (this._isEnteringEditMode || this._suggestionMenu is not null || (this.XamlRoot is { } root &&
-                    Contains(suggestionsList, FocusManager.GetFocusedElement(root) as DependencyObject))))
+            if (!this.Editor.IsSuggestionListOpen
+                && panel.Visibility == Visibility.Visible
+                && (this._isEnteringEditMode
+                    || this._suggestionMenu is not null
+                    || (this.XamlRoot is { } root && Contains(suggestionsList, FocusManager.GetFocusedElement(root) as DependencyObject))))
             {
                 return;
             }
@@ -255,7 +271,8 @@ public sealed partial class Omnibox : UserControl
         input.BeforeTextChanging += CancelTabOnEdit;
         input.TextChanged += RestorePreviewSelection;
         input.ContextMenuOpening += SuppressTextMenuForRowAction;
-        var visibilityToken = this.Editor.RegisterPropertyChangedCallback(AutoSuggestBox.IsSuggestionListOpenProperty, UpdateSuggestionVisibility);
+        var visibilityToken = this.Editor.RegisterPropertyChangedCallback(
+            AutoSuggestBox.IsSuggestionListOpenProperty, UpdateSuggestionVisibility);
         var panelToken = panel.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdateEditorFrame());
         this._editorHost.ActualPlacementChanged += PlacementChanged;
         this._detachSuggestionLayout = Unsubscribe;
@@ -346,9 +363,6 @@ public sealed partial class Omnibox : UserControl
         this._editorHost.IsOpen = true;
     }
 
-    private bool IsEditorPopupAbove => this._editorHost.ActualPlacement is
-        PopupPlacementMode.Top or PopupPlacementMode.TopEdgeAlignedLeft or PopupPlacementMode.TopEdgeAlignedRight;
-
     private void AddressHost_SizeChanged(object sender, SizeChangedEventArgs args)
     {
         if (this.OwnsEditorPopup && this._editorHost.IsOpen)
@@ -365,8 +379,7 @@ public sealed partial class Omnibox : UserControl
         if (this.XamlRoot is { } root)
         {
             const double heightLimit = 560;
-            var bounds = this.AddressHost.TransformToVisual(null)
-                .TransformBounds(new Rect(0, 0, this.ActualWidth, this.Editor.MinHeight));
+            var bounds = this.AddressHost.TransformToVisual(null).TransformBounds(new Rect(0, 0, this.ActualWidth, this.Editor.MinHeight));
             var converter = ContentCoordinateConverter.CreateForWindowId(root.ContentIslandEnvironment.AppWindowId);
             var anchor = converter.ConvertLocalToScreen(bounds);
             var display = DisplayArea.GetFromRect(anchor, DisplayAreaFallback.Nearest);
@@ -377,7 +390,8 @@ public sealed partial class Omnibox : UserControl
             var below = (workTop + work.Height - anchor.Y - anchor.Height) / root.RasterizationScale;
             var openAbove = below < heightLimit && above > below;
             this._editorHost.DesiredPlacement = openAbove
-                ? PopupPlacementMode.TopEdgeAlignedLeft : PopupPlacementMode.BottomEdgeAlignedLeft;
+                ? PopupPlacementMode.TopEdgeAlignedLeft
+                : PopupPlacementMode.BottomEdgeAlignedLeft;
             this.Editor.MaxSuggestionListHeight = Math.Clamp(openAbove ? above : below, 0, heightLimit);
         }
 
@@ -471,11 +485,11 @@ public sealed partial class Omnibox : UserControl
         this._scope = scope;
         this.ScopeToken.Visibility = scope is null ? Visibility.Collapsed : Visibility.Visible;
         this.ScopeLabel.Text = scope?.Label ?? string.Empty;
-        var tokenLabel = scope is null ? string.Empty : $"Clear {scope.Label} context";
+        var tokenLabel = scope is null ? string.Empty : string.Format(AppStrings.ClearContext, scope.Label);
         AutomationProperties.SetName(this.ScopeToken, tokenLabel);
         ToolTipService.SetToolTip(this.ScopeToken, tokenLabel);
         this.Editor.PlaceholderText = scope?.Placeholder ?? this.AddressPlaceholder;
-        AutomationProperties.SetName(this.Editor, scope?.Placeholder ?? "Address");
+        AutomationProperties.SetName(this.Editor, scope?.Placeholder ?? AppStrings.Address);
         this.Editor.QueryIcon = scope is null ? new SymbolIcon(Symbol.Forward) : null;
         this.ClearInputButton.Margin = new Thickness(0, 0, scope is null ? 36 : 2, 0);
         this.UpdateInputPadding();
@@ -515,7 +529,7 @@ public sealed partial class Omnibox : UserControl
             input.Padding = new Thickness(left, padding.Top, right, padding.Bottom);
 
             AutomationProperties.SetAutomationId(input, "OmniboxInput");
-            AutomationProperties.SetName(input, this._scope?.Placeholder ?? "Address");
+            AutomationProperties.SetName(input, this._scope?.Placeholder ?? AppStrings.Address);
         }
     }
 
@@ -540,14 +554,16 @@ public sealed partial class Omnibox : UserControl
 
     private OmniboxScope? FindScope(string keyword)
     {
-        return this.Scopes.FirstOrDefault(scope => keyword.Equals(scope.Keyword, StringComparison.OrdinalIgnoreCase) ||
-                                                   keyword.Equals(scope.Alias, StringComparison.OrdinalIgnoreCase));
+        return this.Scopes.FirstOrDefault(scope =>
+            keyword.Equals(scope.Keyword, StringComparison.OrdinalIgnoreCase)
+            || keyword.Equals(scope.Alias, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool MatchesScopePrefix(OmniboxScope scope, string text)
     {
-        return text.Length != 0 && (scope.Keyword.StartsWith(text, StringComparison.OrdinalIgnoreCase) ||
-                                    text.Equals(scope.Alias, StringComparison.OrdinalIgnoreCase));
+        return text.Length != 0
+               && (scope.Keyword.StartsWith(text, StringComparison.OrdinalIgnoreCase)
+                   || text.Equals(scope.Alias, StringComparison.OrdinalIgnoreCase));
     }
 
     private OmniboxScope? FindTabScope(string text)
@@ -564,17 +580,21 @@ public sealed partial class Omnibox : UserControl
     {
         this._suggestions = suggestions;
         this._expandedSuggestionGroups.Clear();
-        this.Editor.Description = footer ?? this._scope?.Footer ?? (suggestions is [OmniboxItem { Scope: not null }]
-            ? "Tab Complete   ·   Esc Close"
-            : "↑↓ / Tab Select   ·   Enter Choose   ·   Esc Close");
+        this.Editor.Description = footer
+                                  ?? this._scope?.Footer
+                                  ?? (suggestions is [OmniboxItem { Scope: not null }]
+                                      ? AppStrings.CompletionKeyboardHelp
+                                      : AppStrings.SelectionKeyboardHelp);
         this.UpdateSuggestionItems();
         this.SetSuggestionRowsSelectable(true);
         this.SetSuggestionListOpen(suggestions.Count > 0);
         if (this._pendingTab is { } tab && tab.Draft == this._queryText)
         {
             this._pendingTab = null;
-            if (this.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is TextBox input &&
-                input.Text == tab.Draft && Contains(this.Editor, input))
+            if (this.XamlRoot is { } root
+                && FocusManager.GetFocusedElement(root) is TextBox input
+                && input.Text == tab.Draft
+                && Contains(this.Editor, input))
             {
                 this.NavigateByTab(tab.Backwards);
             }
@@ -594,8 +614,8 @@ public sealed partial class Omnibox : UserControl
     {
         if (this._suggestions.Any(item => !string.IsNullOrEmpty(item.Group)))
         {
-            var groups = this._suggestions.GroupBy(item => item.Group ?? string.Empty)
-                .Select(this.UpdateSuggestionGroup).ToArray();
+            var groups = this._suggestions.GroupBy(item => item.GroupId ?? item.Group ?? string.Empty).Select(this.UpdateSuggestionGroup)
+                .ToArray();
             if (!this._suggestionGroups.SequenceEqual(groups))
             {
                 // WinUI can reject removing a populated group from a live grouped view.
@@ -603,11 +623,8 @@ public sealed partial class Omnibox : UserControl
                 this._groupedSuggestionsView = null;
             }
 
-            var view = this._groupedSuggestionsView ??= new CollectionViewSource
-            {
-                IsSourceGrouped = true,
-                Source = this._suggestionGroups
-            }.View;
+            var view = this._groupedSuggestionsView
+                ??= new CollectionViewSource { IsSourceGrouped = true, Source = this._suggestionGroups }.View;
 
             if (!ReferenceEquals(this.Editor.ItemsSource, view))
             {
@@ -637,23 +654,23 @@ public sealed partial class Omnibox : UserControl
 
     private OmniboxSuggestionGroup UpdateSuggestionGroup(IGrouping<string, OmniboxItem> group)
     {
-        var existing = this._suggestionGroups.FirstOrDefault(candidate => candidate.Key == group.Key) ??
-                       new OmniboxSuggestionGroup(group.Key);
+        var existing = this._suggestionGroups.FirstOrDefault(candidate => candidate.Key == group.Key)
+                       ?? new OmniboxSuggestionGroup(group.Key);
         var items = group.ToArray();
-        if (group.Key.Length > 0 && this._scope?.GroupPreviewCounts?.TryGetValue(group.Key, out var count) == true &&
-            count >= 0 && count < items.Length && !this._expandedSuggestionGroups.Contains(group.Key))
+        var heading = items[0].Group ?? string.Empty;
+        if (group.Key.Length > 0
+            && this._scope?.GroupPreviewCounts?.TryGetValue(group.Key, out var count) == true
+            && count >= 0
+            && count < items.Length
+            && !this._expandedSuggestionGroups.Contains(group.Key))
         {
-            var header = new OmniboxItem(group.Key, string.Empty)
-            {
-                Group = group.Key,
-                FirstHiddenResult = items[count]
-            };
+            var header = new OmniboxItem(heading, string.Empty) { Group = heading, GroupId = group.Key, FirstHiddenResult = items[count] };
             existing.Label = string.Empty;
             UpdateRows(existing, (OmniboxItem[])[header, ..items.Take(count)]);
         }
         else
         {
-            existing.Label = group.Key;
+            existing.Label = heading;
             UpdateRows(existing, items);
         }
 
@@ -710,8 +727,8 @@ public sealed partial class Omnibox : UserControl
 
     private void ExpandSuggestionGroup(OmniboxItem header)
     {
-        if (header is not { Group: { } group, FirstHiddenResult: { } firstHidden } ||
-            !this.Editor.Items.Any(item => ReferenceEquals(item, header)))
+        if (header is not { GroupId: { } group, FirstHiddenResult: { } firstHidden }
+            || !this.Editor.Items.Any(item => ReferenceEquals(item, header)))
         {
             return;
         }
@@ -724,15 +741,17 @@ public sealed partial class Omnibox : UserControl
         }
 
         var suggestions = this._suggestions;
-        this.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-        {
-            if (ReferenceEquals(this._suggestions, suggestions) && this._expandedSuggestionGroups.Contains(group) &&
-                this.IsSuggestionListOpen &&
-                this._suggestionsList is { SelectedIndex: -1 } list)
+        this.DispatcherQueue.TryEnqueue(
+            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                list.SelectedIndex = list.Items.IndexOf(firstHidden);
-            }
-        });
+                if (ReferenceEquals(this._suggestions, suggestions)
+                    && this._expandedSuggestionGroups.Contains(group)
+                    && this.IsSuggestionListOpen
+                    && this._suggestionsList is { SelectedIndex: -1 } list)
+                {
+                    list.SelectedIndex = list.Items.IndexOf(firstHidden);
+                }
+            });
     }
 
     private void ShowMore_Click(object sender, RoutedEventArgs args)
@@ -757,6 +776,7 @@ public sealed partial class Omnibox : UserControl
         }
 
         var pointerOver = false;
+
         void Reveal(bool hovered)
         {
             pointerOver = hovered;
@@ -765,6 +785,7 @@ public sealed partial class Omnibox : UserControl
 
         void Entered(object sender, PointerRoutedEventArgs args) => Reveal(true);
         void Exited(object sender, PointerRoutedEventArgs args) => Reveal(false);
+
         void ContextRequested(UIElement sender, ContextRequestedEventArgs args)
         {
             if (row.Content is OmniboxItem item && args.TryGetPosition(row, out _))
@@ -801,8 +822,9 @@ public sealed partial class Omnibox : UserControl
 
     private void SuggestionActions_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (this.SuggestionActionProvider is not null && this._suggestionsList?.SelectedItem is OmniboxItem { HasActions: true } &&
-            this.HasCurrentSuggestionRows(this.InputText))
+        if (this.SuggestionActionProvider is not null
+            && this._suggestionsList?.SelectedItem is OmniboxItem { HasActions: true }
+            && this.HasCurrentSuggestionRows(this.InputText))
         {
             // WinUI requests the textbox menu on key-down. Open the row menu once that gesture has finished.
             this._actionsKeyDown = sender.Key;
@@ -827,8 +849,10 @@ public sealed partial class Omnibox : UserControl
 
     private void ShowSuggestionActions(FrameworkElement anchor, OmniboxItem item)
     {
-        if (this._suggestionMenu is not null || !this.HasCurrentSuggestionRows(this.InputText) ||
-            item.ActionsKey is not { } key || this.SuggestionActionProvider?.Invoke(key) is not { Count: > 0 } actions)
+        if (this._suggestionMenu is not null
+            || !this.HasCurrentSuggestionRows(this.InputText)
+            || item.ActionsKey is not { } key
+            || this.SuggestionActionProvider?.Invoke(key) is not { Count: > 0 } actions)
         {
             return;
         }
@@ -916,7 +940,7 @@ public sealed partial class Omnibox : UserControl
         var suggestions = scope.Suggest(text);
         if (suggestions.Count == 0)
         {
-            this.SetSuggestions((OmniboxItem[])[new(scope.EmptyMessage, string.Empty)], "Esc Close");
+            this.SetSuggestions((OmniboxItem[])[new(scope.EmptyMessage, string.Empty)], AppStrings.CloseKeyboardHelp);
         }
         else
         {
@@ -958,12 +982,8 @@ public sealed partial class Omnibox : UserControl
         this._groupedSuggestionsView = null;
     }
 
-    private string? PreviewText => this._previewItem?.Scope?.Keyword ?? this._previewItem?.Address;
-
-    private string InputText => FindVisualChild<TextBox>(this.Editor)?.Text ?? this.Editor.Text;
-
-    private bool HasCurrentSuggestionRows(string text) => this._suggestionsList is { SelectionMode: ListViewSelectionMode.Single } &&
-        (text == this._queryText || text == this.PreviewText);
+    private bool HasCurrentSuggestionRows(string text) => this._suggestionsList is { SelectionMode: ListViewSelectionMode.Single }
+                                                          && (text == this._queryText || text == this.PreviewText);
 
     private async void Editor_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
@@ -987,8 +1007,7 @@ public sealed partial class Omnibox : UserControl
         }
 
         var shortcut = this.Scopes.FirstOrDefault(candidate =>
-            candidate.Alias is { Length: > 0 } alias &&
-            text.StartsWith(alias, StringComparison.OrdinalIgnoreCase));
+            candidate.Alias is { Length: > 0 } alias && text.StartsWith(alias, StringComparison.OrdinalIgnoreCase));
         if (shortcut?.Alias is { } prefix)
         {
             this.ChangeScope(shortcut, text[prefix.Length..]);
@@ -1002,13 +1021,10 @@ public sealed partial class Omnibox : UserControl
             return;
         }
 
-        var matchingScopes = this.Scopes.Where(scope => MatchesScopePrefix(scope, text))
-            .Select(scope => new OmniboxItem(scope.Keyword, string.Empty)
+        var matchingScopes = this.Scopes.Where(scope => MatchesScopePrefix(scope, text)).Select(scope =>
+            new OmniboxItem(scope.Keyword, string.Empty)
             {
-                Scope = scope,
-                Description = scope.Placeholder,
-                IconGlyph = scope.IconGlyph,
-                RightText = scope.Alias
+                Scope = scope, Description = scope.Placeholder, IconGlyph = scope.IconGlyph, RightText = scope.Alias
             }).ToArray();
         if (matchingScopes.Length > 0)
         {
@@ -1150,8 +1166,10 @@ public sealed partial class Omnibox : UserControl
         var list = this._suggestionsList;
         var source = args.OriginalSource as DependencyObject;
         var fromSuggestions = list is not null && Contains(list, source);
-        if (args.Key is VirtualKey.Up or VirtualKey.Down && this.IsSuggestionListOpen &&
-            !IsKeyDown(VirtualKey.Control) && !IsKeyDown(VirtualKey.Menu))
+        if (args.Key is VirtualKey.Up or VirtualKey.Down
+            && this.IsSuggestionListOpen
+            && !IsKeyDown(VirtualKey.Control)
+            && !IsKeyDown(VirtualKey.Menu))
         {
             if (!this.HasCurrentSuggestionRows(this.InputText))
             {
@@ -1168,8 +1186,10 @@ public sealed partial class Omnibox : UserControl
             this.SubmitQuery(this.Editor.Text, item);
             args.Handled = true;
         }
-        else if (args.Key == VirtualKey.Enter && !fromSuggestions && this.IsSuggestionListOpen &&
-            list?.SelectedItem is OmniboxItem { FirstHiddenResult: not null } header)
+        else if (args.Key == VirtualKey.Enter
+                 && !fromSuggestions
+                 && this.IsSuggestionListOpen
+                 && list?.SelectedItem is OmniboxItem { FirstHiddenResult: not null } header)
         {
             this.ExpandSuggestionGroup(header);
             args.Handled = true;
@@ -1179,15 +1199,25 @@ public sealed partial class Omnibox : UserControl
             this.ChangeScope(null, string.Empty);
             args.Handled = true;
         }
-        else if (args.Key == VirtualKey.Z && ReferenceEquals(sender, this.Editor) && !fromSuggestions &&
-                 IsKeyDown(VirtualKey.Control) && !IsKeyDown(VirtualKey.Shift) && !IsKeyDown(VirtualKey.Menu) &&
-                 list is not null && this.IsSuggestionListOpen && this.PreviewText is { } preview && this.Editor.Text == preview)
+        else if (args.Key == VirtualKey.Z
+                 && ReferenceEquals(sender, this.Editor)
+                 && !fromSuggestions
+                 && IsKeyDown(VirtualKey.Control)
+                 && !IsKeyDown(VirtualKey.Shift)
+                 && !IsKeyDown(VirtualKey.Menu)
+                 && list is not null
+                 && this.IsSuggestionListOpen
+                 && this.PreviewText is { } preview
+                 && this.Editor.Text == preview)
         {
             this.RestoreTypedQuery(list);
             args.Handled = true;
         }
-        else if (args.Key == VirtualKey.Tab && !fromSuggestions && ReferenceEquals(sender, this.Editor) &&
-                 !IsKeyDown(VirtualKey.Control) && !IsKeyDown(VirtualKey.Menu))
+        else if (args.Key == VirtualKey.Tab
+                 && !fromSuggestions
+                 && ReferenceEquals(sender, this.Editor)
+                 && !IsKeyDown(VirtualKey.Control)
+                 && !IsKeyDown(VirtualKey.Menu))
         {
             var backwards = IsKeyDown(VirtualKey.Shift);
             // A fast Tab can reach the textbox before AutoSuggestBox reports the latest text change.
@@ -1198,8 +1228,9 @@ public sealed partial class Omnibox : UserControl
                 this.ChangeScope(scope, string.Empty);
                 args.Handled = true;
             }
-            else if (this._scope is null && this.SuggestionProvider is not null &&
-                     (query != this._queryText || this._suggestionsCancellation is { IsCancellationRequested: false }))
+            else if (this._scope is null
+                     && this.SuggestionProvider is not null
+                     && (query != this._queryText || this._suggestionsCancellation is { IsCancellationRequested: false }))
             {
                 this._pendingTab = (query, backwards);
                 args.Handled = true;
@@ -1293,8 +1324,6 @@ public sealed partial class Omnibox : UserControl
         }
     }
 
-    private bool IsSuggestionListOpen => this._suggestionsPanel?.Visibility == Visibility.Visible;
-
     private void SetSuggestionListOpen(bool isOpen)
     {
         if (this.Editor.IsSuggestionListOpen != isOpen)
@@ -1317,8 +1346,10 @@ public sealed partial class Omnibox : UserControl
     {
         this.DispatcherQueue.TryEnqueue(() =>
         {
-            if (this._isEnteringEditMode || this._suggestionMenu is not null ||
-                this.Editor.Visibility != Visibility.Visible || this.XamlRoot is not { } root)
+            if (this._isEnteringEditMode
+                || this._suggestionMenu is not null
+                || this.Editor.Visibility != Visibility.Visible
+                || this.XamlRoot is not { } root)
             {
                 return;
             }
@@ -1364,7 +1395,8 @@ public sealed partial class Omnibox : UserControl
             if (segment.Item.HasChildren != item.HasChildren)
             {
                 segment.Children.Visibility = this.ChildrenProvider is not null && item.HasChildren != false
-                    ? Visibility.Visible : Visibility.Collapsed;
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             }
 
             this._segments[shared] = (item, segment.Panel, segment.Label, segment.Children);
@@ -1401,9 +1433,9 @@ public sealed partial class Omnibox : UserControl
                 Tag = item.Address,
                 Visibility = this.ChildrenProvider is null || item.HasChildren == false ? Visibility.Collapsed : Visibility.Visible
             };
-            AutomationProperties.SetName(children, $"Children of {item.Label}");
+            AutomationProperties.SetName(children, string.Format(AppStrings.ChildrenOfFormat, item.Label));
             AutomationProperties.SetAutomationId(children, $"BreadcrumbChildren{this._segments.Count}");
-            ToolTipService.SetToolTip(children, $"Children of {item.Label}");
+            ToolTipService.SetToolTip(children, string.Format(AppStrings.ChildrenOfFormat, item.Label));
             children.Click += this.BreadcrumbMenuButton_Click;
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
             panel.Children.Add(label);
@@ -1427,7 +1459,7 @@ public sealed partial class Omnibox : UserControl
 
             if (last is not null)
             {
-                AutomationProperties.SetItemStatus(last, "Current location");
+                AutomationProperties.SetItemStatus(last, AppStrings.CurrentLocation);
             }
         }
 
@@ -1520,15 +1552,17 @@ public sealed partial class Omnibox : UserControl
 
         var address = (string?)button.Tag;
         var menu = this._breadcrumbFlyout.Value;
-        menu.FilterBoxAutomationName = address is null ? "Filter root locations" : $"Filter children of {address}";
-        AutomationProperties.SetName(menu, address is null ? "Root locations" : $"Children of {address}");
+        menu.FilterBoxAutomationName
+            = address is null ? AppStrings.FilterRootLocations : string.Format(AppStrings.FilterChildrenOfFormat, address);
+        AutomationProperties.SetName(
+            menu, address is null ? AppStrings.RootLocations : string.Format(AppStrings.ChildrenOfFormat, address));
         button.Flyout = menu;
         return menu;
     }
 
     internal static SearchableItemsFlyout CreateBreadcrumbFlyout()
     {
-        var menu = new SearchableItemsFlyout { FilterPlaceholderText = "Filter locations" };
+        var menu = new SearchableItemsFlyout { FilterPlaceholderText = AppStrings.FilterLocations };
         ((FrameworkElement)menu.Content).Loading += static (content, _) =>
         {
             if (FindVisualChild<ListView>(content) is { } list)
@@ -1582,6 +1616,7 @@ public sealed partial class Omnibox : UserControl
         this.OverflowMenu.Hide();
         this._childrenMenu = menu;
         menu.Closing += Closing;
+
         void Closing(FlyoutBase sender, FlyoutBaseClosingEventArgs args)
         {
             menu.Closing -= Closing;
@@ -1592,7 +1627,7 @@ public sealed partial class Omnibox : UserControl
             menu.ItemsSource = null;
         }
 
-        menu.NoResultsText = "Loading locations…";
+        menu.NoResultsText = AppStrings.LoadingLocationsEllipsis;
         using var cancellation = new CancellationTokenSource();
         this._childrenCancellation = cancellation;
         var token = cancellation.Token;
@@ -1600,12 +1635,10 @@ public sealed partial class Omnibox : UserControl
         {
             var items = this.ChildrenProvider is { } provider ? await provider(address, token) : [];
             token.ThrowIfCancellationRequested();
-            menu.NoResultsText = items.Count == 0 ? "No child locations" : "No matching locations";
+            menu.NoResultsText = items.Count == 0 ? AppStrings.NoChildLocations : AppStrings.NoMatchingLocations;
             menu.ItemsSource = items.Select(item => new SearchableFlyoutItem
             {
-                Text = item.Label,
-                AutomationHelpText = item.Address,
-                Tag = item
+                Text = item.Label, AutomationHelpText = item.Address, Tag = item
             }).ToArray();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -1618,7 +1651,7 @@ public sealed partial class Omnibox : UserControl
                 return;
             }
 
-            menu.NoResultsText = $"Could not load locations: {ex.Message}";
+            menu.NoResultsText = string.Format(AppStrings.LocationLoadError, ex.Message);
         }
         finally
         {
@@ -1682,9 +1715,9 @@ public sealed partial class Omnibox : UserControl
         return detail.Length == 0 ? null : $"{label}\n{detail}";
     }
 
-    internal static string ShowMoreName(string label) => $"Show more from {label}";
+    internal static string ShowMoreName(string label) => string.Format(AppStrings.ShowMoreFromFormat, label);
 
-    internal static string SuggestionActionsName(string label) => $"More actions for {label}";
+    internal static string SuggestionActionsName(string label) => string.Format(AppStrings.MoreActionsForFormat, label);
 
     private void UpdateLocationIcon()
     {
@@ -1740,7 +1773,8 @@ public sealed partial class Omnibox : UserControl
         return false;
     }
 
-    private static T? FindVisualChild<T>(DependencyObject parent, string? name = null) where T : FrameworkElement
+    private static T? FindVisualChild<T>(DependencyObject parent, string? name = null)
+        where T : FrameworkElement
     {
         if (parent is T element && (name is null || element.Name == name))
         {
@@ -1774,7 +1808,7 @@ internal sealed partial class OmniboxSuggestionGroup(string key) : ObservableCol
             if (this._label != value)
             {
                 this._label = value;
-                this.OnPropertyChanged(new PropertyChangedEventArgs(nameof(Label)));
+                this.OnPropertyChanged(new PropertyChangedEventArgs(nameof(this.Label)));
             }
         }
     }

@@ -2,6 +2,8 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit;
+
 namespace JPSoftworks.Controls;
 
 /// <summary>Validates the entire input, returns its byte count, and copies the prefix that fits in destination. Return -1 for invalid input.</summary>
@@ -232,7 +234,7 @@ internal sealed class HexEditorBuffer
 
         if (byteCount <= 0)
         {
-            message = ascii ? "Paste printable ASCII characters." : "Paste complete hexadecimal byte pairs.";
+            message = ascii ? AppStrings.PastePrintableASCIICharacters : AppStrings.PasteCompleteHexadecimalBytePairs;
             return false;
         }
 
@@ -240,7 +242,7 @@ internal sealed class HexEditorBuffer
         var overwriteExisting = overwrite || !this.CanResize;
         if (overwriteExisting && byteCount > this.Length - offset)
         {
-            message = "The pasted bytes would extend past the end of the document.";
+            message = AppStrings.HexEditorBufferPastedBytesWouldExtendPast;
             return false;
         }
 
@@ -248,7 +250,7 @@ internal sealed class HexEditorBuffer
         var count = (int)Math.Min(byteCount, remove + this.GrowthAvailable);
         if (count < byteCount)
         {
-            message = $"Pasted {count:N0} bytes. The maximum length is {(this.MaxLength == 0 ? long.MaxValue : this.MaxLength):N0} bytes.";
+            message = string.Format(AppStrings.HexPasteTruncated, count, (this.MaxLength == 0 ? long.MaxValue : this.MaxLength));
             if (count == 0)
             {
                 return false;
@@ -264,7 +266,7 @@ internal sealed class HexEditorBuffer
         {
             if (readCustom(text, insert) != byteCount)
             {
-                message = "The clipboard data could not be decoded.";
+                message = AppStrings.HexEditorBufferClipboardDataCouldNotBe;
                 return false;
             }
         }

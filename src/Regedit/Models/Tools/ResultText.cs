@@ -26,6 +26,6 @@ internal static class ResultText
 
     internal static string BytesCopied(RegistryValue value)
     {
-        return $"Copied {value.Data.Length:N0} bytes as hexadecimal.";
+        return string.Format(AppStrings.CopiedHexBytes, value.Data.Length);
     }
 }

@@ -86,7 +86,7 @@ public sealed partial class AppSettings
 
         if (document is not JsonObject)
         {
-            throw new JsonException("Settings must be a JSON object.");
+            throw new JsonException(AppStrings.SettingsMustBeAJSONObject);
         }
 
         if (document["Favorites"] is JsonArray favorites)
@@ -168,22 +168,22 @@ public sealed partial class AppSettings
 
         ValidateSaved(local.Deserialize(SettingsJsonContext.Default.SavedSettings)!);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(filePath))!);
-        using var lease = ProfileFileLock.Acquire(filePath + ".lock", "Another window is saving settings. Try again shortly.");
+        using var lease = ProfileFileLock.Acquire(filePath + ".lock", AppStrings.AppSettingsAnotherWindowSavingSettingsTry);
         if (this._loadedContent is not null && !File.Exists(filePath))
         {
-            throw Conflict("settings file was removed");
+            throw Conflict(AppStrings.SettingsFileWasRemoved);
         }
 
         var current = Load(filePath);
         if (this._preserveUnreadableFile && current._loadedContent != this._loadedContent)
         {
-            throw Conflict("unreadable settings file changed");
+            throw Conflict(AppStrings.UnreadableSettingsFileChanged);
         }
 
         if (current.LoadError is not null
             && !(this._preserveUnreadableFile && this._loadedContent is not null && current._loadedContent == this._loadedContent))
         {
-            throw new IOException("The current settings file cannot be read. It has not been overwritten. " + current.LoadError);
+            throw new IOException(string.Format(AppStrings.AppSettingsCurrentSettingsFileCannotBeFormat, current.LoadError));
         }
 
         if (noteMove is { } move
@@ -219,8 +219,7 @@ public sealed partial class AppSettings
         }
         catch (ArgumentException ex)
         {
-            throw new IOException(
-                "The combined settings would be invalid. Reopen a window to load the latest settings before retrying. " + ex.Message, ex);
+            throw new IOException(string.Format(AppStrings.AppSettingsCombinedSettingsWouldBeInvalidFormat, ex.Message), ex);
         }
 
         var text = JsonSerializer.Serialize(saved, SettingsJsonContext.Default.SavedSettings);
@@ -339,7 +338,7 @@ public sealed partial class AppSettings
             {
                 if (!result.TryAdd(Key(item), item))
                 {
-                    throw Conflict(name + " contains duplicate entries");
+                    throw Conflict(string.Format(AppStrings.DuplicateSettingsEntries, name));
                 }
             }
 
@@ -381,7 +380,7 @@ public sealed partial class AppSettings
         var reordered = !oldOrder.SequenceEqual(localOrder);
         if (reordered && !oldOrder.SequenceEqual(currentOrder) && !localOrder.SequenceEqual(currentOrder))
         {
-            throw Conflict(name + " order");
+            throw Conflict(string.Format(AppStrings.SettingOrder, name));
         }
 
         var order = reordered ? changed.Keys.Concat(latest.Keys) : latest.Keys.Concat(changed.Keys);
@@ -391,8 +390,7 @@ public sealed partial class AppSettings
 
     private static IOException Conflict(string name)
     {
-        return new IOException(
-            $"Another window changed {name}. Nothing was overwritten. Reopen a window to load the latest settings before retrying.");
+        return new IOException(string.Format(AppStrings.SettingsConflict, name));
     }
 
     private static void ValidateSessions(SavedWindowSession[] sessions)
@@ -402,14 +400,14 @@ public sealed partial class AppSettings
         {
             if (session is null || string.IsNullOrWhiteSpace(session.Id) || !ids.Add(session.Id) || session.Tabs is null)
             {
-                throw new ArgumentException("Saved window sessions have missing or duplicate identifiers or tabs.");
+                throw new ArgumentException(AppStrings.AppSettingsSavedWindowSessionsHaveMissing);
             }
 
             foreach (var tab in session.Tabs)
             {
                 if (tab is null || string.IsNullOrWhiteSpace(tab.Address))
                 {
-                    throw new ArgumentException("A saved tab is missing its address.");
+                    throw new ArgumentException(AppStrings.AppSettingsSavedTabMissingItsAddress);
                 }
 
                 RegistryWorkspace.ValidateLocation(
@@ -433,7 +431,7 @@ public sealed partial class AppSettings
         {
             if (note is null || note.Text is null)
             {
-                throw new ArgumentException("A note has no text.");
+                throw new ArgumentException(AppStrings.ANoteHasNoText);
             }
 
             note.Validate();
@@ -443,7 +441,7 @@ public sealed partial class AppSettings
         {
             if (workspace is null)
             {
-                throw new ArgumentException("A workspace is missing.");
+                throw new ArgumentException(AppStrings.AWorkspaceIsMissing);
             }
 
             workspace.Validate();

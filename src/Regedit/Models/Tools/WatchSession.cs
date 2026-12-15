@@ -20,7 +20,7 @@ public sealed class WatchSession : ObservableObject
     private readonly BulkObservableCollection<WatchObservation> _observations = [];
     private CancellationTokenSource? _cancellation = new();
     private Exception? _error;
-    private string _status = "Capturing baseline…";
+    private string _status = AppStrings.CapturingBaselineEllipsis;
     private bool _running = true;
 
     public WatchDefinition Definition { get; }
@@ -34,13 +34,17 @@ public sealed class WatchSession : ObservableObject
     public string Target => Environment.MachineName
                             + " · "
                             + this.Definition.Location.Address
-                            + (this.Definition.Location.View == Microsoft.Win32.RegistryView.Registry32 ? " · 32-bit" : " · 64-bit")
+                            + (this.Definition.Location.View == Microsoft.Win32.RegistryView.Registry32
+                                ? AppStrings.View32BitSuffix
+                                : AppStrings.View64BitSuffix)
                             + (this.Definition.ValueName is { } name
-                                ? " · Value: " + (name.Length == 0 ? "(Default)" : name)
-                                : " · Branch");
+                                ? string.Format(AppStrings.WatchValueSuffix, name.Length == 0 ? AppStrings.DefaultValueName : name)
+                                : AppStrings.WatchBranchSuffix);
 
     public string Title => this.Definition.Location.Name
-                           + (this.Definition.ValueName is { } name ? " · " + (name.Length == 0 ? "(Default)" : name) : string.Empty);
+                           + (this.Definition.ValueName is { } name
+                               ? " · " + (name.Length == 0 ? AppStrings.DefaultValueName : name)
+                               : string.Empty);
 
     public string Status
     {
@@ -57,7 +61,7 @@ public sealed class WatchSession : ObservableObject
 
     public string DisplayTitle => this.ToString();
 
-    public string CaptureLabel => (this.IsRunning ? "Active" : "Stopped")
+    public string CaptureLabel => (this.IsRunning ? AppStrings.Active : AppStrings.Stopped)
                                   + " · "
                                   + this.Started.ToString("d")
                                   + " "
@@ -86,7 +90,7 @@ public sealed class WatchSession : ObservableObject
         RegistryWorkspace.ValidateLocation(definition.Location);
         if (definition.Location.Machine is not null)
         {
-            throw new ArgumentException("Live watch supports local registry keys only.");
+            throw new ArgumentException(AppStrings.WatchSessionLiveWatchSupportsLocalRegistry);
         }
 
         if (definition.ValueName is { } valueName)
@@ -101,8 +105,10 @@ public sealed class WatchSession : ObservableObject
     public override string ToString()
     {
         return this.Definition.Location.Address
-               + (this.Definition.Location.View == Microsoft.Win32.RegistryView.Registry32 ? " · 32-bit" : " · 64-bit")
-               + (this.Definition.ValueName is { } name ? " · " + (name.Length == 0 ? "(Default)" : name) : string.Empty)
+               + (this.Definition.Location.View == Microsoft.Win32.RegistryView.Registry32
+                   ? AppStrings.View32BitSuffix
+                   : AppStrings.View64BitSuffix)
+               + (this.Definition.ValueName is { } name ? " · " + (name.Length == 0 ? AppStrings.DefaultValueName : name) : string.Empty)
                + " · "
                + this.Started.ToString("d")
                + " "
@@ -133,13 +139,12 @@ public sealed class WatchSession : ObservableObject
                     var changes = comparison.Differences;
                     if (this.Observations.Count + changes.Count > 10000)
                     {
-                        throw new IOException(
-                            "The 10,000-observation limit was reached. Earlier observations are retained; restart to capture a fresh session.");
+                        throw new IOException(AppStrings.ObservationLimit);
                     }
 
                     this._observations.AddRange(changes.Select(change => new WatchObservation(change, comparison.After.Completed)));
                     var count = this.Observations.Count;
-                    this.Status = count == 1 ? "Watching · 1 observation" : $"Watching · {count:N0} observations";
+                    this.Status = count == 1 ? AppStrings.Watching1Observation : string.Format(AppStrings.WatchingObservations, count);
                 }), () => ready.TrySetResult(), token, this.Definition.ValueName);
             await Task.WhenAny(ready.Task, watcher).ConfigureAwait(false);
             if (ready.Task.IsCompleted)
@@ -149,7 +154,7 @@ public sealed class WatchSession : ObservableObject
                     token.ThrowIfCancellationRequested();
                     if (this.Observations.Count == 0)
                     {
-                        this.Status = "Watching";
+                        this.Status = AppStrings.Watching;
                     }
                 }).ConfigureAwait(false);
                 this._baselineReady.TrySetResult(true);
@@ -178,7 +183,7 @@ public sealed class WatchSession : ObservableObject
                 }
             }
 
-            var status = failure is null ? "Stopped" : "Stopped: " + failure.Message;
+            var status = failure is null ? AppStrings.Stopped : string.Format(AppStrings.StoppedFormat, failure.Message);
             try
             {
                 await dispatch(() =>

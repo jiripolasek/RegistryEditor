@@ -88,7 +88,7 @@ public sealed partial class ColumnListView
     internal CheckBox CreateRowCheckBox()
     {
         var box = new CheckBox { IsTabStop = false };
-        AutomationProperties.SetName(box, "Select item");
+        AutomationProperties.SetName(box, AppStrings.SelectItem);
         box.Loaded += this.SelectionCheckBoxLoaded;
         box.Click += this.RowCheckBoxClicked;
         box.DoubleTapped += this.RowCheckBoxDoubleTapped;
@@ -156,7 +156,8 @@ public sealed partial class ColumnListView
             }
 
             AutomationProperties.SetName(row, name ?? string.Empty);
-            AutomationProperties.SetName(box, string.IsNullOrEmpty(name) ? "Select item" : "Select " + name);
+            AutomationProperties.SetName(
+                box, string.IsNullOrEmpty(name) ? AppStrings.SelectItem : string.Format(AppStrings.SelectItemByName, name));
         }
 
         void LoadTemplate(DependencyObject owner, DependencyProperty property)

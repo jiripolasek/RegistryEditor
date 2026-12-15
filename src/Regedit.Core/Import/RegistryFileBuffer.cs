@@ -62,8 +62,7 @@ public sealed class RegistryFileBuffer
         var text = encoding.GetString(bytes, skip, bytes.Length - skip);
         if (text.Contains('\0'))
         {
-            throw new IOException(
-                "The file contains null characters or an unsupported encoding. Use UTF-16 with a byte order mark, UTF-8 with a byte order mark, or Windows ANSI.");
+            throw new IOException(CoreStrings.RegistryFileBufferFileContainsNullCharactersUnsupported);
         }
 
         return new(Path.GetFullPath(path), bytes, encoding, bytes[..skip], text);
@@ -77,7 +76,7 @@ public sealed class RegistryFileBuffer
         var samePath = StringComparer.OrdinalIgnoreCase.Equals(path, this.FilePath);
         if (samePath)
         {
-            const string changed = "The file changed outside Registry Editor. Reload it or use Save as to keep your changes.";
+            var changed = CoreStrings.FileChangedExternally;
             byte[] currentBytes;
             try
             {
@@ -129,7 +128,7 @@ public sealed class RegistryFileBuffer
         metadata = document.Metadata;
         if (!document.CanImport)
         {
-            throw new InvalidOperationException("Resolve the file errors before importing.");
+            throw new InvalidOperationException(CoreStrings.ResolveTheFileErrorsBeforeImporting);
         }
 
         // Windows imports version 5 text as UTF-16; REGEDIT4 retains its ANSI hexadecimal string payloads.
@@ -147,7 +146,7 @@ public sealed class RegistryFileBuffer
         var bytes = this._encoding.GetBytes(text);
         if (bytes.Length + this._preamble.Length > MaximumBytes)
         {
-            throw new IOException("Registry file preview supports files up to 10 MiB.");
+            throw new IOException(CoreStrings.RegistryFileBufferRegistryFilePreviewSupportsFiles);
         }
 
         return [.. this._preamble, .. bytes];
@@ -158,7 +157,7 @@ public sealed class RegistryFileBuffer
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length > MaximumBytes)
         {
-            throw new IOException("Registry file preview supports files up to 10 MiB.");
+            throw new IOException(CoreStrings.RegistryFileBufferRegistryFilePreviewSupportsFiles);
         }
 
         var bytes = new byte[checked((int)stream.Length)];

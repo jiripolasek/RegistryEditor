@@ -65,7 +65,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     public int RunningWatchCount => this.Watches.Count(watch => watch.IsRunning);
 
     public string RunningWatchText =>
-        $"{this.RunningWatchCount:N0} {(this.RunningWatchCount == 1 ? "watch" : "watches")} running";
+        string.Format(
+            AppStrings.RunningWatchCount, this.RunningWatchCount,
+            (this.RunningWatchCount == 1 ? AppStrings.MainWindowWatch : AppStrings.MainWindowWatches));
 
     public bool HasRunningWatches => this.RunningWatchCount > 0;
 
@@ -726,7 +728,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             token.ThrowIfCancellationRequested();
             if (this.IsClosing || this.CanCloseWindow)
             {
-                throw new InvalidOperationException("The window is closing; its current tabs were kept.");
+                throw new InvalidOperationException(AppStrings.MainWindowWindowClosingItsCurrentTabs);
             }
         }
 
@@ -755,7 +757,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 }
                 catch (Exception error)
                 {
-                    errors.Add("Tab: " + WorkspacesViewModel.Target(location) + " · " + error.Message);
+                    errors.Add(string.Format(AppStrings.WorkspaceTabFailure, WorkspacesViewModel.Target(location), error.Message));
                 }
                 finally
                 {
@@ -790,12 +792,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 catch (Exception error)
                 {
                     errors.Add(
-                        "Search: "
-                        + search.Name
-                        + " · "
-                        + string.Join(", ", search.Roots.Select(WorkspacesViewModel.Target))
-                        + " · "
-                        + error.Message);
+                        string.Format(
+                            AppStrings.WorkspaceSearchFailure, search.Name,
+                            string.Join(", ", search.Roots.Select(WorkspacesViewModel.Target)), error.Message));
                 }
             }
 
@@ -815,7 +814,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
                         if (!await watch.BaselineReady.WaitAsync(token) || !watch.IsRunning)
                         {
-                            throw watch.Error ?? new IOException("The watch stopped before its baseline was ready.");
+                            throw watch.Error ?? new IOException(AppStrings.MainWindowWatchStoppedBeforeItsBaseline);
                         }
 
                         CheckCurrent();
@@ -828,10 +827,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                     catch (Exception error)
                     {
                         errors.Add(
-                            "Watch: "
-                            + WatchSurfaceViewModel.FormatTarget(definition.Location, definition.ValueName)
-                            + " · "
-                            + error.Message);
+                            string.Format(
+                                AppStrings.WorkspaceWatchFailure,
+                                WatchSurfaceViewModel.FormatTarget(definition.Location, definition.ValueName), error.Message));
                     }
                 }
             }
@@ -839,13 +837,15 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             CheckCurrent();
             if (this.IsDialogOpen)
             {
-                throw new InvalidOperationException(
-                    "Another dialog opened while the workspace was preparing. Close it and retry the workspace.");
+                throw new InvalidOperationException(AppStrings.MainWindowAnotherDialogOpenedWhileWorkspace);
             }
 
             foreach (var watch in preparedWatches.Where(watch => !watch.IsRunning))
             {
-                errors.Add("Watch: " + watch.Target + " · " + (watch.Error?.Message ?? "The watch stopped during preparation."));
+                errors.Add(
+                    string.Format(
+                        AppStrings.WorkspaceWatchFailure, watch.Target,
+                        (watch.Error?.Message ?? AppStrings.TheWatchStoppedDuringPreparation)));
             }
 
             foreach (var browser in stagedBrowsers)
@@ -1043,7 +1043,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     {
         if (this.IsClosing || this.CanCloseWindow)
         {
-            throw new InvalidOperationException("Wait until the window has finished closing or cancel closing before starting a watch.");
+            throw new InvalidOperationException(AppStrings.MainWindowWaitUntilWindowHasFinished);
         }
 
         var existing = this.Watches.FirstOrDefault(watch => MatchesWatch(watch, location, valueName));
@@ -1135,7 +1135,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             while (this.Notes.Any(note => note.IsDirty))
             {
                 var error = this.Notes.FirstOrDefault(note => note.SaveError is not null)?.SaveError;
-                var choice = await confirmDirtyNotes(error is null ? null : "Could not save notes: " + error);
+                var choice = await confirmDirtyNotes(error is null ? null : string.Format(AppStrings.CouldNotSaveNotesFormat, error));
                 if (choice == NoteCloseChoice.Cancel)
                 {
                     return false;
@@ -1154,17 +1154,17 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 if (this.OpenTabCount > tabLimit)
                 {
-                    throw new InvalidOperationException("Another tab opened while closing. Review the tabs and close the window again.");
+                    throw new InvalidOperationException(AppStrings.MainWindowAnotherTabOpenedWhileClosing);
                 }
 
                 if (files.Any(model => !model.CanCompleteClose))
                 {
-                    throw new InvalidOperationException("A registry file changed while closing. Review your changes and close again.");
+                    throw new InvalidOperationException(AppStrings.MainWindowRegistryFileChangedWhileClosing);
                 }
 
                 if (this.Notes.Any(note => note.IsDirty && (!discarded.TryGetValue(note, out var text) || text != note.Text)))
                 {
-                    throw new InvalidOperationException("Notes changed while closing. Review your changes and close again.");
+                    throw new InvalidOperationException(AppStrings.MainWindowNotesChangedWhileClosingReview);
                 }
             }
 

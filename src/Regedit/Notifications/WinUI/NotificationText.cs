@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit;
 using System.Globalization;
 using Microsoft.UI.Xaml;
 
@@ -11,30 +12,30 @@ internal static class NotificationText
 {
     private static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Dismiss"] = "Dismiss",
-        ["DismissNotification"] = "Dismiss notification",
-        ["DefaultAction"] = "Default action",
-        ["Progress"] = "Operation progress",
-        ["Busy"] = "Operation in progress",
-        ["ExpandStack"] = "Expand notification stack",
-        ["ExpandStackFormat"] = "Show all {0} notifications",
-        ["CollapseStackFormat"] = "Collapse {0} notifications",
-        ["ExpandedStackHelp"] = "Notifications won't close automatically while you review them.",
-        ["CollapsedStackHelp"] = "Expand the stack to review all active notifications.",
-        ["DismissAll"] = "Dismiss all active notifications",
-        ["HistoryTitleFormat"] = "Notification history ({0})",
-        ["HistoryOmittedFormat"] = "Older notifications removed: {0}.",
-        ["HistoryActive"] = "Active",
-        ["HistoryClosed"] = "Closed",
-        ["HistoryItemFormat"] = "{0} · {1}",
-        ["NotificationNameFormat"] = "{0}: {1}",
-        ["ProgressFormat"] = "{0:P0} complete",
-        ["ProgressWithMessageFormat"] = "{0} · {1:P0} complete",
+        ["Dismiss"] = AppStrings.NotificationDismiss,
+        ["DismissNotification"] = AppStrings.NotificationDismissNotification,
+        ["DefaultAction"] = AppStrings.NotificationDefaultAction,
+        ["Progress"] = AppStrings.NotificationProgress,
+        ["Busy"] = AppStrings.NotificationBusy,
+        ["ExpandStack"] = AppStrings.NotificationExpandStack,
+        ["ExpandStackFormat"] = AppStrings.NotificationExpandStackFormat,
+        ["CollapseStackFormat"] = AppStrings.NotificationCollapseStackFormat,
+        ["ExpandedStackHelp"] = AppStrings.NotificationExpandedStackHelp,
+        ["CollapsedStackHelp"] = AppStrings.NotificationCollapsedStackHelp,
+        ["DismissAll"] = AppStrings.NotificationDismissAll,
+        ["HistoryTitleFormat"] = AppStrings.NotificationHistoryTitleFormat,
+        ["HistoryOmittedFormat"] = AppStrings.NotificationHistoryOmittedFormat,
+        ["HistoryActive"] = AppStrings.NotificationHistoryActive,
+        ["HistoryClosed"] = AppStrings.NotificationHistoryClosed,
+        ["HistoryItemFormat"] = AppStrings.NotificationHistoryItemFormat,
+        ["NotificationNameFormat"] = AppStrings.NotificationNameFormat,
+        ["ProgressFormat"] = AppStrings.NotificationProgressFormat,
+        ["ProgressWithMessageFormat"] = AppStrings.NotificationProgressWithMessageFormat,
         ["SeverityNeutral"] = "",
-        ["SeverityInformation"] = "Information",
-        ["SeveritySuccess"] = "Success",
-        ["SeverityWarning"] = "Warning",
-        ["SeverityError"] = "Error",
+        ["SeverityInformation"] = AppStrings.NotificationSeverityInformation,
+        ["SeveritySuccess"] = AppStrings.NotificationSeveritySuccess,
+        ["SeverityWarning"] = AppStrings.NotificationSeverityWarning,
+        ["SeverityError"] = AppStrings.NotificationSeverityError,
     };
 
     internal static string Get(ResourceDictionary? strings, string key)

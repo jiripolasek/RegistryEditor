@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -425,7 +426,7 @@ public partial class HexEditor : UserControl
 
     private void UpdateStatus()
     {
-        var mode = this._ascii ? "ASCII" : "Hex";
+        var mode = this._ascii ? AppStrings.ASCII : AppStrings.Hex;
         string value;
         try
         {
@@ -454,31 +455,33 @@ public partial class HexEditor : UserControl
         this._automationValue = value;
         this._automationReadOnly = readOnly;
 
-        var status = value.Length == 0 ? $"{mode}, end of data" : $"{mode}, offset {this._buffer.Caret:X}, byte {value}";
+        var status = value.Length == 0
+            ? string.Format(AppStrings.HexEndOfData, mode)
+            : string.Format(AppStrings.HexByteAtOffset, mode, this._buffer.Caret, value);
         if (this.SelectionLength > 1)
         {
-            status += $", {this.SelectionLength:N0} bytes selected";
+            status += string.Format(AppStrings.HexBytesSelected, this.SelectionLength);
         }
         else if (!this._ascii && !this.IsReadOnly && value.Length > 0)
         {
-            status += this._buffer.LowNibble ? ", low digit" : ", high digit";
+            status += this._buffer.LowNibble ? AppStrings.LowDigit : AppStrings.HighDigit;
         }
 
         if (this.IsReadOnly)
         {
-            status += ", read-only";
+            status += AppStrings.ReadOnly;
         }
         else if (this.Document is not null && !this._buffer.CanResize)
         {
-            status += ", fixed length";
+            status += AppStrings.FixedLength;
         }
         else if (value.Length == 0 && this.MaxLength > 0 && this._buffer.Length >= this.MaxLength)
         {
-            status += $", maximum length {this.MaxLength:N0} bytes";
+            status += string.Format(AppStrings.HexMaximumLength, this.MaxLength);
         }
         else if (this.SelectionLength == 0 && this._buffer.CanWriteByte(this._buffer.Caret))
         {
-            status += ", type to append";
+            status += AppStrings.TypeToAppend;
         }
 
         this.ShowStatus(status);

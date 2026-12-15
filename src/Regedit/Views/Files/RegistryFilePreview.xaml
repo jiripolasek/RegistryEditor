@@ -263,8 +263,8 @@
                     AccessKey="F"
                     AutomationProperties.AutomationId="RegFileMenu"
                     IsAccessKeyScope="True"
-                    Label="File"
-                    ToolTipService.ToolTip="File commands">
+                    Label="{resources:Localize Key=File}"
+                    ToolTipService.ToolTip="{resources:Localize Key=FileCommands}">
                     <AppBarButton.Resources>
                         <Visibility x:Key="AppBarButtonHasFlyoutChevronVisibility">Visible</Visibility>
                         <x:String x:Key="AppBarButtonFlyoutGlyph">&#xE70D;</x:String>
@@ -282,7 +282,7 @@
                                 Click="Command_Click"
                                 Command="{x:Bind ViewModel.OpenCommand}"
                                 KeyboardAcceleratorTextOverride="Ctrl+O"
-                                Text="Open…">
+                                Text="{resources:Localize Key=OpenEllipsis}">
                                 <MenuFlyoutItem.Icon>
                                     <shared:CommandIcon Symbol="OpenFile" />
                                 </MenuFlyoutItem.Icon>
@@ -292,7 +292,7 @@
                                 AutomationProperties.AutomationId="RegFileReload"
                                 Click="Command_Click"
                                 Command="{x:Bind ViewModel.ReloadCommand}"
-                                Text="Reload">
+                                Text="{resources:Localize Key=Reload}">
                                 <MenuFlyoutItem.Icon>
                                     <shared:CommandIcon Symbol="Refresh" />
                                 </MenuFlyoutItem.Icon>
@@ -305,7 +305,7 @@
                                 Click="Command_Click"
                                 Command="{x:Bind ViewModel.SaveCommand}"
                                 KeyboardAcceleratorTextOverride="Ctrl+S"
-                                Text="Save">
+                                Text="{resources:Localize Key=Save}">
                                 <MenuFlyoutItem.Icon>
                                     <shared:CommandIcon Symbol="Save" />
                                 </MenuFlyoutItem.Icon>
@@ -316,7 +316,7 @@
                                 Click="Command_Click"
                                 Command="{x:Bind ViewModel.SaveAsCommand}"
                                 KeyboardAcceleratorTextOverride="Ctrl+Shift+S"
-                                Text="Save as…">
+                                Text="{resources:Localize Key=SaveAsEllipsis}">
                                 <MenuFlyoutItem.Icon>
                                     <shared:CommandIcon Symbol="SaveLocal" />
                                 </MenuFlyoutItem.Icon>
@@ -328,7 +328,7 @@
                                 Click="Command_Click"
                                 Command="{x:Bind ViewModel.SettingsCommand}"
                                 KeyboardAcceleratorTextOverride="Ctrl+,"
-                                Text="Settings…">
+                                Text="{resources:Localize Key=SettingsEllipsis}">
                                 <MenuFlyoutItem.Icon>
                                     <shared:CommandIcon Symbol="Setting" />
                                 </MenuFlyoutItem.Icon>
@@ -340,7 +340,7 @@
                                 Click="Command_Click"
                                 Command="{x:Bind ViewModel.CloseCommand}"
                                 KeyboardAcceleratorTextOverride="Ctrl+W"
-                                Text="Close">
+                                Text="{resources:Localize Key=Close}">
                                 <MenuFlyoutItem.Icon>
                                     <shared:CommandIcon Symbol="Cancel" />
                                 </MenuFlyoutItem.Icon>
@@ -355,8 +355,8 @@
                     AutomationProperties.AutomationId="RegFileUndo"
                     Click="Command_Click"
                     Command="{x:Bind ViewModel.UndoCommand}"
-                    Label="Undo"
-                    ToolTipService.ToolTip="Undo source edit (Ctrl+Z)"
+                    Label="{resources:Localize Key=Undo}"
+                    ToolTipService.ToolTip="{resources:Localize Key=UndoSourceEditCtrlZ}"
                     Visibility="{x:Bind ViewModel.HasFileLayout}">
                     <AppBarButton.Icon>
                         <shared:CommandIcon Symbol="Undo" />
@@ -368,8 +368,8 @@
                     AutomationProperties.AutomationId="RegFileRedo"
                     Click="Command_Click"
                     Command="{x:Bind ViewModel.RedoCommand}"
-                    Label="Redo"
-                    ToolTipService.ToolTip="Redo source edit (Ctrl+Y)"
+                    Label="{resources:Localize Key=Redo}"
+                    ToolTipService.ToolTip="{resources:Localize Key=RedoSourceEditCtrlY}"
                     Visibility="{x:Bind ViewModel.HasFileLayout}">
                     <AppBarButton.Icon>
                         <shared:CommandIcon Symbol="Redo" />
@@ -382,7 +382,7 @@
                     AutomationProperties.AutomationId="RegFileOpenKey"
                     Click="Command_Click"
                     Command="{x:Bind ViewModel.OpenKeyCommand}"
-                    Label="Open key in registry">
+                    Label="{resources:Localize Key=OpenKeyInRegistry}">
                     <AppBarButton.Icon>
                         <shared:CommandIcon Symbol="Go" />
                     </AppBarButton.Icon>
@@ -399,7 +399,7 @@
                             Padding="0"
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="RegFileLayoutModes"
-                            AutomationProperties.Name="View layout"
+                            AutomationProperties.Name="{resources:Localize Key=ViewLayout}"
                             SelectionMode="Single">
                             <toolkit:SegmentedItem
                                 x:Name="EditorOnlyMode"
@@ -408,9 +408,9 @@
                                 AccessKey="1"
                                 AccessKeyInvoked="Layout_AccessKeyInvoked"
                                 AutomationProperties.AutomationId="RegFileLayoutEditor"
-                                AutomationProperties.Name="Editor only"
+                                AutomationProperties.Name="{resources:Localize Key=EditorOnly}"
                                 GotFocus="LayoutItem_GotFocus"
-                                ToolTipService.ToolTip="Show editor only">
+                                ToolTipService.ToolTip="{resources:Localize Key=ShowEditorOnly}">
                                 <toolkit:SegmentedItem.Icon>
                                     <SymbolIcon Symbol="AlignLeft" />
                                 </toolkit:SegmentedItem.Icon>
@@ -422,9 +422,9 @@
                                 AccessKey="2"
                                 AccessKeyInvoked="Layout_AccessKeyInvoked"
                                 AutomationProperties.AutomationId="RegFileLayoutBoth"
-                                AutomationProperties.Name="Editor and preview"
+                                AutomationProperties.Name="{resources:Localize Key=EditorAndPreview}"
                                 GotFocus="LayoutItem_GotFocus"
-                                ToolTipService.ToolTip="Show editor and preview">
+                                ToolTipService.ToolTip="{resources:Localize Key=ShowEditorAndPreview}">
                                 <toolkit:SegmentedItem.Icon>
                                     <SymbolIcon Symbol="TwoPage" />
                                 </toolkit:SegmentedItem.Icon>
@@ -436,9 +436,9 @@
                                 AccessKey="3"
                                 AccessKeyInvoked="Layout_AccessKeyInvoked"
                                 AutomationProperties.AutomationId="RegFileLayoutPreview"
-                                AutomationProperties.Name="Preview only"
+                                AutomationProperties.Name="{resources:Localize Key=PreviewOnly}"
                                 GotFocus="LayoutItem_GotFocus"
-                                ToolTipService.ToolTip="Show preview only">
+                                ToolTipService.ToolTip="{resources:Localize Key=ShowPreviewOnly}">
                                 <toolkit:SegmentedItem.Icon>
                                     <SymbolIcon Symbol="Preview" />
                                 </toolkit:SegmentedItem.Icon>
@@ -450,9 +450,9 @@
                                 AccessKey="4"
                                 AccessKeyInvoked="Layout_AccessKeyInvoked"
                                 AutomationProperties.AutomationId="RegFileLayoutAllChanges"
-                                AutomationProperties.Name="All changes"
+                                AutomationProperties.Name="{resources:Localize Key=AllChanges}"
                                 GotFocus="LayoutItem_GotFocus"
-                                ToolTipService.ToolTip="Show all changes grouped by key">
+                                ToolTipService.ToolTip="{resources:Localize Key=ShowAllChangesGroupedByKey}">
                                 <toolkit:SegmentedItem.Icon>
                                     <FontIcon FontSize="16" Glyph="&#xE8FD;" />
                                 </toolkit:SegmentedItem.Icon>
@@ -516,7 +516,7 @@
                         <TextBlock
                             VerticalAlignment="Center"
                             FontWeight="SemiBold"
-                            Text="Source" />
+                            Text="{resources:Localize Key=Source}" />
                         <TextBlock
                             x:Name="FilePathDisplay"
                             Grid.Column="1"
@@ -536,7 +536,7 @@
                         <editor:CodeEditorControl
                             x:Name="SourceEditor"
                             AutomationProperties.AutomationId="RegFileSource"
-                            AutomationProperties.Name="Editable registry file source"
+                            AutomationProperties.Name="{resources:Localize Key=EditableRegistryFileSource}"
                             HighlightingLanguage="registry" />
                     </Grid>
                     <Expander
@@ -553,7 +553,7 @@
                         Visibility="{x:Bind ViewModel.HasDiagnostics, Mode=OneWay}">
                         <Expander.Header>
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <TextBlock FontWeight="SemiBold" Text="Problems" />
+                                <TextBlock FontWeight="SemiBold" Text="{resources:Localize Key=Problems}" />
                                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DiagnosticsSummary, Mode=OneWay}" />
                             </StackPanel>
                         </Expander.Header>
@@ -562,7 +562,7 @@
                             MaxHeight="144"
                             HorizontalContentAlignment="Stretch"
                             AutomationProperties.AutomationId="RegFileProblemsList"
-                            AutomationProperties.Name="Registry file errors. Select an error to go to its source line."
+                            AutomationProperties.Name="{resources:Localize Key=RegistryFilePreviewRegistryFileErrorsSelectError}"
                             IsEnabled="{x:Bind ViewModel.CanNavigateDiagnostics, Mode=OneWay}"
                             IsItemClickEnabled="True"
                             ItemClick="Problem_ItemClick"
@@ -575,7 +575,7 @@
                 x:Name="SourceDivider"
                 Grid.Column="1"
                 AutomationProperties.AutomationId="RegFileSourceResize"
-                AutomationProperties.Name="Resize source and preview"
+                AutomationProperties.Name="{resources:Localize Key=ResizeSourceAndPreview}"
                 DragDelta="SourceResize_DragDelta"
                 PreviewKeyDown="SourceResize_KeyDown"
                 ResizeDirection="Horizontal" />
@@ -590,7 +590,7 @@
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
                     AutomationProperties.AutomationId="RegFileMetadata"
-                    Header="About this file"
+                    Header="{resources:Localize Key=AboutThisFile}"
                     IsExpanded="True"
                     Visibility="Collapsed">
                     <ScrollViewer
@@ -620,7 +620,7 @@
                             <TextBlock
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Notes supplied by this file." />
+                                Text="{resources:Localize Key=NotesSuppliedByThisFile}" />
                         </StackPanel>
                     </ScrollViewer>
                 </Expander>
@@ -667,13 +667,13 @@
                                 AutomationProperties.AutomationId="RegFileKeysHeading"
                                 AutomationProperties.HeadingLevel="Level2"
                                 FontWeight="SemiBold"
-                                Text="Keys" />
+                                Text="{resources:Localize Key=Keys}" />
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Read-only preview" />
+                                Text="{resources:Localize Key=ReadOnlyPreview}" />
                         </Grid>
                         <TreeView
                             x:Name="Keys"
@@ -682,7 +682,7 @@
                             Margin="0,0,0,8"
                             AllowDrop="False"
                             AutomationProperties.AutomationId="RegFileKeys"
-                            AutomationProperties.Name="Registry keys in the file"
+                            AutomationProperties.Name="{resources:Localize Key=RegistryKeysInTheFile}"
                             CanDragItems="False"
                             CanReorderItems="False"
                             SelectionChanged="Keys_SelectionChanged"
@@ -700,7 +700,7 @@
                             Margin="12,12,20,0"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="Open a .reg file to preview its keys."
+                            Text="{resources:Localize Key=RegistryFilePreviewOpenRegFilePreviewIts}"
                             TextWrapping="Wrap" />
                         <Grid
                             x:Name="KeysSplitter"
@@ -715,7 +715,7 @@
                             <shared:ResizeThumb
                                 x:Name="ValuesDivider"
                                 AutomationProperties.AutomationId="RegFileValuesResize"
-                                AutomationProperties.Name="Resize keys and values"
+                                AutomationProperties.Name="{resources:Localize Key=ResizeKeysAndValues}"
                                 DragDelta="ValuesResize_DragDelta"
                                 PreviewKeyDown="ValuesResize_KeyDown"
                                 ResizeDirection="Vertical" />
@@ -744,7 +744,7 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 IsTextSelectionEnabled="True"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Select a key to see its file instructions."
+                                Text="{resources:Localize Key=RegistryFilePreviewSelectKeySeeItsFile}"
                                 TextTrimming="CharacterEllipsis"
                                 TextWrapping="NoWrap" />
                         </Grid>
@@ -754,7 +754,7 @@
                             Grid.Column="2"
                             Margin="0,0,0,4"
                             AutomationProperties.AutomationId="RegFileValues"
-                            AutomationProperties.Name="Read-only file instructions in source order"
+                            AutomationProperties.Name="{resources:Localize Key=RegistryFilePreviewReadOnlyFileInstructionsSource}"
                             ColumnSpacing="4"
                             SelectionMode="Single"
                             ShowColumns="True" />
@@ -813,7 +813,7 @@
                 Click="ShowProblems_Click"
                 Command="{x:Bind ViewModel.ShowProblemsCommand}"
                 Style="{StaticResource StatusButtonStyle}"
-                ToolTipService.ToolTip="Show file errors (Alt+D). Import is unavailable until they are fixed."
+                ToolTipService.ToolTip="{resources:Localize Key=RegistryFilePreviewShowFileErrorsAltD}"
                 Visibility="{x:Bind ViewModel.HasDiagnostics, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon
@@ -848,7 +848,7 @@
                 AutomationProperties.Name="{x:Bind ViewModel.TargetViewHelp, Mode=OneWay}"
                 Content="{x:Bind ViewModel.TargetViewLabel, Mode=OneWay}"
                 Style="{StaticResource StatusButtonStyle}"
-                ToolTipService.ToolTip="Choose the registry view for import">
+                ToolTipService.ToolTip="{resources:Localize Key=ChooseTheRegistryViewForImport}">
                 <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedLeft">
                         <ToggleMenuFlyoutItem
@@ -856,13 +856,13 @@
                             Click="Command_Click"
                             Command="{x:Bind ViewModel.SelectRegistry64Command}"
                             IsChecked="{x:Bind ViewModel.IsRegistry64, Mode=OneWay}"
-                            Text="64-bit registry" />
+                            Text="{resources:Localize Key=Browser64BitRegistry}" />
                         <ToggleMenuFlyoutItem
                             x:Name="Registry32Choice"
                             Click="Command_Click"
                             Command="{x:Bind ViewModel.SelectRegistry32Command}"
                             IsChecked="{x:Bind ViewModel.IsRegistry32, Mode=OneWay}"
-                            Text="32-bit registry" />
+                            Text="{resources:Localize Key=Browser32BitRegistry}" />
                     </MenuFlyout>
                 </Button.Flyout>
             </Button>
@@ -872,7 +872,7 @@
                 VerticalAlignment="Center"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource CaptionTextBlockStyle}"
-                Text="This computer" />
+                Text="{resources:Localize Key=ThisComputer}" />
         </Grid>
         <notifications:NotificationHost
             x:Name="NotificationOverlay"

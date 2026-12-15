@@ -45,11 +45,11 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     public override BulkObservableCollection<InvestigationRow> DisplayRows =>
         this._filterText.Length == 0 ? this.Rows : this._filteredRows;
 
-    public override string DisplayEmptyTitle => this._filterText.Length == 0 ? this.EmptyTitle : "No results match the filter";
+    public override string DisplayEmptyTitle => this._filterText.Length == 0 ? this.EmptyTitle : AppStrings.NoResultsMatchTheFilter;
 
     public override string DisplayEmptyDescription => this._filterText.Length == 0
         ? this.EmptyDescription
-        : "Try a different name, path or data text.";
+        : AppStrings.SearchResultsTryDifferentNamePathData;
 
     public override string HeaderTitle => this._filterText.Length == 0
         ? $"{this.Title} ({this.Rows.Count:N0})"
@@ -65,6 +65,15 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
     internal override IRelayCommand ActivateCommand => this.OpenCommand;
 
+    private bool CanInspectCurrentValue => !this.IsClosed
+                                           && this._readValue is not null
+                                           && this.Selected is
+                                               [{ Source: RegistrySearchMatch { ValuePreview: not null, ValueName: not null } } row]
+                                           && !this._inspecting.Contains(row);
+
+    private RegistrySearchMatch? SelectedNavigableMatch =>
+        this.Selected is [{ Source: RegistrySearchMatch { CanNavigate: true } match }] ? match : null;
+
     internal SearchResultsViewModel(
         SavedSearch search,
         InvestigationStore store,
@@ -74,8 +83,10 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         Func<SavedSearch, Action<RegistrySearchMatch[]>, CancellationToken, Task<RegistrySearchResults>>? findProgressively = null,
         Func<RegistryLocation, string, RegistryValue?>? readValue = null,
         InspectionHistoryStore? inspectionHistory = null)
-        : base("Find: " + SearchQueryText.Format(search.Options, quotePlainText: false),
-            "Scope: " + Scope(search), "Ready to search", "Choose Run search to scan the saved scope.")
+        : base(
+            string.Format(AppStrings.FindFormat, SearchQueryText.Format(search.Options, quotePlainText: false)),
+            string.Format(AppStrings.ScopeFormat, Scope(search)), AppStrings.ReadyToSearch,
+            AppStrings.SearchResultsChooseRunSearchScanSaved)
     {
         this.Search = search;
         this._connection = RemoteRegistryCredentials.Retain(search.Roots.Select(root => root.Machine));
@@ -176,7 +187,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     {
         return string.Join(
             ", ",
-            query.Roots.Select(root => root.Address + (root.View == Microsoft.Win32.RegistryView.Registry32 ? " · 32-bit" : " · 64-bit")));
+            query.Roots.Select(root =>
+                root.Address
+                + (root.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix)));
     }
 
     private bool IsCurrent(int run)
@@ -196,9 +209,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         var run = ++this._run;
         var scope = Scope(this.Search);
         this.RunStarted?.Invoke();
-        this.Description = "Searching · " + scope;
-        this.EmptyTitle = "Searching the registry…";
-        this.EmptyDescription = "Cancel search to stop the scan. Earlier results remain available.";
+        this.Description = string.Format(AppStrings.SearchingFormat, scope);
+        this.EmptyTitle = AppStrings.SearchingTheRegistryEllipsis;
+        this.EmptyDescription = AppStrings.SearchResultsCancelSearchStopScanEarlier;
         try
         {
             var (result, published) = await this.FindAsync(run, token);
@@ -232,29 +245,38 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
                 return;
             }
 
-            var journalStatus = result.SkippedJournalEntries == 0 ? string.Empty : $"{result.SkippedJournalEntries:N0} unreadable journal entries skipped · ";
-            var timestampStatus = result.SkippedUnknownTimestamps == 0 ? string.Empty
-                : $"{result.SkippedUnknownTimestamps:N0} keys without timestamps skipped · ";
+            var journalStatus = result.SkippedJournalEntries == 0
+                ? string.Empty
+                : string.Format(AppStrings.SkippedUnreadableJournalCount, result.SkippedJournalEntries);
+            var timestampStatus = result.SkippedUnknownTimestamps == 0
+                ? string.Empty
+                : string.Format(AppStrings.SkippedMissingTimestampCount, result.SkippedUnknownTimestamps);
             var anomalies = this.Search.Options.FindAnomalies;
-            var coverage = anomalies ? this.DescribeAnomalyCoverage(result) : $"{result.SkippedKeys:N0} inaccessible keys skipped";
+            var coverage = anomalies
+                ? this.DescribeAnomalyCoverage(result)
+                : string.Format(AppStrings.SkippedInaccessibleKeyCount, result.SkippedKeys);
             var coverageStatus = coverage.Length == 0 ? string.Empty : coverage + " · ";
-            this.Description = $"{result.Matches.Length:N0} matches · {coverageStatus}{journalStatus}{timestampStatus}{scope}";
-            this.EmptyTitle = anomalies ? "No anomalies found" : "No matches found";
+            this.Description = string.Format(
+                AppStrings.SearchMatchSummary, result.Matches.Length, coverageStatus, journalStatus, timestampStatus, scope);
+            this.EmptyTitle = anomalies ? AppStrings.NoAnomaliesFound : AppStrings.NoMatchesFound;
             this.EmptyDescription = anomalies
                 ? coverage
-                : this.Search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either
-                ? "Try a wider scope or time window. Manage inspection recording in Tools → Recently inspected."
-                : "Try different search text or adjust the scope and filters.";
+                :
+                this.Search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either
+                    ?
+                    AppStrings.SearchResultsTryWiderScopeTimeWindow
+                    : AppStrings.SearchResultsTryDifferentSearchTextAdjust;
             if (result.Truncated)
             {
                 this.Report(
-                    "Result limit reached", anomalies ? "Showing the first 100,000 matches. Choose a smaller scope."
-                        : "Showing the first 100,000 matches. Narrow the search scope or type filters.",
-                    NoticeKind.Warning);
+                    AppStrings.ResultLimitReached,
+                    anomalies
+                        ? AppStrings.SearchResultsShowingFirst100000Matches
+                        : AppStrings.SearchResultsShowingFirst100000MatchesRunAsync, NoticeKind.Warning);
             }
             else if (anomalies && (result.SkippedKeys > 0 || result.SkippedKeyNameBranches > 0))
             {
-                this.Report("Anomaly scan incomplete", coverage, NoticeKind.Warning);
+                this.Report(AppStrings.AnomalyScanIncomplete, coverage, NoticeKind.Warning);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -264,12 +286,12 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
                 return;
             }
 
-            this.Description = $"Search canceled · {this.Rows.Count:N0} matches · {scope}";
-            this.EmptyTitle = "Search canceled";
-            this.EmptyDescription = "Run the search again when you are ready.";
+            this.Description = string.Format(AppStrings.SearchCanceledSummary, this.Rows.Count, scope);
+            this.EmptyTitle = AppStrings.SearchCanceled;
+            this.EmptyDescription = AppStrings.SearchResultsRunSearchAgainWhenYou;
             if (this.Rows.Count > 0)
             {
-                this.Report("Search canceled", "Results already displayed remain available.");
+                this.Report(AppStrings.SearchCanceled, AppStrings.SearchResultsResultsAlreadyDisplayedRemainAvailable);
             }
         }
         catch (Exception ex)
@@ -281,16 +303,16 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
             if (token.IsCancellationRequested)
             {
-                this.Description = $"Search canceled · {this.Rows.Count:N0} matches · {scope}";
-                this.EmptyTitle = "Search canceled";
-                this.EmptyDescription = "Run the search again when you are ready.";
+                this.Description = string.Format(AppStrings.SearchCanceledSummary, this.Rows.Count, scope);
+                this.EmptyTitle = AppStrings.SearchCanceled;
+                this.EmptyDescription = AppStrings.SearchResultsRunSearchAgainWhenYou;
                 return;
             }
 
-            this.Description = "Search failed · " + scope;
-            this.EmptyTitle = "Search could not finish";
-            this.EmptyDescription = "Review the error below before trying again.";
-            this.Report("Search failed", ex.Message, NoticeKind.Error);
+            this.Description = string.Format(AppStrings.SearchFailedFormat, scope);
+            this.EmptyTitle = AppStrings.SearchCouldNotFinish;
+            this.EmptyDescription = AppStrings.SearchResultsReviewErrorBelowBeforeTrying;
+            this.Report(AppStrings.SearchFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -299,12 +321,18 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         var messages = new List<string>(3);
         if (result.SkippedKeys > 0)
         {
-            messages.Add($"{result.SkippedKeys:N0} {(result.SkippedKeys == 1 ? "key" : "keys")} could not be fully checked.");
+            messages.Add(
+                string.Format(
+                    result.SkippedKeys == 1 ? AppStrings.IncompleteKeyCheckSingular : AppStrings.IncompleteKeyCheckPlural,
+                    result.SkippedKeys));
         }
 
         if (result.SkippedKeyNameBranches > 0)
         {
-            messages.Add($"{result.SkippedKeyNameBranches:N0} {(result.SkippedKeyNameBranches == 1 ? "branch" : "branches")} could not be fully checked for embedded NULs.");
+            messages.Add(
+                string.Format(
+                    result.SkippedKeyNameBranches == 1 ? AppStrings.IncompleteBranchCheckSingular : AppStrings.IncompleteBranchCheckPlural,
+                    result.SkippedKeyNameBranches));
         }
 
         if (this.Search.Roots.Any(root => root.Machine is not null))
@@ -363,7 +391,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
                     this.PublishRows(rows, append: true);
                 }
 
-                this.Description = $"Searching · {this.Rows.Count:N0} matches · {Scope(this.Search)}";
+                this.Description = string.Format(AppStrings.SearchProgress, this.Rows.Count, Scope(this.Search));
                 await Task.Yield();
             }
 
@@ -391,14 +419,11 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         this.InspectCurrentValueCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanInspectCurrentValue => !this.IsClosed && this._readValue is not null
-        && this.Selected is [{ Source: RegistrySearchMatch { ValuePreview: not null, ValueName: not null } } row]
-        && !this._inspecting.Contains(row);
-
     [RelayCommand(CanExecute = nameof(CanInspectCurrentValue), AllowConcurrentExecutions = true)]
     private async Task InspectCurrentValueAsync(CancellationToken token)
     {
-        if (this.IsClosed || this._readValue is not { } readValue
+        if (this.IsClosed
+            || this._readValue is not { } readValue
             || this.Selected is not [{ Source: RegistrySearchMatch { ValuePreview: not null, ValueName: { } name } match } row]
             || !this._inspecting.Add(row))
         {
@@ -417,18 +442,19 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
             if (value is null)
             {
-                this.Report("Value no longer exists", match.Location.Address, NoticeKind.Warning);
+                this.Report(AppStrings.ValueNoLongerExists, match.Location.Address, NoticeKind.Warning);
             }
             else if (this.InspectCurrentValueRequested is { } show)
             {
                 Task? recording = null;
-                await show(RegistryEntry.ForValue(value, null, match.Location), () =>
-                {
-                    if (recording is null && !token.IsCancellationRequested && this._inspectionHistory is { } history)
+                await show(
+                    RegistryEntry.ForValue(value, null, match.Location), () =>
                     {
-                        recording = history.RecordAsync(match.Location, name);
-                    }
-                });
+                        if (recording is null && !token.IsCancellationRequested && this._inspectionHistory is { } history)
+                        {
+                            recording = history.RecordAsync(match.Location, name);
+                        }
+                    });
                 if (recording is not null)
                 {
                     await recording;
@@ -439,7 +465,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         {
             if (!token.IsCancellationRequested)
             {
-                this.Report("Could not inspect current value", error.Message, NoticeKind.Error);
+                this.Report(AppStrings.CouldNotInspectCurrentValue, error.Message, NoticeKind.Error);
             }
         }
         finally
@@ -448,9 +474,6 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             this.InspectCurrentValueCommand.NotifyCanExecuteChanged();
         }
     }
-
-    private RegistrySearchMatch? SelectedNavigableMatch =>
-        this.Selected is [{ Source: RegistrySearchMatch { CanNavigate: true } match }] ? match : null;
 
     private bool CanOpenSelected() => !this.IsClosed && this.SelectedNavigableMatch is not null;
 
@@ -474,7 +497,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         {
             if (navigation == this._navigation && !token.IsCancellationRequested)
             {
-                this.Report("Could not open result", match.Location.Address + "\n" + error.Message, NoticeKind.Error);
+                this.Report(AppStrings.CouldNotOpenResult, match.Location.Address + "\n" + error.Message, NoticeKind.Error);
             }
         }
     }
@@ -500,7 +523,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     [RelayCommand]
     private void CopyQuery()
     {
-        this.CopyText(SearchQueryText.Format(this.Search.Options), null, null, "Could not copy the query");
+        this.CopyText(SearchQueryText.Format(this.Search.Options), null, null, AppStrings.CouldNotCopyTheQuery);
     }
 
     [RelayCommand]
@@ -511,12 +534,12 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             if (await this.RequestNameAsync(this.Search.Name) is { } name && !this.IsClosed)
             {
                 this._store.SaveSearch(this.Search with { Name = name.Trim() });
-                this.Report("Search saved", name.Trim(), NoticeKind.Success);
+                this.Report(AppStrings.SearchSaved, name.Trim(), NoticeKind.Success);
             }
         }
         catch (Exception ex)
         {
-            this.Report("Could not save search", ex.Message, NoticeKind.Error);
+            this.Report(AppStrings.CouldNotSaveSearch, ex.Message, NoticeKind.Error);
         }
     }
 

@@ -23,13 +23,13 @@ public sealed partial class BrowserViewModel
 
     internal Func<string, string, Task<bool>>? ConfirmHistoryChange { get; set; }
 
-    public string UndoLabel => HistoryLabel(this._undoEdits, "Undo");
+    public string UndoLabel => HistoryLabel(this._undoEdits, AppStrings.Undo);
 
-    public string RedoLabel => HistoryLabel(this._redoEdits, "Redo");
+    public string RedoLabel => HistoryLabel(this._redoEdits, AppStrings.Redo);
 
-    public string UndoHelp => HistoryHelp(this._undoEdits, "Undo", "Ctrl+Z");
+    public string UndoHelp => HistoryHelp(this._undoEdits, AppStrings.Undo, "Ctrl+Z", AppStrings.NoEditsToUndo);
 
-    public string RedoHelp => HistoryHelp(this._redoEdits, "Redo", "Ctrl+Y");
+    public string RedoHelp => HistoryHelp(this._redoEdits, AppStrings.Redo, "Ctrl+Y", AppStrings.NoEditsToRedo);
 
     private bool CanUndo => this.CanPrompt && this._undoEdits.LastOrDefault() is { BlockedReason: null };
 
@@ -37,23 +37,34 @@ public sealed partial class BrowserViewModel
 
     private static string HistoryLabel(List<EditAction> stack, string verb)
     {
-        return stack.LastOrDefault() is { } edit ? edit.BlockedReason is null ? verb + " " + edit.Label : verb + " unavailable" : verb;
+        if (stack.LastOrDefault() is not { } edit)
+        {
+            return verb;
+        }
+
+        return edit.BlockedReason is null
+            ? string.Format(AppStrings.HistoryAction, verb, edit.Label)
+            : string.Format(AppStrings.HistoryActionUnavailable, verb);
     }
 
     private static string HistoryTarget(EditAction edit)
     {
         return edit.Target.Address
-               + $" · {edit.Target.Machine ?? "This computer"}"
-               + $" · {(edit.Target.View == RegistryView.Registry32 ? "32-bit" : "64-bit")} registry"
-               + (edit.ValueName is null ? string.Empty : "\n" + (edit.ValueName.Length == 0 ? "(Default)" : edit.ValueName));
+               + $" · {edit.Target.Machine ?? AppStrings.ThisComputer}"
+               + string.Format(
+                   AppStrings.RegistryViewSuffix,
+                   (edit.Target.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit))
+               + (edit.ValueName is null
+                   ? string.Empty
+                   : "\n" + (edit.ValueName.Length == 0 ? AppStrings.DefaultValueName : edit.ValueName));
     }
 
-    private static string HistoryHelp(List<EditAction> stack, string verb, string shortcut)
+    private static string HistoryHelp(List<EditAction> stack, string verb, string shortcut, string emptyMessage)
     {
         return stack.LastOrDefault() is { } edit
             ? $"{HistoryLabel(stack, verb)} ({shortcut})\n{HistoryTarget(edit)}"
               + (edit.BlockedReason is null ? string.Empty : "\n" + edit.BlockedReason)
-            : $"{verb} ({shortcut})\nNo edits to {verb.ToLowerInvariant()} in this tab.";
+            : string.Format(emptyMessage, shortcut);
     }
 
     private void HistoryChanged()
@@ -76,28 +87,27 @@ public sealed partial class BrowserViewModel
 
         if (!succeeded || changed.Any(entry => entry.After is null || entry.Error is not null))
         {
-            this.BlockHistory(
-                changed, "An edit failed or its final state could not be recorded. Inspect it in the Journal before continuing.");
+            this.BlockHistory(changed, AppStrings.BrowserEditFailedItsFinalState);
             return;
         }
 
         var entry = changed[0];
         var scope = entry.Before[0].Scope;
         var value = scope.ValueNames?.FirstOrDefault();
-        var name = value is null ? scope.Location.Name : value.Length == 0 ? "(Default)" : value;
+        var name = value is null ? scope.Location.Name : value.Length == 0 ? AppStrings.DefaultValueName : value;
         var label = changed.Length > 1
-            ? $"delete {changed.Length} items"
+            ? string.Format(AppStrings.BrowserDeleteItemsFormat, changed.Length)
             : entry.OperationKind switch
             {
-                JournalOperation.CreateKey => $"create key “{name}”",
-                JournalOperation.RenameKey => $"rename key “{name}”",
-                JournalOperation.DeleteKey => $"delete key “{name}”",
-                JournalOperation.CopyKey => $"paste key “{name}”",
-                JournalOperation.CreateValue => $"create “{name}”",
-                JournalOperation.EditValue => $"edit “{name}”",
-                JournalOperation.RenameValue => $"rename “{name}”",
-                JournalOperation.DeleteValue => $"delete “{name}”",
-                _ => entry.Operation.ToLowerInvariant()
+                JournalOperation.CreateKey => string.Format(AppStrings.BrowserCreateKeyFormat, name),
+                JournalOperation.RenameKey => string.Format(AppStrings.BrowserRenameKeyFormat, name),
+                JournalOperation.DeleteKey => string.Format(AppStrings.BrowserDeleteKeyFormat, name),
+                JournalOperation.CopyKey => string.Format(AppStrings.BrowserPasteKeyFormat, name),
+                JournalOperation.CreateValue => string.Format(AppStrings.BrowserCreateFormat, name),
+                JournalOperation.EditValue => string.Format(AppStrings.BrowserEditFormat, name),
+                JournalOperation.RenameValue => string.Format(AppStrings.BrowserRenameFormat, name),
+                JournalOperation.DeleteValue => string.Format(AppStrings.BrowserDeleteFormat, name),
+                _ => entry.DisplayOperation
             };
         this._undoEdits.Add(
             new EditAction(
@@ -113,10 +123,11 @@ public sealed partial class BrowserViewModel
         this._historyJournalEntry = entry.Id;
         this._undoEdits.Add(
             new EditAction(
-                recorded.Select(item => item.Id).ToArray(), "incomplete edit", entry.Before[0].Scope.Location, null, false, reason));
+                recorded.Select(item => item.Id).ToArray(), AppStrings.BrowserIncompleteEdit, entry.Before[0].Scope.Location, null, false,
+                reason));
         this._redoEdits.Clear();
         this.HistoryChanged();
-        this.HistoryNotice?.Invoke("Undo history needs review", reason, true);
+        this.HistoryNotice?.Invoke(AppStrings.UndoHistoryNeedsReview, reason, true);
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
@@ -140,7 +151,7 @@ public sealed partial class BrowserViewModel
             return;
         }
 
-        var verb = redo ? "Redo" : "Undo";
+        var verb = redo ? AppStrings.Redo : AppStrings.Undo;
         this.CanPrompt = false;
         var recorded = new List<JournalEntry>();
         try
@@ -148,9 +159,8 @@ public sealed partial class BrowserViewModel
             if (edit.HasKeys
                 && this.ConfirmHistoryChange is { } confirm
                 && !await confirm(
-                    verb + " " + edit.Label + "?",
-                    HistoryTarget(edit)
-                    + "\n\nThis can change an entire key and its subkeys. Registry writes are not atomic. Recreated keys restore owner, group and access rules, but not auditing or other key metadata."))
+                    string.Format(AppStrings.ConfirmHistoryAction, verb, edit.Label),
+                    string.Format(AppStrings.ConfirmBranchHistoryChange, HistoryTarget(edit))))
             {
                 return;
             }
@@ -183,13 +193,12 @@ public sealed partial class BrowserViewModel
 
                 if (changed.Length > 0)
                 {
-                    this.BlockHistory(
-                        changed, verb + " may have partially changed the registry. Inspect the Journal before recovery. " + ex.Message);
+                    this.BlockHistory(changed, string.Format(AppStrings.HistoryChangeIncomplete, verb, ex.Message));
                     await this.RefreshHistoryViewsAsync(recorded);
                 }
                 else
                 {
-                    this.HistoryNotice?.Invoke("Cannot " + verb.ToLowerInvariant(), ex.Message, true);
+                    this.HistoryNotice?.Invoke(redo ? AppStrings.CannotRedo : AppStrings.CannotUndo, ex.Message, true);
                 }
 
                 return;
@@ -209,7 +218,7 @@ public sealed partial class BrowserViewModel
             this.RegistryChanged?.Invoke(this, EventArgs.Empty);
             if (await this.RefreshHistoryViewsAsync(recorded) && !this._closed)
             {
-                var title = redo ? "Change redone" : "Change undone";
+                var title = redo ? AppStrings.ChangeRedone : AppStrings.ChangeUndone;
                 this.Status = title + ": " + edit.Label;
                 this.HistoryNotice?.Invoke(title, edit.Label + "\n" + HistoryTarget(edit), false);
             }
@@ -234,7 +243,7 @@ public sealed partial class BrowserViewModel
         {
             this.EditFailed?.Invoke(ex);
             this.HistoryNotice?.Invoke(
-                "Couldn't refresh the view", "The registry has changed. Review the Journal to confirm the result.\n" + ex.Message, true);
+                AppStrings.CouldntRefreshTheView, string.Format(AppStrings.BrowserRegistryHasChangedReviewJournalFormat, ex.Message), true);
             return false;
         }
     }

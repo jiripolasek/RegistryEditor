@@ -20,6 +20,9 @@ public sealed record OmniboxItem(string Label, string Address)
 
     public string? Group { get; init; }
 
+    /// <summary>Stable group key for preview limits and expansion. Defaults to the group heading.</summary>
+    public string? GroupId { get; init; }
+
     public ICommand? Command { get; init; }
 
     public object? CommandParameter { get; init; }
@@ -30,6 +33,7 @@ public sealed record OmniboxItem(string Label, string Address)
     public bool HasActions => !string.IsNullOrEmpty(this.ActionsKey);
 
     internal OmniboxScope? Scope { get; init; }
+
     internal OmniboxItem? FirstHiddenResult { get; init; }
 
     public override string ToString()

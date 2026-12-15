@@ -35,7 +35,7 @@ internal sealed class BrowserTab : WindowTab
     private void BrowserNavigated(object? sender, EventArgs args)
     {
         var browser = this.Browser;
-        this._header = (browser.Title, browser.Location.Address + (browser.Is32Bit ? " · 32-bit registry" : string.Empty));
+        this._header = (browser.Title, browser.Location.Address + (browser.Is32Bit ? AppStrings.Registry32BitSuffix : string.Empty));
         var computer = browser.Location.Machine;
         if (computer is not null && !this._connections.ContainsKey(computer))
         {

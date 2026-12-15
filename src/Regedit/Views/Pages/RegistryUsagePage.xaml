@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="using:JPSoftworks.Regedit.Core.Registry"
     xmlns:lists="using:JPSoftworks.Regedit.Controls.Lists"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:local="using:JPSoftworks.Regedit.Views.Pages"
     xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:tools="using:JPSoftworks.Regedit.Views.Tools"
@@ -77,7 +78,7 @@
                         Command="{x:Bind ViewModel.ScanCommand}"
                         CommandParameter="{x:Bind ViewModel.BackTarget, Mode=OneWay}"
                         KeyboardAcceleratorTextOverride="Alt+Left"
-                        Label="Back">
+                        Label="{loc:Localize Key=Back}">
                         <AppBarButton.Icon>
                             <shared:CommandIcon Symbol="Back" />
                         </AppBarButton.Icon>
@@ -87,7 +88,7 @@
                         Command="{x:Bind ViewModel.ScanCommand}"
                         CommandParameter="{x:Bind ViewModel.ForwardTarget, Mode=OneWay}"
                         KeyboardAcceleratorTextOverride="Alt+Right"
-                        Label="Forward">
+                        Label="{loc:Localize Key=Forward}">
                         <AppBarButton.Icon>
                             <shared:CommandIcon Symbol="Forward" />
                         </AppBarButton.Icon>
@@ -97,7 +98,7 @@
                         Command="{x:Bind ViewModel.ScanCommand}"
                         CommandParameter="{x:Bind ViewModel.UpTarget, Mode=OneWay}"
                         KeyboardAcceleratorTextOverride="Alt+Up"
-                        Label="Up">
+                        Label="{loc:Localize Key=Up}">
                         <AppBarButton.Icon>
                             <shared:CommandIcon Symbol="Up" />
                         </AppBarButton.Icon>
@@ -108,7 +109,7 @@
                         Command="{x:Bind ViewModel.ScanCommand}"
                         CommandParameter="{x:Bind ViewModel.CurrentTarget, Mode=OneWay}"
                         KeyboardAcceleratorTextOverride="F5"
-                        Label="Rescan">
+                        Label="{loc:Localize Key=Rescan}">
                         <AppBarButton.Icon>
                             <shared:CommandIcon Symbol="Refresh" />
                         </AppBarButton.Icon>
@@ -116,7 +117,7 @@
                     <AppBarButton
                         AutomationProperties.AutomationId="RegistryUsageOpenKey"
                         Click="OpenKey_Click"
-                        Label="Open in browser">
+                        Label="{loc:Localize Key=OpenInBrowser}">
                         <AppBarButton.Icon>
                             <shared:CommandIcon IconSource="{StaticResource OpenInNewTabIcon}" />
                         </AppBarButton.Icon>
@@ -126,7 +127,7 @@
                         <AppBarToggleButton
                             AutomationProperties.AutomationId="RegistryUsageShowParent"
                             IsChecked="{x:Bind Preferences.ShowParentKeyInList, Mode=TwoWay}"
-                            Label="Show parent key in list" />
+                            Label="{loc:Localize Key=ShowParentKeyInList}" />
                     </shared:ListCommandBar.SecondaryCommands>
                 </shared:ListCommandBar>
             </shared:ToolToolbar.CommandsContent>
@@ -161,7 +162,7 @@
                         Width="28"
                         Height="28"
                         AutomationProperties.AutomationId="RegistryUsageProgress"
-                        AutomationProperties.Name="Scan progress"
+                        AutomationProperties.Name="{loc:Localize Key=ScanProgress}"
                         IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                     <TextBlock
                         AutomationProperties.LiveSetting="Polite"
@@ -173,8 +174,8 @@
                         HorizontalAlignment="Center"
                         AutomationProperties.AutomationId="RegistryUsageCancel"
                         Command="{x:Bind ViewModel.ScanCancelCommand}"
-                        Content="Cancel scan"
-                        ToolTipService.ToolTip="Cancel scan (Esc)" />
+                        Content="{loc:Localize Key=CancelScan}"
+                        ToolTipService.ToolTip="{loc:Localize Key=CancelScanEsc}" />
                 </StackPanel>
                 <TextBlock
                     MaxWidth="360"
@@ -228,7 +229,7 @@
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="Partial totals" />
+                        Text="{loc:Localize Key=PartialTotals}" />
                     <FontIcon
                         AutomationProperties.AccessibilityView="Raw"
                         FontSize="14"

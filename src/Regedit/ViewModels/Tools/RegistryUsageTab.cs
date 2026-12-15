@@ -13,21 +13,15 @@ using Microsoft.Win32;
 namespace JPSoftworks.Regedit.ViewModels.Tools;
 
 internal sealed partial class RegistryUsageTab(RegistryService registry, RegistryLocation scope)
-    : WindowTab("Registry Usage", "\uEB05")
+    : WindowTab(AppStrings.RegistryUsage, "\uEB05")
 {
-    internal enum ScanKind
-    {
-        Navigate,
-        Back,
-        Forward
-    }
-
-    internal sealed record ScanTarget(RegistryLocation Location, ScanKind Kind = ScanKind.Navigate);
-
     internal event Action<RegistryLocation>? SelectionRequested;
 
     private NavigationHistory _history = new(scope);
     private RegistryUsageEntry[] _subkeys = [];
+
+    private bool _scanning;
+    private IDisposable? _connection = scope.Machine is { } computer ? RemoteRegistryCredentials.Retain(computer) : null;
 
     public RegistryLocation Scope { get; } = scope;
 
@@ -50,18 +44,21 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
     [ObservableProperty]
     public partial string CoverageWarning { get; private set; } = string.Empty;
 
-    private bool _scanning;
-    private IDisposable? _connection = scope.Machine is { } computer ? RemoteRegistryCredentials.Retain(computer) : null;
-
     public override bool IsBusy => this._scanning;
+
     public override string Tooltip => this.Scope.Address;
 
     public RegistryLocation? Parent => this.Location.IsSameLocation(this.Scope) ? null : this.Location.Parent;
-    public string Description => $"{this.Location.Address} · {(this.Location.View == RegistryView.Registry32 ? 32 : 64)}-bit view";
+
+    public string Description => string.Format(
+        AppStrings.RegistryUsageTarget, this.Location.Address, (this.Location.View == RegistryView.Registry32 ? 32 : 64));
 
     public ScanTarget? BackTarget => this._history.CanGoBack ? new(this._history.BackTarget, ScanKind.Back) : null;
+
     public ScanTarget? ForwardTarget => this._history.CanGoForward ? new(this._history.ForwardTarget, ScanKind.Forward) : null;
+
     public ScanTarget? UpTarget => this.Parent is { } parent ? new(parent) : null;
+
     public ScanTarget CurrentTarget => new(this.Location);
 
     internal RegistryLocation? SelectedSubkey { get; set; }
@@ -95,24 +92,32 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
         Interlocked.Exchange(ref this._connection, null)?.Dispose();
     }
 
-    internal static string FormatCount(long count, string unit) => $"{count:N0} {unit}{(count == 1 ? string.Empty : "s")}";
+    internal static string FormatKeys(long count) =>
+        string.Format(count == 1 ? AppStrings.KeyCountSingular : AppStrings.KeyCountPlural, count);
+
+    internal static string FormatValues(long count) =>
+        string.Format(count == 1 ? AppStrings.ValueCountSingular : AppStrings.ValueCountPlural, count);
+
+    internal static string FormatBytes(long count) =>
+        string.Format(count == 1 ? AppStrings.ByteCountSingular : AppStrings.BytesCount, count);
 
     internal static string DescribePartialResults(long skippedBranches)
     {
         var incomplete = skippedBranches == 1
-            ? "One branch could not be fully scanned."
-            : $"{skippedBranches:N0} branches could not be fully scanned.";
-        return incomplete + " The totals include only scanned data.";
+            ? AppStrings.RegistryUsageTabOneBranchCouldNotBe
+            : string.Format(AppStrings.IncompleteBranchCount, skippedBranches);
+        return string.Format(AppStrings.TheTotalsIncludeOnlyScannedDataFormat, incomplete);
     }
 
     private bool CanScan(ScanTarget? target)
     {
-        return target is { Location.IsComputer: false } && (target.Kind switch
-        {
-            ScanKind.Back => target == this.BackTarget,
-            ScanKind.Forward => target == this.ForwardTarget,
-            _ => true
-        });
+        return target is { Location.IsComputer: false }
+               && (target.Kind switch
+               {
+                   ScanKind.Back => target == this.BackTarget,
+                   ScanKind.Forward => target == this.ForwardTarget,
+                   _ => true
+               });
     }
 
     [RelayCommand(CanExecute = nameof(CanScan), IncludeCancelCommand = true)]
@@ -124,8 +129,8 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
         }
 
         var location = target.Location;
-        var selection = location.IsSameLocation(this.Location) ? this.SelectedSubkey
-            : location.IsSameLocation(this.Parent) ? this.Location : null;
+        var selection = location.IsSameLocation(this.Location) ? this.SelectedSubkey :
+            location.IsSameLocation(this.Parent) ? this.Location : null;
         this._history.CurrentSelection = this.SelectedSubkey is { } selected ? (selected, null) : null;
         switch (target.Kind)
         {
@@ -158,8 +163,8 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
             var report = await Task.Run(() => registry.MeasureUsage(location, token), token);
             token.ThrowIfCancellationRequested();
             var total = report.Total;
-            this.Summary = $"{FormatCount(total.KeyCount, "key")} · {FormatCount(total.ValueCount, "value")}"
-                           + $" · {FormatCount(total.ValueDataBytes, "byte")} of value data";
+            this.Summary = string.Format(
+                AppStrings.UsageSummary, FormatKeys(total.KeyCount), FormatValues(total.ValueCount), FormatBytes(total.ValueDataBytes));
             this._subkeys = report.Subkeys;
             if (total.SkippedBranches > 0)
             {
@@ -168,16 +173,16 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
 
             if (this._subkeys.Length == 0)
             {
-                this.EmptyMessage = total.SkippedBranches > 0 ? "No subkeys could be listed." : "This key has no subkeys.";
+                this.EmptyMessage = total.SkippedBranches > 0 ? AppStrings.NoSubkeysCouldBeListed : AppStrings.ThisKeyHasNoSubkeys;
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            this.EmptyMessage = "Scan canceled.";
+            this.EmptyMessage = AppStrings.ScanCanceled;
         }
         catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
         {
-            this.EmptyMessage = $"Couldn’t scan this branch. {ex.Message}";
+            this.EmptyMessage = string.Format(AppStrings.CouldntScanThisBranchFormat, ex.Message);
         }
         finally
         {
@@ -197,4 +202,13 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
             this.SelectionRequested?.Invoke(selection);
         }
     }
+
+    internal enum ScanKind
+    {
+        Navigate,
+        Back,
+        Forward
+    }
+
+    internal sealed record ScanTarget(RegistryLocation Location, ScanKind Kind = ScanKind.Navigate);
 }

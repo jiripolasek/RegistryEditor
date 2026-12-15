@@ -73,7 +73,7 @@ public sealed partial class RegistryFilePreview : UserControl
             new ListColumn
             {
                 Id = "name",
-                Header = "Name",
+                Header = AppStrings.Name,
                 DefaultWidth = 140,
                 MinWidth = 120,
                 CellTemplate = (DataTemplate)this.Resources["FileNameCell"],
@@ -83,7 +83,7 @@ public sealed partial class RegistryFilePreview : UserControl
             new ListColumn
             {
                 Id = "key",
-                Header = "Key",
+                Header = AppStrings.Key,
                 DefaultVisible = false,
                 DefaultWidth = 240,
                 CellText = row => row is RegistryFilePreviewRow change ? this.ViewModel.KeyColumnText(change) : null
@@ -91,16 +91,28 @@ public sealed partial class RegistryFilePreview : UserControl
         this.Values.Columns.Add(
             new ListColumn
             {
-                Id = "operation", Header = "Operation", DefaultWidth = 110, CellText = row => (row as RegistryFilePreviewRow)?.Operation
+                Id = "operation",
+                Header = AppStrings.Operation,
+                DefaultWidth = 110,
+                CellText = row => (row as RegistryFilePreviewRow)?.Operation
             });
-        this.Values.Columns.Add(
-            new ListColumn { Id = "type", Header = "Type", DefaultWidth = 100, CellText = row => (row as RegistryFilePreviewRow)?.Type });
-        this.Values.Columns.Add(
-            new ListColumn { Id = "data", Header = "Data", MinWidth = 120, CellText = row => (row as RegistryFilePreviewRow)?.Data });
         this.Values.Columns.Add(
             new ListColumn
             {
-                Id = "line", Header = "Line", DefaultWidth = 48, CellText = row => (row as RegistryFilePreviewRow)?.Line.ToString()
+                Id = "type", Header = AppStrings.Type, DefaultWidth = 100, CellText = row => (row as RegistryFilePreviewRow)?.Type
+            });
+        this.Values.Columns.Add(
+            new ListColumn
+            {
+                Id = "data", Header = AppStrings.Data, MinWidth = 120, CellText = row => (row as RegistryFilePreviewRow)?.Data
+            });
+        this.Values.Columns.Add(
+            new ListColumn
+            {
+                Id = "line",
+                Header = AppStrings.Line,
+                DefaultWidth = 48,
+                CellText = row => (row as RegistryFilePreviewRow)?.Line.ToString()
             });
         this.Loaded += (_, _) => this.DispatcherQueue.TryEnqueue(this.ApplyEditorSurface);
         this.SourceEditor.SyntaxHighlightingApplied += (_, _) => this.DispatcherQueue.TryEnqueue(this.ApplyEditorSurface);
@@ -120,14 +132,14 @@ public sealed partial class RegistryFilePreview : UserControl
         this.ViewModel = model;
         if (model.IsProposal && this.Values.FindColumn("data") is { } dataColumn)
         {
-            AutomationProperties.SetName(this.Values, "Registry proposal changes");
-            dataColumn.Header = "New value";
+            AutomationProperties.SetName(this.Values, AppStrings.RegistryProposalChanges);
+            dataColumn.Header = AppStrings.NewValue;
             this.Values.Columns.Insert(
                 this.Values.Columns.IndexOf(dataColumn),
                 new ListColumn
                 {
                     Id = "previousData",
-                    Header = "Old value",
+                    Header = AppStrings.OldValue,
                     MinWidth = 120,
                     CellText = row => (row as RegistryFilePreviewRow)?.PreviousData
                 });
@@ -138,18 +150,18 @@ public sealed partial class RegistryFilePreview : UserControl
             this.LayoutModes.Items.Remove(this.EditorOnlyMode);
             this.LayoutModes.Items.Remove(this.BothMode);
             this.LayoutModes.Width = double.NaN;
-            this.PreviewOnlyMode.Content = "By key";
+            this.PreviewOnlyMode.Content = AppStrings.ByKey;
             this.PreviewOnlyMode.AccessKey = "1";
-            AutomationProperties.SetName(this.PreviewOnlyMode, "By key");
-            ToolTipService.SetToolTip(this.PreviewOnlyMode, "Show changes on the selected key");
-            this.AllChangesMode.Content = "All changes";
+            AutomationProperties.SetName(this.PreviewOnlyMode, AppStrings.ByKey);
+            ToolTipService.SetToolTip(this.PreviewOnlyMode, AppStrings.ShowChangesOnTheSelectedKey);
+            this.AllChangesMode.Content = AppStrings.AllChanges;
             this.AllChangesMode.AccessKey = "2";
             if (this.Values.FindColumn("line") is { } lineColumn)
             {
                 this.Values.Columns.Remove(lineColumn);
             }
 
-            AutomationProperties.SetName(this.Keys, "Registry keys in the proposal");
+            AutomationProperties.SetName(this.Keys, AppStrings.RegistryKeysInTheProposal);
         }
 
         model.PropertyChanged += this.Model_Changed;
@@ -328,7 +340,7 @@ public sealed partial class RegistryFilePreview : UserControl
         this.UpdateHistory();
         var line = sender.LineFromPosition(sender.CurrentPos) + 1;
         this.ViewModel.SelectSourceLine((int)line);
-        this.CaretStatus.Text = $"Ln {line}, Col {sender.GetColumn(sender.CurrentPos) + 1}";
+        this.CaretStatus.Text = string.Format(AppStrings.EditorLineAndColumn, line, sender.GetColumn(sender.CurrentPos) + 1);
     }
 
     private void RenderDocument()
@@ -383,8 +395,9 @@ public sealed partial class RegistryFilePreview : UserControl
     {
         var allChanges = this.ViewModel.IsAllChanges;
         this.EmptyPreview.Visibility = !allChanges && this.Keys.RootNodes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        this.SelectedPath.Text = !allChanges ? path ?? "No key instructions in this file." :
-            this.ViewModel.IsKeyRename && this.ViewModel.Rows.Count > 1 ? "All keys · The key is renamed after value updates" : "All keys";
+        this.SelectedPath.Text = !allChanges ? path ?? AppStrings.NoKeyInstructionsInThisFile :
+            this.ViewModel.IsKeyRename && this.ViewModel.Rows.Count > 1 ? AppStrings.RegistryFilePreviewAllKeysKeyRenamedAfter :
+            AppStrings.AllKeys;
         ToolTipService.SetToolTip(this.SelectedPath, this.SelectedPath.Text);
 
         if (allChanges || path is null || !this._nodes.TryGetValue(path, out var node))
@@ -640,8 +653,10 @@ public sealed partial class RegistryFilePreview : UserControl
 
         SetText(this.MetadataTitle, metadata.Title);
         SetText(this.MetadataDescription, metadata.Description);
-        SetText(this.MetadataAuthor, metadata.Author.Length == 0 ? "" : "Author: " + metadata.Author);
-        SetText(this.MetadataFollowUp, metadata.FollowUp == RegistryFileFollowUp.None ? "" : "After import: " + metadata.FollowUpText);
+        SetText(this.MetadataAuthor, metadata.Author.Length == 0 ? "" : string.Format(AppStrings.AuthorFormat, metadata.Author));
+        SetText(
+            this.MetadataFollowUp,
+            metadata.FollowUp == RegistryFileFollowUp.None ? "" : string.Format(AppStrings.AfterImportFormat, metadata.FollowUpText));
 
         static void SetText(TextBlock block, string text)
         {

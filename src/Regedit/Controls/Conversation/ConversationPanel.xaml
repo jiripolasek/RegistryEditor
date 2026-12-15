@@ -3,6 +3,7 @@
     x:Class="JPSoftworks.Regedit.Controls.Conversation.ConversationPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:local="using:JPSoftworks.Regedit.Controls.Conversation">
     <UserControl.Resources>
         <Thickness x:Key="ConversationHistoryInset">0,0,26,0</Thickness>
@@ -99,7 +100,7 @@
         <ScrollViewer
             x:Name="MessagesScroll"
             Grid.ColumnSpan="2"
-            AutomationProperties.Name="Conversation history"
+            AutomationProperties.Name="{loc:Localize Key=ConversationHistory}"
             HorizontalScrollMode="Disabled"
             SizeChanged="EmptyStateLayout_SizeChanged"
             VerticalAnchorRatio="1"
@@ -185,13 +186,13 @@
                             Padding="6,5"
                             AcceptsReturn="True"
                             AutomationProperties.AutomationId="ConversationPrompt"
-                            AutomationProperties.Name="Message"
+                            AutomationProperties.Name="{loc:Localize Key=Message}"
                             Background="{ThemeResource SubtleFillColorTransparentBrush}"
                             BorderThickness="0"
                             GotFocus="Prompt_FocusChanged"
                             LostFocus="Prompt_FocusChanged"
                             MaxLength="4000"
-                            PlaceholderText="Write a message…"
+                            PlaceholderText="{loc:Localize Key=WriteAMessageEllipsis}"
                             PreviewKeyDown="Prompt_PreviewKeyDown"
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             TextChanged="Prompt_Changed"
@@ -222,9 +223,9 @@
                                 Grid.Column="1"
                                 AutomationProperties.AutomationId="RetryConversationPrompt"
                                 Click="Retry_Click"
-                                Content="Retry"
+                                Content="{loc:Localize Key=Retry}"
                                 Style="{StaticResource SubtleButtonStyle}"
-                                ToolTipService.ToolTip="Retry the last request"
+                                ToolTipService.ToolTip="{loc:Localize Key=RetryTheLastRequest}"
                                 Visibility="Collapsed" />
                             <Grid Grid.Column="2">
                                 <Grid.Resources>
@@ -236,20 +237,20 @@
                                     x:Name="SendButton"
                                     AutomationProperties.AcceleratorKey="Ctrl+Enter"
                                     AutomationProperties.AutomationId="SendConversationPrompt"
-                                    AutomationProperties.Name="Send"
+                                    AutomationProperties.Name="{loc:Localize Key=Send}"
                                     Click="Send_Click"
                                     IsEnabled="False"
                                     Style="{StaticResource ComposerActionButtonStyle}"
-                                    ToolTipService.ToolTip="Send (Ctrl+Enter)">
+                                    ToolTipService.ToolTip="{loc:Localize Key=SendCtrlEnter}">
                                     <FontIcon FontSize="12" Glyph="&#xE74A;" />
                                 </Button>
                                 <Button
                                     x:Name="StopButton"
                                     AutomationProperties.AutomationId="StopConversationPrompt"
-                                    AutomationProperties.Name="Stop"
+                                    AutomationProperties.Name="{loc:Localize Key=Stop}"
                                     Click="Stop_Click"
                                     Style="{StaticResource ComposerActionButtonStyle}"
-                                    ToolTipService.ToolTip="Stop response"
+                                    ToolTipService.ToolTip="{loc:Localize Key=StopResponse}"
                                     Visibility="Collapsed">
                                     <FontIcon FontSize="12" Glyph="&#xE71A;" />
                                 </Button>

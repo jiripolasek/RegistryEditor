@@ -57,15 +57,13 @@ internal sealed partial class FavoritesViewModel(
 
     public bool HasError => this.Error is not null;
 
-    public string AddLabel => this.Compact ? "Add current key" : "Add favorite…";
+    public string AddLabel => this.Compact ? AppStrings.AddCurrentKey : AppStrings.AddFavoriteEllipsis;
 
-    public string AddHelp => !this.Compact
-        ? this.AddLabel
-        :
-        this.CurrentLocation is { } location
-            ?
-            $"Add {location.Address} · {(location.View == RegistryView.Registry32 ? "32-bit" : "64-bit")}"
-            : "Select a registry tab to add its current key.";
+    public string AddHelp => !this.Compact ? this.AddLabel :
+        this.CurrentLocation is { } location ? string.Format(
+            AppStrings.AddFavoriteTarget, location.Address,
+            (location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)) :
+        AppStrings.FavoritesSelectRegistryTabAddIts;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(
@@ -76,10 +74,11 @@ internal sealed partial class FavoritesViewModel(
 
     internal IReadOnlyList<FavoriteRow> Rows { get; private set; } = [];
 
-    internal FavoriteRow Root { get; private set; } = new(new FavoriteItemId(string.Empty, true), "Favorites", "Favorites", string.Empty);
+    internal FavoriteRow Root { get; private set; } = new(
+        new FavoriteItemId(string.Empty, true), AppStrings.Favorites, AppStrings.Favorites, string.Empty);
 
     internal string FolderTitle =>
-        this.Store.Folders.FirstOrDefault(folder => folder.Id == this.FolderId)?.Name ?? "Favorites";
+        this.Store.Folders.FirstOrDefault(folder => folder.Id == this.FolderId)?.Name ?? AppStrings.Favorites;
 
     private bool Available => !this.IsBusy;
 
@@ -281,10 +280,7 @@ internal sealed partial class FavoritesViewModel(
     [RelayCommand(CanExecute = nameof(CanUseSingleItem))]
     private Task RenameAsync()
     {
-        return this.RunAsync(
-            "Rename", () => this.Selected is [var item]
-                ? RenameItemAsync(this.Store, dialogs, item)
-                : Task.CompletedTask);
+        return this.RunAsync("Rename", () => this.Selected is [var item] ? RenameItemAsync(this.Store, dialogs, item) : Task.CompletedTask);
     }
 
     internal static async Task RenameItemAsync(FavoritesStore store, IFavoriteDialogs dialogs, FavoriteItemId item)
@@ -293,12 +289,12 @@ internal sealed partial class FavoritesViewModel(
             ? store.Folders.FirstOrDefault(folder => folder.Id == item.Id)?.Name
             : store.Favorites.FirstOrDefault(favorite => favorite.Id == item.Id)?.Name;
 
-        var name = CurrentName() ?? throw new ArgumentException("This item no longer exists.");
+        var name = CurrentName() ?? throw new ArgumentException(AppStrings.ThisItemNoLongerExists);
         if (await dialogs.RenameAsync(name, item.IsFolder) is { } renamed)
         {
             if (CurrentName() != name)
             {
-                throw new InvalidOperationException("This item changed while the dialog was open. Review it and try again.");
+                throw new InvalidOperationException(AppStrings.FavoritesItemChangedWhileDialogWas);
             }
 
             store.Rename(item, renamed);
@@ -308,16 +304,17 @@ internal sealed partial class FavoritesViewModel(
     [RelayCommand(CanExecute = nameof(CanUseSelection))]
     private Task MoveToFolderAsync()
     {
-        return this.RunAsync(
-            "Move to folder", () => MoveItemsToFolderAsync(this.Store, dialogs, this.Selected, this.FolderId));
+        return this.RunAsync("Move to folder", () => MoveItemsToFolderAsync(this.Store, dialogs, this.Selected, this.FolderId));
     }
 
     internal static async Task MoveItemsToFolderAsync(
-        FavoritesStore store, IFavoriteDialogs dialogs, IReadOnlyList<FavoriteItemId> items, string? parent)
+        FavoritesStore store,
+        IFavoriteDialogs dialogs,
+        IReadOnlyList<FavoriteItemId> items,
+        string? parent)
     {
-        if (items.Count > 0 &&
-            await dialogs.ChooseFolderAsync(store.FolderChoices(store.Subtree(FavoritesStore.FolderIds(items))), parent)
-                is { } folder)
+        if (items.Count > 0
+            && await dialogs.ChooseFolderAsync(store.FolderChoices(store.Subtree(FavoritesStore.FolderIds(items))), parent) is { } folder)
         {
             store.Move(items, folder.Id.Length == 0 ? null : folder.Id);
         }
@@ -356,8 +353,7 @@ internal sealed partial class FavoritesViewModel(
         return this.RunAsync("Remove selected", () => RemoveItemsAsync(this.Store, dialogs, this.Selected));
     }
 
-    internal static async Task RemoveItemsAsync(
-        FavoritesStore store, IFavoriteDialogs dialogs, IReadOnlyList<FavoriteItemId> items)
+    internal static async Task RemoveItemsAsync(FavoritesStore store, IFavoriteDialogs dialogs, IReadOnlyList<FavoriteItemId> items)
     {
         if (items.Count == 0)
         {
@@ -373,7 +369,7 @@ internal sealed partial class FavoritesViewModel(
         {
             if (!folders.SetEquals(store.Subtree(roots)) || !affected.SetEquals(store.Favorites.Where(IsAffected)))
             {
-                throw new InvalidOperationException("The items to remove changed while the dialog was open. Review them and try again.");
+                throw new InvalidOperationException(AppStrings.FavoritesItemsRemoveChangedWhileDialog);
             }
 
             store.Remove(items);
@@ -476,10 +472,11 @@ internal sealed partial class FavoritesViewModel(
         FavoriteRow Bookmark(Favorite item, bool includeFolder)
         {
             return new FavoriteRow(
-                new FavoriteItemId(item.Id, false), item.Name, item.Address + (item.Is32Bit ? " · 32-bit" : " · 64-bit"),
+                new FavoriteItemId(item.Id, false), item.Name,
+                item.Address + (item.Is32Bit ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix),
                 includeFolder ? this.Store.FolderPath(item.FolderId) : string.Empty)
             {
-                RegistryPath = item.Address, RegistryView = item.Is32Bit ? "32-bit" : "64-bit"
+                RegistryPath = item.Address, RegistryView = item.Is32Bit ? AppStrings.View32Bit : AppStrings.View64Bit
             };
         }
 
@@ -500,7 +497,7 @@ internal sealed partial class FavoritesViewModel(
 
         if (rebuildTree)
         {
-            this.Root = Folder(new FavoriteFolder(string.Empty, "Favorites"));
+            this.Root = Folder(new FavoriteFolder(string.Empty, AppStrings.Favorites));
         }
 
         var rows = new List<FavoriteRow>();
@@ -509,7 +506,7 @@ internal sealed partial class FavoritesViewModel(
             rows.AddRange(
                 folders.Select(folder => new FavoriteRow(
                     new FavoriteItemId(folder.Id, true), folder.Name,
-                    $"{byFolder[folder.Id].Count():N0} favorites · {byParent[folder.Id].Count():N0} folders",
+                    string.Format(AppStrings.FavoritesAndFolders, byFolder[folder.Id].Count(), byParent[folder.Id].Count()),
                     this.Store.FolderPath(folder.Id))).Where(Matches));
         }
 

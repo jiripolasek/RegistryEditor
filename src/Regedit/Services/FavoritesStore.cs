@@ -13,8 +13,9 @@ internal sealed class FavoritesStore
 {
     internal event EventHandler? Changed;
 
-    private AppSettings _settings;
     private readonly Action<AppSettings> _save;
+
+    private AppSettings _settings;
 
     internal IReadOnlyList<Favorite> Favorites => this._settings.Favorites;
 
@@ -63,7 +64,7 @@ internal sealed class FavoritesStore
 
     internal Favorite Bookmark(string id)
     {
-        return this.Favorites.FirstOrDefault(item => item.Id == id) ?? throw new ArgumentException("This favorite no longer exists.");
+        return this.Favorites.FirstOrDefault(item => item.Id == id) ?? throw new ArgumentException(AppStrings.ThisFavoriteNoLongerExists);
     }
 
     internal void Add(string name, string address, bool is32Bit, string? folderId)
@@ -90,7 +91,7 @@ internal sealed class FavoritesStore
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new ArgumentException("Enter a name.");
+                throw new ArgumentException(AppStrings.EnterAName);
             }
 
             var favorite = this.Bookmark(item.Id);

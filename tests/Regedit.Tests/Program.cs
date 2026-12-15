@@ -116,6 +116,7 @@ AddAsync("activity-search", () => ActivitySearchTests.RunAsync(Check, args.Conta
 AddAsync("key-modified-search", () => KeyModifiedSearchTests.RunAsync(Check, args.Contains("--registry")));
 Add("embedded-nul-keys", () => EmbeddedNulKeyTests.Run(Check, Throws<OperationCanceledException>));
 AddAsync("value-anomaly-search", () => ValueAnomalySearchTests.RunAsync(Check, args.Contains("--registry")));
+Add("localization", () => LocalizationTests.Run(Check));
 Add("logging", () => LoggingTests.Run(Check));
 AddAsync("app-services", () => AppServicesTests.RunAsync(Check));
 AddAsync("main-window-view-model", () => MainWindowViewModelTests.RunAsync(Check));

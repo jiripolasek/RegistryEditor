@@ -45,6 +45,9 @@
     <Compile Include="..\..\src\Regedit\Views\Shell\CaptionLayout.cs" Link="Views\Shell\CaptionLayout.cs" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\src\Regedit\**\*.xaml" Exclude="..\..\src\Regedit\bin\**;..\..\src\Regedit\obj\**;..\..\src\Regedit\Notifications\Prototype\**">
+      <LogicalName>Markup.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <AdditionalFiles Include="..\..\src\Regedit\NativeMethods.txt" Link="NativeMethods.txt" />
     <AdditionalFiles Include="..\..\src\Regedit\NativeMethods.json" Link="NativeMethods.json" />
   </ItemGroup>

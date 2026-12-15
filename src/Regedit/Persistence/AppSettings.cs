@@ -277,7 +277,7 @@ public sealed partial class AppSettings
             {
                 if (note is null || note.Text is null)
                 {
-                    throw new JsonException("A note has no text.");
+                    throw new JsonException(AppStrings.ANoteHasNoText);
                 }
 
                 note.Validate();
@@ -288,7 +288,7 @@ public sealed partial class AppSettings
             {
                 if (workspace is null)
                 {
-                    throw new JsonException("A workspace is missing.");
+                    throw new JsonException(AppStrings.AWorkspaceIsMissing);
                 }
 
                 workspace.Validate();
@@ -298,7 +298,7 @@ public sealed partial class AppSettings
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
-            settings.LoadError = $"Settings could not be read: {ex.Message}";
+            settings.LoadError = string.Format(AppStrings.SettingsReadError, ex.Message);
             settings._preserveUnreadableFile = true;
         }
 
@@ -324,24 +324,24 @@ public sealed partial class AppSettings
             change(this);
             if (this.Theme is not ("Default" or "Light" or "Dark"))
             {
-                throw new ArgumentException("Choose an app theme.");
+                throw new ArgumentException(AppStrings.ChooseAnAppTheme);
             }
 
             if (this.Backdrop is not ("Mica" or "Acrylic"))
             {
-                throw new ArgumentException("Choose a window backdrop.");
+                throw new ArgumentException(AppStrings.ChooseAWindowBackdrop);
             }
 
             if (string.IsNullOrWhiteSpace(this.FontFamily) || !double.IsFinite(this.FontSize) || this.FontSize is < 8 or > 32)
             {
-                throw new ArgumentException("Enter a font family and a size between 8 and 32.");
+                throw new ArgumentException(AppStrings.AppSettingsEnterFontFamilySizeBetween);
             }
 
             if (this.DataFont is { } dataFont)
             {
                 if (string.IsNullOrWhiteSpace(dataFont.Family) || !double.IsFinite(dataFont.Size) || dataFont.Size is < 8 or > 32)
                 {
-                    throw new ArgumentException("Enter a Data column font family and a size between 8 and 32.");
+                    throw new ArgumentException(AppStrings.AppSettingsEnterDataColumnFontFamily);
                 }
 
                 this.DataFont = dataFont with { Family = dataFont.Family.Trim() };
@@ -349,7 +349,7 @@ public sealed partial class AppSettings
 
             if (!Enum.IsDefined(this.RegistryFileLayout))
             {
-                throw new ArgumentException("Choose an editor layout.");
+                throw new ArgumentException(AppStrings.ChooseAnEditorLayout);
             }
 
             if (this.EditorFont is not { } editorFont
@@ -357,31 +357,31 @@ public sealed partial class AppSettings
                 || !double.IsFinite(editorFont.Size)
                 || editorFont.Size is < 8 or > 32)
             {
-                throw new ArgumentException("Enter an editor font family and a size between 8 and 32 points.");
+                throw new ArgumentException(AppStrings.AppSettingsEnterEditorFontFamilySize);
             }
 
             this.EditorFont = editorFont with { Family = editorFont.Family.Trim() };
 
             if (string.IsNullOrWhiteSpace(this.TerminalFontFamily) || this.TerminalFontSize is < 8 or > 32)
             {
-                throw new ArgumentException("Enter a terminal font family and a size between 8 and 32 points.");
+                throw new ArgumentException(AppStrings.AppSettingsEnterTerminalFontFamilySize);
             }
 
             this.TerminalFontFamily = this.TerminalFontFamily.Trim();
 
             if (!double.IsFinite(this.ListRowPadding) || this.ListRowPadding is < 0 or > 10)
             {
-                throw new ArgumentException("Choose list spacing between 0 and 10.");
+                throw new ArgumentException(AppStrings.AppSettingsChooseListSpacingBetween0);
             }
 
             if ((this.ToolbarButtons & ~ToolbarButtons.All) != 0)
             {
-                throw new ArgumentException("Choose supported toolbar buttons.");
+                throw new ArgumentException(AppStrings.ChooseSupportedToolbarButtons);
             }
 
             if (!Enum.IsDefined(this.ForwardButtonMode))
             {
-                throw new ArgumentException("Choose when to show the Forward button.");
+                throw new ArgumentException(AppStrings.AppSettingsChooseWhenShowForwardButton);
             }
 
             if (this.AgentChatShortcut?.ValidationError() is { } error)

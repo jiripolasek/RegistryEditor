@@ -27,14 +27,14 @@ internal sealed partial class RegistryAgentSession
         var (launch, notice) = provider.ResolveLaunch(settings);
         if (launch is null)
         {
-            return new(AgentConnectionIssue.Executable, "CLI or ACP adapter unavailable", notice ?? provider.Setup);
+            return new(AgentConnectionIssue.Executable, AppStrings.CLIOrACPAdapterUnavailable, notice ?? provider.Setup);
         }
 
         if (launch.UseNpx && !settings.UseManagedAdapter)
         {
             return new(
-                AgentConnectionIssue.Executable, "ACP adapter setup required",
-                $"{provider.Name} was detected. Use Set up adapter in Agent chat or enter the path to an installed ACP adapter here.");
+                AgentConnectionIssue.Executable, AppStrings.ACPAdapterSetupRequired,
+                string.Format(AppStrings.AgentAdapterSetupRequired, provider.Name));
         }
 
         var byok = provider.Id == AgentProvider.Custom ? null : settings.Byok;
@@ -47,12 +47,12 @@ internal sealed partial class RegistryAgentSession
             }
             catch (ArgumentException error)
             {
-                return new(AgentConnectionIssue.ApiEndpoint, "Check the API endpoint", error.Message);
+                return new(AgentConnectionIssue.ApiEndpoint, AppStrings.CheckTheAPIEndpoint, error.Message);
             }
 
             if (provider.Id == AgentProvider.Copilot && (string.IsNullOrWhiteSpace(requested) || requested.Any(char.IsControl)))
             {
-                return new(AgentConnectionIssue.Model, "API model required", "Enter the model ID your API endpoint expects.");
+                return new(AgentConnectionIssue.Model, AppStrings.APIModelRequired, AppStrings.AgentProvidersEnterModelIDAPIEndpoint);
             }
 
             if (provider.Id == AgentProvider.Claude && byok.ProtectedKey is null)
@@ -103,10 +103,12 @@ internal sealed partial class RegistryAgentSession
                 && text.Trim().Trim('`', '*', '.', '"').Equals("OK", StringComparison.OrdinalIgnoreCase))
             {
                 var model = session.Models?.Current?.Name;
-                var label = model is null ? "The agent’s default model" : session.SafeModelLabel(model);
-                var authentication = byok is not null ? " through the configured API endpoint" :
-                    provider.Id == AgentProvider.Custom ? string.Empty : " using the CLI’s current credentials";
-                return new(AgentConnectionIssue.None, "Connection works", $"{label} answered the test request{authentication}.");
+                var label = model is null ? AppStrings.TheAgentsDefaultModel : session.SafeModelLabel(model);
+                var authentication = byok is not null ? AppStrings.ThroughTheConfiguredAPIEndpoint :
+                    provider.Id == AgentProvider.Custom ? string.Empty : AppStrings.UsingTheCLIsCurrentCredentials;
+                return new(
+                    AgentConnectionIssue.None, AppStrings.ConnectionWorks,
+                    string.Format(AppStrings.AgentTestSuccess, label, authentication));
             }
 
             var unavailable = AgentSessionOptions.ReadUnavailableModel(text);
@@ -119,10 +121,10 @@ internal sealed partial class RegistryAgentSession
             var issue = ClassifyConnectionError(details);
             return issue == AgentConnectionIssue.None
                 ? new(
-                    AgentConnectionIssue.Reply, "Connection test timed out",
+                    AgentConnectionIssue.Reply, AppStrings.ConnectionTestTimedOut,
                     stage == AgentConnectionIssue.Executable
-                        ? "Check the CLI or ACP adapter, then test again."
-                        : "Check that the provider is reachable, then test again.")
+                        ? AppStrings.RegistryAgentSessionCheckCLIACPAdapterThen
+                        : AppStrings.RegistryAgentSessionCheckProviderReachableThenTest)
                 : DescribeConnectionFailure(byok, issue, session, requested);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
@@ -144,10 +146,8 @@ internal sealed partial class RegistryAgentSession
     }
 
     private static AgentConnectionResult AuthenticationFailure(AgentByokSettings? byok) => byok is null
-        ? new(AgentConnectionIssue.Authentication, "Sign-in required", "Sign in to the agent’s CLI, then test again.")
-        : new(
-            AgentConnectionIssue.Authentication, "API authentication failed",
-            "Check the API key and its access to the configured endpoint, then test again.");
+        ? new(AgentConnectionIssue.Authentication, AppStrings.SignInRequired, AppStrings.RegistryAgentSessionSignAgentsCLIThenTest)
+        : new(AgentConnectionIssue.Authentication, AppStrings.APIAuthenticationFailed, AppStrings.RegistryAgentSessionCheckAPIKeyItsAccess);
 
     private static AgentConnectionResult ModelFailure(RegistryAgentSession? session, string? requested)
     {
@@ -160,10 +160,12 @@ internal sealed partial class RegistryAgentSession
                 && session.RedactApiKey(choice.Id) == choice.Id)
             .Select(choice => new AgentChoice(choice.Id, session.SafeModelLabel(choice.Name))).ToArray();
         var message = failed is null
-            ? "The agent didn’t confirm a usable model."
-            : $"The agent couldn’t use “{session?.SafeModelLabel(failed) ?? failed}”.";
-        message += choices is { Length: > 0 } ? " Choose a reported model and test again." : " Check the model ID and test again.";
-        return new(AgentConnectionIssue.Model, "Model unavailable", message, choices);
+            ? AppStrings.RegistryAgentSessionAgentDidntConfirmUsableModel
+            : string.Format(AppStrings.AgentModelUnavailable, session?.SafeModelLabel(failed) ?? failed);
+        message += choices is { Length: > 0 }
+            ? AppStrings.RegistryAgentSessionChooseReportedModelTestAgain
+            : AppStrings.RegistryAgentSessionCheckModelIDTestAgain;
+        return new(AgentConnectionIssue.Model, AppStrings.ModelUnavailable, message, choices);
     }
 
     private static AgentConnectionResult DescribeConnectionFailure(
@@ -175,13 +177,13 @@ internal sealed partial class RegistryAgentSession
         AgentConnectionIssue.Authentication => AuthenticationFailure(byok),
         AgentConnectionIssue.Model => ModelFailure(session, requested),
         AgentConnectionIssue.Executable => new(
-            issue, "Couldn’t connect to the CLI or adapter",
-            "Check the executable path and launch arguments. Use an up-to-date CLI or ACP adapter, then test again."),
+            issue, AppStrings.RegistryAgentSessionCouldntConnectCLIAdapter,
+            AppStrings.RegistryAgentSessionCheckExecutablePathLaunchArguments),
         _ => new(
-            AgentConnectionIssue.Reply, "The model didn’t complete the test",
+            AgentConnectionIssue.Reply, AppStrings.TheModelDidntCompleteTheTest,
             byok is null
-                ? "Check the provider’s availability and test again."
-                : "Check the API endpoint and provider availability, then test again.")
+                ? AppStrings.RegistryAgentSessionCheckProvidersAvailabilityTestAgain
+                : AppStrings.RegistryAgentSessionCheckAPIEndpointProviderAvailability)
     };
 
     internal static AgentConnectionIssue ClassifyConnectionError(string details)
@@ -219,7 +221,7 @@ internal sealed partial class RegistryAgentSession
             : AgentConnectionIssue.None;
     }
 
-    private string SafeModelLabel(string value) => NoticeCaption(this.RedactApiKey(value)) ?? "Model";
+    private string SafeModelLabel(string value) => NoticeCaption(this.RedactApiKey(value)) ?? AppStrings.Model;
 
     private string ConnectionDetails()
     {

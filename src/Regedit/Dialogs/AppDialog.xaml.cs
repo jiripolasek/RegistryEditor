@@ -14,13 +14,13 @@ public sealed partial class AppDialog : ContentDialog
         string title,
         object content,
         string primary = "",
-        string close = "Cancel",
+        string? close = null,
         ContentDialogButton defaultButton = ContentDialogButton.Primary)
     {
         this.InitializeComponent();
         this.Title = title;
         this.PrimaryButtonText = primary;
-        this.CloseButtonText = close;
+        this.CloseButtonText = close ?? AppStrings.Cancel;
         this.DefaultButton = defaultButton;
         if (content is string message)
         {

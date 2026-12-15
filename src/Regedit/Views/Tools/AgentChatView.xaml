@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conversation="using:JPSoftworks.Regedit.Controls.Conversation"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:services="using:JPSoftworks.Regedit.Services"
     xmlns:tools="using:JPSoftworks.Regedit.Views.Tools"
     Loaded="View_Loaded">
@@ -46,7 +47,7 @@
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="AgentChatTitle"
                 AutomationProperties.HeadingLevel="Level2"
-                AutomationProperties.HelpText="Edit chat title"
+                AutomationProperties.HelpText="{loc:Localize Key=EditChatTitle}"
                 Click="ChatTitle_Click"
                 Style="{StaticResource SubtleButtonStyle}">
                 <TextBlock
@@ -63,7 +64,7 @@
                 Padding="2,5,4,0"
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="InlineAgentChatName"
-                AutomationProperties.Name="Chat name"
+                AutomationProperties.Name="{loc:Localize Key=ChatName}"
                 FontSize="16"
                 FontWeight="SemiBold"
                 KeyDown="ChatTitleInput_KeyDown"
@@ -75,11 +76,11 @@
                 MinHeight="32"
                 Padding="8,4"
                 AutomationProperties.AutomationId="AgentChatPicker"
-                AutomationProperties.Name="Show chats"
+                AutomationProperties.Name="{loc:Localize Key=ShowChats}"
                 Click="ShowChats_Click"
-                Content="Chats"
+                Content="{loc:Localize Key=Chats}"
                 Style="{StaticResource SubtleButtonStyle}"
-                ToolTipService.ToolTip="Show saved chats" />
+                ToolTipService.ToolTip="{loc:Localize Key=ShowSavedChats}" />
             <Button
                 x:Name="NewChatButton"
                 Grid.Column="2"
@@ -88,10 +89,10 @@
                 Padding="6,4"
                 VerticalAlignment="Center"
                 AutomationProperties.AutomationId="NewAgentChat"
-                AutomationProperties.Name="New chat"
+                AutomationProperties.Name="{loc:Localize Key=NewChat}"
                 Click="NewChat_Click"
                 Style="{StaticResource SubtleButtonStyle}"
-                ToolTipService.ToolTip="New chat">
+                ToolTipService.ToolTip="{loc:Localize Key=NewChat}">
                 <FontIcon FontSize="15" Glyph="&#xE710;" />
             </Button>
             <Button
@@ -99,9 +100,9 @@
                 Grid.Column="3"
                 MinHeight="32"
                 AutomationProperties.AutomationId="AgentChatActions"
-                AutomationProperties.Name="Chat actions"
+                AutomationProperties.Name="{loc:Localize Key=ChatActions}"
                 Style="{StaticResource ChatActionButtonStyle}"
-                ToolTipService.ToolTip="Chat actions"
+                ToolTipService.ToolTip="{loc:Localize Key=ChatActions}"
                 Visibility="Collapsed">
                 <FontIcon FontSize="14" Glyph="&#xE712;" />
                 <Button.Flyout>
@@ -110,7 +111,7 @@
                             x:Name="RenameChatItem"
                             AutomationProperties.AutomationId="RenameAgentChat"
                             Click="RenameChat_Click"
-                            Text="Rename chat…">
+                            Text="{loc:Localize Key=RenameChatEllipsis}">
                             <MenuFlyoutItem.Icon>
                                 <SymbolIcon Symbol="Rename" />
                             </MenuFlyoutItem.Icon>
@@ -119,7 +120,7 @@
                             x:Name="SourceTabItem"
                             AutomationProperties.AutomationId="AgentSourceTab"
                             Click="SourceTab_Click"
-                            Text="Go to source tab"
+                            Text="{loc:Localize Key=GoToSourceTab}"
                             Visibility="Collapsed" />
                         <MenuFlyoutSubItem
                             x:Name="ProposalsMenu"
@@ -138,7 +139,7 @@
                     <TextBlock
                         x:Name="ProviderLabel"
                         HorizontalAlignment="Center"
-                        Text="Agent" />
+                        Text="{loc:Localize Key=Agent}" />
                     <DropDownButton
                         x:Name="ProviderPicker"
                         MinWidth="152"
@@ -147,7 +148,7 @@
                         HorizontalContentAlignment="Stretch"
                         AutomationProperties.AutomationId="AgentProviderPicker"
                         AutomationProperties.LabeledBy="{x:Bind ProviderLabel}"
-                        AutomationProperties.Name="Chat agent">
+                        AutomationProperties.Name="{loc:Localize Key=ChatAgent}">
                         <TextBlock x:Name="ProviderPickerLabel" TextTrimming="CharacterEllipsis" />
                         <DropDownButton.Flyout>
                             <MenuFlyout
@@ -232,7 +233,7 @@
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Style="{StaticResource SubtleButtonStyle}"
                                                 Tag="{x:Bind}"
-                                                ToolTipService.ToolTip="Remove from chat"
+                                                ToolTipService.ToolTip="{loc:Localize Key=RemoveFromChat}"
                                                 Visibility="{x:Bind RemoveVisibility}">
                                                 <FontIcon FontSize="9" Glyph="&#xE711;" />
                                             </Button>
@@ -309,13 +310,13 @@
                         Padding="0"
                         VerticalAlignment="Center"
                         AutomationProperties.AutomationId="AgentContext"
-                        AutomationProperties.Name="Add context"
+                        AutomationProperties.Name="{loc:Localize Key=AddContext}"
                         Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                         BorderThickness="0"
                         CornerRadius="14"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Add or manage context">
+                        ToolTipService.ToolTip="{loc:Localize Key=AddOrManageContext}">
                         <FontIcon FontSize="13" Glyph="&#xE710;" />
                         <Button.Flyout>
                             <MenuFlyout
@@ -334,7 +335,7 @@
                         VerticalAlignment="Center"
                         HorizontalContentAlignment="Stretch"
                         AutomationProperties.AutomationId="AgentOptions"
-                        AutomationProperties.Name="Agent session options"
+                        AutomationProperties.Name="{loc:Localize Key=AgentSessionOptions}"
                         CornerRadius="14"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -384,9 +385,9 @@
                                             x:Name="ModelPicker"
                                             HorizontalAlignment="Stretch"
                                             AutomationProperties.AutomationId="AgentModel"
-                                            AutomationProperties.Name="Agent model"
-                                            Header="Model"
-                                            PlaceholderText="Choose a model"
+                                            AutomationProperties.Name="{loc:Localize Key=AgentModel}"
+                                            Header="{loc:Localize Key=Model}"
+                                            PlaceholderText="{loc:Localize Key=ChooseAModel}"
                                             SelectionChanged="ModelPicker_Changed">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="services:AgentChoice">
@@ -398,9 +399,9 @@
                                             x:Name="EffortPicker"
                                             HorizontalAlignment="Stretch"
                                             AutomationProperties.AutomationId="AgentEffort"
-                                            AutomationProperties.Name="Reasoning effort"
-                                            Header="Reasoning effort"
-                                            PlaceholderText="Choose an effort level"
+                                            AutomationProperties.Name="{loc:Localize Key=ReasoningEffort}"
+                                            Header="{loc:Localize Key=ReasoningEffort}"
+                                            PlaceholderText="{loc:Localize Key=ChooseAnEffortLevel}"
                                             SelectionChanged="EffortPicker_Changed"
                                             Visibility="Collapsed" />
                                     </StackPanel>
@@ -411,12 +412,12 @@
                                         BorderThickness="1"
                                         CornerRadius="{ThemeResource ControlCornerRadius}">
                                         <StackPanel Spacing="6">
-                                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Context window" />
+                                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{loc:Localize Key=ContextWindow}" />
                                             <StackPanel
                                                 x:Name="ContextMeter"
                                                 Spacing="4"
                                                 Visibility="Collapsed">
-                                                <ProgressBar x:Name="ContextUsageBar" AutomationProperties.Name="Context window used" />
+                                                <ProgressBar x:Name="ContextUsageBar" AutomationProperties.Name="{loc:Localize Key=ContextWindowUsed}" />
                                                 <TextBlock
                                                     x:Name="ContextUsageText"
                                                     AutomationProperties.AutomationId="AgentContextUsage"
@@ -429,12 +430,12 @@
                                             <TextBlock
                                                 x:Name="ContextUnavailableText"
                                                 Style="{StaticResource ChatCaptionStyle}"
-                                                Text="Context usage unavailable" />
+                                                Text="{loc:Localize Key=ContextUsageUnavailable}" />
                                             <Button
                                                 x:Name="ContextReportButton"
                                                 AutomationProperties.AutomationId="CheckAgentContextUsage"
                                                 Click="ContextReport_Click"
-                                                Content="Check context usage"
+                                                Content="{loc:Localize Key=CheckContextUsage}"
                                                 Visibility="Collapsed" />
                                             <ScrollViewer
                                                 x:Name="ContextReportScroll"
@@ -460,7 +461,7 @@
                         VerticalAlignment="Center"
                         AutomationProperties.AutomationId="ConnectAgent"
                         Click="Connect_Click"
-                        Content="Connect"
+                        Content="{loc:Localize Key=Connect}"
                         Style="{StaticResource SubtleButtonStyle}"
                         Visibility="Collapsed" />
                 </Grid>
@@ -479,10 +480,10 @@
                     MinHeight="32"
                     Padding="6,4"
                     AutomationProperties.AutomationId="BackToAgentChat"
-                    AutomationProperties.Name="Back to chat"
+                    AutomationProperties.Name="{loc:Localize Key=BackToChat}"
                     Click="BackToChat_Click"
                     Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="Back to chat">
+                    ToolTipService.ToolTip="{loc:Localize Key=BackToChat}">
                     <FontIcon FontSize="15" Glyph="&#xE72B;" />
                 </Button>
                 <TextBlock
@@ -491,14 +492,14 @@
                     AutomationProperties.HeadingLevel="Level2"
                     FontSize="16"
                     FontWeight="SemiBold"
-                    Text="Chats" />
+                    Text="{loc:Localize Key=Chats}" />
                 <Button
                     Grid.Column="2"
                     MinHeight="32"
                     Padding="8,4"
                     AutomationProperties.AutomationId="ManageAgentChats"
-                    AutomationProperties.Name="Manage chats"
-                    Content="Manage"
+                    AutomationProperties.Name="{loc:Localize Key=ManageChats}"
+                    Content="{loc:Localize Key=Manage}"
                     Style="{StaticResource SubtleButtonStyle}">
                     <Button.Flyout>
                         <MenuFlyout Opening="ManageChats_Opening" Placement="BottomEdgeAlignedRight">
@@ -506,12 +507,12 @@
                                 x:Name="DeleteOlderChatsItem"
                                 AutomationProperties.AutomationId="DeleteOlderAgentChats"
                                 Click="DeleteOlderChats_Click"
-                                Text="Delete chats older than 3 days…" />
+                                Text="{loc:Localize Key=DeleteChatsOlderThan3DaysEllipsis}" />
                             <MenuFlyoutItem
                                 x:Name="DeleteAllChatsItem"
                                 AutomationProperties.AutomationId="DeleteAllAgentChats"
                                 Click="DeleteAllChats_Click"
-                                Text="Delete all chats…" />
+                                Text="{loc:Localize Key=DeleteAllChatsEllipsis}" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -519,11 +520,11 @@
                     x:Name="HistoryNewChatButton"
                     Grid.Column="3"
                     AutomationProperties.AutomationId="NewAgentHistoryChat"
-                    AutomationProperties.Name="New chat"
+                    AutomationProperties.Name="{loc:Localize Key=NewChat}"
                     Click="NewChat_Click">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="13" Glyph="&#xE710;" />
-                        <TextBlock Text="New chat" />
+                        <TextBlock Text="{loc:Localize Key=NewChat}" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -531,7 +532,7 @@
                 x:Name="ChatList"
                 Grid.Row="1"
                 AutomationProperties.AutomationId="AgentChatList"
-                AutomationProperties.Name="Saved chats"
+                AutomationProperties.Name="{loc:Localize Key=SavedChats}"
                 IsSynchronizedWithCurrentItem="False"
                 SelectionChanged="ChatList_SelectionChanged"
                 SelectionMode="Single"

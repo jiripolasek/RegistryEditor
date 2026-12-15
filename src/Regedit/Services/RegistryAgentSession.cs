@@ -16,7 +16,6 @@ namespace JPSoftworks.Regedit.Services;
 internal sealed partial class RegistryAgentSession : IAsyncDisposable
 {
     private const string MarketplaceWarning = "Codex could not update marketplace `";
-    private const string MarketplaceNotice = "Codex couldn't refresh a plugin marketplace.";
     private const string ModelResumeWarning = "This session was recorded with model `";
 
     // The MCP child relays bytes between its standard streams and the app-owned pipe.
@@ -49,6 +48,8 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
     private string? _sessionId;
     private string? _notice;
     private int _requestId, _disposed;
+
+    private static string MarketplaceNotice => AppStrings.RegistryAgentSessionCodexCouldntRefreshPluginMarketplace;
 
     internal AgentSessionOptions? Models { get; private set; }
 
@@ -93,7 +94,8 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
             this._apiKey = ReadApiKey(byok);
             var start = provider.StartInfo(
                 launch.Executable, this._workingDirectory.FullName, launch.UseNpx, byok, this._apiKey, launch.Arguments);
-            this._process = Process.Start(start) ?? throw new InvalidOperationException($"Couldn't start {provider.Name}.");
+            this._process = Process.Start(start)
+                            ?? throw new InvalidOperationException(string.Format(AppStrings.AgentStartFailed, provider.Name));
         }
         catch
         {
@@ -151,7 +153,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
     {
         if (this.Models is not { } models)
         {
-            throw new InvalidOperationException($"{this._provider.Name} did not offer a model choice.");
+            throw new InvalidOperationException(string.Format(AppStrings.AgentNoModelChoice, this._provider.Name));
         }
 
         // A provider can report its fallback before or during a rejected selection.
@@ -184,8 +186,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
             if (configuredModel is not null)
             {
                 this.Models = models with { CurrentId = null };
-                throw new InvalidOperationException(
-                    "Copilot did not report the configured BYOK model. Check its model ID in Settings → Agents.");
+                throw new InvalidOperationException(AppStrings.RegistryAgentSessionCopilotDidNotReportConfigured);
             }
 
             return;
@@ -214,7 +215,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
             .ConfigureAwait(false);
         this.ContextReport = result.GetProperty("stopReason").GetString() == "end_turn" && report.Length > 0
             ? report.ToString().Trim()
-            : throw new InvalidOperationException("The agent didn't return a context report.");
+            : throw new InvalidOperationException(AppStrings.RegistryAgentSessionAgentDidntReturnContextReport);
     }
 
     private AgentSessionOptions? GetOption(string category) => category switch
@@ -228,7 +229,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
     {
         if (this._sessionId is null || this.GetOption(category) is not { } option || option.Find(value) is null)
         {
-            throw new InvalidOperationException($"{this._provider.Name} did not offer that choice.");
+            throw new InvalidOperationException(string.Format(AppStrings.AgentOptionMissing, this._provider.Name));
         }
 
         var parameters = new JsonObject { ["sessionId"] = this._sessionId };
@@ -255,7 +256,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
         this.UpdateOptions(result);
         if (this.GetOption(category)?.CurrentId != value)
         {
-            throw new InvalidOperationException($"{this._provider.Name} did not confirm that choice.");
+            throw new InvalidOperationException(string.Format(AppStrings.AgentOptionNotConfirmed, this._provider.Name));
         }
     }
 
@@ -277,17 +278,17 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
     {
         if (this._sessionId is null)
         {
-            throw new InvalidOperationException("Connect to the agent before sending a message.");
+            throw new InvalidOperationException(AppStrings.RegistryAgentSessionConnectAgentBeforeSendingMessage);
         }
 
         if (target is not null && !RegistryProposal.SupportsReadTarget(target))
         {
-            throw new InvalidOperationException("Connect the agent to the selected local registry key.");
+            throw new InvalidOperationException(AppStrings.RegistryAgentSessionConnectAgentSelectedLocalRegistry);
         }
 
         if (this._provider.RestrictedMode is { } mode && this.Modes?.CurrentId != mode)
         {
-            throw new InvalidOperationException($"{this._provider.Name} is no longer in its proposal-only mode.");
+            throw new InvalidOperationException(string.Format(AppStrings.AgentModeChanged, this._provider.Name));
         }
 
         try
@@ -498,7 +499,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
             .ConfigureAwait(false);
         if (initialized.GetProperty("protocolVersion").GetInt32() != 1)
         {
-            throw new InvalidOperationException($"{this._provider.Name} did not negotiate ACP version 1.");
+            throw new InvalidOperationException(string.Format(AppStrings.AgentProtocolVersionMismatch, this._provider.Name));
         }
 
         if (useGateway && this._byok is { } byok)
@@ -552,7 +553,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
         {
             var session = await this.RequestAsync("session/new", parameters, token).ConfigureAwait(false);
             this._sessionId = session.GetProperty("sessionId").GetString()
-                              ?? throw new InvalidOperationException($"{this._provider.Name} did not return a session ID.");
+                              ?? throw new InvalidOperationException(string.Format(AppStrings.AgentMissingSessionId, this._provider.Name));
             this.UpdateOptions(session);
         }
 
@@ -560,7 +561,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
         {
             if (this.Modes?.Find(mode) is null)
             {
-                throw new InvalidOperationException($"{this._provider.Name} did not offer its {mode} mode. Update the ACP adapter.");
+                throw new InvalidOperationException(string.Format(AppStrings.AgentMissingMode, this._provider.Name, mode));
             }
 
             await this.SetOptionAsync("mode", mode, token).ConfigureAwait(false);
@@ -573,7 +574,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
             || methods.ValueKind != JsonValueKind.Array
             || !methods.EnumerateArray().Any(method => AgentSessionOptions.ReadText(method, "id") == "gateway"))
         {
-            throw new InvalidOperationException("This Codex ACP adapter doesn't support BYOK. Update the adapter in Settings → Agents.");
+            throw new InvalidOperationException(AppStrings.RegistryAgentSessionCodexACPAdapterDoesntSupport);
         }
 
         var headers = new JsonObject();
@@ -635,7 +636,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
 
             if (message.TryGetProperty("error", out var error))
             {
-                var detail = this.RedactApiKey(error.GetProperty("message").GetString() ?? "Unknown error.");
+                var detail = this.RedactApiKey(error.GetProperty("message").GetString() ?? AppStrings.UnknownError);
                 if (AgentSessionOptions.ReadUnavailableModel(detail) is { } modelId)
                 {
                     throw new UnavailableModelException(modelId, detail);
@@ -645,11 +646,11 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
                 {
                     throw new AgentAuthenticationException(
                         this._byok is null
-                            ? $"{this._provider.Name} needs sign-in. {this._provider.Setup}"
-                            : $"{this._provider.Name} couldn't authenticate with the configured provider. Check BYOK in Settings → Agents.");
+                            ? string.Format(AppStrings.AgentSignInRequired, this._provider.Name, this._provider.Setup)
+                            : string.Format(AppStrings.AgentAuthenticationFailed, this._provider.Name));
                 }
 
-                throw new RequestFailedException($"{this._provider.Name} returned an error. {detail}");
+                throw new RequestFailedException(string.Format(AppStrings.AgentReturnedError, this._provider.Name, detail));
             }
 
             return message.GetProperty("result").Clone();
@@ -669,12 +670,12 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
 
         throw new IOException(
             this._byok is null
-                ? $"{this._provider.Name} closed its connection. {this._provider.Setup}"
-                : $"{this._provider.Name} closed its connection. Check BYOK in Settings → Agents.");
+                ? string.Format(AppStrings.AgentClosedConnection, this._provider.Name, this._provider.Setup)
+                : string.Format(AppStrings.AgentClosedByokConnection, this._provider.Name));
     }
 
     private string RedactApiKey(string text) => this._apiKey is { Length: > 0 } key
-        ? text.Replace(key, "[API key]", StringComparison.Ordinal)
+        ? text.Replace(key, AppStrings.APIKey, StringComparison.Ordinal)
         : text;
 
     private static string? ReadApiKey(AgentByokSettings? byok)
@@ -791,7 +792,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
 
         return currentId == recorded
             ? null
-            : NoticeCaption($"This chat was recorded with {models.Find(recorded)?.Name ?? recorded}. Codex is using {current.Name}.");
+            : NoticeCaption(string.Format(AppStrings.AgentModelChanged, models.Find(recorded)?.Name ?? recorded, current.Name));
     }
 
     internal static string? NoticeCaption(string title)

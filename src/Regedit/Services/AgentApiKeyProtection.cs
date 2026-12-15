@@ -35,7 +35,7 @@ internal static class AgentApiKeyProtection
         }
         catch (Exception ex) when (ex is FormatException or Win32Exception)
         {
-            throw new InvalidOperationException("The saved API key couldn't be read. Replace it in Settings → Agents.", ex);
+            throw new InvalidOperationException(AppStrings.AgentApiKeyProtectionSavedAPIKeyCouldntBe, ex);
         }
     }
 

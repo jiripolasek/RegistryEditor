@@ -78,7 +78,7 @@ public sealed partial class BrowserPage : Page
         this.EntryList.NoteRequested += this.OpenNoteMarker;
         this.EntryList.RenameRejected += error =>
         {
-            this.ShowError(error, "Couldn't rename the item");
+            this.ShowError(error, AppStrings.CouldntRenameTheItem);
             this._keepRenameRejectionNotice = true;
         };
         this.TreePane.OpenInBackground += this._window.ViewModel.OpenInBackground;
@@ -122,17 +122,19 @@ public sealed partial class BrowserPage : Page
         };
         viewModel.Branches.Failed += ex => this._window.Logger.LogFailure(LogLevel.Warning, "Registry branch operation", ex);
         viewModel.Snapshots.SaveFileRequested += () => this._dialogs.PickSaveAsync(
-            "Registry snapshot " + DateTime.Now.ToString("yyyy-MM-dd HHmmss"), ".regsnap", "Registry branch snapshot");
+            string.Format(AppStrings.RegistrySnapshotFormat, DateTime.Now.ToString("yyyy-MM-dd HHmmss")), ".regsnap",
+            AppStrings.RegistryBranchSnapshot);
         viewModel.Snapshots.OpenFileRequested += () => this._dialogs.PickOpenAsync(".regsnap");
         viewModel.Snapshots.RemoteConfirmationRequested += root => this.ConfirmAsync(
-            "Compare remote snapshot?", $"Connect to {root.Machine} using your Windows credentials and read {root.Path}?",
-            "Connect and compare");
+            AppStrings.CompareRemoteSnapshotQuestion, string.Format(AppStrings.CompareRemoteSnapshotPrompt, root.Machine, root.Path),
+            AppStrings.ConnectAndCompare);
         viewModel.Snapshots.ComparisonRequested += comparison => this.GuardAsync(
-            "Couldn't open the comparison", "Opening the comparison was canceled", async () =>
+            AppStrings.CouldntOpenTheComparison, AppStrings.OpeningTheComparisonWasCanceled, async () =>
             {
                 var content = new SnapshotComparisonView(
                     new SnapshotComparisonViewModel(
-                        comparison, () => this._dialogs.PickSaveAsync("Registry differences", ".reg", "Registry differences"),
+                        comparison,
+                        () => this._dialogs.PickSaveAsync(AppStrings.RegistryDifferences, ".reg", AppStrings.RegistryDifferences),
                         ClipboardText.Set));
                 await content.ShowAsync(this._window.Root, this._window.Dialogs);
             });
@@ -162,16 +164,16 @@ public sealed partial class BrowserPage : Page
         viewModel.IsAdministrator = window.IsAdministrator;
         viewModel.ElevationRequested += window.RegistryMenu.ElevateLocationAsync;
         viewModel.EditPromptRequested += this.ShowEditPromptAsync;
-        viewModel.ConfirmHistoryChange = (title, message) => this.ConfirmAsync(title, message, "Check and apply");
+        viewModel.ConfirmHistoryChange = (title, message) => this.ConfirmAsync(title, message, AppStrings.CheckAndApply);
         viewModel.HistoryJournalRequested += id => this.GuardAsync(
-            "Couldn't open the Journal", "Opening the Journal was canceled", () => this._window.ShowHistoryJournalAsync(id));
+            AppStrings.CouldntOpenTheJournal, AppStrings.OpeningTheJournalWasCanceled, () => this._window.ShowHistoryJournalAsync(id));
         viewModel.HistoryNotice += (title, message, needsReview) =>
         {
             this.ShowMessage(
                 title, message, needsReview ? NoticeKind.Warning : NoticeKind.Success, (NotificationAction[])
                 [
                     new NotificationAction(
-                        needsReview ? "Show in Journal" : "Go to change", _ =>
+                        needsReview ? AppStrings.ShowInJournal : AppStrings.GoToChange, _ =>
                         {
                             (needsReview ? viewModel.ShowHistoryJournalCommand : viewModel.GoToHistoryChangeCommand).Execute(null);
                             return Task.CompletedTask;
@@ -186,7 +188,7 @@ public sealed partial class BrowserPage : Page
         this.TreePane.LoadFailed += ex =>
         {
             this._window.Logger.LogFailure(LogLevel.Warning, "Load registry tree", ex);
-            this.ShowError(ex.Message, "Couldn't load the registry tree");
+            this.ShowError(ex.Message, AppStrings.CouldntLoadTheRegistryTree);
         };
         this.EntryList.FilterTyped += character =>
         {
@@ -227,7 +229,7 @@ public sealed partial class BrowserPage : Page
 
             if (args.PropertyName == nameof(this.ViewModel.VisibleEntryCount))
             {
-                this.FilterCount.Text = $"{this.ViewModel.VisibleEntryCount:N0} shown";
+                this.FilterCount.Text = string.Format(AppStrings.ShownCount, this.ViewModel.VisibleEntryCount);
             }
 
             if (args.PropertyName is nameof(BrowserViewModel.Filter) or nameof(BrowserViewModel.Location))
@@ -274,11 +276,12 @@ public sealed partial class BrowserPage : Page
             });
         this.AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, viewModel.RefreshCommand);
         this.LayoutRoot.KeyDown += this.Browser_KeyDown;
-        this.AccessStatus.Content = this._window.IsAdministrator ? "Administrator" : "Standard access";
+        this.AccessStatus.Content = this._window.IsAdministrator ? AppStrings.Administrator : AppStrings.StandardAccess;
         this.AccessModePrompt.Text = this._window.IsAdministrator
-            ? "Open this location in a new standard-access window using the desktop user's account? The current window will stay open."
-            : "Open this location in a new administrator window? Windows will ask for permission. The current window will stay open.";
-        this.AccessModeLaunchButton.Content = this._window.IsAdministrator ? "Open with standard access" : "Open as administrator";
+            ? AppStrings.BrowserOpenLocationNewStandardAccess
+            : AppStrings.BrowserOpenLocationNewAdministratorWindow;
+        this.AccessModeLaunchButton.Content
+            = this._window.IsAdministrator ? AppStrings.OpenWithStandardAccess : AppStrings.OpenAsAdministrator;
         this.AccessModeLaunchButton.Command = this._window.IsAdministrator
             ? this._window.RegistryMenu.OpenStandardAccessCommand
             : this._window.RegistryMenu.ElevateCommand;
@@ -286,9 +289,9 @@ public sealed partial class BrowserPage : Page
 
     public void SelectValue(string name)
     {
-        this.EntryList.SelectEntry(this.ViewModel.Entries.FirstOrDefault(entry => name.Length == 0
-            ? entry.IsDefaultValue
-            : string.Equals(entry.Value?.Name, name, StringComparison.OrdinalIgnoreCase)));
+        this.EntryList.SelectEntry(
+            this.ViewModel.Entries.FirstOrDefault(entry =>
+                name.Length == 0 ? entry.IsDefaultValue : string.Equals(entry.Value?.Name, name, StringComparison.OrdinalIgnoreCase)));
     }
 
     private void RegistryViewMenu_Opening(object sender, object args)
@@ -299,7 +302,7 @@ public sealed partial class BrowserPage : Page
 
     public string RegistryViewLabel(bool is32Bit)
     {
-        return is32Bit ? "32-bit registry" : "64-bit registry";
+        return is32Bit ? AppStrings.Browser32BitRegistry : AppStrings.Browser64BitRegistry;
     }
 
     private void AccessModeLaunch_Click(object sender, RoutedEventArgs args)
@@ -380,7 +383,7 @@ public sealed partial class BrowserPage : Page
             this._initialSelection = null;
             this.ViewModel.SetSelection(selection.Intersect(this.ViewModel.Entries));
             this.FilterArea.Visibility = this.ViewModel.Filter.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            this.FilterCount.Text = $"{this.ViewModel.VisibleEntryCount:N0} shown";
+            this.FilterCount.Text = string.Format(AppStrings.ShownCount, this.ViewModel.VisibleEntryCount);
         }
 
         var navigation = this.ViewModel.NavigationVersion;
@@ -400,7 +403,7 @@ public sealed partial class BrowserPage : Page
 
         if (this.Settings.LoadError is { } error)
         {
-            this.ShowError(error, "Couldn't load settings");
+            this.ShowError(error, AppStrings.CouldntLoadSettings);
         }
     }
 
@@ -436,7 +439,9 @@ public sealed partial class BrowserPage : Page
         }
 
         this.PopulateCopyPathMenu(this.TreeCopyPathAsMenu.Items, location);
-        this.TreeFavoriteMenu.Text = this._window.Favorites.Contains(location) ? "Remove from favorites" : "Add to favorites…";
+        this.TreeFavoriteMenu.Text = this._window.Favorites.Contains(location)
+            ? AppStrings.RemoveFromFavorites
+            : AppStrings.AddToFavoritesEllipsis;
         await this.ViewModel.NavigateAsync(location);
     }
 
@@ -472,22 +477,26 @@ public sealed partial class BrowserPage : Page
         }
 
         this.AddressBar.SetLocation(location.Address, breadcrumbs);
-        this.QuickSearch.PlaceholderText = location.IsComputer ? "Search all hives" : $"Search {location.Name} and subkeys";
+        this.QuickSearch.PlaceholderText = location.IsComputer
+            ? AppStrings.SearchAllHives
+            : string.Format(AppStrings.SearchAndSubkeysFormat, location.Name);
         ToolTipService.SetToolTip(this.QuickSearch, $"{location.Address} · {this.ViewModel.Connection}");
     }
 
     private async void Address_NavigationRequested(object? sender, OmniboxNavigationRequestedEventArgs args)
     {
         await this.GuardAsync(
-            "Couldn't open the registry key", "Navigation canceled",
-            async () =>
+            AppStrings.CouldntOpenTheRegistryKey, AppStrings.NavigationCanceled, async () =>
             {
                 var target = RegistryLocation.Parse(args.Address, this.ViewModel.Location.View);
                 var navigation = this.ViewModel.NavigateAsync(target);
                 var version = this.ViewModel.NavigationVersion;
                 await navigation;
-                if (!this._closed && version == this.ViewModel.NavigationVersion &&
-                    !this.ViewModel.IsLoading && this.ViewModel.Error is null && this.ViewModel.Location.IsSameLocation(target))
+                if (!this._closed
+                    && version == this.ViewModel.NavigationVersion
+                    && !this.ViewModel.IsLoading
+                    && this.ViewModel.Error is null
+                    && this.ViewModel.Location.IsSameLocation(target))
                 {
                     this.EntryList.FocusList(FocusState.Keyboard);
                 }
@@ -579,7 +588,7 @@ public sealed partial class BrowserPage : Page
         this.EntryOpenMenu.Visibility = this.EntryNewTabMenu.Visibility = this.EntryCopyPathAsMenu.Visibility
             = this.EntryWebSearchMenu.Visibility = Visible(single && !entry.HasEmbeddedNul);
         this.EntryCopyPathMenu.Visibility = this.EntryOpenSeparator.Visibility = Visible(single);
-        this.EntryCopyPathMenu.Text = entry.HasEmbeddedNul ? "Copy displayed path" : "Copy key path";
+        this.EntryCopyPathMenu.Text = entry.HasEmbeddedNul ? AppStrings.CopyDisplayedPath : AppStrings.CopyKeyPath;
         this.EntryWebSearchMenu.IsEnabled = single && !this.EntryLocation(entry).IsComputer;
         if (single)
         {
@@ -592,8 +601,9 @@ public sealed partial class BrowserPage : Page
         this.EntryBinaryMenu.Visibility = this.EntryInspectMenu.Visibility = this.EntryWatchMenu.Visibility = Visible(valueActions);
         var noteTarget = valueActions && this.ValueNoteTarget(entry) is { } target ? target : null;
         this.EntryValueNoteMenu.Visibility = Visible(noteTarget is not null);
-        this.EntryValueNoteMenu.Text = noteTarget is not null &&
-            this._window.ViewModel.NoteStore.Find(noteTarget)?.HasContent == true ? "Edit note" : "Add note…";
+        this.EntryValueNoteMenu.Text = noteTarget is not null && this._window.ViewModel.NoteStore.Find(noteTarget)?.HasContent == true
+            ? AppStrings.EditNote
+            : AppStrings.AddNoteEllipsis;
         this.EntryRevealMenu.Visibility = Visible(valueActions && this.ViewModel.RevealFileCommand.CanExecute(null));
         this.EntryDuplicateMenu.Visibility = Visible(valueActions && entry.Value is not null);
         this.EntryOpenTargetMenu.Visibility = Visible(valueActions && entry.IsLink);
@@ -602,14 +612,14 @@ public sealed partial class BrowserPage : Page
         this.EntryFindAnomaliesMenu.Visibility = Visible(keyActions || single && entry.HasEmbeddedNul);
         this.EntryFindAnomaliesMenu.CommandParameter = entry.HasEmbeddedNul ? this.ViewModel.Location : entry.Key;
         this.EntryFavoriteMenu.Text = entry.Key is { } key && this._window.Favorites.Contains(key)
-            ? "Remove from favorites"
-            : "Add to favorites…";
-        this.EntryOpenMenu.Text = entry.IsParent ? "Open parent key" : entry.IsKey ? "Open" : "Modify…";
+            ? AppStrings.RemoveFromFavorites
+            : AppStrings.AddToFavoritesEllipsis;
+        this.EntryOpenMenu.Text = entry.IsParent ? AppStrings.OpenParentKey : entry.IsKey ? AppStrings.Open : AppStrings.ModifyEllipsis;
         this.EntryOpenMenu.Icon = new FontIcon
         {
             Glyph = SymbolGlyphs.Get(entry.IsParent ? Symbol.Up : entry.IsKey ? Symbol.OpenFile : Symbol.Edit)
         };
-        this.EntryNewTabMenu.Text = entry.IsKey || entry.IsParent ? "Open in new tab" : "Open key in new tab";
+        this.EntryNewTabMenu.Text = entry.IsKey || entry.IsParent ? AppStrings.OpenInNewTab : AppStrings.OpenKeyInNewTab;
         this.EntryNewTabMenu.IsEnabled = this.EntryCopyPathMenu.IsEnabled = single;
     }
 
@@ -625,12 +635,12 @@ public sealed partial class BrowserPage : Page
         var target = source?.GetAlternateHiveLocation();
         item.CommandParameter = source;
         item.Visibility = target is null ? Visibility.Collapsed : Visibility.Visible;
-        item.Text = target?.Hive == RegistryHive.CurrentUser ? "Go to HKCU" : "Go to HKLM";
+        item.Text = target?.Hive == RegistryHive.CurrentUser ? AppStrings.GoToHKCU : AppStrings.GoToHKLM;
     }
 
-    private void ShowError(string message, string title = "Couldn't complete the operation")
+    private void ShowError(string message, string? title = null)
     {
-        this.ShowMessage(title, message, NoticeKind.Error);
+        this.ShowMessage(title ?? AppStrings.CouldntCompleteTheOperation, message, NoticeKind.Error);
     }
 
     private void ShowNotice(string title, string message, NoticeKind kind)
@@ -662,7 +672,7 @@ public sealed partial class BrowserPage : Page
         }
         catch (OperationCanceledException)
         {
-            this.ShowMessage(canceledTitle, "The operation was canceled.");
+            this.ShowMessage(canceledTitle, AppStrings.TheOperationWasCanceled);
         }
         catch (Exception ex)
         {
@@ -710,7 +720,7 @@ public sealed partial class BrowserPage : Page
     {
         SavedSearch? search = null;
         var form = new RegistryFindOptions(options);
-        var layout = new DialogLayout("Find in registry", form, "Find")
+        var layout = new DialogLayout(AppStrings.FindInRegistry, form, AppStrings.Find)
         {
             OnOpened = form.FocusInput,
             Accept = () =>
@@ -740,9 +750,9 @@ public sealed partial class BrowserPage : Page
     {
         var scope = new ComboBox
         {
-            Header = "Scan in",
+            Header = AppStrings.ScanIn,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            ItemsSource = new[] { "Current key and subkeys", FindOptionsViewModel.FormatAllHivesLabel(location) },
+            ItemsSource = new[] { AppStrings.CurrentKeyAndSubkeys, FindOptionsViewModel.FormatAllHivesLabel(location) },
             SelectedIndex = location.IsComputer ? 1 : 0,
             IsEnabled = !location.IsComputer
         };
@@ -760,13 +770,15 @@ public sealed partial class BrowserPage : Page
         var body = new StackPanel { Spacing = 8, MinWidth = 320, MaxWidth = 412 };
         body.Children.Add(scope);
         body.Children.Add(branch);
-        body.Children.Add(new TextBlock
-        {
-            Text = location.Machine is null ? ToolPresentation.AnomalyScanDescription
-                : ToolPresentation.AnomalyScanDescription + " " + ToolPresentation.RemoteKeyNameScanCoverage,
-            TextWrapping = TextWrapping.Wrap
-        });
-        var layout = new DialogLayout("Find anomalies", body, "Scan")
+        body.Children.Add(
+            new TextBlock
+            {
+                Text = location.Machine is null
+                    ? ToolPresentation.AnomalyScanDescription
+                    : ToolPresentation.AnomalyScanDescription + " " + ToolPresentation.RemoteKeyNameScanCoverage,
+                TextWrapping = TextWrapping.Wrap
+            });
+        var layout = new DialogLayout(AppStrings.FindAnomalies, body, AppStrings.Scan)
         {
             OnOpened = scope.IsEnabled ? () => scope.Focus(FocusState.Keyboard) : null
         };
@@ -886,9 +898,9 @@ public sealed partial class BrowserPage : Page
         items.Clear();
         foreach (var (label, format) in new[]
                  {
-                     ("PowerShell drive path", RegistryPathFormat.PowerShellDrive),
-                     ("PowerShell provider path", RegistryPathFormat.PowerShellProvider),
-                     ("Registry file header", RegistryPathFormat.RegFileHeader)
+                     (AppStrings.PowerShellDrivePath, RegistryPathFormat.PowerShellDrive),
+                     (AppStrings.PowerShellProviderPath, RegistryPathFormat.PowerShellProvider),
+                     (AppStrings.RegistryFileHeader, RegistryPathFormat.RegFileHeader)
                  })
         {
             var path = location.FormatPath(format);
@@ -912,7 +924,7 @@ public sealed partial class BrowserPage : Page
         }
         catch (Exception ex)
         {
-            this.ShowError(ex.Message, "Couldn't copy to the clipboard");
+            this.ShowError(ex.Message, AppStrings.CouldntCopyToTheClipboard);
         }
     }
 
@@ -958,7 +970,7 @@ public sealed partial class BrowserPage : Page
     private async void EntryFavorite_Click(object sender, RoutedEventArgs args)
     {
         await this.GuardAsync(
-            "Couldn't update favorites", "Favorite update canceled",
+            AppStrings.CouldntUpdateFavorites, AppStrings.FavoriteUpdateCanceled,
             () => this.ViewModel.SelectedEntry?.Key is { } location
                 ? this.ViewModel.ToggleFavoriteCommand.ExecuteAsync(location)
                 : Task.CompletedTask);
@@ -967,7 +979,7 @@ public sealed partial class BrowserPage : Page
     private async void TreeFavorite_Click(object sender, RoutedEventArgs args)
     {
         await this.GuardAsync(
-            "Couldn't update favorites", "Favorite update canceled",
+            AppStrings.CouldntUpdateFavorites, AppStrings.FavoriteUpdateCanceled,
             () => this._treeContextLocation is { } location
                 ? this.ViewModel.ToggleFavoriteCommand.ExecuteAsync(location)
                 : Task.CompletedTask);

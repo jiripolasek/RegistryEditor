@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="JPSoftworks.Regedit.Dialogs.ValueInspector"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -24,12 +24,18 @@
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="UseSystemFocusVisuals" Value="True" />
         </Style>
-        <Style x:Key="ReadoutLabel" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+        <Style
+            x:Key="ReadoutLabel"
+            BasedOn="{StaticResource CaptionTextBlockStyle}"
+            TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="CopyReadoutButton" BasedOn="{StaticResource SubtleButtonStyle}" TargetType="Button">
+        <Style
+            x:Key="CopyReadoutButton"
+            BasedOn="{StaticResource SubtleButtonStyle}"
+            TargetType="Button">
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="26" />
             <Setter Property="MinWidth" Value="0" />
@@ -38,11 +44,17 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Opacity" Value="0" />
         </Style>
-        <Style x:Key="MetadataLabel" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+        <Style
+            x:Key="MetadataLabel"
+            BasedOn="{StaticResource CaptionTextBlockStyle}"
+            TargetType="TextBlock">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="MetadataValue" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+        <Style
+            x:Key="MetadataValue"
+            BasedOn="{StaticResource CaptionTextBlockStyle}"
+            TargetType="TextBlock">
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -55,14 +67,20 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="NoteEditStyle" BasedOn="{StaticResource SubtleButtonStyle}" TargetType="Button">
+        <Style
+            x:Key="NoteEditStyle"
+            BasedOn="{StaticResource SubtleButtonStyle}"
+            TargetType="Button">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="Padding" Value="6,2" />
             <Setter Property="FontSize" Value="12" />
         </Style>
-        <Style x:Key="NoteLinkStyle" BasedOn="{StaticResource DefaultHyperlinkButtonStyle}" TargetType="HyperlinkButton">
+        <Style
+            x:Key="NoteLinkStyle"
+            BasedOn="{StaticResource DefaultHyperlinkButtonStyle}"
+            TargetType="HyperlinkButton">
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Padding" Value="0,2" />
@@ -104,13 +122,19 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Style="{StaticResource MetadataLabel}" Text="Type" />
-            <Grid Grid.Column="1" HorizontalAlignment="Right" ColumnSpacing="6">
+            <TextBlock Style="{StaticResource MetadataLabel}" Text="{resources:Localize Key=Type}" />
+            <Grid
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                ColumnSpacing="6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Grid Width="16" Height="20" VerticalAlignment="Center">
+                <Grid
+                    Width="16"
+                    Height="20"
+                    VerticalAlignment="Center">
                     <FontIcon
                         FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
                         FontSize="16"
@@ -155,7 +179,7 @@
                 Grid.Row="1"
                 Margin="0,4,0,0"
                 Style="{StaticResource MetadataLabel}"
-                Text="Size"
+                Text="{resources:Localize Key=Size}"
                 Visibility="{x:Bind ViewModel.HasStoredValue}" />
             <TextBlock
                 Grid.Row="1"
@@ -169,7 +193,7 @@
                 Grid.Row="2"
                 Margin="0,4,0,0"
                 Style="{StaticResource MetadataLabel}"
-                Text="Key last modified"
+                Text="{resources:Localize Key=KeyLastModified}"
                 Visibility="{x:Bind ViewModel.HasLastWriteTime}" />
             <TextBlock
                 Grid.Row="2"
@@ -190,9 +214,7 @@
             Text="{x:Bind ViewModel.Warning}"
             TextWrapping="Wrap"
             Visibility="{x:Bind ViewModel.HasWarning}" />
-        <Border
-            Style="{StaticResource InspectorDividerStyle}"
-            Visibility="{x:Bind HasDetails}" />
+        <Border Style="{StaticResource InspectorDividerStyle}" Visibility="{x:Bind HasDetails}" />
         <Grid
             Background="Transparent"
             ColumnSpacing="8"
@@ -208,15 +230,15 @@
             <TextBlock
                 x:Name="KeyPathLabel"
                 Style="{StaticResource ReadoutLabel}"
-                Text="Key path" />
+                Text="{resources:Localize Key=KeyPath}" />
             <Button
                 Grid.Column="1"
-                AutomationProperties.Name="Copy key path"
+                AutomationProperties.Name="{resources:Localize Key=CopyKeyPath}"
                 Click="CopyReadout_Click"
                 Loaded="CopyReadout_Loaded"
                 Style="{StaticResource CopyReadoutButton}"
                 Tag="{x:Bind ViewModel.KeyPath}"
-                ToolTipService.ToolTip="Copy key path">
+                ToolTipService.ToolTip="{resources:Localize Key=CopyKeyPath}">
                 <FontIcon FontSize="14" Glyph="&#xE62F;" />
             </Button>
             <TextBox
@@ -240,15 +262,15 @@
                 <TextBlock
                     x:Name="DecimalLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="Decimal (unsigned)" />
+                    Text="{resources:Localize Key=DecimalUnsigned}" />
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="Copy decimal (unsigned)"
+                    AutomationProperties.Name="{resources:Localize Key=CopyDecimalUnsigned}"
                     Click="CopyReadout_Click"
                     Loaded="CopyReadout_Loaded"
                     Style="{StaticResource CopyReadoutButton}"
                     Tag="{x:Bind ViewModel.Number.Decimal}"
-                    ToolTipService.ToolTip="Copy decimal (unsigned)">
+                    ToolTipService.ToolTip="{resources:Localize Key=CopyDecimalUnsigned}">
                     <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                 </Button>
                 <TextBox
@@ -270,15 +292,15 @@
                 <TextBlock
                     x:Name="HexadecimalLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="Hexadecimal" />
+                    Text="{resources:Localize Key=Hexadecimal}" />
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="Copy hexadecimal"
+                    AutomationProperties.Name="{resources:Localize Key=CopyHexadecimal}"
                     Click="CopyReadout_Click"
                     Loaded="CopyReadout_Loaded"
                     Style="{StaticResource CopyReadoutButton}"
                     Tag="{x:Bind ViewModel.Number.Hexadecimal}"
-                    ToolTipService.ToolTip="Copy hexadecimal">
+                    ToolTipService.ToolTip="{resources:Localize Key=CopyHexadecimal}">
                     <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                 </Button>
                 <TextBox
@@ -300,15 +322,15 @@
                 <TextBlock
                     x:Name="BitsLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="Bits (most significant first)" />
+                    Text="{resources:Localize Key=BitsMostSignificantFirst}" />
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="Copy bits (most significant first)"
+                    AutomationProperties.Name="{resources:Localize Key=CopyBitsMostSignificantFirst}"
                     Click="CopyReadout_Click"
                     Loaded="CopyReadout_Loaded"
                     Style="{StaticResource CopyReadoutButton}"
                     Tag="{x:Bind ViewModel.Number.Bits}"
-                    ToolTipService.ToolTip="Copy bits (most significant first)">
+                    ToolTipService.ToolTip="{resources:Localize Key=CopyBitsMostSignificantFirst}">
                     <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                 </Button>
                 <TextBox
@@ -359,7 +381,7 @@
                 <TextBlock
                     x:Name="LinkTargetLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="Link target" />
+                    Text="{resources:Localize Key=LinkTarget}" />
                 <TextBox
                     AutomationProperties.AutomationId="InspectorLinkTarget"
                     AutomationProperties.LabeledBy="{x:Bind LinkTargetLabel}"
@@ -377,18 +399,21 @@
                 AutomationProperties.AutomationId="InspectorOpenTarget"
                 Click="OpenTarget_Click"
                 Command="{x:Bind ViewModel.OpenTargetCommand}"
-                Content="Open target"
+                Content="{resources:Localize Key=OpenTarget}"
                 Visibility="{x:Bind ViewModel.CanOpenTarget}" />
         </StackPanel>
         <Button
             HorizontalAlignment="Left"
             AutomationProperties.AutomationId="InspectorRevealFile"
-            AutomationProperties.Name="Reveal in File Explorer"
+            AutomationProperties.Name="{resources:Localize Key=RevealInFileExplorer}"
             Command="{x:Bind ViewModel.RevealFileCommand}"
             Visibility="{x:Bind ViewModel.CanRevealFile}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <FontIcon VerticalAlignment="Center" FontSize="16" Glyph="&#xE8B7;" />
-                <TextBlock VerticalAlignment="Center" Text="Reveal in File Explorer" />
+                <FontIcon
+                    VerticalAlignment="Center"
+                    FontSize="16"
+                    Glyph="&#xE8B7;" />
+                <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=RevealInFileExplorer}" />
             </StackPanel>
         </Button>
         <StackPanel
@@ -397,40 +422,48 @@
             Visibility="{x:Bind ViewModel.HasStoredValue}">
             <Button
                 AutomationProperties.AutomationId="OpenRawBytes"
-                AutomationProperties.Name="Open raw bytes"
+                AutomationProperties.Name="{resources:Localize Key=OpenRawBytes}"
                 Click="OpenRawBytes_Click"
-                ToolTipService.ToolTip="Open raw bytes">
+                ToolTipService.ToolTip="{resources:Localize Key=OpenRawBytes}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <IconSourceElement
                         x:Name="RawActionIcon"
                         Width="16"
                         Height="16"
                         VerticalAlignment="Center" />
-                    <TextBlock VerticalAlignment="Center" Text="Raw" />
+                    <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=Raw}" />
                 </StackPanel>
             </Button>
             <Button
                 AutomationProperties.AutomationId="OpenByteInterpreter"
-                AutomationProperties.Name="Interpret bytes"
+                AutomationProperties.Name="{resources:Localize Key=InterpretBytes}"
                 Click="OpenByteInterpreter_Click"
-                ToolTipService.ToolTip="Interpret a range of bytes">
+                ToolTipService.ToolTip="{resources:Localize Key=InterpretARangeOfBytes}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon VerticalAlignment="Center" FontSize="16" Glyph="&#xE8AB;" />
-                    <TextBlock VerticalAlignment="Center" Text="Interpret" />
+                    <FontIcon
+                        VerticalAlignment="Center"
+                        FontSize="16"
+                        Glyph="&#xE8AB;" />
+                    <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=Interpret}" />
                 </StackPanel>
             </Button>
         </StackPanel>
-        <Border
-            Style="{StaticResource InspectorDividerStyle}"
-            Visibility="{x:Bind NoteSection.Visibility, Mode=OneWay}" />
-        <StackPanel x:Name="NoteSection" Spacing="8" Visibility="{x:Bind Notes.IsVisible, Mode=OneWay, FallbackValue=Collapsed}">
-            <StackPanel x:Name="PrimaryNote" Background="Transparent" Spacing="4" Visibility="{x:Bind Notes.HasPrimary, Mode=OneWay, FallbackValue=Collapsed}">
+        <Border Style="{StaticResource InspectorDividerStyle}" Visibility="{x:Bind NoteSection.Visibility, Mode=OneWay}" />
+        <StackPanel
+            x:Name="NoteSection"
+            Spacing="8"
+            Visibility="{x:Bind Notes.IsVisible, Mode=OneWay, FallbackValue=Collapsed}">
+            <StackPanel
+                x:Name="PrimaryNote"
+                Background="Transparent"
+                Spacing="4"
+                Visibility="{x:Bind Notes.HasPrimary, Mode=OneWay, FallbackValue=Collapsed}">
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="Value note" />
+                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="{resources:Localize Key=ValueNote}" />
                     <Button
                         x:Name="EditNote"
                         Grid.Column="1"
@@ -440,7 +473,10 @@
                         Content="{x:Bind Notes.EditLabel, Mode=OneWay}"
                         Style="{StaticResource NoteEditStyle}" />
                 </Grid>
-                <TextBlock x:Name="NoteExcerpt" Style="{StaticResource NoteExcerptStyle}" Text="{x:Bind Notes.ValueExcerpt, Mode=OneWay}" />
+                <TextBlock
+                    x:Name="NoteExcerpt"
+                    Style="{StaticResource NoteExcerptStyle}"
+                    Text="{x:Bind Notes.ValueExcerpt, Mode=OneWay}" />
                 <TextBlock
                     x:Name="NoteOrigin"
                     Style="{StaticResource ReadoutLabel}"
@@ -460,26 +496,33 @@
                 <HyperlinkButton
                     x:Name="AddValueNote"
                     Command="{x:Bind Notes.AddValueNoteCommand}"
-                    Content="Add note for this value"
+                    Content="{resources:Localize Key=AddNoteForThisValue}"
                     Style="{StaticResource NoteLinkStyle}"
                     Visibility="{x:Bind Notes.CanAddValueNote, Mode=OneWay, FallbackValue=Collapsed}" />
             </StackPanel>
-            <StackPanel x:Name="KeyNotePreview" Background="Transparent" Spacing="4" Visibility="{x:Bind Notes.HasKeyNote, Mode=OneWay, FallbackValue=Collapsed}">
+            <StackPanel
+                x:Name="KeyNotePreview"
+                Background="Transparent"
+                Spacing="4"
+                Visibility="{x:Bind Notes.HasKeyNote, Mode=OneWay, FallbackValue=Collapsed}">
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="Key note" />
+                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="{resources:Localize Key=KeyNote}" />
                     <Button
                         x:Name="EditKeyNote"
                         Grid.Column="1"
-                        AutomationProperties.Name="Edit key note"
+                        AutomationProperties.Name="{resources:Localize Key=EditKeyNote}"
                         Command="{x:Bind Notes.EditKeyCommand}"
-                        Content="Edit"
+                        Content="{resources:Localize Key=Edit}"
                         Style="{StaticResource NoteEditStyle}" />
                 </Grid>
-                <TextBlock x:Name="KeyNoteExcerpt" Style="{StaticResource NoteExcerptStyle}" Text="{x:Bind Notes.KeyExcerpt, Mode=OneWay}" />
+                <TextBlock
+                    x:Name="KeyNoteExcerpt"
+                    Style="{StaticResource NoteExcerptStyle}"
+                    Text="{x:Bind Notes.KeyExcerpt, Mode=OneWay}" />
             </StackPanel>
         </StackPanel>
     </StackPanel>

@@ -203,7 +203,7 @@ public sealed partial class MainWindow
         this.SidebarActions.SetCommands(view.PanelCommands);
         this.ToolSelector.SelectedItem = tool.Choice();
         this.ViewModel.SelectedTool = tool;
-        var expandLabel = tool == ToolKind.Notes ? "Open Notes organizer" : "Open tool in tab";
+        var expandLabel = tool == ToolKind.Notes ? AppStrings.OpenNotesOrganizer : AppStrings.OpenToolInTab;
         this.ExpandToolButton.Visibility = tool == ToolKind.Agent ? Visibility.Collapsed : Visibility.Visible;
         AutomationProperties.SetName(this.ExpandToolButton, expandLabel);
         ToolTipService.SetToolTip(this.ExpandToolButton, expandLabel);
@@ -424,7 +424,7 @@ public sealed partial class MainWindow
 
     private void UpdatePinButton()
     {
-        var label = this.ViewModel.IsPanePinned ? "Unpin tool panel" : "Pin tool panel";
+        var label = this.ViewModel.IsPanePinned ? AppStrings.UnpinToolPanel : AppStrings.PinToolPanel;
         this.PinToolsIcon.Glyph = this.ViewModel.IsPanePinned ? "\uE77A" : "\uE718";
         AutomationProperties.SetName(this.PinTools, label);
         ToolTipService.SetToolTip(this.PinTools, label);
@@ -492,7 +492,7 @@ public sealed partial class MainWindow
         {
             this.Logger.LogFailure(LogLevel.Warning, "Save tool preferences", ex);
             this._preferenceNotice = StatusNotifications.Show(
-                this.Notifications, "Could not save preferences", ex.Message, NoticeKind.Error, key: "tool-preferences");
+                this.Notifications, AppStrings.CouldNotSavePreferences, ex.Message, NoticeKind.Error, key: "tool-preferences");
         }
     }
 
@@ -511,7 +511,7 @@ public sealed partial class MainWindow
     private async Task<bool> ConfirmCloseMultipleTabsAsync(int tabCount)
     {
         var dialog = new AppDialog(
-            "Close this window?", $"All {tabCount:N0} tabs in this window will close.", "Close window",
+            AppStrings.CloseThisWindowQuestion, string.Format(AppStrings.CloseWindowTabCount, tabCount), AppStrings.CloseWindow,
             defaultButton: ContentDialogButton.Close);
         return await this.Dialogs.ShowCloseConfirmationAsync(dialog) == ContentDialogResult.Primary;
     }
@@ -519,10 +519,8 @@ public sealed partial class MainWindow
     private async Task<NoteCloseChoice> ConfirmDirtyNotesAsync(string? error)
     {
         var dialog = new AppDialog(
-            "Unsaved notes", error ?? "Save your note changes before closing?", "Save notes", defaultButton: ContentDialogButton.Close)
-        {
-            SecondaryButtonText = "Discard notes"
-        };
+            AppStrings.UnsavedNotes, error ?? AppStrings.SaveYourNoteChangesBeforeClosingQuestion, AppStrings.SaveNotes,
+            defaultButton: ContentDialogButton.Close) { SecondaryButtonText = AppStrings.DiscardNotes };
         return await this.Dialogs.ShowCloseConfirmationAsync(dialog) switch
         {
             ContentDialogResult.Primary => NoteCloseChoice.Save,
@@ -537,7 +535,7 @@ public sealed partial class MainWindow
         {
             if (this.Dialogs.IsOpen)
             {
-                this.ShowApplicationNotice("Can't close yet", "Close the open dialog, then try again.", NoticeKind.Warning);
+                this.ShowApplicationNotice(AppStrings.CantCloseYet, AppStrings.MainWindowCloseOpenDialogThenTry, NoticeKind.Warning);
                 return;
             }
 
@@ -558,7 +556,7 @@ public sealed partial class MainWindow
                 this.Logger.LogFailure(LogLevel.Warning, "Close window", ex);
             }
 
-            this.ShowApplicationNotice("Couldn't close the window", ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.CouldntCloseTheWindow, ex.Message, NoticeKind.Error);
         }
     }
 }

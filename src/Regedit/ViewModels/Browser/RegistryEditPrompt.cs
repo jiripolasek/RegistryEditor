@@ -63,13 +63,13 @@ internal sealed class RegistryDeletePrompt(IReadOnlyList<StoredRegistryItem> ite
 {
     internal IReadOnlyList<StoredRegistryItem> Items { get; } = items;
 
-    internal string Title => this.Items.Count > 1 ? $"Delete {this.Items.Count} items?" :
-        this.Items[0] is StoredRegistryItem.Key ? "Delete key and all subkeys?" : "Delete value?";
+    internal string Title => this.Items.Count > 1 ? string.Format(AppStrings.ConfirmDeleteItems, this.Items.Count) :
+        this.Items[0] is StoredRegistryItem.Key ? AppStrings.DeleteKeyAndAllSubkeysQuestion : AppStrings.DeleteValueQuestion;
 
     internal string Message => this.Items.Count > 1
-        ? string.Join("\n", this.Items.Select(item => item.Path)) + "\n\nKeys, their subkeys, and values will be permanently removed."
-        : this.Items[0].Path
-          + "\n\nThis permanently removes the "
-          + (this.Items[0] is StoredRegistryItem.Key ? "key and everything inside it" : "value")
-          + ". Export a backup first if you may need to restore it.";
+        ?
+        string.Format(AppStrings.DeleteItemsWarning, string.Join("\n", this.Items.Select(item => item.Path)))
+        : this.Items[0] is StoredRegistryItem.Key
+            ? string.Format(AppStrings.DeleteKeyWarning, this.Items[0].Path)
+            : string.Format(AppStrings.DeleteValueWarning, this.Items[0].Path);
 }

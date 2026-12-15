@@ -16,9 +16,9 @@ public sealed partial class SettingsPage
 {
     private static StackPanel CreateCustomAgentSettings(AgentChatStore store, AgentWorkspace workspace, WindowDialogPresenter dialogs)
     {
-        var add = new Button { Content = "Add agent" };
+        var add = new Button { Content = AppStrings.AddAgent };
         AutomationProperties.SetAutomationId(add, "AddCustomAgent");
-        AutomationProperties.SetName(add, "Add custom agent");
+        AutomationProperties.SetName(add, AppStrings.AddCustomAgent);
         add.Click += async (_, _) => await ShowCustomAgentEditorAsync(store, workspace, dialogs, existing: null);
         var list = new StackPanel { Spacing = 4 };
         var panel = new StackPanel
@@ -28,8 +28,8 @@ public sealed partial class SettingsPage
             {
                 new SettingsCard
                 {
-                    Header = "Custom agents",
-                    Description = "Connect a local agent that supports ACP over standard input and output.",
+                    Header = AppStrings.CustomAgents,
+                    Description = AppStrings.SettingsConnectLocalAgentSupportsACP,
                     Content = add
                 },
                 list
@@ -48,11 +48,11 @@ public sealed partial class SettingsPage
             list.Children.Clear();
             foreach (var provider in workspace.Providers.Where(provider => provider.CustomId is not null))
             {
-                var edit = new Button { Content = "Edit" };
-                AutomationProperties.SetName(edit, $"Edit {provider.Name}");
+                var edit = new Button { Content = AppStrings.Edit };
+                AutomationProperties.SetName(edit, string.Format(AppStrings.EditFormat, provider.Name));
                 edit.Click += async (_, _) => await ShowCustomAgentEditorAsync(store, workspace, dialogs, provider);
-                var remove = new Button { Content = "Remove" };
-                AutomationProperties.SetName(remove, $"Remove {provider.Name}");
+                var remove = new Button { Content = AppStrings.Remove };
+                AutomationProperties.SetName(remove, string.Format(AppStrings.RemoveFormat, provider.Name));
                 remove.Click += async (_, _) => await ConfirmRemoveCustomAgentAsync(store, workspace, dialogs, provider);
                 var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { edit, remove } };
                 list.Children.Add(new SettingsCard { Header = provider.Name, Content = actions });
@@ -67,9 +67,8 @@ public sealed partial class SettingsPage
         AgentProviderInfo provider)
     {
         var dialog = new AppDialog(
-            $"Remove “{provider.Name}”?",
-            "This deletes the agent’s configuration. You can still open its saved chats and review their proposals.", "Remove",
-            defaultButton: ContentDialogButton.Close);
+            string.Format(AppStrings.ConfirmRemoveAgent, provider.Name), AppStrings.SettingsDeletesAgentsConfigurationYouCan,
+            AppStrings.Remove, defaultButton: ContentDialogButton.Close);
         if (provider.CustomId is not { } id || await dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
@@ -83,7 +82,8 @@ public sealed partial class SettingsPage
         catch (Exception ex) when (IsAgentSettingsError(ex))
         {
             await dialogs.ShowAsync(
-                new AppDialog("Could not remove the agent", ex.Message, close: "Close", defaultButton: ContentDialogButton.Close));
+                new AppDialog(
+                    AppStrings.CouldNotRemoveTheAgent, ex.Message, close: AppStrings.Close, defaultButton: ContentDialogButton.Close));
         }
     }
 
@@ -103,18 +103,19 @@ public sealed partial class SettingsPage
         catch (Exception ex) when (IsAgentSettingsError(ex))
         {
             await dialogs.ShowAsync(
-                new AppDialog("Could not read agent settings", ex.Message, close: "Close", defaultButton: ContentDialogButton.Close));
+                new AppDialog(
+                    AppStrings.CouldNotReadAgentSettings, ex.Message, close: AppStrings.Close, defaultButton: ContentDialogButton.Close));
             return;
         }
 
-        var name = Field("CustomAgentName", "Name", original.Name, 64);
-        var executable = Field("CustomAgentExecutable", "ACP executable path", original.Executable, 1024);
-        var arguments = Field("CustomAgentArguments", "Launch arguments (optional)", original.Arguments, 4096);
-        var model = Field("CustomAgentModel", "Default model ID", original.Model, 128);
-        model.PlaceholderText = original.LastModelId is { } last ? $"Last used: {last}" : "Agent default";
-        var effort = Field("CustomAgentEffort", "Default reasoning effort ID", original.Effort, 64);
-        effort.PlaceholderText = "Model default";
-        var instructions = CreateInstructionsEditor("CustomAgentInstructions", "Additional instructions", original.Instructions);
+        var name = Field("CustomAgentName", AppStrings.Name, original.Name, 64);
+        var executable = Field("CustomAgentExecutable", AppStrings.ACPExecutablePath, original.Executable, 1024);
+        var arguments = Field("CustomAgentArguments", AppStrings.LaunchArgumentsOptional, original.Arguments, 4096);
+        var model = Field("CustomAgentModel", AppStrings.DefaultModelID, original.Model, 128);
+        model.PlaceholderText = original.LastModelId is { } last ? string.Format(AppStrings.LastUsedModel, last) : AppStrings.AgentDefault;
+        var effort = Field("CustomAgentEffort", AppStrings.DefaultReasoningEffortID, original.Effort, 64);
+        effort.PlaceholderText = AppStrings.ModelDefault;
+        var instructions = CreateInstructionsEditor("CustomAgentInstructions", AppStrings.AdditionalInstructions, original.Instructions);
         var error = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
         var connection = CreateAgentConnectionTest(
             provider, "CustomAgent",
@@ -140,7 +141,9 @@ public sealed partial class SettingsPage
                 error
             }
         };
-        var dialog = new AppDialog(existing is null ? "Add custom agent" : "Edit custom agent", form, existing is null ? "Add" : "Save");
+        var dialog = new AppDialog(
+            existing is null ? AppStrings.AddCustomAgent : AppStrings.EditCustomAgent, form,
+            existing is null ? AppStrings.Add : AppStrings.Save);
         dialog.FocusOnOpen(name);
         name.TextChanged += (_, _) => UpdateSaveState();
         executable.TextChanged += (_, _) =>

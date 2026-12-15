@@ -24,10 +24,9 @@ public sealed partial class MainWindow
         {
             var history = await store.ReadAsync();
             var form = new RecentInspectionsView(store, history);
-            var dialog = new DialogLayout("Recently inspected", form, "Open value", "Close")
+            var dialog = new DialogLayout(AppStrings.RecentlyInspected, form, AppStrings.OpenValue, AppStrings.Close)
             {
-                OnOpened = form.FocusInitial,
-                CanAccept = form.Selected is not null
+                OnOpened = form.FocusInitial, CanAccept = form.Selected is not null
             };
             form.SelectionChanged += () => dialog.CanAccept = form.Selected is not null;
             if (await this.Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary && form.Selected is { } selected)
@@ -38,7 +37,7 @@ public sealed partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
             this.Logger.LogFailure(LogLevel.Warning, "Open inspection history", ex);
-            this.ShowApplicationNotice("Couldn’t open inspection history", "Try again shortly.", NoticeKind.Warning);
+            this.ShowApplicationNotice(AppStrings.CouldntOpenInspectionHistory, AppStrings.TryAgainShortly, NoticeKind.Warning);
         }
     }
 }

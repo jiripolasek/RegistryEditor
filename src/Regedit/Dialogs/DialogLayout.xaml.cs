@@ -13,22 +13,29 @@ namespace JPSoftworks.Regedit.Dialogs;
 
 public sealed partial class DialogLayout : UserControl
 {
-    internal string AccessibleTitle { get; }
-    internal TitleBar WindowTitleBar => this.CaptionBar;
-    internal bool CanDismiss { get; init; } = true;
-    internal bool ShowCloseButton { get; init; } = true;
-    internal bool CanAccept { set => this.AcceptButton.IsEnabled = value; }
-    internal Func<bool>? Accept { get; init; }
-    internal Action? OnOpened { get; init; }
     internal event Action<ContentDialogResult>? Completed;
 
     private readonly ContentDialogButton _defaultButton;
+
+    internal string AccessibleTitle { get; }
+
+    internal TitleBar WindowTitleBar => this.CaptionBar;
+
+    internal bool CanDismiss { get; init; } = true;
+
+    internal bool ShowCloseButton { get; init; } = true;
+
+    internal bool CanAccept { set => this.AcceptButton.IsEnabled = value; }
+
+    internal Func<bool>? Accept { get; init; }
+
+    internal Action? OnOpened { get; init; }
 
     internal DialogLayout(
         string title,
         object body,
         string primary = "",
-        string close = "Cancel",
+        string? close = null,
         string? subject = null,
         string? subtitle = null,
         ContentDialogButton defaultButton = ContentDialogButton.Primary,
@@ -64,6 +71,7 @@ public sealed partial class DialogLayout : UserControl
 
         this.AcceptButton.Content = primary;
         this.AcceptButton.Visibility = string.IsNullOrEmpty(primary) ? Visibility.Collapsed : Visibility.Visible;
+        close ??= AppStrings.Cancel;
         this.FooterCloseButton.Content = close;
         this.FooterCloseButton.Visibility = string.IsNullOrEmpty(close) ? Visibility.Collapsed : Visibility.Visible;
         if (defaultButton != ContentDialogButton.None)
@@ -133,7 +141,8 @@ public sealed partial class DialogLayout : UserControl
                 this.Completed?.Invoke(ContentDialogResult.None);
             }
         }
-        else if (args.Key == VirtualKey.Enter && this._defaultButton != ContentDialogButton.None
+        else if (args.Key == VirtualKey.Enter
+                 && this._defaultButton != ContentDialogButton.None
                  && FocusManager.GetFocusedElement(this.XamlRoot) is not (ButtonBase or TextBox { AcceptsReturn: true } or RichEditBox))
         {
             var button = this.GetDefaultButton();

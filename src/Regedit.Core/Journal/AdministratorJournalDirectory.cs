@@ -61,7 +61,7 @@ internal sealed partial class AdministratorJournalDirectory : IDisposable
                 {
                     var error = Marshal.GetLastPInvokeError();
                     handle.Dispose();
-                    throw new IOException("The administrator journal directory could not be secured.", new Win32Exception(error));
+                    throw new IOException(CoreStrings.CannotSecureJournalDirectory, new Win32Exception(error));
                 }
 
                 lease._handles.Add(handle);
@@ -218,8 +218,7 @@ internal sealed partial class AdministratorJournalDirectory : IDisposable
 
     private static IOException UnsafeStore()
     {
-        return new IOException(
-            "The administrator journal has unsafe ownership, permissions, or a redirected path. Registry edits require a secure journal. Repair or move the journal using an administrator account; it cannot fall back to the user profile.");
+        return new IOException(CoreStrings.UnsafeJournalDirectory);
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]

@@ -17,14 +17,14 @@ namespace JPSoftworks.Regedit.Controls.Lists;
 public sealed partial class ColumnRow : Grid
 {
     private readonly Dictionary<ListColumn, FrameworkElement> _cells = [];
+    private readonly PointerEventHandler _rowEntered;
+    private readonly PointerEventHandler _rowExited;
     private ColumnArrangement _applied = ColumnArrangement.Empty;
     private ColumnListView? _owner;
     private (ListColumn Column, TextBox Box)? _editor;
     private INotifyPropertyChanged? _observedItem;
     private CheckBox? _selectionBox;
     private Border? _leadingCell;
-    private readonly PointerEventHandler _rowEntered;
-    private readonly PointerEventHandler _rowExited;
     private ListViewItem? _container;
     private bool _pointerOver;
 
@@ -80,7 +80,7 @@ public sealed partial class ColumnRow : Grid
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, itemName);
             if (this._selectionBox is { } box)
             {
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, "Select " + itemName);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, string.Format(AppStrings.SelectItemByName, itemName));
             }
         }
     }
@@ -122,7 +122,7 @@ public sealed partial class ColumnRow : Grid
             IsSpellCheckEnabled = false
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(box, "InlineEditor");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, "Rename " + column.Name);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, string.Format(AppStrings.RenameColumn, column.Name));
         Canvas.SetZIndex(box, 1);
         SetColumn(box, Math.Max(0, this._applied.SlotOf(column)));
         if (this.CellFor(column) is { } cell)
@@ -272,7 +272,9 @@ public sealed partial class ColumnRow : Grid
             cell.IsHitTestVisible = !covered;
         }
 
-        if (show && box.Visibility == Visibility.Visible && box.ReadLocalValue(Control.TemplateProperty) is ControlTemplate template
+        if (show
+            && box.Visibility == Visibility.Visible
+            && box.ReadLocalValue(Control.TemplateProperty) is ControlTemplate template
             && template == owner.IdleOverlayCheckBoxTemplate)
         {
             box.ClearValue(Control.TemplateProperty);

@@ -20,10 +20,10 @@ public sealed partial class ToolToolbar : UserControl
         nameof(SearchText), typeof(string), typeof(ToolToolbar), new PropertyMetadata(string.Empty));
 
     public static readonly DependencyProperty SearchPlaceholderProperty = DependencyProperty.Register(
-        nameof(SearchPlaceholder), typeof(string), typeof(ToolToolbar), new PropertyMetadata("Search items…"));
+        nameof(SearchPlaceholder), typeof(string), typeof(ToolToolbar), new PropertyMetadata(AppStrings.SearchItemsEllipsis));
 
     public static readonly DependencyProperty SearchNameProperty = DependencyProperty.Register(
-        nameof(SearchName), typeof(string), typeof(ToolToolbar), new PropertyMetadata("Search tool items"));
+        nameof(SearchName), typeof(string), typeof(ToolToolbar), new PropertyMetadata(AppStrings.SearchToolItems));
 
     public static readonly DependencyProperty FiltersContentProperty = DependencyProperty.Register(
         nameof(FiltersContent), typeof(UIElement), typeof(ToolToolbar), new PropertyMetadata(null));
@@ -96,7 +96,7 @@ public sealed partial class ToolToolbar : UserControl
         this.InitializeComponent();
         this.UtilitiesHost.Content = null;
         this.ViewCommand
-            = new ToolCommand("List view", Symbol.View, ToolCommandPlacement.Overflow)
+            = new ToolCommand(AppStrings.ListView, Symbol.View, ToolCommandPlacement.Overflow)
             {
                 Flyout = this.ViewMenu, IconSource = this._viewIcon
             };
@@ -157,9 +157,9 @@ public sealed partial class ToolToolbar : UserControl
         this.PreviewButton.IsEnabled = command.IsEnabled;
         this.PreviewButton.Visibility = command.IsVisible && !this._searchOnly ? Visibility.Visible : Visibility.Collapsed;
         this.PreviewIcon.Glyph = command.IsChecked ? "\uE89F" : "\uE8A0";
-        AutomationProperties.SetName(this.PreviewButton, command.IsChecked ? "Hide details" : "Show details");
-        AutomationProperties.SetItemStatus(this.PreviewButton, command.IsChecked ? "Preview open" : "Preview closed");
-        ToolTipService.SetToolTip(this.PreviewButton, (command.IsChecked ? "Hide details" : "Show details") + " (Alt+P)");
+        AutomationProperties.SetName(this.PreviewButton, command.IsChecked ? AppStrings.HideDetails : AppStrings.ShowDetails);
+        AutomationProperties.SetItemStatus(this.PreviewButton, command.IsChecked ? AppStrings.PreviewOpen : AppStrings.PreviewClosed);
+        ToolTipService.SetToolTip(this.PreviewButton, (command.IsChecked ? AppStrings.HideDetails : AppStrings.ShowDetails) + " (Alt+P)");
     }
 
     private void Preview_Click(object sender, RoutedEventArgs args)
@@ -197,8 +197,8 @@ public sealed partial class ToolToolbar : UserControl
         this.ColumnsChoice.IsChecked = this.ShowColumns;
         this.RowsChoice.IsChecked = !this.ShowColumns;
         this.ViewIcon.Glyph = this._viewIcon.Glyph = this.ShowColumns ? "\U000F0764" : "\uE03E";
-        var name = this.ShowColumns ? "Columns" : "Stacked rows";
-        AutomationProperties.SetName(this.ViewButton, "List presentation: " + name);
+        var name = this.ShowColumns ? AppStrings.Columns : AppStrings.StackedRows;
+        AutomationProperties.SetName(this.ViewButton, string.Format(AppStrings.ListPresentation, name));
         ToolTipService.SetToolTip(this.ViewButton, name);
         this.PresentationChanged?.Invoke(this, EventArgs.Empty);
     }

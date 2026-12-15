@@ -3,8 +3,9 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:files="using:JPSoftworks.Regedit.Views.Files"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:shell="using:JPSoftworks.Regedit.Views.Shell"
-    Title="Registry file preview">
+    Title="{loc:Localize Key=RegistryFilePreview}">
     <Grid Style="{StaticResource TabSurfaceStyle}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -12,9 +13,9 @@
         </Grid.RowDefinitions>
         <TitleBar
             x:Name="WindowTitleBar"
-            Title="Open a .reg file"
+            Title="{loc:Localize Key=OpenARegFile}"
             AutomationProperties.AutomationId="RegFileTitleBar"
-            Subtitle="Registry file preview">
+            Subtitle="{loc:Localize Key=RegistryFilePreview}">
             <TitleBar.IconSource>
                 <BitmapIconSource ShowAsMonochrome="False" UriSource="ms-appx:///Assets/TitleBarIcon.png" />
             </TitleBar.IconSource>

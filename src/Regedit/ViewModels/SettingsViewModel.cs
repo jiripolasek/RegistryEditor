@@ -385,7 +385,7 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         }
         catch (Exception)
         {
-            this.FontFamiliesError = "Installed fonts could not be loaded. You can still enter a font family name.";
+            this.FontFamiliesError = AppStrings.SettingsInstalledFontsCouldNotBe;
         }
         finally
         {

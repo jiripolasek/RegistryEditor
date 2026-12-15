@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:lists="using:JPSoftworks.Regedit.Controls.Lists"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:local="using:JPSoftworks.Regedit.Controls.Shared">
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator
@@ -32,8 +33,8 @@
             Grid.Row="1"
             Margin="0,0,0,12"
             SearchChanged="Filter_Changed"
-            SearchName="Filter tool items"
-            SearchPlaceholder="Filter items…">
+            SearchName="{loc:Localize Key=FilterToolItems}"
+            SearchPlaceholder="{loc:Localize Key=FilterItemsEllipsis}">
             <local:ToolToolbar.CommandsContent>
                 <local:ListCommandBar
                     x:Name="ItemCommands"
@@ -60,7 +61,7 @@
                 <FlyoutBase.AttachedFlyout>
                     <Flyout x:Name="SearchScopeFlyout">
                         <StackPanel MaxWidth="440" Spacing="8">
-                            <TextBlock FontWeight="SemiBold" Text="Original search scope" />
+                            <TextBlock FontWeight="SemiBold" Text="{loc:Localize Key=OriginalSearchScope}" />
                             <TextBlock
                                 Style="{StaticResource ToolSelectableTextStyle}"
                                 Text="{x:Bind SearchScopeDescription}"
@@ -88,7 +89,7 @@
                                 Padding="0"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
-                                AutomationProperties.Name="Search scope"
+                                AutomationProperties.Name="{loc:Localize Key=SearchScope}"
                                 Click="SearchScope_Click">
                                 <TextBlock Text="{x:Bind SearchScopeDescription}" TextTrimming="CharacterEllipsis" />
                             </HyperlinkButton>
@@ -125,19 +126,19 @@
                                 CanHide="False"
                                 CellTemplate="{StaticResource ToolSubjectCell}"
                                 FillWeight="2"
-                                Header="Match"
+                                Header="{loc:Localize Key=Match}"
                                 Id="Subject" />
                             <lists:ListColumn
                                 MinWidth="64"
                                 CellTemplate="{StaticResource ToolPathCell}"
                                 FillWeight="6"
-                                Header="Registry path"
+                                Header="{loc:Localize Key=RegistryPath}"
                                 Id="Path" />
                             <lists:ListColumn
                                 MinWidth="64"
                                 CellTemplate="{StaticResource ToolSummaryCell}"
                                 FillWeight="2"
-                                Header="Data"
+                                Header="{loc:Localize Key=Data}"
                                 Id="Summary" />
                         </lists:ColumnListView.Columns>
                     </lists:ColumnListView>
@@ -170,7 +171,7 @@
                         MinHeight="0"
                         VerticalAlignment="Top"
                         AutomationProperties.AutomationId="SearchProgress"
-                        AutomationProperties.Name="Searching registry"
+                        AutomationProperties.Name="{loc:Localize Key=SearchingRegistry}"
                         IsHitTestVisible="False"
                         IsIndeterminate="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />

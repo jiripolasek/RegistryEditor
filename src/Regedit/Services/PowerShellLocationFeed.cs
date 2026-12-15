@@ -17,95 +17,97 @@ internal sealed class PowerShellLocationFeed(RegistryView view)
     private TaskCompletionSource<string?>? _pendingRequest;
 
     internal string StartupCommand => $$"""
-        if ($null -ne $ExecutionContext.InvokeCommand.PSObject.Properties['LocationChangedAction']) {
-            $regeditLocationPipe = $null
-            try {
-                $regeditLocationPipe = [IO.Pipes.NamedPipeClientStream]::new(
-                    '.', '{{this._pipeName}}', [IO.Pipes.PipeDirection]::InOut,
-                    [IO.Pipes.PipeOptions]'Asynchronous, CurrentUserOnly')
-                $regeditLocationPipe.Connect(500)
-                $regeditSendLocation = {
-                    param($sender, $change)
-                    $location = $change.NewPath
-                    $message = if ($location.Provider.Name -eq 'Registry') { 'R' + $location.ProviderPath } else { '-' }
-                    $bytes = [Text.Encoding]::UTF8.GetBytes($message)
-                    try {
-                        $regeditLocationPipe.Write($bytes, 0, $bytes.Length)
-                    } catch [IO.IOException] {
-                        <# Regedit can close the receiver while PowerShell is exiting. #>
-                    }
-                }.GetNewClosure()
-                & $regeditSendLocation $null @{ NewPath = $ExecutionContext.SessionState.Path.CurrentLocation }
-                $ExecutionContext.InvokeCommand.LocationChangedAction = $regeditSendLocation
+                                        if ($null -ne $ExecutionContext.InvokeCommand.PSObject.Properties['LocationChangedAction']) {
+                                            $regeditLocationPipe = $null
+                                            try {
+                                                $regeditLocationPipe = [IO.Pipes.NamedPipeClientStream]::new(
+                                                    '.', '{{this._pipeName}}', [IO.Pipes.PipeDirection]::InOut,
+                                                    [IO.Pipes.PipeOptions]'Asynchronous, CurrentUserOnly')
+                                                $regeditLocationPipe.Connect(500)
+                                                $regeditSendLocation = {
+                                                    param($sender, $change)
+                                                    $location = $change.NewPath
+                                                    $message = if ($location.Provider.Name -eq 'Registry') { 'R' + $location.ProviderPath } else { '-' }
+                                                    $bytes = [Text.Encoding]::UTF8.GetBytes($message)
+                                                    try {
+                                                        $regeditLocationPipe.Write($bytes, 0, $bytes.Length)
+                                                    } catch [IO.IOException] {
+                                                        <# Regedit can close the receiver while PowerShell is exiting. #>
+                                                    }
+                                                }.GetNewClosure()
+                                                & $regeditSendLocation $null @{ NewPath = $ExecutionContext.SessionState.Path.CurrentLocation }
+                                                $ExecutionContext.InvokeCommand.LocationChangedAction = $regeditSendLocation
 
-                $regeditLocationReader = [IO.StreamReader]::new($regeditLocationPipe)
-                $global:regeditLocationState = @{
-                    Pipe = $regeditLocationPipe
-                    Reader = $regeditLocationReader
-                    Read = $regeditLocationReader.ReadLineAsync()
-                    Ready = $false
-                }
-                $null = Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -SupportEvent -Action {
-                    <# PSReadLine's idle event does not carry message data. #>
-                    $state = $global:regeditLocationState
-                    if (($state.Ready -and !$state.Read.IsCompleted) -or
-                        $null -eq ('Microsoft.PowerShell.PSConsoleReadLine' -as [type])) { return }
-                    $line = ''
-                    $cursor = 0
-                    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
-                    if ($line.Length -ne 0) { return }
+                                                $regeditLocationReader = [IO.StreamReader]::new($regeditLocationPipe)
+                                                $global:regeditLocationState = @{
+                                                    Pipe = $regeditLocationPipe
+                                                    Reader = $regeditLocationReader
+                                                    Read = $regeditLocationReader.ReadLineAsync()
+                                                    Ready = $false
+                                                }
+                                                $null = Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -SupportEvent -Action {
+                                                    <# PSReadLine's idle event does not carry message data. #>
+                                                    $state = $global:regeditLocationState
+                                                    if (($state.Ready -and !$state.Read.IsCompleted) -or
+                                                        $null -eq ('Microsoft.PowerShell.PSConsoleReadLine' -as [type])) { return }
+                                                    $line = ''
+                                                    $cursor = 0
+                                                    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+                                                    if ($line.Length -ne 0) { return }
 
-                    try {
-                        if (!$state.Ready) {
-                            $state.Pipe.WriteByte([byte][char]'+')
-                            $state.Ready = $true
-                        }
-                        if (!$state.Read.IsCompleted) { return }
-                        $request = $state.Read.GetAwaiter().GetResult()
-                        if ($null -eq $request) {
-                            Unregister-Event -SubscriptionId $eventSubscriber.SubscriptionId -Force
-                            $state.Reader.Dispose()
-                            return
-                        }
-                        $state.Read = $state.Reader.ReadLineAsync()
-                        try {
-                            $key = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($request))
-                            Microsoft.PowerShell.Management\Set-Location -LiteralPath $key -ErrorAction Stop
-                            [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
-                            $state.Pipe.WriteByte([byte][char]'A')
-                        } catch {
-                            $problem = $_.Exception.Message
-                            $reply = [Text.Encoding]::UTF8.GetBytes('E' + $problem.Substring(0, [Math]::Min($problem.Length, 1024)))
-                            $state.Pipe.Write($reply, 0, $reply.Length)
-                        }
-                    } catch [IO.IOException] {
-                        Unregister-Event -SubscriptionId $eventSubscriber.SubscriptionId -Force
-                        $state.Reader.Dispose()
-                    }
-                }
-            } catch {
-                if ($null -ne $regeditLocationPipe) { $regeditLocationPipe.Dispose() }
-            }
-        }
-        """;
+                                                    try {
+                                                        if (!$state.Ready) {
+                                                            $state.Pipe.WriteByte([byte][char]'+')
+                                                            $state.Ready = $true
+                                                        }
+                                                        if (!$state.Read.IsCompleted) { return }
+                                                        $request = $state.Read.GetAwaiter().GetResult()
+                                                        if ($null -eq $request) {
+                                                            Unregister-Event -SubscriptionId $eventSubscriber.SubscriptionId -Force
+                                                            $state.Reader.Dispose()
+                                                            return
+                                                        }
+                                                        $state.Read = $state.Reader.ReadLineAsync()
+                                                        try {
+                                                            $key = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($request))
+                                                            Microsoft.PowerShell.Management\Set-Location -LiteralPath $key -ErrorAction Stop
+                                                            [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+                                                            $state.Pipe.WriteByte([byte][char]'A')
+                                                        } catch {
+                                                            $problem = $_.Exception.Message
+                                                            $reply = [Text.Encoding]::UTF8.GetBytes('E' + $problem.Substring(0, [Math]::Min($problem.Length, 1024)))
+                                                            $state.Pipe.Write($reply, 0, $reply.Length)
+                                                        }
+                                                    } catch [IO.IOException] {
+                                                        Unregister-Event -SubscriptionId $eventSubscriber.SubscriptionId -Force
+                                                        $state.Reader.Dispose()
+                                                    }
+                                                }
+                                            } catch {
+                                                if ($null -ne $regeditLocationPipe) { $regeditLocationPipe.Dispose() }
+                                            }
+                                        }
+                                        """;
 
     internal bool IsLocationChangePending => Volatile.Read(ref this._pendingRequest) is not null;
 
     internal bool CanSetLocation(RegistryLocation? location) =>
-        location is { Machine: null, IsComputer: false } && location.View == view &&
-        Volatile.Read(ref this._requestPipe) is not null && !this.IsLocationChangePending;
+        location is { Machine: null, IsComputer: false }
+        && location.View == view
+        && Volatile.Read(ref this._requestPipe) is not null
+        && !this.IsLocationChangePending;
 
     internal async Task<string?> SetLocationAsync(RegistryLocation location, CancellationToken cancellationToken)
     {
         if (!this.CanSetLocation(location) || Volatile.Read(ref this._requestPipe) is not { } pipe)
         {
-            return "Select a local key in the same registry view as the active PowerShell tab.";
+            return AppStrings.PowerShellLocationFeedSelectLocalKeySameRegistry;
         }
 
         var response = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (Interlocked.CompareExchange(ref this._pendingRequest, response, null) is not null)
         {
-            return "PowerShell is waiting to apply a location change.";
+            return AppStrings.PowerShellLocationFeedPowerShellWaitingApplyLocationChange;
         }
 
         try
@@ -121,12 +123,10 @@ internal sealed class PowerShellLocationFeed(RegistryView view)
         }
     }
 
-    internal async IAsyncEnumerable<RegistryLocation?> WatchAsync(
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    internal async IAsyncEnumerable<RegistryLocation?> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await using var pipe = new NamedPipeServerStream(
-            this._pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Message,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            this._pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Message, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         var buffer = new byte[64 * 1024];
@@ -168,7 +168,7 @@ internal sealed class PowerShellLocationFeed(RegistryView view)
         finally
         {
             Volatile.Write(ref this._requestPipe, null);
-            Volatile.Read(ref this._pendingRequest)?.TrySetResult("The PowerShell session ended.");
+            Volatile.Read(ref this._pendingRequest)?.TrySetResult(AppStrings.ThePowerShellSessionEnded);
         }
     }
 

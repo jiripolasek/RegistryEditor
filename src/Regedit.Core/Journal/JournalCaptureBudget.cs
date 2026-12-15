@@ -29,7 +29,7 @@ internal sealed class JournalCaptureBudget
     {
         if (bytes < 0 || bytes > this._remaining)
         {
-            throw new IOException("This edit exceeds the journal capture limit. Select a smaller key or fewer values and try again.");
+            throw new IOException(CoreStrings.JournalCaptureLimit);
         }
     }
 
@@ -91,7 +91,7 @@ internal sealed class JournalWriteStream : Stream
     {
         if (buffer.Length > this._limit - this._written)
         {
-            throw new IOException("This edit exceeds the journal-entry file limit. Select a smaller key or fewer values and try again.");
+            throw new IOException(CoreStrings.JournalEntryFileLimit);
         }
 
         this._stream.Write(buffer);

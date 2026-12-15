@@ -11,16 +11,20 @@ public sealed record ToolComparison(
     string Name,
     string Before,
     string After,
-    string BeforeLabel = "Before",
-    string AfterLabel = "After",
+    string? BeforeLabel = null,
+    string? AfterLabel = null,
     RegistryValue? BeforeValue = null,
     RegistryValue? AfterValue = null)
 {
+    public string BeforeLabel { get; init; } = BeforeLabel ?? AppStrings.Before;
+
+    public string AfterLabel { get; init; } = AfterLabel ?? AppStrings.After;
+
     public string DescribeByteDifference()
     {
         if (this.BeforeValue is null && this.AfterValue is null)
         {
-            return "No value data.";
+            return AppStrings.NoValueData;
         }
 
         ReadOnlySpan<byte> before = this.BeforeValue?.Data;
@@ -28,30 +32,30 @@ public sealed record ToolComparison(
         var offset = before.CommonPrefixLength(after);
         if (this.BeforeValue is not null && this.AfterValue is not null && offset == before.Length && offset == after.Length)
         {
-            return "Raw byte data is identical.";
+            return AppStrings.RawByteDataIsIdentical;
         }
 
         if (offset == before.Length && offset == after.Length)
         {
-            return this.BeforeValue is null ? "An empty value was added." : "An empty value was removed.";
+            return this.BeforeValue is null ? AppStrings.AnEmptyValueWasAdded : AppStrings.AnEmptyValueWasRemoved;
         }
 
         static string BytesAt(RegistryValue? value, int index)
         {
             if (value is null)
             {
-                return "Value absent";
+                return AppStrings.ValueAbsent;
             }
 
             if (index == value.Data.Length)
             {
-                return "End of value";
+                return AppStrings.EndOfValue;
             }
 
             return BitConverter.ToString(value.Data, index, Math.Min(16, value.Data.Length - index)).Replace('-', ' ');
         }
 
-        return
-            $"First differing byte at offset {offset:N0} (0x{offset:X}).\nBefore: {BytesAt(this.BeforeValue, offset)}\nAfter: {BytesAt(this.AfterValue, offset)}";
+        return string.Format(
+            AppStrings.FirstByteDifference, offset, offset, BytesAt(this.BeforeValue, offset), BytesAt(this.AfterValue, offset));
     }
 }

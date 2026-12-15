@@ -75,11 +75,8 @@ public sealed partial class MainWindow
     private async Task<bool> ConfirmExperimentalTerminalAsync()
     {
         var dialog = new AppDialog(
-            "Enable experimental terminal?",
-            "The integrated terminal is an experimental feature and may be unstable. Do you want to enable it?",
-            "Enable terminal",
-            "Cancel",
-            ContentDialogButton.Close);
+            AppStrings.EnableExperimentalTerminalQuestion, AppStrings.MainWindowIntegratedTerminalExperimentalFeatureMayQuestion,
+            AppStrings.EnableTerminal, AppStrings.Cancel, ContentDialogButton.Close);
         return await this.Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
@@ -88,17 +85,18 @@ public sealed partial class MainWindow
         var use32Bit = tab.Location.View == RegistryView.Registry32 || !Environment.Is64BitOperatingSystem;
         var shellName = tab.UseWindowsPowerShell ? "Windows PowerShell 5.1" : "PowerShell 7";
         string? version = null;
-        var error = "Windows PowerShell 5.1 could not be found.";
+        var error = AppStrings.MainWindowWindowsPowerShell51Could;
         var executable = tab.UseWindowsPowerShell
             ? PowerShellDiscovery.FindWindowsPowerShell(use32Bit)
             : PowerShellDiscovery.FindPowerShell7(this.Settings.PowerShellPath, use32Bit, out error, out version);
-        var shellDetails = executable ?? "No executable selected.";
+        var shellDetails = executable ?? AppStrings.NoExecutableSelected;
         if (version is { Length: > 0 })
         {
-            shellDetails = $"Version {version}{Environment.NewLine}{shellDetails}";
+            shellDetails = string.Format(AppStrings.ShellVersion, version, Environment.NewLine, shellDetails);
         }
 
-        shellDetails += $"{Environment.NewLine}{Environment.NewLine}Starting key{Environment.NewLine}{tab.Location.Address}";
+        shellDetails += string.Format(
+            AppStrings.ShellStartingKey, Environment.NewLine, Environment.NewLine, Environment.NewLine, tab.Location.Address);
 
         string? commandLine = null;
         PowerShellLocationFeed? locationFeed = null;
@@ -122,23 +120,26 @@ public sealed partial class MainWindow
             commandLine = $"\"{executable}\" -NoLogo -NoProfile -NoExit -EncodedCommand {encoded}";
         }
 
-        return new PowerShellView(shellName, shellDetails, commandLine, error, tab.Run,
-            this.Settings.TerminalFontFamily, this.Settings.TerminalFontSize,
+        return new PowerShellView(
+            shellName, shellDetails, commandLine, error, tab.Run, this.Settings.TerminalFontFamily, this.Settings.TerminalFontSize,
             locationFeed, this.NavigateFromPowerShellAsync, this.ShowKeyInPowerShellAsync, CreateRecoveryActions);
 
         FrameworkElement CreateRecoveryActions()
         {
             var actions = new StackPanel { Spacing = 8, Orientation = Orientation.Horizontal };
-            actions.Children.Add(CreateButton("Retry", () => Restart(false)));
-            actions.Children.Add(CreateButton("Terminal settings", () =>
+            actions.Children.Add(CreateButton(AppStrings.Retry, () => Restart(false)));
+            actions.Children.Add(
+                CreateButton(
+                    AppStrings.TerminalSettings, () =>
+                    {
+                        this.ViewModel.OpenSettingsCommand.Execute(null);
+                        (this.ActiveTabContent.Content as SettingsPage)?.ShowTerminalSettings();
+                    }));
+            if (!tab.UseWindowsPowerShell
+                && this.Settings.OfferWindowsPowerShellFallback
+                && PowerShellDiscovery.FindWindowsPowerShell(use32Bit) is not null)
             {
-                this.ViewModel.OpenSettingsCommand.Execute(null);
-                (this.ActiveTabContent.Content as SettingsPage)?.ShowTerminalSettings();
-            }));
-            if (!tab.UseWindowsPowerShell && this.Settings.OfferWindowsPowerShellFallback &&
-                PowerShellDiscovery.FindWindowsPowerShell(use32Bit) is not null)
-            {
-                actions.Children.Add(CreateButton("Use Windows PowerShell 5.1", () => Restart(true)));
+                actions.Children.Add(CreateButton(AppStrings.UseWindowsPowerShell51, () => Restart(true)));
             }
 
             return actions;
@@ -169,8 +170,11 @@ public sealed partial class MainWindow
 
     internal async Task ShowKeyInPowerShellAsync(RegistryLocation? location)
     {
-        if (location is null || this.ViewModel.IsClosing || this.Dialogs.IsOpen ||
-            this.BottomContent.Content is not PowerShellView terminal || !terminal.CanSetRegistryLocation(location))
+        if (location is null
+            || this.ViewModel.IsClosing
+            || this.Dialogs.IsOpen
+            || this.BottomContent.Content is not PowerShellView terminal
+            || !terminal.CanSetRegistryLocation(location))
         {
             return;
         }
@@ -179,25 +183,26 @@ public sealed partial class MainWindow
         {
             var request = terminal.SetRegistryLocationAsync(location);
             this.ViewModel.IsBottomPaneOpen = true;
-            if (await request is { } error && !this.ViewModel.IsClosing &&
-                ReferenceEquals(this.BottomContent.Content, terminal))
+            if (await request is { } error && !this.ViewModel.IsClosing && ReferenceEquals(this.BottomContent.Content, terminal))
             {
-                this.ShowApplicationNotice("Could not open key in PowerShell", error, NoticeKind.Error);
+                this.ShowApplicationNotice(AppStrings.CouldNotOpenKeyInPowerShell, error, NoticeKind.Error);
             }
         }
         catch (Exception error) when (error is IOException or InvalidOperationException)
         {
             if (!this.ViewModel.IsClosing)
             {
-                this.ShowApplicationNotice("Could not open key in PowerShell", error.Message, NoticeKind.Error);
+                this.ShowApplicationNotice(AppStrings.CouldNotOpenKeyInPowerShell, error.Message, NoticeKind.Error);
             }
         }
     }
 
     private async Task NavigateFromPowerShellAsync(PowerShellView terminal, RegistryLocation location, bool manual)
     {
-        if (!ReferenceEquals(this.BottomContent.Content, terminal) || !this.ViewModel.IsBottomPaneOpen ||
-            this.ViewModel.IsClosing || this.Dialogs.IsOpen)
+        if (!ReferenceEquals(this.BottomContent.Content, terminal)
+            || !this.ViewModel.IsBottomPaneOpen
+            || this.ViewModel.IsClosing
+            || this.Dialogs.IsOpen)
         {
             return;
         }
@@ -221,7 +226,7 @@ public sealed partial class MainWindow
             this.Logger.LogFailure(LogLevel.Warning, "Navigate to PowerShell registry location", error);
             if (manual)
             {
-                this.ShowApplicationNotice("Could not show PowerShell key in browser", error.Message, NoticeKind.Error);
+                this.ShowApplicationNotice(AppStrings.MainWindowCouldNotShowPowerShellKey, error.Message, NoticeKind.Error);
             }
         }
     }
@@ -235,7 +240,7 @@ public sealed partial class MainWindow
             var preview = new TextBox
             {
                 Text = script,
-                Header = "Generated script",
+                Header = AppStrings.GeneratedScript,
                 FontFamily = new FontFamily("Consolas"),
                 IsReadOnly = true,
                 AcceptsReturn = true,
@@ -245,7 +250,7 @@ public sealed partial class MainWindow
             AutomationProperties.SetAutomationId(preview, "PowerShellScriptPreview");
             ScrollViewer.SetHorizontalScrollBarVisibility(preview, ScrollBarVisibility.Auto);
             var dialog = new AppDialog(
-                "Review PowerShell script",
+                AppStrings.ReviewPowerShellScript,
                 new StackPanel
                 {
                     Spacing = 12,
@@ -254,16 +259,13 @@ public sealed partial class MainWindow
                         new TextBlock
                         {
                             Text = this.IsAdministrator
-                                ? "This script applies the selected changes with administrator permissions."
-                                : "This script applies the selected changes with your current permissions.",
+                                ? AppStrings.MainWindowScriptAppliesSelectedChangesAdministrator
+                                : AppStrings.MainWindowScriptAppliesSelectedChangesCurrent,
                             TextWrapping = TextWrapping.Wrap
                         },
                         preview
                     }
-                },
-                "Run in PowerShell",
-                "Cancel",
-                ContentDialogButton.Close);
+                }, AppStrings.RunInPowerShell, AppStrings.Cancel, ContentDialogButton.Close);
             if (await this.Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
             {
                 var targets = changes.Select(change => change.Location).Distinct().ToArray();
@@ -273,7 +275,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             this.Logger.LogFailure(LogLevel.Warning, "Review PowerShell script", ex);
-            this.ShowApplicationNotice("Could not open PowerShell script", ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.CouldNotOpenPowerShellScript, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -284,7 +286,7 @@ public sealed partial class MainWindow
         if (terminal is not null)
         {
             this.TerminalShellButton.Content = terminal.ShellName;
-            AutomationProperties.SetName(this.TerminalShellButton, $"{terminal.ShellName} shell details");
+            AutomationProperties.SetName(this.TerminalShellButton, string.Format(AppStrings.ShellDetailsFormat, terminal.ShellName));
             this.TerminalShellName.Text = terminal.ShellName;
             this.TerminalShellDetails.Text = terminal.ShellDetails;
         }
@@ -298,8 +300,8 @@ public sealed partial class MainWindow
         }
     }
 
-    private sealed class PowerShellTab(RegistryLocation location, PowerShellRun? run)
-        : WindowTab(run is null ? "PowerShell" : "PowerShell script", PowerShellGlyph)
+    private sealed class PowerShellTab(RegistryLocation location, PowerShellRun? run) : WindowTab(
+        run is null ? "PowerShell" : AppStrings.PowerShellScript, PowerShellGlyph)
     {
         public override string Tooltip => this.Location.Address;
 

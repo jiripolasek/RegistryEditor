@@ -67,7 +67,8 @@ internal sealed partial class RegistryProposalMcp
         turn.AddRead(
             new(
                 key, RegistryReadOperation.Subkeys, RegistryReadResult.Succeeded,
-                PageDetail(page.Length, children.Length, offset, result["nextOffset"] is not null, "Names"), PageOffset: offset));
+                PageDetail(page.Length, children.Length, offset, result["nextOffset"] is not null, AppStrings.ReadNamesReturned),
+                PageOffset: offset));
         return ToolResult(result.ToJsonString());
     }
 
@@ -115,7 +116,8 @@ internal sealed partial class RegistryProposalMcp
             turn.AddReference(match.Location);
         }
 
-        RecordScan(turn, key, RegistryReadOperation.Search, includeSubkeys: true, matches.Count, "matches", results, timedOut);
+        RecordScan(
+            turn, key, RegistryReadOperation.Search, includeSubkeys: true, matches.Count, AppStrings.ReadScanMatches, results, timedOut);
         return ToolResult(
             new JsonObject
             {
@@ -197,7 +199,8 @@ internal sealed partial class RegistryProposalMcp
         }
 
         RecordScan(
-            turn, key, RegistryReadOperation.Anomalies, includeSubkeys, findings.Count, "findings", result, timedOut: result is null);
+            turn, key, RegistryReadOperation.Anomalies, includeSubkeys, findings.Count, AppStrings.ReadScanFindings, result,
+            timedOut: result is null);
         return ToolResult(
             new JsonObject
             {
@@ -308,8 +311,8 @@ internal sealed partial class RegistryProposalMcp
                     new(
                         key, RegistryReadOperation.Comparison,
                         complete && omitted == 0 ? RegistryReadResult.Succeeded : RegistryReadResult.Incomplete,
-                        $"{values.Count} of {page.TotalCount} value entries read."
-                        + (omitted > 0 ? $" Data unavailable for {omitted}." : string.Empty)));
+                        string.Format(AppStrings.ReadComparisonValues, values.Count, page.TotalCount)
+                        + (omitted > 0 ? " " + string.Format(AppStrings.ReadDataUnavailable, omitted) : string.Empty)));
                 return (values, page.TotalCount, complete);
             }
 
@@ -392,7 +395,7 @@ internal sealed partial class RegistryProposalMcp
                 ?
                 "Use request_registry_access for the needed keys and set includeSubkeys when you need a branch."
                 : "The user can attach the key or its branch using Add context.";
-        turn.AddRead(new(key, operation, RegistryReadResult.Denied, "Outside the chat's registry scope.", includeSubkeys));
+        turn.AddRead(new(key, operation, RegistryReadResult.Denied, AppStrings.ReadOutsideScope, includeSubkeys));
         return new UnauthorizedAccessException($"{access} to {key.Path} ({view}) is outside this chat's scope. {guidance}");
     }
 
@@ -413,10 +416,10 @@ internal sealed partial class RegistryProposalMcp
         }
     }
 
-    private static string PageDetail(int returned, int total, int offset, bool hasNext, string items) =>
-        $"{items} returned ({returned} of {total})."
-        + (offset > 0 ? $" Page offset {offset}." : string.Empty)
-        + (hasNext ? " More entries were available." : string.Empty);
+    private static string PageDetail(int returned, int total, int offset, bool hasNext, string format) =>
+        string.Format(format, returned, total)
+        + (offset > 0 ? " " + string.Format(AppStrings.ReadPageOffset, offset) : string.Empty)
+        + (hasNext ? " " + AppStrings.ReadMoreAvailable : string.Empty);
 
     private static void RecordScan(
         Turn turn,
@@ -424,33 +427,33 @@ internal sealed partial class RegistryProposalMcp
         RegistryReadOperation operation,
         bool includeSubkeys,
         int count,
-        string resultLabel,
+        string resultFormat,
         RegistrySearchResults? result,
         bool timedOut)
     {
-        var details = new List<string> { $"{count} {resultLabel}." };
+        var details = new List<string> { string.Format(resultFormat, count) };
         if (timedOut)
         {
-            details.Add("Timed out.");
+            details.Add(AppStrings.ReadScanTimedOut);
         }
         else if (result?.Truncated == true)
         {
-            details.Add("Result limit reached.");
+            details.Add(AppStrings.ReadScanLimitReached);
         }
 
         if (result?.SkippedKeys is > 0 and var skipped)
         {
-            details.Add($"Keys skipped ({skipped}).");
+            details.Add(string.Format(AppStrings.ReadKeysSkipped, skipped));
         }
 
         if (result?.SkippedKeyNameBranches is > 0 and var skippedBranches)
         {
-            details.Add($"Branches skipped ({skippedBranches}).");
+            details.Add(string.Format(AppStrings.ReadBranchesSkipped, skippedBranches));
         }
 
         if (result?.UncheckedLinkTargets is > 0 and var uncheckedLinks)
         {
-            details.Add($"Unchecked link targets ({uncheckedLinks}).");
+            details.Add(string.Format(AppStrings.ReadUncheckedLinks, uncheckedLinks));
         }
 
         turn.AddRead(

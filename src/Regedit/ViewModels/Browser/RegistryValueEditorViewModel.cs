@@ -41,7 +41,7 @@ public sealed partial class RegistryValueEditorViewModel : RegistryEditPrompt
 
     public string Name { get; set; }
 
-    public string DisplayName => this.Name.Length == 0 ? "(Default)" : this.Name;
+    public string DisplayName => this.Name.Length == 0 ? AppStrings.DefaultValueName : this.Name;
 
     public bool IsCreating { get; }
 
@@ -123,16 +123,16 @@ public sealed partial class RegistryValueEditorViewModel : RegistryEditPrompt
                                 ? "0"
                                 : string.Empty));
         this.Value = value;
-        this.Title = creating ? "New value" : "Edit value";
+        this.Title = creating ? AppStrings.NewValue : AppStrings.EditValue;
         this.TypeName = value.TypeName;
         var supportsTypedEditing = type is RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.DWord
             or RegistryValueType.DWordBigEndian or RegistryValueType.MultiString or RegistryValueType.QWord;
         this.IsRaw = binary || !supportsTypedEditing || !CanRoundTrip(value);
         this.RawFallbackMessage = this.IsRaw && !binary && supportsTypedEditing
             ? (type is RegistryValueType.DWord or RegistryValueType.DWordBigEndian or RegistryValueType.QWord
-                  ? $"{this.TypeName} requires {(type == RegistryValueType.QWord ? 8 : 4)} bytes, but this value contains {value.Data.Length:N0}. "
-                  : $"This value cannot be edited as {this.TypeName} without changing its data. ")
-              + "The binary editor is used to preserve the stored bytes."
+                  ? string.Format(AppStrings.ValueSizeMismatch, this.TypeName, (type == RegistryValueType.QWord ? 8 : 4), value.Data.Length)
+                  : string.Format(AppStrings.CannotEditAsType, this.TypeName))
+              + AppStrings.RegistryValueEditorBinaryEditorUsedPreserveStored
             : string.Empty;
         this.IsNumeric = !this.IsRaw && type is RegistryValueType.DWord or RegistryValueType.DWordBigEndian or RegistryValueType.QWord;
         this._original = original;
@@ -155,7 +155,7 @@ public sealed partial class RegistryValueEditorViewModel : RegistryEditPrompt
 
     internal bool ValidateLineBreaks(string text)
     {
-        const string message = "Select Allow line breaks to enter multiline text.";
+        var message = AppStrings.RegistryValueEditorSelectAllowLineBreaksEnter;
         if (this.IsString && !this.IsMultiline && HasLineBreaks(text))
         {
             this.Error = message;

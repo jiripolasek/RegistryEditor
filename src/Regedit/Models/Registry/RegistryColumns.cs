@@ -32,9 +32,14 @@ internal static class RegistryColumns
     {
         return column switch
         {
-            RegistrySortColumn.LastWrite => "Key last modified",
-            RegistrySortColumn.LinkTarget => "Link target",
-            RegistrySortColumn.Size => "Size (bytes)",
+            RegistrySortColumn.Name => AppStrings.Name,
+            RegistrySortColumn.Type => AppStrings.Type,
+            RegistrySortColumn.Data => AppStrings.Data,
+            RegistrySortColumn.Notes => AppStrings.Notes,
+            RegistrySortColumn.Children => AppStrings.Children,
+            RegistrySortColumn.LastWrite => AppStrings.KeyLastModified,
+            RegistrySortColumn.LinkTarget => AppStrings.LinkTarget,
+            RegistrySortColumn.Size => AppStrings.SizeBytes,
             _ => column.ToString()
         };
     }

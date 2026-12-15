@@ -48,3 +48,13 @@ dotnet run --project tests/Regedit.Tests -- --suite network-registry-native
 ```
 
 That native suite uses synthetic credentials without connecting to a server or requiring a configured test account.
+
+## Localization
+
+The neutral language is English (en-US). The build generates the C# class `AppStrings` from [Regedit/Strings.resx](../../src/Regedit/Strings.resx) and `CoreStrings` from [Regedit.Core/Strings.resx](../../src/Regedit.Core/Strings.resx).
+
+Use `AppStrings.Settings` in C#. In XAML, declare `xmlns:loc="using:JPSoftworks.Regedit.Resources"` and use `Text="{loc:Localize Key=Settings}"`. Keep complete messages together and describe numbered placeholders in the resource comment so translators can reorder them.
+
+Use stable identifiers for comparisons, automation, storage and command syntax. For example, an omnibox item has a `GroupId` for grouping and a `Group` for the displayed heading.
+
+The default test run checks neutral fallback and resolves the XAML keys. When a translation is added, also review `SatelliteResourceLanguages` in `Regedit.csproj` and the Windows App SDK MUI filter in `Directory.Build.targets`.

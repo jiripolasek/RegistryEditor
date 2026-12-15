@@ -31,11 +31,11 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
     private readonly TaskCompletionSource<bool> _connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly InfoBar _status = new() { IsOpen = true, IsClosable = false };
     private readonly ScrollViewer _headerScroll = new();
+
     private readonly Border _terminalSurface = new()
     {
         // Match the native renderer's default background in the scrollbar gutter.
-        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 12, 12, 12)),
-        RequestedTheme = ElementTheme.Dark
+        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 12, 12, 12)), RequestedTheme = ElementTheme.Dark
     };
 
     // TerminalSetTheme requires the complete native theme when changing the font.
@@ -73,15 +73,25 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
     internal string ShellDetails { get; }
 
     string IPanelView.PanelCommandsId => "PowerShellActions";
+
     IReadOnlyList<ToolCommand> IPanelView.PanelCommands => this._registryCommands;
+
     PanelSearch? IPanelView.PanelSearch => null;
+
     void IPanelView.SetDocked(bool docked) { }
 
     internal PowerShellView(
-        string shellName, string shellDetails, string? commandLine, string? error, PowerShellRun? run,
-        string fontFamily, int fontSize,
-        PowerShellLocationFeed? locationFeed, Func<PowerShellView, RegistryLocation, bool, Task> navigateFromPowerShell,
-        Func<RegistryLocation?, Task> showKeyInPowerShell, Func<FrameworkElement> createRecoveryActions)
+        string shellName,
+        string shellDetails,
+        string? commandLine,
+        string? error,
+        PowerShellRun? run,
+        string fontFamily,
+        int fontSize,
+        PowerShellLocationFeed? locationFeed,
+        Func<PowerShellView, RegistryLocation, bool, Task> navigateFromPowerShell,
+        Func<RegistryLocation?, Task> showKeyInPowerShell,
+        Func<FrameworkElement> createRecoveryActions)
     {
         this.ShellName = shellName;
         this.ShellDetails = shellDetails;
@@ -91,10 +101,10 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         this._isScript = run is not null;
         if (locationFeed is not null)
         {
-            this._followPowerShell = new ToolCommand("Follow PowerShell", Symbol.Link)
+            this._followPowerShell = new ToolCommand(AppStrings.FollowPowerShell, Symbol.Link)
             {
                 AutomationId = "FollowPowerShell",
-                ToolTip = "Follow the registry location in this PowerShell tab.",
+                ToolTip = AppStrings.PowerShellFollowRegistryLocationPowerShellTab,
                 IsToggle = true,
                 IsEnabled = false
             };
@@ -106,40 +116,34 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
                 }
             };
             this._showPowerShellKey = new AsyncRelayCommand(
-                () => this._registryLocation is { } location
-                    ? this._navigateFromPowerShell(this, location, true)
-                    : Task.CompletedTask,
+                () => this._registryLocation is { } location ? this._navigateFromPowerShell(this, location, true) : Task.CompletedTask,
                 () => this._registryLocation is not null);
             this._showBrowserKey = new AsyncRelayCommand(
-                () => showKeyInPowerShell(this._browserLocation),
-                () => this.CanSetRegistryLocation(this._browserLocation));
+                () => showKeyInPowerShell(this._browserLocation), () => this.CanSetRegistryLocation(this._browserLocation));
             this._registryCommands =
             [
                 this._followPowerShell,
-                new ToolCommand("Show key in browser", Symbol.Up)
+                new ToolCommand(AppStrings.ShowKeyInBrowser, Symbol.Up)
                 {
                     AutomationId = "ShowPowerShellKeyInBrowser",
-                    ToolTip = "Open the current PowerShell registry key in the browser.",
+                    ToolTip = AppStrings.PowerShellOpenCurrentPowerShellRegistryKey,
                     Command = this._showPowerShellKey
                 },
-                new ToolCommand("Show browser key in PowerShell", Symbol.Sync)
+                new ToolCommand(AppStrings.ShowBrowserKeyInPowerShell, Symbol.Sync)
                 {
                     IconSource = new FontIconSource { Glyph = "\uE74B", FontSize = 16 },
                     AutomationId = "ShowBrowserKeyInPowerShell",
-                    ToolTip = "Set PowerShell's registry location at the next empty prompt.",
+                    ToolTip = AppStrings.PowerShellSetPowerShellsRegistryLocationAt,
                     Command = this._showBrowserKey
                 }
             ];
         }
 
-        var layout = new Grid
-        {
-            RowDefinitions = { new RowDefinition { Height = GridLength.Auto }, new RowDefinition() }
-        };
+        var layout = new Grid { RowDefinitions = { new RowDefinition { Height = GridLength.Auto }, new RowDefinition() } };
         this._headerScroll.Content = this._status;
         layout.Children.Add(this._headerScroll);
         this.Content = layout;
-        this._status.Title = $"Starting {shellName}…";
+        this._status.Title = string.Format(AppStrings.StartingFormatEllipsis, shellName);
         AutomationProperties.SetAutomationId(this._status, "PowerShellStatus");
         if (commandLine is null)
         {
@@ -151,7 +155,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         {
             var terminal = new TerminalRenderer { AutoResize = true };
             this._terminal = terminal;
-            AutomationProperties.SetName(terminal, $"{shellName} terminal");
+            AutomationProperties.SetName(terminal, string.Format(AppStrings.TerminalFormat, shellName));
             AutomationProperties.SetAutomationId(terminal, "PowerShellTerminal");
             terminal.Loaded += Start;
             this._terminalSurface.Child = terminal;
@@ -173,9 +177,9 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
             }
 
             var dispatcher = terminal.DispatcherQueue;
+
             // Connect the renderer before releasing the output reader.
-            bool ConnectAndWait() => dispatcher.TryEnqueue(() => this.Connect(terminal)) &&
-                this._connected.Task.GetAwaiter().GetResult();
+            bool ConnectAndWait() => dispatcher.TryEnqueue(() => this.Connect(terminal)) && this._connected.Task.GetAwaiter().GetResult();
 #if !REGEDIT_SYSTEM_CONPTY
             this._session.TermReady += (_, _) =>
             {
@@ -188,9 +192,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
 
             this._sessionRunning = true;
             var cancellationToken = this._lifetime.Token;
-            using var locationLifetime = locationFeed is null
-                ? null
-                : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using var locationLifetime = locationFeed is null ? null : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var reportLocations = locationFeed is not null && locationLifetime is not null
                 ? this.WatchRegistryLocationsAsync(locationFeed, locationLifetime.Token)
                 : Task.CompletedTask;
@@ -233,7 +235,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
 #endif
                 if (!this._disposed && !this._startupFailed && run is null)
                 {
-                    this.ShowStatus("PowerShell session ended", message: "Review any errors in the terminal below.");
+                    this.ShowStatus(AppStrings.PowerShellSessionEnded, message: AppStrings.PowerShellReviewAnyErrorsTerminalBelow);
                     this._status.Content = this._createRecoveryActions();
                 }
             }
@@ -259,8 +261,9 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
     }
 
     internal Task FollowCurrentRegistryLocationAsync() =>
-        this._followPowerShell is { IsChecked: true, IsEnabled: true } &&
-        this._locationFeed is { IsLocationChangePending: false } && this._registryLocation is { } location
+        this._followPowerShell is { IsChecked: true, IsEnabled: true }
+        && this._locationFeed is { IsLocationChangePending: false }
+        && this._registryLocation is { } location
             ? this._navigateFromPowerShell(this, location, false)
             : Task.CompletedTask;
 
@@ -431,7 +434,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
                 return;
             }
 
-            this.ShowStatus("Running reviewed PowerShell script…");
+            this.ShowStatus(AppStrings.RunningReviewedPowerShellScriptEllipsis);
             var result = await run.DeliverAsync(token);
             if (!this._disposed)
             {
@@ -445,7 +448,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         {
             if (!this._disposed)
             {
-                this.ShowStatus("PowerShell could not report a script result", InfoBarSeverity.Error, error.Message);
+                this.ShowStatus(AppStrings.PowerShellCouldNotReportScript, InfoBarSeverity.Error, error.Message);
             }
         }
     }
@@ -462,15 +465,14 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
     private void ShowResult(PowerShellRunResult result)
     {
         this.ShowStatus(
-            result.Succeeded ? "PowerShell script completed" : "PowerShell script failed",
+            result.Succeeded ? AppStrings.PowerShellScriptCompleted : AppStrings.PowerShellScriptFailed,
             result.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error,
-            result.Succeeded ? null : "Review the error in PowerShell. The script may have applied some changes.");
-        var copy = new Button { Content = "Copy result" };
+            result.Succeeded ? null : AppStrings.PowerShellReviewErrorPowerShellScriptMay);
+        var copy = new Button { Content = AppStrings.CopyResult };
         AutomationProperties.SetAutomationId(copy, "PowerShellCopyResult");
         copy.Click += (_, _) =>
         {
-            var locations = string.Join(
-                Environment.NewLine, result.Targets.Select(target => $"{target.Address} ({target.View})"));
+            var locations = string.Join(Environment.NewLine, result.Targets.Select(target => $"{target.Address} ({target.View})"));
             var text = $"{this._status.Title}{Environment.NewLine}{locations}";
             if (!string.IsNullOrEmpty(result.Error))
             {
@@ -480,11 +482,11 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
             try
             {
                 ClipboardText.Set(text);
-                copy.Content = "Copied";
+                copy.Content = AppStrings.Copied;
             }
             catch (Exception error)
             {
-                this._status.Message = $"Could not copy the result. {error.Message}";
+                this._status.Message = string.Format(AppStrings.CouldNotCopyTheResultFormat, error.Message);
             }
         };
         this._status.ActionButton = copy;
@@ -500,7 +502,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
             Grid.SetRowSpan(this._headerScroll, 2);
         }
 
-        this.ShowStatus(started ? "PowerShell session failed" : "PowerShell could not start", InfoBarSeverity.Error, error);
+        this.ShowStatus(started ? AppStrings.PowerShellSessionFailed : AppStrings.PowerShellCouldNotStart, InfoBarSeverity.Error, error);
         if (!started || !this._isScript)
         {
             this._status.Content = this._createRecoveryActions();

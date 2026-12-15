@@ -1,7 +1,8 @@
-<UserControl
+﻿<UserControl
     x:Class="JPSoftworks.Regedit.Dialogs.RegistryFindOptions"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources">
     <UserControl.Resources>
         <Style x:Key="FindSectionHeading" TargetType="TextBlock">
             <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
@@ -18,53 +19,56 @@
                 x:Name="QueryInput"
                 AccessKey="W"
                 AccessKeyInvoked="Field_AccessKeyInvoked"
-                AutomationProperties.HelpText="Leave blank to search by filters alone."
-                Header="Find what"
-                PlaceholderText="Leave blank to search by filters alone"
+                AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsLeaveBlankSearchByFilters}"
+                Header="{loc:Localize Key=FindWhat}"
+                PlaceholderText="{loc:Localize Key=RegistryFindOptionsLeaveBlankSearchByFiltersPlaceholderText}"
                 Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <ComboBox
                 HorizontalAlignment="Stretch"
                 AccessKey="S"
                 AccessKeyInvoked="Field_AccessKeyInvoked"
                 AutomationProperties.AutomationId="SearchScope"
-                Header="Search in"
+                Header="{loc:Localize Key=SearchIn}"
                 IsEnabled="{x:Bind ViewModel.CanChooseScope}"
                 SelectedIndex="{x:Bind ViewModel.ScopeIndex, Mode=TwoWay}">
-                <ComboBoxItem Content="Current key and subkeys" />
+                <ComboBoxItem Content="{loc:Localize Key=CurrentKeyAndSubkeys}" />
                 <ComboBoxItem Content="{x:Bind ViewModel.AllHivesLabel}" />
             </ComboBox>
         </StackPanel>
         <Border Style="{StaticResource FindSectionDivider}" />
         <StackPanel Spacing="8">
             <StackPanel>
-                <TextBlock Style="{StaticResource FindSectionHeading}" Text="Match text in" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
+                <TextBlock Style="{StaticResource FindSectionHeading}" Text="{loc:Localize Key=MatchTextIn}" />
+                <Grid
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="12"
+                    RowDefinitions="Auto,Auto">
                     <CheckBox
                         AccessKey="K"
                         AutomationProperties.AutomationId="SearchKeyNames"
-                        AutomationProperties.HelpText="Activity filters match values only."
-                        Content="Key names"
+                        AutomationProperties.HelpText="{loc:Localize Key=ActivityFiltersMatchValuesOnly}"
+                        Content="{loc:Localize Key=KeyNames}"
                         IsChecked="{x:Bind ViewModel.MatchKeyNames, Mode=TwoWay}"
                         IsEnabled="{x:Bind ViewModel.CanMatchKeyFields, Mode=OneWay}" />
                     <CheckBox
                         Grid.Column="1"
                         AccessKey="N"
                         AutomationProperties.AutomationId="SearchValueNames"
-                        Content="Value names"
+                        Content="{loc:Localize Key=ValueNames}"
                         IsChecked="{x:Bind ViewModel.Values, Mode=TwoWay}" />
                     <CheckBox
                         Grid.Row="1"
                         AccessKey="D"
                         AutomationProperties.AutomationId="SearchValueData"
-                        Content="Value data"
+                        Content="{loc:Localize Key=ValueData}"
                         IsChecked="{x:Bind ViewModel.Data, Mode=TwoWay}" />
                     <CheckBox
                         Grid.Row="1"
                         Grid.Column="1"
                         AccessKey="E"
                         AutomationProperties.AutomationId="SearchNotes"
-                        AutomationProperties.HelpText="Matches text in saved registry notes."
-                        Content="Notes"
+                        AutomationProperties.HelpText="{loc:Localize Key=MatchesTextInSavedRegistryNotes}"
+                        Content="{loc:Localize Key=Notes}"
                         IsChecked="{x:Bind ViewModel.MatchNotes, Mode=TwoWay}"
                         IsEnabled="{x:Bind ViewModel.CanMatchKeyFields, Mode=OneWay}" />
                 </Grid>
@@ -73,13 +77,13 @@
                 <CheckBox
                     AccessKey="O"
                     AutomationProperties.AutomationId="SearchMatchWholeString"
-                    Content="Match whole string only"
+                    Content="{loc:Localize Key=MatchWholeStringOnly}"
                     IsChecked="{x:Bind ViewModel.Whole, Mode=TwoWay}" />
                 <CheckBox
                     Grid.Column="1"
                     AccessKey="C"
                     AutomationProperties.AutomationId="SearchMatchCase"
-                    Content="Match case"
+                    Content="{loc:Localize Key=MatchCase}"
                     IsChecked="{x:Bind ViewModel.MatchCase, Mode=TwoWay}" />
             </Grid>
         </StackPanel>
@@ -94,24 +98,27 @@
                     AccessKey="V"
                     AccessKeyInvoked="Field_AccessKeyInvoked"
                     AutomationProperties.AutomationId="SearchValueTypes"
-                    AutomationProperties.HelpText="Separate types with commas. Use names such as REG_SZ or numeric codes."
-                    Header="Value types (blank for all)"
+                    AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsSeparateTypesCommasUseNames}"
+                    Header="{loc:Localize Key=ValueTypesBlankForAll}"
                     PlaceholderText="REG_SZ, REG_DWORD, 99"
                     Text="{x:Bind ViewModel.Types, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
+                <Grid
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="12"
+                    RowDefinitions="Auto,Auto">
                     <ComboBox
                         HorizontalAlignment="Stretch"
                         AccessKey="A"
                         AccessKeyInvoked="Field_AccessKeyInvoked"
                         AutomationProperties.AutomationId="SearchActivity"
-                        AutomationProperties.HelpText="Edited uses the change journal. Manage inspection recording under Tools → Recently inspected."
-                        AutomationProperties.Name="My activity"
-                        Header="My activity"
+                        AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsEditedUsesChangeJournalManage}"
+                        AutomationProperties.Name="{loc:Localize Key=MyActivity}"
+                        Header="{loc:Localize Key=MyActivity}"
                         SelectedIndex="{x:Bind ViewModel.ActivityIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="No activity filter" />
-                        <ComboBoxItem Content="Edited" />
-                        <ComboBoxItem Content="Inspected" />
-                        <ComboBoxItem Content="Either" />
+                        <ComboBoxItem Content="{loc:Localize Key=NoActivityFilter}" />
+                        <ComboBoxItem Content="{loc:Localize Key=Edited}" />
+                        <ComboBoxItem Content="{loc:Localize Key=Inspected}" />
+                        <ComboBoxItem Content="{loc:Localize Key=Either}" />
                     </ComboBox>
                     <ComboBox
                         Grid.Column="1"
@@ -119,16 +126,16 @@
                         AccessKey="M"
                         AccessKeyInvoked="Field_AccessKeyInvoked"
                         AutomationProperties.AutomationId="SearchKeyModified"
-                        AutomationProperties.HelpText="Value matches use their containing key’s timestamp."
-                        AutomationProperties.Name="Key last modified"
-                        Header="Key last modified"
+                        AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsValueMatchesUseTheirContaining}"
+                        AutomationProperties.Name="{loc:Localize Key=KeyLastModified}"
+                        Header="{loc:Localize Key=KeyLastModified}"
                         SelectedIndex="{x:Bind ViewModel.KeyModifiedIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="Any time" />
-                        <ComboBoxItem Content="Last hour" />
-                        <ComboBoxItem Content="Last 24 hours" />
-                        <ComboBoxItem Content="Last 7 days" />
-                        <ComboBoxItem Content="Last 30 days" />
-                        <ComboBoxItem Content="Custom date range" />
+                        <ComboBoxItem Content="{loc:Localize Key=AnyTime}" />
+                        <ComboBoxItem Content="{loc:Localize Key=LastHour}" />
+                        <ComboBoxItem Content="{loc:Localize Key=Last24Hours}" />
+                        <ComboBoxItem Content="{loc:Localize Key=Last7Days}" />
+                        <ComboBoxItem Content="{loc:Localize Key=Last30Days}" />
+                        <ComboBoxItem Content="{loc:Localize Key=CustomDateRange}" />
                     </ComboBox>
                     <TextBox
                         Grid.Row="1"
@@ -136,9 +143,9 @@
                         AccessKey="I"
                         AccessKeyInvoked="Field_AccessKeyInvoked"
                         AutomationProperties.AutomationId="SearchActivityWithin"
-                        AutomationProperties.HelpText="Leave blank for any time, or enter a duration such as 12h or 7d."
-                        Header="Activity within"
-                        PlaceholderText="Any time (e.g. 12h or 7d)"
+                        AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsLeaveBlankAnyTimeEnter}"
+                        Header="{loc:Localize Key=ActivityWithin}"
+                        PlaceholderText="{loc:Localize Key=RegistryFindOptionsAnyTimeEG12h}"
                         Text="{x:Bind ViewModel.Within, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                         Visibility="{x:Bind ViewModel.HasActivity, Mode=OneWay}" />
                 </Grid>
@@ -146,7 +153,7 @@
                     AutomationProperties.AutomationId="SearchInspectionHint"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{ThemeResource CaptionTextBlockStyle}"
-                    Text="Inspection recording is opt-in. Manage it under Tools → Recently inspected."
+                    Text="{loc:Localize Key=RegistryFindOptionsInspectionRecordingOptManageUnder}"
                     TextWrapping="Wrap"
                     Visibility="{x:Bind ViewModel.ShowInspectionHint, Mode=OneWay}" />
                 <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasCustomModifiedRange, Mode=OneWay}">
@@ -157,12 +164,12 @@
                             AccessKey="R"
                             AccessKeyInvoked="Field_AccessKeyInvoked"
                             AutomationProperties.AutomationId="SearchModifiedFrom"
-                            AutomationProperties.HelpText="Optional start date, inclusive in local time."
-                            AutomationProperties.Name="Key last modified from"
+                            AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsOptionalStartDateInclusiveLocal}"
+                            AutomationProperties.Name="{loc:Localize Key=KeyLastModifiedFrom}"
                             CalendarIdentifier="GregorianCalendar"
                             Date="{x:Bind ViewModel.ModifiedFrom, Mode=TwoWay}"
-                            Header="From"
-                            PlaceholderText="No start date" />
+                            Header="{loc:Localize Key=From}"
+                            PlaceholderText="{loc:Localize Key=NoStartDate}" />
                         <CalendarDatePicker
                             x:Name="ModifiedThroughPicker"
                             Grid.Column="1"
@@ -170,26 +177,29 @@
                             AccessKey="T"
                             AccessKeyInvoked="Field_AccessKeyInvoked"
                             AutomationProperties.AutomationId="SearchModifiedThrough"
-                            AutomationProperties.HelpText="Optional end date, inclusive in local time."
-                            AutomationProperties.Name="Key last modified through"
+                            AutomationProperties.HelpText="{loc:Localize Key=RegistryFindOptionsOptionalEndDateInclusiveLocal}"
+                            AutomationProperties.Name="{loc:Localize Key=KeyLastModifiedThrough}"
                             CalendarIdentifier="GregorianCalendar"
                             Date="{x:Bind ViewModel.ModifiedThrough, Mode=TwoWay}"
-                            Header="Through"
-                            PlaceholderText="No end date" />
+                            Header="{loc:Localize Key=Through}"
+                            PlaceholderText="{loc:Localize Key=NoEndDate}" />
                     </Grid>
                 </StackPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Visibility="{x:Bind ViewModel.HasKeyModified, Mode=OneWay}">
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="8"
+                    Visibility="{x:Bind ViewModel.HasKeyModified, Mode=OneWay}">
                     <StackPanel VerticalAlignment="Center" Spacing="2">
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{ThemeResource CaptionTextBlockStyle}"
-                            Text="Inclusive local dates. Either end is optional."
+                            Text="{loc:Localize Key=RegistryFindOptionsInclusiveLocalDatesEitherEnd}"
                             TextWrapping="Wrap"
                             Visibility="{x:Bind ViewModel.HasCustomModifiedRange, Mode=OneWay}" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{ThemeResource CaptionTextBlockStyle}"
-                            Text="Value matches use their containing key’s timestamp."
+                            Text="{loc:Localize Key=RegistryFindOptionsValueMatchesUseTheirContaining}"
                             TextWrapping="Wrap" />
                     </StackPanel>
                     <Button
@@ -198,7 +208,7 @@
                         AccessKey="L"
                         AutomationProperties.AutomationId="SearchClearModifiedDates"
                         Click="ClearModifiedDates_Click"
-                        Content="Clear dates"
+                        Content="{loc:Localize Key=ClearDates}"
                         Style="{StaticResource SubtleButtonStyle}"
                         Visibility="{x:Bind ViewModel.HasCustomModifiedRange, Mode=OneWay}" />
                 </Grid>

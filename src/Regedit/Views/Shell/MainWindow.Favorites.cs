@@ -62,7 +62,7 @@ public sealed partial class MainWindow
             }
 
             this.Logger.LogFailure(LogLevel.Warning, "Move Favorites", ex);
-            this.ShowApplicationNotice("Couldn't open Favorites", ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.CouldntOpenFavorites, ex.Message, NoticeKind.Error);
             return;
         }
 
@@ -83,22 +83,12 @@ public sealed partial class MainWindow
         var separator = new MenuFlyoutSeparator();
         var showBar = new ToggleMenuFlyoutItem
         {
-            Text = "Show favorites bar",
-            Icon = new SymbolIcon(Symbol.Favorite),
-            KeyboardAcceleratorTextOverride = "Ctrl+Shift+B"
+            Text = AppStrings.ShowFavoritesBar, Icon = new SymbolIcon(Symbol.Favorite), KeyboardAcceleratorTextOverride = "Ctrl+Shift+B"
         };
         showBar.Click += (_, _) => this.ToggleFavoritesBar();
-        var manage = new MenuFlyoutItem
-        {
-            Text = "Manage favorites…",
-            Icon = new FontIcon { Glyph = "\uE8A7" }
-        };
+        var manage = new MenuFlyoutItem { Text = AppStrings.ManageFavoritesEllipsis, Icon = new FontIcon { Glyph = "\uE8A7" } };
         manage.Click += (_, _) => this.OpenToolTab(ToolKind.Favorites, panel);
-        var popOut = new MenuFlyoutItem
-        {
-            Text = "Open Favorites in new window",
-            Icon = new FontIcon { Glyph = "\uE8A7" }
-        };
+        var popOut = new MenuFlyoutItem { Text = AppStrings.OpenFavoritesInNewWindow, Icon = new FontIcon { Glyph = "\uE8A7" } };
         popOut.Click += (_, _) => this.RunAfterMenuCloses(menu, () => this.MoveFavoritesToWindow(panel));
         menu.Items.Add(separator);
         menu.Items.Add(showBar);
@@ -108,8 +98,8 @@ public sealed partial class MainWindow
         menu.Opening += (_, _) =>
         {
             showBar.IsChecked = this.Preferences.ShowFavoritesBar;
-            separator.Visibility = showBar.Visibility = manage.Visibility = popOut.Visibility =
-                panel is null || menu.Target is Button ? Visibility.Visible : Visibility.Collapsed;
+            separator.Visibility = showBar.Visibility = manage.Visibility
+                = popOut.Visibility = panel is null || menu.Target is Button ? Visibility.Visible : Visibility.Collapsed;
         };
     }
 
@@ -144,8 +134,7 @@ public sealed partial class MainWindow
     {
         var menu = new MenuFlyout
         {
-            Placement = rootItems is null ? FlyoutPlacementMode.BottomEdgeAlignedLeft
-                : FlyoutPlacementMode.BottomEdgeAlignedRight
+            Placement = rootItems is null ? FlyoutPlacementMode.BottomEdgeAlignedLeft : FlyoutPlacementMode.BottomEdgeAlignedRight
         };
         menu.Opening += (_, _) =>
         {
@@ -158,7 +147,7 @@ public sealed partial class MainWindow
                 menu.Items.Add(new MenuFlyoutSeparator());
                 var sidebar = new MenuFlyoutItem
                 {
-                    Text = "Show Favorites",
+                    Text = AppStrings.ShowFavorites,
                     Icon = new SymbolIcon(Symbol.DockRight),
                     KeyboardAcceleratorTextOverride = "Ctrl+Shift+O"
                 };
@@ -197,11 +186,11 @@ public sealed partial class MainWindow
 
                 if (items.Count == 0)
                 {
-                    items.Add(new MenuFlyoutItem
-                    {
-                        Text = parent is null ? "No favorites yet" : "This folder is empty",
-                        IsEnabled = false
-                    });
+                    items.Add(
+                        new MenuFlyoutItem
+                        {
+                            Text = parent is null ? AppStrings.NoFavoritesYet : AppStrings.ThisFolderIsEmpty, IsEnabled = false
+                        });
                 }
             }
         };
@@ -210,8 +199,7 @@ public sealed partial class MainWindow
 
     internal Task OpenFavoriteAsync(Favorite favorite, bool newTab = false)
     {
-        return this.RunFavoriteActionAsync(
-            "Open favorite", () => this.ViewModel.NavigateFromToolsAsync(favorite.GetLocation(), newTab));
+        return this.RunFavoriteActionAsync("Open favorite", () => this.ViewModel.NavigateFromToolsAsync(favorite.GetLocation(), newTab));
     }
 
     internal void ShowFavoriteInOrganizer(string id)
@@ -231,7 +219,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             this.Logger.LogFailure(LogLevel.Warning, operation, ex);
-            this.ShowApplicationNotice("Couldn't complete Favorites action", ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.CouldntCompleteFavoritesAction, ex.Message, NoticeKind.Error);
         }
     }
 }

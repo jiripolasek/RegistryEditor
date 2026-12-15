@@ -29,8 +29,8 @@ public sealed partial class ToolPaneSplitter : UserControl
     {
         this.Content = this._thumb;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(this._thumb, "ToolDetailsResize");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this._thumb, "Resize preview pane");
-        ToolTipService.SetToolTip(this._thumb, "Drag to resize the preview pane, or use the arrow keys.");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this._thumb, AppStrings.ResizePreviewPane);
+        ToolTipService.SetToolTip(this._thumb, AppStrings.ToolPaneSplitterDragResizePreviewPaneUse);
         this._thumb.DragDelta += (_, args) => this.Resize(this._beside ? -args.HorizontalChange : -args.VerticalChange);
         this._thumb.PreviewKeyDown += this.Resize_KeyDown;
     }

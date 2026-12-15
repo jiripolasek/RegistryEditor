@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit;
 using System.Globalization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -226,7 +227,7 @@ public partial class HexEditor
     {
         if (offset < 0 || offset > this._buffer.LastPosition || this.RowCount == 0)
         {
-            this.ShowStatus($"Enter a hexadecimal offset from 0 to {this._buffer.LastPosition:X}.");
+            this.ShowStatus(string.Format(AppStrings.HexOffsetRange, this._buffer.LastPosition));
             return;
         }
 
@@ -454,7 +455,7 @@ public partial class HexEditor
 
         if (this.SelectionLength > MaxClipboardBytes)
         {
-            this.ShowStatus("Select up to 1 MiB to copy to the text clipboard.");
+            this.ShowStatus(AppStrings.HexEditorSelectUp1MiBCopy);
             return;
         }
 
@@ -595,12 +596,12 @@ public partial class HexEditor
         {
             if (!this._editor.IsEnabled || this.IsReadOnly)
             {
-                throw new InvalidOperationException("The byte is read-only.");
+                throw new InvalidOperationException(AppStrings.TheByteIsReadOnly);
             }
 
             if (value.Length != 2 || !byte.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var parsed))
             {
-                throw new ArgumentException("Enter two hexadecimal digits.", nameof(value));
+                throw new ArgumentException(AppStrings.EnterTwoHexadecimalDigits, nameof(value));
             }
 
             var buffer = this._editor._buffer;
@@ -615,6 +616,7 @@ public partial class HexEditor
 
         protected override string GetClassNameCore() => nameof(HexEditor);
 
-        protected override string GetLocalizedControlTypeCore() => this._editor.IsReadOnly ? "hex viewer" : "hex editor";
+        protected override string GetLocalizedControlTypeCore() =>
+            this._editor.IsReadOnly ? AppStrings.HexEditorHexViewer : AppStrings.HexEditorHexEditor;
     }
 }

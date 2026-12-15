@@ -165,7 +165,7 @@ public sealed partial class ColumnHeaderRow : Grid
                 Visibility = column.CanResize ? Visibility.Visible : Visibility.Collapsed
             };
             Canvas.SetZIndex(grip, 1);
-            AutomationProperties.SetName(grip, "Resize " + column.Name + " column");
+            AutomationProperties.SetName(grip, string.Format(AppStrings.ResizeColumn, column.Name));
             AutomationProperties.SetAutomationId(grip, column.Id + "Resize");
             grip.DragDelta += (_, args) => owner.ResizeColumn(column.Id, owner.CurrentWidth(column.Id) + args.HorizontalChange);
             grip.KeyDown += (_, args) =>
@@ -223,7 +223,9 @@ public sealed partial class ColumnHeaderRow : Grid
             sortIcon.Visibility = sorted ? Visibility.Visible : Visibility.Collapsed;
             sortIcon.Glyph = sortDescending ? SortDescendingGlyph : SortAscendingGlyph;
             AutomationProperties.SetItemStatus(
-                label, !column.Sortable ? string.Empty : sorted ? sortDescending ? "Sorted descending" : "Sorted ascending" : "Not sorted");
+                label,
+                !column.Sortable ? string.Empty :
+                sorted ? sortDescending ? AppStrings.SortedDescending : AppStrings.SortedAscending : AppStrings.NotSorted);
         }
     }
 
@@ -558,14 +560,16 @@ public sealed partial class ColumnHeaderRow : Grid
         if ((this._menu.Target as Button)?.Tag is ListColumn target)
         {
             this._menu.Items.Add(new MenuFlyoutSeparator());
-            this.AddItem("Move column left", "MoveColumnLeft", owner.CanMoveColumn(target.Id, -1), () => owner.MoveColumnBy(target.Id, -1));
-            this.AddItem("Move column right", "MoveColumnRight", owner.CanMoveColumn(target.Id, 1), () => owner.MoveColumnBy(target.Id, 1));
-            this.AddItem("Size column to fit", "FitColumn", target.CanResize, () => owner.AutoFitColumn(target.Id));
+            this.AddItem(
+                AppStrings.MoveColumnLeft, "MoveColumnLeft", owner.CanMoveColumn(target.Id, -1), () => owner.MoveColumnBy(target.Id, -1));
+            this.AddItem(
+                AppStrings.MoveColumnRight, "MoveColumnRight", owner.CanMoveColumn(target.Id, 1), () => owner.MoveColumnBy(target.Id, 1));
+            this.AddItem(AppStrings.SizeColumnToFit, "FitColumn", target.CanResize, () => owner.AutoFitColumn(target.Id));
         }
 
         this._menu.Items.Add(new MenuFlyoutSeparator());
-        this.AddItem("Size all columns to fit", "FitAllColumns", true, owner.AutoFitAllColumns);
-        this.AddItem("Reset columns", "ResetColumns", true, owner.ResetLayout);
+        this.AddItem(AppStrings.SizeAllColumnsToFit, "FitAllColumns", true, owner.AutoFitAllColumns);
+        this.AddItem(AppStrings.ResetColumns, "ResetColumns", true, owner.ResetLayout);
     }
 
     private void AddItem(string text, string id, bool enabled, Action action)
