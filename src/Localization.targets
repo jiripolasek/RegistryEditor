@@ -4,7 +4,7 @@
     <_LinkAppStrings>true</_LinkAppStrings>
   </PropertyGroup>
   <ItemGroup Condition="'$(_LinkAppStrings)' == 'true'">
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Regedit\Strings*.resx" Link="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Regedit\Resources\Strings*.resx" Link="Resources\%(Filename)%(Extension)" />
     <Compile Include="$(MSBuildThisFileDirectory)Regedit\Resources\LocalizeExtension.cs" Link="Resources\LocalizeExtension.cs" Condition="'$(UseWinUI)' == 'true'" />
   </ItemGroup>
 
@@ -18,10 +18,10 @@
     <_StringsPrefix>Core</_StringsPrefix>
   </PropertyGroup>
   <ItemGroup Condition="'$(_StringsNamespace)' != ''">
-    <EmbeddedResource Update="Strings*.resx;$(MSBuildThisFileDirectory)Regedit\Strings*.resx">
+    <EmbeddedResource Update="Resources\Strings*.resx;$(MSBuildThisFileDirectory)Regedit\Resources\Strings*.resx">
       <ManifestResourceName>$(_StringsNamespace).$(_StringsPrefix)%(Filename)</ManifestResourceName>
     </EmbeddedResource>
-    <EmbeddedResource Update="Strings.resx;$(MSBuildThisFileDirectory)Regedit\Strings.resx">
+    <EmbeddedResource Update="Resources\Strings.resx;$(MSBuildThisFileDirectory)Regedit\Resources\Strings.resx">
       <StronglyTypedNamespace>$(_StringsNamespace)</StronglyTypedNamespace>
       <StronglyTypedClassName>$(_StringsPrefix)Strings</StronglyTypedClassName>
       <StronglyTypedLanguage>C#</StronglyTypedLanguage>

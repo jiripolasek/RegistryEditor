@@ -51,7 +51,7 @@ That native suite uses synthetic credentials without connecting to a server or r
 
 ## Localization
 
-The neutral language is English (en-US). The build generates the C# class `AppStrings` from [Regedit/Strings.resx](../../src/Regedit/Strings.resx) and `CoreStrings` from [Regedit.Core/Strings.resx](../../src/Regedit.Core/Strings.resx).
+The neutral language is English (en-US). The build generates the C# class `AppStrings` from [Regedit/Resources/Strings.resx](../../src/Regedit/Resources/Strings.resx) and `CoreStrings` from [Regedit.Core/Resources/Strings.resx](../../src/Regedit.Core/Resources/Strings.resx).
 
 Use `AppStrings.Settings` in C#. In XAML, declare `xmlns:loc="using:JPSoftworks.Regedit.Resources"` and use `Text="{loc:Localize Key=Settings}"`. Keep complete messages together and describe numbered placeholders in the resource comment so translators can reorder them.
 
