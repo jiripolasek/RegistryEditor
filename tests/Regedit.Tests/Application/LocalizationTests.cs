@@ -10,6 +10,7 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Models.Files;
 using JPSoftworks.Regedit.Models.Registry;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 
 namespace JPSoftworks.Regedit.Tests.Application;
@@ -19,6 +20,8 @@ internal static class LocalizationTests
     internal static void Run(Action<bool, string> check)
     {
         var culture = CultureInfo.CurrentUICulture;
+        var threadCulture = CultureInfo.DefaultThreadCurrentUICulture;
+        var formatting = CultureInfo.CurrentCulture;
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-GB");
@@ -26,9 +29,20 @@ internal static class LocalizationTests
                 AppStrings.ThisComputer == "This computer" && CoreStrings.DefaultValueName == "(Default)",
                 "Both catalogs fall back to the neutral English resources");
             CheckMarkup(check);
+            AppLanguages.ApplyOverride(null);
+            check(
+                CultureInfo.CurrentUICulture.Name == "en-GB" && CultureInfo.DefaultThreadCurrentUICulture == threadCulture,
+                "Use Windows language leaves the system UI language in control");
+            AppLanguages.ApplyOverride("en-US");
+            check(
+                CultureInfo.CurrentUICulture.Name == "en-US"
+                && CultureInfo.DefaultThreadCurrentUICulture?.Name == "en-US"
+                && CultureInfo.CurrentCulture == formatting,
+                "The override applies to the UI and worker threads without changing regional formatting");
         }
         finally
         {
+            CultureInfo.DefaultThreadCurrentUICulture = threadCulture;
             CultureInfo.CurrentUICulture = culture;
         }
 

@@ -53,7 +53,9 @@ public partial class App : Application
 
     public App()
     {
-        this._services = AppServices.Configure(new WindowsJumpListBackend()).BuildServiceProvider(true);
+        var settings = AppSettings.Load();
+        AppLanguages.ApplyOverride(settings.Language);
+        this._services = AppServices.Configure(new WindowsJumpListBackend(), settings).BuildServiceProvider(true);
         this._logger = this._services.GetRequiredService<ILogger<App>>();
         this._jumpList = this._services.GetRequiredService<JumpListService>();
         this._favorites = this._services.GetRequiredService<FavoritesStore>();
@@ -339,6 +341,7 @@ public partial class App : Application
             this._favorites.Reload(settings);
             foreach (var window in this.MainWindows)
             {
+                window.Preferences.ReloadLanguage(settings);
                 window.Preferences.ReloadCloseConfirmation(settings);
                 window.Preferences.ReloadAgentChatControls(settings);
             }
