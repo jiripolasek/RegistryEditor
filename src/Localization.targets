@@ -1,0 +1,41 @@
+<Project>
+  <!-- The test runner and sample hosts compile linked application sources. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Regedit.Tests' or '$(MSBuildProjectName)' == 'HexEditor.Sample' or '$(MSBuildProjectName)' == 'Omnibox.Sample' or '$(MSBuildProjectName)' == 'ColumnList.Sample'">
+    <_LinkAppStrings>true</_LinkAppStrings>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_LinkAppStrings)' == 'true'">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Regedit\Resources\Strings*.resx" Link="Resources\%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)Regedit\Resources\LocalizeExtension.cs" Link="Resources\LocalizeExtension.cs" Condition="'$(UseWinUI)' == 'true'" />
+  </ItemGroup>
+
+  <!-- Both projects use Strings.resx. Keep the generated class and manifest names distinct. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Regedit' or '$(_LinkAppStrings)' == 'true'">
+    <_StringsNamespace>JPSoftworks.Regedit</_StringsNamespace>
+    <_StringsPrefix>App</_StringsPrefix>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Regedit.Core'">
+    <_StringsNamespace>$(RootNamespace)</_StringsNamespace>
+    <_StringsPrefix>Core</_StringsPrefix>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_StringsNamespace)' != ''">
+    <EmbeddedResource Update="Resources\Strings*.resx;$(MSBuildThisFileDirectory)Regedit\Resources\Strings*.resx">
+      <ManifestResourceName>$(_StringsNamespace).$(_StringsPrefix)%(Filename)</ManifestResourceName>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Resources\Strings.resx;$(MSBuildThisFileDirectory)Regedit\Resources\Strings.resx">
+      <StronglyTypedNamespace>$(_StringsNamespace)</StronglyTypedNamespace>
+      <StronglyTypedClassName>$(_StringsPrefix)Strings</StronglyTypedClassName>
+      <StronglyTypedLanguage>C#</StronglyTypedLanguage>
+      <StronglyTypedFileName>$(IntermediateOutputPath)%(StronglyTypedClassName).g.cs</StronglyTypedFileName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- WinUI compiles a temporary assembly before the SDK normally runs ResGen. -->
+  <Target Name="GenerateStringsBeforeXaml" BeforeTargets="MarkupCompilePass1" DependsOnTargets="PrepareResourceNames;ResGen" Condition="'$(UseWinUI)' == 'true'" />
+
+  <!-- Native AOT collects the app's own satellites but can miss satellites from project references. -->
+  <Target Name="IncludeReferencedSatellitesForNativeAot" AfterTargets="_ComputeIlcCompileInputs" Condition="'$(MSBuildProjectName)' == 'Regedit' and '$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <IlcSatelliteAssembly Include="@(ReferenceSatellitePaths)" Exclude="@(IlcSatelliteAssembly)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -56,7 +56,7 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
         return !this.CanCapture(location)
             ? Task.CompletedTask
             : this.RunAsync(
-                "Couldn't capture the snapshot", "Snapshot capture canceled", async token =>
+                AppStrings.CouldntCaptureTheSnapshot, AppStrings.SnapshotCaptureCanceled, async token =>
                 {
                     using var connection = RemoteRegistryCredentials.Retain((string?[])[location!.Machine]);
                     if (this.SaveFileRequested is null || await this.SaveFileRequested() is not { } file)
@@ -65,14 +65,15 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
                     }
 
                     token.ThrowIfCancellationRequested();
-                    this.ReportReading("Capturing branch…");
+                    this.ReportReading(AppStrings.CapturingBranchEllipsis);
                     var snapshot = await Task.Run(() => RegistryBranchSnapshot.Capture(registry, location!, token), token);
                     await Task.Run(() => snapshot.SaveAsync(file, token), token);
                     token.ThrowIfCancellationRequested();
                     this.LastSnapshot = snapshot;
                     this.Notice?.Invoke(
-                        "Snapshot saved",
-                        $"{snapshot.Keys.Length:N0} keys · {snapshot.Keys.Sum(key => key.Values.Length):N0} values\n{file}",
+                        AppStrings.SnapshotSaved,
+                        string.Format(
+                            AppStrings.SnapshotSavedDetails, snapshot.Keys.Length, snapshot.Keys.Sum(key => key.Values.Length), file),
                         NoticeKind.Success);
                 });
     }
@@ -81,12 +82,13 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
     private Task CompareFileAsync()
     {
         return this.RunAsync(
-            "Couldn't compare the snapshot", "Snapshot comparison canceled", async token =>
+            AppStrings.CouldntCompareTheSnapshot, AppStrings.SnapshotComparisonCanceled, async token =>
             {
                 if (this.OpenFileRequested is not null && await this.OpenFileRequested() is { } file)
                 {
                     token.ThrowIfCancellationRequested();
-                    this.OperationStarted?.Invoke("Loading snapshot…", "Reading the saved snapshot. No registry data is changed.");
+                    this.OperationStarted?.Invoke(
+                        AppStrings.LoadingSnapshotEllipsis, AppStrings.BrowserSnapshotsReadingSavedSnapshotNoRegistry);
                     var snapshot = await Task.Run(() => RegistryBranchSnapshot.LoadAsync(file, token), token);
                     await this.CompareAsync(snapshot, token);
                 }
@@ -97,7 +99,8 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
     private Task CompareLastAsync()
     {
         return this.LastSnapshot is { } before
-            ? this.RunAsync("Couldn't compare the snapshot", "Snapshot comparison canceled", token => this.CompareAsync(before, token))
+            ? this.RunAsync(
+                AppStrings.CouldntCompareTheSnapshot, AppStrings.SnapshotComparisonCanceled, token => this.CompareAsync(before, token))
             : Task.CompletedTask;
     }
 
@@ -107,7 +110,7 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
         token.ThrowIfCancellationRequested();
         if (before.Root.Machine is null && !before.Computer.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"This local snapshot belongs to {before.Computer}. Compare it on that computer.");
+            throw new InvalidOperationException(string.Format(AppStrings.SnapshotComputerMismatch, before.Computer));
         }
 
         if (before.Root.Machine is not null
@@ -116,14 +119,15 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
             return;
         }
 
-        this.ReportReading("Comparing branch…");
+        this.ReportReading(AppStrings.ComparingBranchEllipsis);
         var comparison = await Task.Run(
             () => new RegistryComparison(before, RegistryBranchSnapshot.Capture(registry, before.Root, token, true), token), token);
         token.ThrowIfCancellationRequested();
         this.LastSnapshot = before;
         this.LastComparison = comparison;
         this.Notice?.Invoke(
-            "Comparison complete", $"{comparison.Differences.Count:N0} differences in {before.Root.Address}", NoticeKind.Information);
+            AppStrings.ComparisonComplete,
+            string.Format(AppStrings.SnapshotDifferenceCount, comparison.Differences.Count, before.Root.Address), NoticeKind.Information);
         await this.ShowComparisonAsync();
     }
 
@@ -135,8 +139,7 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
 
     private void ReportReading(string title)
     {
-        this.OperationStarted?.Invoke(
-            title, "Reading keys, types, and raw values. No registry data is changed. Inaccessible branches stop the capture.");
+        this.OperationStarted?.Invoke(title, AppStrings.BrowserSnapshotsReadingKeysTypesRawValues);
     }
 
     private async Task RunAsync(string failureTitle, string canceledTitle, Func<CancellationToken, Task> operation)
@@ -157,7 +160,7 @@ internal sealed partial class BrowserSnapshotsViewModel(RegistryService registry
         {
             if (!this._closed)
             {
-                this.Notice?.Invoke(canceledTitle, "The operation was canceled.", NoticeKind.Information);
+                this.Notice?.Invoke(canceledTitle, AppStrings.TheOperationWasCanceled, NoticeKind.Information);
             }
         }
         catch (Exception ex)

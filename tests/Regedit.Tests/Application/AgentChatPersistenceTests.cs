@@ -496,6 +496,26 @@ internal static class AgentChatPersistenceTests
             "Proposals and notes keep the scope of each request alongside the chat's original source tab");
         check(reopened.RetryRequest == chat.RetryRequest, "A saved context-free retry does not acquire the original chat key");
 
+        var refresh = new AgentChat { Target = firstKey, SourceTabId = origin.SourceTabId };
+        var first = AgentChat.CreateArtifact(firstProposal, 1, DateTimeOffset.UtcNow);
+        var userText = AppStrings.AgentChatRefreshProposal + "\n\nOriginal request";
+        refresh.History.AddMessage("You", userText, isUser: true);
+        refresh.History.Entries.Add(first);
+        var request = refresh.CreateProposalRefresh(first, firstProposal);
+        check(
+            request.IsProposalRefresh && request.Prompt == AppStrings.AgentChatRefreshProposal + "\n\n" + userText,
+            "Typing the refresh instruction as user text does not mark a message as generated");
+
+        const string savedPrompt = "Earlier wording of the refresh request";
+        refresh.History.AddMessage("You", savedPrompt, isUser: true, isGenerated: true);
+        refresh.History.Entries.Add(AgentChat.CreateArtifact(nextProposal, 2, DateTimeOffset.UtcNow));
+        refresh.RetryRequest = request;
+        var snapshot = JsonSerializer.Serialize(refresh.Capture(Guid.NewGuid()), AgentChatJsonContext.Default.SavedAgentChat);
+        var restored = AgentChat.Restore(JsonSerializer.Deserialize(snapshot, AgentChatJsonContext.Default.SavedAgentChat)!);
+        check(
+            restored.CreateProposalRefresh(restored.Proposals.Last(), nextProposal).Prompt == savedPrompt
+            && restored.RetryRequest == request, "Saved refreshes and retries keep their identity when the prompt wording changes");
+
         var firstEntry = saved.Entries[0];
         var legacy = AgentChat.Restore(
             saved with { Entries = [firstEntry with { Proposal = firstEntry.Proposal! with { Target = null } }], RetryRequest = null });

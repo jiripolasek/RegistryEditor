@@ -21,7 +21,8 @@ public sealed partial class ToolView
 
         var menu = new MenuFlyout();
         var notes = this.Notes!;
-        ListContextMenu.Add(menu, "Edit note", () => this.SetDetailsExpanded(true), notes.HasNote, icon: Symbol.Edit, shortcut: "Enter");
+        ListContextMenu.Add(
+            menu, AppStrings.EditNote, () => this.SetDetailsExpanded(true), notes.HasNote, icon: Symbol.Edit, shortcut: "Enter");
         menu.Items.Add(
             new MenuFlyoutItem
             {
@@ -29,17 +30,19 @@ public sealed partial class ToolView
             });
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(
-            new MenuFlyoutItem { Text = "Copy path", Command = notes.CopyPathCommand, Icon = new FontIcon { Glyph = "\uE62F" } });
+            new MenuFlyoutItem { Text = AppStrings.CopyPath, Command = notes.CopyPathCommand, Icon = new FontIcon { Glyph = "\uE62F" } });
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = "Copy note", Command = notes.CopyNoteCommand, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
+                Text = AppStrings.CopyNote,
+                Command = notes.CopyNoteCommand,
+                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = "Delete note",
+                Text = AppStrings.DeleteNote,
                 Command = notes.DeleteCommand,
                 Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Delete) },
                 KeyboardAcceleratorTextOverride = "Del"
@@ -61,39 +64,44 @@ public sealed partial class ToolView
                 _ => null
             };
         ListContextMenu.Add(
-            menu, "Show details", () => this.SetDetailsExpanded(true), selected.Length == 1, icon: Symbol.View, shortcut: "Enter / Alt+P");
+            menu, AppStrings.ShowDetails, () => this.SetDetailsExpanded(true), selected.Length == 1, icon: Symbol.View,
+            shortcut: "Enter / Alt+P");
         ListContextMenu.Add(
-            menu, "Open key", async () => await this.RunAsync(() => this._window.ViewModel.NavigateFromToolsAsync(location!)),
+            menu, AppStrings.OpenKey, async () => await this.RunAsync(() => this._window.ViewModel.NavigateFromToolsAsync(location!)),
             location is not null, icon: Symbol.OpenFile);
         ListContextMenu.Add(
-            menu, "Open in new tab", async () => await this.RunAsync(() => this._window.ViewModel.NavigateFromToolsAsync(location!, true)),
-            location is not null, iconSource: (IconSource)Application.Current.Resources["OpenInNewTabIcon"]);
+            menu, AppStrings.OpenInNewTab,
+            async () => await this.RunAsync(() => this._window.ViewModel.NavigateFromToolsAsync(location!, true)), location is not null,
+            iconSource: (IconSource)Application.Current.Resources["OpenInNewTabIcon"]);
         menu.Items.Add(new MenuFlyoutSeparator());
         var actions = this.ResultActions;
         menu.Items.Add(
-            new MenuFlyoutItem { Text = "Copy path", Command = actions.CopyPathsCommand, Icon = new FontIcon { Glyph = "\uE62F" } });
+            new MenuFlyoutItem
+            {
+                Text = AppStrings.CopyPath, Command = actions.CopyPathsCommand, Icon = new FontIcon { Glyph = "\uE62F" }
+            });
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = "Copy results",
+                Text = AppStrings.CopyResults,
                 Command = actions.CopyResultsCommand,
                 Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = "Copy PowerShell",
+                Text = AppStrings.CopyPowerShell,
                 Command = actions.CopyPowerShellCommand,
                 Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         ListContextMenu.Add(
-            menu, "Review PowerShell script…",
+            menu, AppStrings.ReviewPowerShellScriptEllipsis,
             async () => await this._window.ReviewPowerShellScriptAsync(actions.SelectedChanges),
             actions.CopyPowerShellCommand.CanExecute(null));
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = "Copy reg.exe (.cmd)",
+                Text = AppStrings.CopyRegExeCommand,
                 Command = actions.CopyRegExeCommand,
                 Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
@@ -115,7 +123,7 @@ public sealed partial class ToolView
 
         menu.Items.Add(new MenuFlyoutSeparator());
         ListContextMenu.Add(
-            menu, "Select all", () => this.Results.SelectAll(), this.Rows.Count > 0, icon: Symbol.SelectAll, shortcut: "Ctrl+A");
+            menu, AppStrings.SelectAll, () => this.Results.SelectAll(), this.Rows.Count > 0, icon: Symbol.SelectAll, shortcut: "Ctrl+A");
         return menu;
     }
 }

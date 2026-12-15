@@ -24,8 +24,7 @@ public sealed partial class BrowserPage
         this.PathRow.ContextFlyout = this.ToolbarShortcuts.ContextFlyout = this.ToolsButton.ContextFlyout = contextMenu;
         this.FavoritesBar.ContextFlyout = this._favoriteBarContextMenu;
         this._favoriteBarContextMenu.Opening += (_, _) => this.PopulateFavoriteBarContextMenu();
-        this.AttachFavoriteBarMenu(this.FavoriteBarOverflowButton,
-            this._window.CreateFavoritesMenu(rootItems: this.OverflowFavoriteItems));
+        this.AttachFavoriteBarMenu(this.FavoriteBarOverflowButton, this._window.CreateFavoritesMenu(rootItems: this.OverflowFavoriteItems));
         this.UpdateToolbar();
     }
 
@@ -67,11 +66,12 @@ public sealed partial class BrowserPage
     private void UpdateForwardButton()
     {
         var showForward = this.Settings.ForwardButtonMode == ForwardButtonMode.Always
-            || this.Settings.ForwardButtonMode == ForwardButtonMode.WhenAvailable && this.ViewModel.CanGoForward;
+                          || this.Settings.ForwardButtonMode == ForwardButtonMode.WhenAvailable && this.ViewModel.CanGoForward;
         this.ForwardButton.Visibility = showForward ? Visibility.Visible : Visibility.Collapsed;
-        this.NavigationButtons.Visibility =
-            this.Settings.ShowBackButton || showForward || this.Settings.ShowUpButton || this.Settings.ShowRefreshButton
-                ? Visibility.Visible : Visibility.Collapsed;
+        this.NavigationButtons.Visibility
+            = this.Settings.ShowBackButton || showForward || this.Settings.ShowUpButton || this.Settings.ShowRefreshButton
+                ? Visibility.Visible
+                : Visibility.Collapsed;
     }
 
     private void ToolsMenu_Opening(object sender, object args)
@@ -133,7 +133,9 @@ public sealed partial class BrowserPage
     {
         foreach (var (command, pin) in this._toolsMenuPins)
         {
-            var label = command.IsVisible ? $"Unpin {command.Label} from toolbar" : $"Pin {command.Label} to toolbar";
+            var label = command.IsVisible
+                ? string.Format(AppStrings.UnpinFromToolbarFormat, command.Label)
+                : string.Format(AppStrings.PinToToolbarFormat, command.Label);
             ((FontIcon)pin.Content).Glyph = command.IsVisible ? "\uE77A" : "\uE718";
             AutomationProperties.SetName(pin, label);
             ToolTipService.SetToolTip(pin, label);

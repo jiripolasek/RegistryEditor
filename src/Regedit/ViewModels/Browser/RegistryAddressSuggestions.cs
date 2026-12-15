@@ -10,16 +10,15 @@ namespace JPSoftworks.Regedit.ViewModels.Browser;
 
 /// <summary>Known destinations, local path completions and breadcrumb children for one browser tab.</summary>
 internal sealed class RegistryAddressSuggestions(
-    Func<RegistryLocation, string[]> subKeys, IReadOnlyList<Favorite> favorites, NavigationHistory history)
+    Func<RegistryLocation, string[]> subKeys,
+    IReadOnlyList<Favorite> favorites,
+    NavigationHistory history)
 {
     internal const int SuggestionLimit = 30;
     private const int StartingItemsPerSource = 5;
     private const string FolderGlyph = "\uE8B7";
     private const string HistoryGlyph = "\uE81C";
     private const string FavoriteGlyph = "\uE734";
-    private const string FavoritesGroup = "Favorites";
-    private const string HistoryGroup = "History";
-    private const string HivesGroup = "Hives";
 
     /// <summary>Children of <paramref name="address"/>, or of the current computer when it is null.</summary>
     internal async Task<IReadOnlyList<OmniboxItem>> ChildrenAsync(
@@ -63,17 +62,17 @@ internal sealed class RegistryAddressSuggestions(
         {
             var computer = computerPrefix ? new RegistryLocation(View: current.View) : current;
             var roots = RegistryLocation.Roots.Where(root => root.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase)
-                || root.Alias.StartsWith(text, StringComparison.OrdinalIgnoreCase));
-            var hives = roots.Join(computer.GetHives(), root => root.Hive, hive => hive.Hive,
-                (root, hive) => (Location: hive, root.Alias)).ToArray();
+                                                             || root.Alias.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+            var hives = roots.Join(computer.GetHives(), root => root.Hive, hive => hive.Hive, (root, hive) => (Location: hive, root.Alias))
+                .ToArray();
             if (text.Length == 0 || computerPrefix)
             {
                 return hives.Select(hive => AddressItem(hive.Location.Name, hive.Location.Address)).ToArray();
             }
 
             // Snapshot the tab's mutable collections before ranking them on a worker.
-            var destinations = favorites.ToArray().Select(favorite => (favorite.GetLocation(), favorite.Name, (string?)favorite.Id))
-                .Concat(history.GetNearbyLocations().ToArray().Select(visit => (visit, visit.Name, (string?)null)));
+            var destinations = favorites.ToArray().Select(favorite => (favorite.GetLocation(), favorite.Name, (string?)favorite.Id)).Concat(
+                history.GetNearbyLocations().ToArray().Select(visit => (visit, visit.GetDisplayName(), (string?)null)));
             return await Task.Run(() => MatchDestinations(text, current, hives, destinations, cancellationToken), cancellationToken);
         }
 
@@ -84,23 +83,23 @@ internal sealed class RegistryAddressSuggestions(
         }
 
         var segment = text[(slash + 1)..];
-        return await Task.Run(() =>
-        {
-            var names = subKeys(parent);
-            cancellationToken.ThrowIfCancellationRequested();
-            return names.Where(name => name.Contains(segment, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(name => name.Equals(segment, StringComparison.OrdinalIgnoreCase))
-                .ThenByDescending(name => name.StartsWith(segment, StringComparison.OrdinalIgnoreCase))
-                .ThenBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .Take(SuggestionLimit)
-                .Select(name => AddressItem(name, parent.Child(name).Address))
-                .ToArray();
-        }, cancellationToken);
+        return await Task.Run(
+            () =>
+            {
+                var names = subKeys(parent);
+                cancellationToken.ThrowIfCancellationRequested();
+                return names.Where(name => name.Contains(segment, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(name => name.Equals(segment, StringComparison.OrdinalIgnoreCase))
+                    .ThenByDescending(name => name.StartsWith(segment, StringComparison.OrdinalIgnoreCase))
+                    .ThenBy(name => name, StringComparer.OrdinalIgnoreCase).Take(SuggestionLimit)
+                    .Select(name => AddressItem(name, parent.Child(name).Address)).ToArray();
+            }, cancellationToken);
     }
 
     private OmniboxItem[] StartingSuggestions(RegistryLocation current, CancellationToken cancellationToken)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { current.Address };
+
         bool Include(RegistryLocation location)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -108,10 +107,10 @@ internal sealed class RegistryAddressSuggestions(
         }
 
         var rows = history.GetNearbyLocations().Where(Include).Take(StartingItemsPerSource)
-            .Select(location => DestinationItem(location, HistoryGroup)).ToList();
+            .Select(location => DestinationItem(location, Source.History)).ToList();
         var visitCount = rows.Count;
-        var unmatchedVisits = rows.Select((row, index) => (row.Address, Index: index))
-            .ToDictionary(visit => visit.Address, visit => visit.Index, StringComparer.OrdinalIgnoreCase);
+        var unmatchedVisits = rows.Select((row, index) => (row.Address, Index: index)).ToDictionary(
+            visit => visit.Address, visit => visit.Index, StringComparer.OrdinalIgnoreCase);
         var remainingFavorites = StartingItemsPerSource;
         foreach (var favorite in favorites)
         {
@@ -131,32 +130,42 @@ internal sealed class RegistryAddressSuggestions(
             {
                 rows[index] = rows[index] with
                 {
-                    Label = favorite.Name, IconGlyph = FavoriteGlyph, Group = FavoritesGroup, ActionsKey = favorite.Id
+                    Label = favorite.Name,
+                    IconGlyph = FavoriteGlyph,
+                    Group = AppStrings.Favorites,
+                    GroupId = nameof(Source.Favorites),
+                    ActionsKey = favorite.Id
                 };
             }
             else if (remainingFavorites > 0 && seen.Add(location.Address))
             {
-                rows.Add(DestinationItem(location, FavoritesGroup, favorite.Name, favorite.Id));
+                rows.Add(DestinationItem(location, Source.Favorites, favorite.Name, favorite.Id));
                 remainingFavorites--;
             }
         }
 
-        var personal = rows.Take(visitCount).OrderByDescending(row => row.Group == FavoritesGroup)
-            .Concat(rows.Skip(visitCount));
-        var hives = current.GetHives().Where(Include).Select(hive => DestinationItem(hive, HivesGroup));
+        var personal = rows.Take(visitCount).OrderByDescending(row => row.ActionsKey is not null).Concat(rows.Skip(visitCount));
+        var hives = current.GetHives().Where(Include).Select(hive => DestinationItem(hive, Source.Hives));
         return PromoteSuggestions(personal).Concat(hives).ToArray();
     }
 
     private static IEnumerable<OmniboxItem> PromoteSuggestions(IEnumerable<OmniboxItem> ranked) =>
-        ranked.Select((item, index) => index < 2 ? item with { Group = "Suggestions" } : item);
+        ranked.Select((item, index) =>
+            index < 2 ? item with { Group = AppStrings.Suggestions, GroupId = nameof(AppStrings.Suggestions) } : item);
 
-    private static OmniboxItem DestinationItem(RegistryLocation location, string group, string? label = null, string? favoriteId = null)
+    private static OmniboxItem DestinationItem(RegistryLocation location, Source source, string? label = null, string? favoriteId = null)
     {
-        return new OmniboxItem(label ?? location.Name, location.Address)
+        return new OmniboxItem(label ?? location.GetDisplayName(), location.Address)
         {
-            Group = group,
+            GroupId = source.ToString(),
+            Group = source switch
+            {
+                Source.Favorites => AppStrings.Favorites,
+                Source.History => AppStrings.History,
+                _ => AppStrings.Hives
+            },
             ActionsKey = favoriteId,
-            IconGlyph = group switch { FavoritesGroup => FavoriteGlyph, HistoryGroup => HistoryGlyph, _ => FolderGlyph },
+            IconGlyph = source switch { Source.Favorites => FavoriteGlyph, Source.History => HistoryGlyph, _ => FolderGlyph },
             RightText = location.Hive is { } hive && location.SubKey.Length == 0
                 ? RegistryLocation.Roots.First(root => root.Hive == hive).Alias
                 : null
@@ -165,18 +174,22 @@ internal sealed class RegistryAddressSuggestions(
 
     private static bool CanSuggest(RegistryLocation location, RegistryLocation current)
     {
-        return location.View == current.View && string.Equals(location.Machine, current.Machine, StringComparison.OrdinalIgnoreCase)
-            && location.IsSameLocation(RegistryLocation.Parse(location.Address, current.View));
+        return location.View == current.View
+               && string.Equals(location.Machine, current.Machine, StringComparison.OrdinalIgnoreCase)
+               && location.IsSameLocation(RegistryLocation.Parse(location.Address, current.View));
     }
 
     private static IReadOnlyList<OmniboxItem> MatchDestinations(
-        string query, RegistryLocation current, (RegistryLocation Location, string Alias)[] hives,
-        IEnumerable<(RegistryLocation Location, string Label, string? FavoriteId)> destinations, CancellationToken cancellationToken)
+        string query,
+        RegistryLocation current,
+        (RegistryLocation Location, string Alias)[] hives,
+        IEnumerable<(RegistryLocation Location, string Label, string? FavoriteId)> destinations,
+        CancellationToken cancellationToken)
     {
         var matches = hives.Select((hive, index) => (
-            Rank: MatchRank(query, hive.Alias, hive.Location.Name, hive.Location.Address),
-            HiveOrder: index, hive.Location, Label: hive.Location.Name, Group: HivesGroup, FavoriteId: (string?)null))
-            .ToDictionary(match => match.Location.Address, StringComparer.OrdinalIgnoreCase);
+            Rank: MatchRank(query, hive.Alias, hive.Location.Name, hive.Location.Address), HiveOrder: index, hive.Location,
+            Label: hive.Location.Name, Group: Source.Hives, FavoriteId: (string?)null)).ToDictionary(
+            match => match.Location.Address, StringComparer.OrdinalIgnoreCase);
         foreach (var (location, label, favoriteId) in destinations)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -190,16 +203,15 @@ internal sealed class RegistryAddressSuggestions(
             // At equal rank keep the hive's identity, then the first saved name, then history.
             if (!matches.TryGetValue(address, out var previous) || rank < previous.Rank)
             {
-                matches[address] = (rank, hives.Length, location, label, favoriteId is null ? HistoryGroup : FavoritesGroup, favoriteId);
+                matches[address] = (rank, hives.Length, location, label, favoriteId is null ? Source.History : Source.Favorites,
+                    favoriteId);
             }
         }
 
-        var ranked = matches.OrderBy(match => match.Value.Rank)
-            .ThenBy(match => match.Value.HiveOrder)
+        var ranked = matches.OrderBy(match => match.Value.Rank).ThenBy(match => match.Value.HiveOrder)
             .ThenBy(match => match.Value.Label, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(match => match.Key, StringComparer.OrdinalIgnoreCase)
-            .Take(SuggestionLimit)
-            .Select(match => DestinationItem(match.Value.Location, match.Value.Group, match.Value.Label, match.Value.FavoriteId));
+            .ThenBy(match => match.Key, StringComparer.OrdinalIgnoreCase).Take(SuggestionLimit).Select(match =>
+                DestinationItem(match.Value.Location, match.Value.Group, match.Value.Label, match.Value.FavoriteId));
         return PromoteSuggestions(ranked).ToArray();
     }
 
@@ -225,4 +237,6 @@ internal sealed class RegistryAddressSuggestions(
     }
 
     private static OmniboxItem AddressItem(string label, string address) => new(label, address) { IconGlyph = FolderGlyph };
+
+    private enum Source { Favorites, History, Hives }
 }

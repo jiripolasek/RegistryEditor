@@ -40,6 +40,18 @@ internal static class InlineRenameTests
             && browser.RenameEntryError(parent, "x") is not null,
             "Inline names are checked before writing: empty names and backslashes in key names are refused");
 
+        browser.Entries.Add(unset);
+        check(browser.RenameEntryError(value, unset.Name) is null, "The default placeholder does not reserve its caption as a value name");
+        var unnamed = new RegistryEntry(null, value.Value! with { Name = string.Empty });
+        browser.Entries.Clear();
+        browser.Entries.Add(unnamed);
+        check(browser.RenameEntryError(value, unnamed.Name) is null, "The unnamed value does not reserve its display name");
+        browser.Entries.Add(new RegistryEntry(null, value.Value! with { Name = unnamed.Name }));
+        check(
+            browser.RenameEntryError(value, unnamed.Name.ToUpperInvariant()) == AppStrings.BrowserValueNameAlreadyExists,
+            "A stored value named like the default caption still blocks a duplicate");
+        browser.Entries.Clear();
+
         browser.ShowKeysInList = true;
         await browser.NavigateAsync(software);
         var sibling = browser.Entries.FirstOrDefault(entry => entry.IsKey);
@@ -90,6 +102,13 @@ internal static class InlineRenameTests
                 shown.Count == 0 && service.ReadValue(fixture, "New")?.DisplayData == "data" && service.ReadValue(fixture, "Old") is null,
                 "An inline value rename keeps the data under the new name");
             check(list.SelectedEntries is [{ IsKey: false, Name: "New" }], "The renamed value is selected again after the list reloads");
+
+            var caption = list.Entries.Single(entry => entry.IsDefaultValue).Name;
+            await list.RenameEntryAsync(list.Entries.Single(entry => entry.Value?.Name == "New"), caption);
+            check(
+                list.SelectedEntries is [var renamed] && renamed.Value?.Name == caption,
+                "Reselection finds the named value even when its caption matches the default row");
+            await list.RenameEntryAsync(list.SelectedEntries.Single(), "New");
 
             var dialog = new BrowserViewModel(service, fixture) { ShowKeysInList = true };
             dialog.EditPromptRequested += form =>

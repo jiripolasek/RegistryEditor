@@ -16,7 +16,10 @@ internal sealed partial class MainWindowViewModel
     internal bool CanMoveBrowserTab(BrowserTab tab) => this.CanReceiveTab && this.Tabs.Contains(tab) && tab.Browser.CanMoveTab;
 
     internal bool TryMoveBrowserTabTo(
-        BrowserTab tab, MainWindowViewModel destination, Action<BrowserViewModel> prepare, int? destinationIndex = null)
+        BrowserTab tab,
+        MainWindowViewModel destination,
+        Action<BrowserViewModel> prepare,
+        int? destinationIndex = null)
     {
         if (destination == this || !this.CanMoveBrowserTab(tab) || !destination.CanReceiveTab)
         {
@@ -90,12 +93,15 @@ internal sealed partial class MainWindowViewModel
     }
 
     internal static bool IsMovableToolTab(WindowTab tab) =>
-        tab is ToolTab { Tool: ToolKind.Notes or ToolKind.Journal or ToolKind.Watches }
-            or SavedSearchesViewModel or WorkspacesViewModel or RegistryUsageTab;
+        tab is ToolTab { Tool: ToolKind.Notes or ToolKind.Journal or ToolKind.Watches } or SavedSearchesViewModel or WorkspacesViewModel
+            or RegistryUsageTab;
 
     internal bool CanMoveToolTab(WindowTab tab) =>
-        IsMovableToolTab(tab) && !tab.IsBusy && tab is not WorkspacesViewModel { OpenCommand.IsRunning: true }
-        && this.CanReceiveTab && (this.Tabs.Contains(tab) || this.BottomTabs.Contains(tab));
+        IsMovableToolTab(tab)
+        && !tab.IsBusy
+        && tab is not WorkspacesViewModel { OpenCommand.IsRunning: true }
+        && this.CanReceiveTab
+        && (this.Tabs.Contains(tab) || this.BottomTabs.Contains(tab));
 
     internal WindowTab? FindMatchingToolTab(WindowTab tab) => tab switch
     {
@@ -108,20 +114,23 @@ internal sealed partial class MainWindowViewModel
     internal bool TryMoveToolTabTo(WindowTab tab, MainWindowViewModel destination, Action<WindowTab> prepare)
     {
         var existing = destination.FindMatchingToolTab(tab);
-        if (destination == this || !this.CanMoveToolTab(tab) || !destination.CanReceiveTab
+        if (destination == this
+            || !this.CanMoveToolTab(tab)
+            || !destination.CanReceiveTab
             || existing is not null && !destination.CanMoveToolTab(existing))
         {
             return false;
         }
 
-        WindowTab replacement = existing ?? (tab switch
-        {
-            ToolTab tool => new ToolTab(tool.Tool),
-            SavedSearchesViewModel => destination.CreateSavedSearches(),
-            WorkspacesViewModel => destination.CreateWorkspaces(),
-            RegistryUsageTab usage => usage.CopyForWindow(destination._registry),
-            _ => throw new InvalidOperationException("This tool cannot be moved.")
-        });
+        WindowTab replacement = existing
+                                ?? (tab switch
+                                {
+                                    ToolTab tool => new ToolTab(tool.Tool),
+                                    SavedSearchesViewModel => destination.CreateSavedSearches(),
+                                    WorkspacesViewModel => destination.CreateWorkspaces(),
+                                    RegistryUsageTab usage => usage.CopyForWindow(destination._registry),
+                                    _ => throw new InvalidOperationException(AppStrings.ThisToolCannotBeMoved)
+                                });
         var destinationActive = destination.ActiveTab;
         var destinationContext = destination._contextTab;
         var destinationBottomTab = destination.ActiveBottomTab;

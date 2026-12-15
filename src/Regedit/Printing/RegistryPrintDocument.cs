@@ -22,7 +22,8 @@ internal sealed class RegistryPrintDocument(string title, string report)
     private readonly RegistryPrintLayoutGeneration _layoutGeneration = new();
 
     private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread()
-                                                   ?? throw new InvalidOperationException("A UI dispatcher is required for print preview.");
+                                                   ?? throw new InvalidOperationException(
+                                                       AppStrings.RegistryPrintDocumentUIDispatcherRequiredPrintPreview);
 
     private CancellationToken _token;
     private Action<Exception>? _fail;
@@ -65,12 +66,12 @@ internal sealed class RegistryPrintDocument(string title, string report)
         {
             if (!await PrintManagerWindowInterop.ShowAsync(window))
             {
-                throw new InvalidOperationException("Windows could not open print preview.");
+                throw new InvalidOperationException(AppStrings.WindowsCouldNotOpenPrintPreview);
             }
 
             if (await finished.Task.WaitAsync(token) == PrintTaskCompletion.Failed)
             {
-                throw new InvalidOperationException("Windows could not complete the print job.");
+                throw new InvalidOperationException(AppStrings.RegistryPrintDocumentWindowsCouldNotCompletePrint);
             }
         }
         finally
@@ -214,7 +215,7 @@ internal sealed class RegistryPrintDocument(string title, string report)
         {
             this._pages.Clear();
             this._paginationActive = false;
-            this._fail?.Invoke(new InvalidOperationException("The print preview dispatcher is unavailable."));
+            this._fail?.Invoke(new InvalidOperationException(AppStrings.RegistryPrintDocumentPrintPreviewDispatcherUnavailable));
         }
     }
 
@@ -273,7 +274,9 @@ internal sealed class RegistryPrintDocument(string title, string report)
         content.Children.Add(
             new TextBlock
             {
-                Text = $"Registry Editor · Page {this._pages.Count + 1}", FontSize = 10, Foreground = new SolidColorBrush(Colors.Black)
+                Text = string.Format(AppStrings.RegistryEditorPageFormat, this._pages.Count + 1),
+                FontSize = 10,
+                Foreground = new SolidColorBrush(Colors.Black)
             });
         var page = new Grid
         {

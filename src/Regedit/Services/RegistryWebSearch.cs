@@ -27,7 +27,7 @@ internal static class RegistryWebSearch
     {
         if (!IsValidTemplate(template))
         {
-            throw new ArgumentException("Enter an HTTP or HTTPS search URL containing {query} in its path or query string.");
+            throw new ArgumentException(AppStrings.RegistryWebSearchEnterHTTPHTTPSSearchURL);
         }
 
         return template!.Trim();
@@ -38,7 +38,7 @@ internal static class RegistryWebSearch
         template = ValidateTemplate(template);
         if (location.IsComputer)
         {
-            throw new ArgumentException("Select a registry hive, key, or value to search the web.");
+            throw new ArgumentException(AppStrings.RegistryWebSearchSelectRegistryHiveKeyValue);
         }
 
         var searchLocation = location with { Machine = null };
@@ -51,7 +51,7 @@ internal static class RegistryWebSearch
         var path = searchLocation.Address;
         if (valueName is not null)
         {
-            path += "\\" + (valueName.Length == 0 ? "(Default)" : valueName);
+            path += "\\" + (valueName.Length == 0 ? AppStrings.DefaultValueName : valueName);
         }
 
         // Canonicalization can remove escaped trailing spaces that belong to the registry name.

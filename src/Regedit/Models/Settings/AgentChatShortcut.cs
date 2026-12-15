@@ -14,7 +14,7 @@ internal readonly record struct AgentChatShortcut(ConsoleKey Key, ConsoleModifie
         var textKey = this.Key is (>= ConsoleKey.A and <= ConsoleKey.Z) or (>= ConsoleKey.D0 and <= ConsoleKey.D9);
         if ((this.Modifiers & ~AllModifiers) != 0 || !functionKey && (!textKey || !this.Modifiers.HasFlag(ConsoleModifiers.Control)))
         {
-            return "Use a function key, or hold Ctrl with a letter or number.";
+            return AppStrings.AgentChatShortcutUseFunctionKeyHoldCtrl;
         }
 
         // Keep existing Registry Editor, text-editing, and Windows commands reachable.
@@ -32,7 +32,7 @@ internal readonly record struct AgentChatShortcut(ConsoleKey Key, ConsoleModifie
             ConsoleModifiers.Shift => this.Key is ConsoleKey.F6 or ConsoleKey.F10,
             _ => false
         };
-        return reserved ? $"{this} is already in use. Try a different shortcut." : null;
+        return reserved ? string.Format(AppStrings.AgentChatShortcutAlreadyUseTryDifferentShortcutFormat, this) : null;
     }
 
     public override string ToString()

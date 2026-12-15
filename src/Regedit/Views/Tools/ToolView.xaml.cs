@@ -68,9 +68,11 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
 
     internal JournalSurfaceViewModel? JournalSurface { get; }
 
-    internal bool CanMoveToNewWindow => !this._busy && (this.JournalSurface is null
-        || !this.JournalSurface.ToggleArchiveCommand.IsRunning && !this.JournalHistory.ArchiveAllCommand.IsRunning
-        && !this.JournalHistory.RevertCommand.IsRunning);
+    internal bool CanMoveToNewWindow => !this._busy
+                                        && (this.JournalSurface is null
+                                            || !this.JournalSurface.ToggleArchiveCommand.IsRunning
+                                            && !this.JournalHistory.ArchiveAllCommand.IsRunning
+                                            && !this.JournalHistory.RevertCommand.IsRunning);
 
     private InvestigationRow[] Selected => this.Results.SelectedItems.OfType<InvestigationRow>().ToArray();
 
@@ -106,7 +108,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                 window.ViewModel.NoteStore, window.ViewModel.NavigateFromToolsAsync,
                 (location, value) => window.ViewModel.OpenBrowser(location, value, select: false), compact, ClipboardText.Set,
                 note => new RegistryDialogs(window).ConfirmAsync(
-                    "Delete note?", $"Delete the {note.Kind.ToLowerInvariant()} for {note.Title}?", "Delete note"));
+                    AppStrings.DeleteNoteQuestion, note.DeleteConfirmation, AppStrings.DeleteNote));
             this.Notes.ActionFailed += (operation, error) => window.Logger.LogFailure(LogLevel.Warning, operation, error);
             this.Notes.PropertyChanged += this.Notes_Changed;
             this.Notes.TargetRequested += this.RequestNoteAsync;
@@ -154,16 +156,16 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         this.PageHeader.Description = tool switch
         {
             ToolKind.Journal => window.Journal.AdministratorOnly
-                ? "Changes made while running as administrator"
-                : "Changes made without administrator privileges",
-            ToolKind.Watches => "Local watches. Rapid writes may coalesce; the writer is not identified.",
-            _ => "Notes organizer for keys and values"
+                ? AppStrings.ToolChangesMadeWhileRunningAs
+                : AppStrings.ToolChangesMadeWithoutAdministratorPrivileges,
+            ToolKind.Watches => AppStrings.ToolLocalWatchesRapidWritesMay,
+            _ => AppStrings.NotesOrganizerForKeysAndValues
         };
         this.PageHeader.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         if (!compact)
         {
             this.PageHeader.SetAction(
-                "Show in panel", "ShowInPanelButton", _ => this._window.ShowToolInPanel(this),
+                AppStrings.ShowInPanel, "ShowInPanelButton", _ => this._window.ShowToolInPanel(this),
                 tool is ToolKind.Journal or ToolKind.Watches ? Symbol.DockBottom : Symbol.DockRight);
         }
 
@@ -175,9 +177,12 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         }
 
         this.NoteTitle.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        this.LocalControls.SearchPlaceholder = tool == ToolKind.Watches
-            ? "Search observations…"
-            : "Search " + tool.Choice().Label.ToLowerInvariant() + "…";
+        this.LocalControls.SearchPlaceholder = tool switch
+        {
+            ToolKind.Watches => AppStrings.SearchObservationsEllipsis,
+            ToolKind.Notes => AppStrings.SearchNotesEllipsis,
+            _ => AppStrings.SearchJournalEllipsis
+        };
         this.ScopePanel.Visibility = tool == ToolKind.Journal ? Visibility.Visible : Visibility.Collapsed;
         if (tool != ToolKind.Journal)
         {
@@ -198,7 +203,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
 
         if (tool == ToolKind.Notes)
         {
-            this.Search.PlaceholderText = "Find notes by name, path, or text";
+            this.Search.PlaceholderText = AppStrings.ToolFindNotesByNamePath;
             this.Results.SelectionMode = ListViewSelectionMode.Single;
             this.Collection.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             this.NotePanel.Visibility = Visibility.Visible;
@@ -227,7 +232,8 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
 
         this.BuildCommands();
         this.PanelSearch = new PanelSearch(
-            "Search tool items", null, this.LocalControls.SearchPlaceholder, null, () => this.Search.Text, text => this.Search.Text = text);
+            AppStrings.SearchToolItems, null, this.LocalControls.SearchPlaceholder, null, () => this.Search.Text,
+            text => this.Search.Text = text);
         MiddleClick.Attach(
             this.Results, args => !this._busy
                                   && MiddleClick.Container<ListViewItem>(this.Results, args)?.Content is InvestigationRow
@@ -357,7 +363,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
     {
         if (this.Tool is ToolKind.Journal or ToolKind.Watches || this.Tool == ToolKind.Notes && !this._compact)
         {
-            var inspect = new ToolCommand("Show details", Symbol.View)
+            var inspect = new ToolCommand(AppStrings.ShowDetails, Symbol.View)
             {
                 AutomationId = "InspectDetails", IsToggle = true, ShortcutText = "Alt+P"
             };
@@ -369,7 +375,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
 
         if (this.Tool is ToolKind.Journal or ToolKind.Watches)
         {
-            this._filterCommand = new ToolCommand("Filter and scope", Symbol.Filter) { Flyout = this.PanelFilterFlyout };
+            this._filterCommand = new ToolCommand(AppStrings.FilterAndScope, Symbol.Filter) { Flyout = this.PanelFilterFlyout };
         }
 
         switch (this.Tool)
@@ -391,7 +397,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
     private void BuildJournalCommands()
     {
         var journal = this.JournalSurface!;
-        this._revertCommand = new ToolCommand("Revert edit…", Symbol.Undo)
+        this._revertCommand = new ToolCommand(AppStrings.RevertEditEllipsis, Symbol.Undo)
         {
             AutomationId = "JournalRevert", Command = this.JournalHistory.RevertCommand
         };
@@ -399,7 +405,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         {
             AutomationId = "JournalArchive",
             Command = journal.ToggleArchiveCommand,
-            ToolTip = "Hide or unarchive this entry while retaining its recorded changes."
+            ToolTip = AppStrings.ToolHideUnarchiveEntryWhileRetaining
         };
         journal.PropertyChanged += (_, args) =>
         {
@@ -411,15 +417,15 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         this._commands.Add(this._revertCommand);
         this._commands.Add(archive);
         this._commands.Add(
-            new ToolCommand("Archive all edits", Symbol.MoveToFolder, ToolCommandPlacement.Overflow)
+            new ToolCommand(AppStrings.ArchiveAllEdits, Symbol.MoveToFolder, ToolCommandPlacement.Overflow)
             {
                 AutomationId = "JournalArchiveAll",
                 Command = this.JournalHistory.ArchiveAllCommand,
-                ToolTip = "Archive all active entries across all locations, regardless of filters. Recorded changes are retained."
+                ToolTip = AppStrings.ToolArchiveAllActiveEntriesAcross
             });
         this.AddScriptCommand();
         this.AddRunCommand(
-            new ToolCommand("Refresh", Symbol.Refresh, ToolCommandPlacement.Overflow), this._window.JournalHistory.RefreshAsync);
+            new ToolCommand(AppStrings.Refresh, Symbol.Refresh, ToolCommandPlacement.Overflow), this._window.JournalHistory.RefreshAsync);
     }
 
     private void BuildWatchCommands()
@@ -441,8 +447,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         };
         var pause = new ToolCommand(watches.PauseLabel, watches.IsViewingPaused ? Symbol.Play : Symbol.Pause)
         {
-            Command = watches.PauseViewingCommand,
-            ToolTip = "Freeze this view while capture continues. Resume to show pending observations."
+            Command = watches.PauseViewingCommand, ToolTip = AppStrings.ToolFreezeViewWhileCaptureContinues
         };
         watches.PropertyChanged += (_, args) =>
         {
@@ -452,14 +457,14 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                 pause.Symbol = watches.IsViewingPaused ? Symbol.Play : Symbol.Pause;
             }
         };
-        this._commands.Add(new ToolCommand("New watch…", Symbol.Add) { AutomationId = "NewWatchButton", Command = watches.NewCommand });
-        var stop = new ToolCommand("Stop watching", Symbol.Stop) { Command = watches.StopCommand };
+        this._commands.Add(
+            new ToolCommand(AppStrings.NewWatchEllipsis, Symbol.Add) { AutomationId = "NewWatchButton", Command = watches.NewCommand });
+        var stop = new ToolCommand(AppStrings.StopWatching, Symbol.Stop) { Command = watches.StopCommand };
         this._commands.Add(stop);
         this.AddScriptCommand();
-        var restart = new ToolCommand("Watch again", Symbol.Refresh)
+        var restart = new ToolCommand(AppStrings.WatchAgain, Symbol.Refresh)
         {
-            Command = watches.RestartCommand,
-            ToolTip = "Start a fresh session and baseline. The stopped session and its observations are retained."
+            Command = watches.RestartCommand, ToolTip = AppStrings.ToolStartFreshSessionBaselineStopped
         };
         this._commands.Add(restart);
 
@@ -472,12 +477,13 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         watches.PropertyChanged += (_, _) => UpdateCaptureCommands();
         UpdateCaptureCommands();
         this._commands.Add(
-            new ToolCommand("Remove stopped watch", Symbol.Delete, ToolCommandPlacement.Overflow) { Command = watches.RemoveCommand });
+            new ToolCommand(
+                AppStrings.RemoveStoppedWatch, Symbol.Delete, ToolCommandPlacement.Overflow) { Command = watches.RemoveCommand });
         this._commands.Add(
-            new ToolCommand("Clear observations", Symbol.Clear, ToolCommandPlacement.Overflow) { Command = watches.ClearCommand });
+            new ToolCommand(AppStrings.ClearObservations, Symbol.Clear, ToolCommandPlacement.Overflow) { Command = watches.ClearCommand });
         this._commands.Add(pause);
         this._commands.Add(
-            new ToolCommand("Open key", Symbol.OpenFile, ToolCommandPlacement.Overflow)
+            new ToolCommand(AppStrings.OpenKey, Symbol.OpenFile, ToolCommandPlacement.Overflow)
             {
                 Command = watches.OpenCommand,
                 Attach = button => MiddleClick.Attach(button, _ => watches.Selected, _ => watches.OpenBackgroundCommand.Execute(null))
@@ -491,20 +497,21 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         {
             RelayCommand ForSelectedRow(IRelayCommand command)
             {
-                var relay = new RelayCommand(() => command.Execute(null),
+                var relay = new RelayCommand(
+                    () => command.Execute(null),
                     () => this.SelectedNoteRow is { } row && row == notes.Selected && command.CanExecute(null));
                 command.CanExecuteChanged += (_, _) => relay.NotifyCanExecuteChanged();
                 this._refreshableCommands.Add(relay);
                 return relay;
             }
 
-            this._commands.Add(new ToolCommand("New note…", Symbol.Add) { Command = notes.NewCommand });
+            this._commands.Add(new ToolCommand(AppStrings.NewNoteEllipsis, Symbol.Add) { Command = notes.NewCommand });
             var open = new ToolCommand(notes.OpenLabel, Symbol.OpenFile)
             {
                 AutomationId = "NotesOpen",
                 Command = ForSelectedRow(notes.OpenCommand),
-                Attach = button => MiddleClick.Attach(button, _ => this.SelectedNoteRow,
-                    note => notes.OpenBackgroundCommand.Execute(note))
+                Attach = button => MiddleClick.Attach(
+                    button, _ => this.SelectedNoteRow, note => notes.OpenBackgroundCommand.Execute(note))
             };
             notes.PropertyChanged += (_, args) =>
             {
@@ -513,29 +520,35 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                     open.Label = notes.OpenLabel;
                 }
             };
-            this._commands.Add(new ToolCommand("Edit note", Symbol.Edit)
-            {
-                AutomationId = "NotesEdit", Command = ForSelectedRow(new RelayCommand(() => this.SetDetailsExpanded(true))),
-                ShortcutText = "Enter"
-            });
+            this._commands.Add(
+                new ToolCommand(AppStrings.EditNote, Symbol.Edit)
+                {
+                    AutomationId = "NotesEdit",
+                    Command = ForSelectedRow(new RelayCommand(() => this.SetDetailsExpanded(true))),
+                    ShortcutText = "Enter"
+                });
             this._commands.Add(open);
-            this._commands.Add(new ToolCommand("Copy note", Symbol.Copy)
-            {
-                AutomationId = "NotesCopy", Command = ForSelectedRow(notes.CopyNoteCommand)
-            });
-            this._commands.Add(new ToolCommand("Copy path", Symbol.Copy, ToolCommandPlacement.Overflow)
-            {
-                AutomationId = "NotesCopyPath", Command = ForSelectedRow(notes.CopyPathCommand),
-                IconSource = new FontIconSource { Glyph = "\uE62F" }
-            });
-            this._commands.Add(new ToolCommand("Delete note", Symbol.Delete, ToolCommandPlacement.Overflow)
-            {
-                AutomationId = "NotesDelete", Command = ForSelectedRow(notes.DeleteCommand), ShortcutText = "Del"
-            });
+            this._commands.Add(
+                new ToolCommand(AppStrings.CopyNote, Symbol.Copy)
+                {
+                    AutomationId = "NotesCopy", Command = ForSelectedRow(notes.CopyNoteCommand)
+                });
+            this._commands.Add(
+                new ToolCommand(AppStrings.CopyPath, Symbol.Copy, ToolCommandPlacement.Overflow)
+                {
+                    AutomationId = "NotesCopyPath",
+                    Command = ForSelectedRow(notes.CopyPathCommand),
+                    IconSource = new FontIconSource { Glyph = "\uE62F" }
+                });
+            this._commands.Add(
+                new ToolCommand(AppStrings.DeleteNote, Symbol.Delete, ToolCommandPlacement.Overflow)
+                {
+                    AutomationId = "NotesDelete", Command = ForSelectedRow(notes.DeleteCommand), ShortcutText = "Del"
+                });
             return;
         }
 
-        var current = new ToolCommand("Note for current key", Symbol.Edit)
+        var current = new ToolCommand(AppStrings.NoteForCurrentKey, Symbol.Edit)
         {
             IsVisible = notes.ShowContextNavigation,
             IconSource = new FontIconSource { FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily), Glyph = "\uF56D" },
@@ -577,7 +590,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         var form = new RegistryTargetForm(target);
         WatchDefinition? definition = null;
         var accepted = await new RegistryDialogs(this._window).ShowFormAsync(
-            "New watch", form, "Start watch", () =>
+            AppStrings.NewWatch, form, AppStrings.StartWatch, () =>
             {
                 definition = target.Watch();
                 return Task.CompletedTask;
@@ -591,7 +604,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         var form = new RegistryTargetForm(target);
         RegistryLocation? location = null;
         var accepted = await new RegistryDialogs(this._window).ShowFormAsync(
-            "New note", form, "Create note", () =>
+            AppStrings.NewNote, form, AppStrings.CreateNote, () =>
             {
                 location = target.Location();
                 return Task.CompletedTask;
@@ -604,8 +617,8 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         if (this.Tool == ToolKind.Notes)
         {
             var columns = this.ResultColumns.Columns;
-            columns.First(column => column.Id == "Subject").Header = "Target";
-            columns.First(column => column.Id == "Summary").Header = "Note";
+            columns.First(column => column.Id == "Subject").Header = AppStrings.Target;
+            columns.First(column => column.Id == "Summary").Header = AppStrings.Note;
             columns.Remove(columns.First(column => column.Id == "Time"));
         }
         else
@@ -614,7 +627,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         }
 
         var list = this.Results;
-        AutomationProperties.SetName(list, "Tool items");
+        AutomationProperties.SetName(list, AppStrings.ToolItems);
         list.ItemContainerStyle = (Style)Application.Current.Resources["ToolListItemStyle"];
         list.GroupStyle.Add(new GroupStyle { HeaderTemplate = (DataTemplate)this.Resources["ToolGroupHeader"] });
         list.DoubleTapped += this.Results_DoubleTapped;
@@ -652,7 +665,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
 
             if (!this._window.IsClosed)
             {
-                StatusNotifications.Show(this._window.Notifications, "Could not complete the action", ex.Message, NoticeKind.Error);
+                StatusNotifications.Show(this._window.Notifications, AppStrings.CouldNotCompleteTheAction, ex.Message, NoticeKind.Error);
             }
         }
         finally
@@ -673,7 +686,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                 : null;
             this.JournalSurface!.SelectedEntry = entry;
             this._revertCommand!.CommandParameter = entry;
-            this._revertCommand.ToolTip = this.JournalHistory.RevertUnavailableReason(entry) ?? "Revert the selected edit";
+            this._revertCommand.ToolTip = this.JournalHistory.RevertUnavailableReason(entry) ?? AppStrings.RevertTheSelectedEdit;
         }
 
         foreach (var (command, enabled) in this._conditionalCommands)
@@ -720,6 +733,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         {
             this._window.ContextChanged += this.Context_Changed;
         }
+
         if (this.Tool == ToolKind.Journal)
         {
             this.JournalSurface!.Activate();
@@ -920,10 +934,10 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                 this.Tool, !string.IsNullOrEmpty(this.Search.Text));
             if (this.WatchSurface is { } watch && this.Search.Text.Length == 0)
             {
-                this.EmptyTitle.Text = !watch.HasCapture ? "No watches yet" :
-                    watch.IsCapturing ? "Waiting for changes" : "No observations captured";
-                this.EmptyDescription.Text = !watch.HasCapture ? "Choose New watch to capture an explicit local registry target." :
-                    watch.IsCapturing ? "Changes to this target will appear here." : "This capture ended without observing a change.";
+                this.EmptyTitle.Text = !watch.HasCapture ? AppStrings.NoWatchesYet :
+                    watch.IsCapturing ? AppStrings.WaitingForChanges : AppStrings.NoObservationsCaptured;
+                this.EmptyDescription.Text = !watch.HasCapture ? AppStrings.ToolChooseNewWatchCaptureExplicit :
+                    watch.IsCapturing ? AppStrings.ToolChangesTargetWillAppearHere : AppStrings.ToolCaptureEndedWithoutObservingChange;
             }
 
             this.Empty.Visibility = this.Rows.Count == 0 && !(this.Tool == ToolKind.Notes && this._compact)
@@ -939,12 +953,12 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
             if (this.Tool == ToolKind.Journal && this._window.JournalHistory.Error is { } error)
             {
                 this._showingJournalError = true;
-                StatusNotice.Show(this.Notice, "Journal history incomplete", error, InfoBarSeverity.Error);
+                StatusNotice.Show(this.Notice, AppStrings.JournalHistoryIncomplete, error, InfoBarSeverity.Error);
             }
             else if (this.Tool == ToolKind.Journal && this.JournalHistory.ArchiveError is { } archiveError)
             {
                 this._showingJournalError = true;
-                StatusNotice.Show(this.Notice, "Journal archive state unavailable", archiveError, InfoBarSeverity.Warning);
+                StatusNotice.Show(this.Notice, AppStrings.JournalArchiveStateUnavailable, archiveError, InfoBarSeverity.Warning);
             }
             else if (this._showingJournalError)
             {
@@ -993,7 +1007,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         }
 
         this._watchErrorNotice = StatusNotifications.UpdateError(
-            this._window.Notifications, this._watchErrorNotice, "Could not complete the watch action", this.WatchSurface?.Error,
+            this._window.Notifications, this._watchErrorNotice, AppStrings.CouldNotCompleteTheWatchAction, this.WatchSurface?.Error,
             this._watchErrorKey);
     }
 
@@ -1232,7 +1246,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         {
             if (notes.Error is { } error)
             {
-                StatusNotice.Show(this.Notice, "Could not complete the action", error, InfoBarSeverity.Error);
+                StatusNotice.Show(this.Notice, AppStrings.CouldNotCompleteTheAction, error, InfoBarSeverity.Error);
             }
             else
             {
@@ -1270,8 +1284,8 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
         foreach (var (text, command) in new (string, IRelayCommand)[]
                  {
-                     ("Copy PowerShell", this.ResultActions.CopyPowerShellCommand),
-                     ("Copy reg.exe (.cmd)", this.ResultActions.CopyRegExeCommand)
+                     (AppStrings.CopyPowerShell, this.ResultActions.CopyPowerShellCommand),
+                     (AppStrings.CopyRegExeCommand, this.ResultActions.CopyRegExeCommand)
                  })
         {
             var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) } };
@@ -1283,7 +1297,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
             menu.Items.Add(item);
         }
 
-        var copy = new ToolCommand("Copy script", Symbol.Copy) { Flyout = menu };
+        var copy = new ToolCommand(AppStrings.CopyScript, Symbol.Copy) { Flyout = menu };
         this._commands.Add(copy);
         this._conditionalCommands.Add((copy, () => this.ResultActions.HasChanges));
     }

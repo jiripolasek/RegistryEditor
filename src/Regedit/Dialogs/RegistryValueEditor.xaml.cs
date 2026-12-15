@@ -62,7 +62,7 @@ public sealed partial class RegistryValueEditor : UserControl
         }
         catch (Exception ex)
         {
-            this.ViewModel.Error = "Could not paste text: " + ex.Message;
+            this.ViewModel.Error = string.Format(AppStrings.CouldNotPasteTextFormat, ex.Message);
         }
     }
 
@@ -108,7 +108,7 @@ public sealed partial class RegistryValueEditor : UserControl
         }
 
         var confirmation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var apply = new Button { Content = "Apply conversion" };
+        var apply = new Button { Content = AppStrings.ApplyConversion };
         AutomationProperties.SetAutomationId(apply, "ApplyHexPasteConversion");
         var flyout = new Flyout
         {

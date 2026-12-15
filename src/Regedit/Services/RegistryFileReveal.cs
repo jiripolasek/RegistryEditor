@@ -94,7 +94,7 @@ internal static class RegistryFileReveal
         var directory = Directory.Exists(path);
         if (!directory && !File.Exists(path))
         {
-            throw new FileNotFoundException("The file or folder no longer exists.", path);
+            throw new FileNotFoundException(AppStrings.RegistryFileRevealFileFolderNoLongerExists, path);
         }
 
         return new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))

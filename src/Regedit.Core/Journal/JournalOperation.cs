@@ -13,6 +13,50 @@ public enum JournalOperation
 
 internal static class JournalOperations
 {
+    internal const string RevertPrefix = "Revert: ";
+
+    internal static string DisplayLabel(this JournalOperation operation, string original)
+    {
+        // Preserve the text written to disk, including names used by older journal readers.
+        if (operation == JournalOperation.Activity)
+        {
+            return original switch
+            {
+                "Change permissions" => CoreStrings.ChangePermissions,
+                "Import registry file" => CoreStrings.JournalImportRegistryFile,
+                "Load hive" => CoreStrings.JournalLoadHive,
+                "Unload hive" => CoreStrings.JournalUnloadHive,
+                _ => original
+            };
+        }
+
+        if (operation == JournalOperation.Revert && original.StartsWith(RevertPrefix, StringComparison.Ordinal))
+        {
+            var target = original[RevertPrefix.Length..];
+            return string.Format(CoreStrings.JournalRevertOperation, FromLegacy(target).DisplayLabel(target));
+        }
+
+        // A journal can carry a custom description alongside a standard operation kind.
+        if (FromLegacy(original) == JournalOperation.Unknown)
+        {
+            return original;
+        }
+
+        return operation switch
+        {
+            JournalOperation.CreateKey => CoreStrings.CreateKey,
+            JournalOperation.RenameKey => CoreStrings.RenameKey,
+            JournalOperation.DeleteKey => CoreStrings.DeleteKey,
+            JournalOperation.CopyKey => CoreStrings.CopyKey,
+            JournalOperation.CreateValue => CoreStrings.CreateValue,
+            JournalOperation.EditValue => CoreStrings.EditValue,
+            JournalOperation.RenameValue => CoreStrings.RenameValue,
+            JournalOperation.DeleteValue => CoreStrings.DeleteValue,
+            _ => original
+        };
+    }
+
+    // Keep operation names stable for older readers of the journal.
     internal static string Label(this JournalOperation operation)
     {
         return operation switch

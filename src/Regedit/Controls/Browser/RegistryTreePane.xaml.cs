@@ -268,7 +268,7 @@ public sealed partial class RegistryTreePane : UserControl
     {
         return content switch
         {
-            RegistryLocation location => location.Name,
+            RegistryLocation location => location.GetDisplayName(),
             EmbeddedNulTreeKey key => key.DisplayName,
             _ => string.Empty
         };
@@ -276,7 +276,7 @@ public sealed partial class RegistryTreePane : UserControl
 
     public static string TreeHelpText(object? content)
     {
-        return content is EmbeddedNulTreeKey ? "Key name contains embedded NULs" : string.Empty;
+        return content is EmbeddedNulTreeKey ? AppStrings.KeyNameContainsEmbeddedNULs : string.Empty;
     }
 
     public static bool IsTreeComputer(object? content)
@@ -918,7 +918,7 @@ public sealed partial class RegistryTreePane : UserControl
 
         public override string ToString()
         {
-            return this.DisplayName + ", key name contains embedded NULs";
+            return string.Format(AppStrings.EmbeddedNulKeyName, this.DisplayName);
         }
     }
 }

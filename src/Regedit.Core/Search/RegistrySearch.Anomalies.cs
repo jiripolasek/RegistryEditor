@@ -144,7 +144,8 @@ public static partial class RegistrySearch
                 if (VirtualStoreSource(location) is { } source
                     && (source.SubKey.Length > "Software".Length || values.Length > 0)
                     && !AddFinding(
-                        RegistrySearchMatch.ForAnomaly(location, null, $"VirtualStore copy for {EscapeAnomalyName(source.Address)}.")))
+                        RegistrySearchMatch.ForAnomaly(
+                            location, null, string.Format(CoreStrings.VirtualStoreCopy, EscapeAnomalyName(source.Address)))))
                 {
                     return false;
                 }
@@ -238,7 +239,7 @@ public static partial class RegistrySearch
         var finding = FindNameAnomaly(name);
         if (name.Contains('\0'))
         {
-            finding = finding is null ? "Embedded NUL in value name." : "Embedded NUL in value name. " + finding;
+            finding = finding is null ? CoreStrings.EmbeddedNULInValueName : string.Format(CoreStrings.EmbeddedNulWithFinding, finding);
         }
 
         return finding is null ? null : RegistrySearchMatch.ForAnomaly(location, name, finding);
@@ -306,13 +307,13 @@ public static partial class RegistrySearch
         var isLinkValue = name.Equals("SymbolicLinkValue", StringComparison.OrdinalIgnoreCase);
         if (scoped)
         {
-            var storedDetail = $"Registry link target was not found in this view ({EscapeAnomalyName(RegistryLink.DisplayPath(target))}).";
+            var storedDetail = string.Format(CoreStrings.LinkTargetNotFound, EscapeAnomalyName(RegistryLink.DisplayPath(target)));
             return isLinkValue && RegistryNative.IsSymbolicLink(key.Handle)
                 ? RegistrySearchMatch.ForAnomaly(location, null, storedDetail, displayOnly: true)
                 : RegistrySearchMatch.ForAnomaly(location, name, storedDetail, RegistryValueType.Link);
         }
 
-        var detail = $"Registry link points to a missing key ({EscapeAnomalyName(RegistryLink.DisplayPath(target))}).";
+        var detail = string.Format(CoreStrings.LinkTargetMissing, EscapeAnomalyName(RegistryLink.DisplayPath(target)));
         if (isLinkValue)
         {
             using var followedSource = registry.OpenAnomalyKey(location, token, followLink: true);
@@ -337,9 +338,9 @@ public static partial class RegistrySearch
         var controlCharacters = name.Any(character => character != '\0' && char.IsControl(character));
         return (edgeWhitespace, controlCharacters) switch
         {
-            (true, true) => "Name has leading or trailing whitespace and contains control characters.",
-            (true, false) => "Name has leading or trailing whitespace.",
-            (false, true) => "Name contains control characters.",
+            (true, true) => CoreStrings.RegistrySearchNameHasLeadingTrailingWhitespace,
+            (true, false) => CoreStrings.NameHasLeadingOrTrailingWhitespace,
+            (false, true) => CoreStrings.NameContainsControlCharacters,
             _ => null
         };
     }

@@ -79,7 +79,7 @@ public sealed class RegistryComparison
             || !string.Equals(before.Root.Machine, after.Root.Machine, StringComparison.OrdinalIgnoreCase)
             || !before.Root.SubKey.Equals(after.Root.SubKey, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Compare snapshots of the same branch, computer, and registry view.");
+            throw new InvalidOperationException(CoreStrings.RegistryComparisonCompareSnapshotsSameBranchComputer);
         }
     }
 
@@ -88,12 +88,12 @@ public sealed class RegistryComparison
         var selected = selection.Distinct().ToHashSet();
         if (selected.Count == 0)
         {
-            throw new InvalidOperationException("Select differences to export.");
+            throw new InvalidOperationException(CoreStrings.SelectDifferencesToExport);
         }
 
         if (selected.Any(change => !this.Differences.Contains(change)))
         {
-            throw new ArgumentException("The selection belongs to another comparison.");
+            throw new ArgumentException(CoreStrings.RegistryComparisonSelectionBelongsAnotherComparison);
         }
 
         var deletedKeys = selected.Where(change => change.Kind == RegistryChangeKind.KeyRemoved).ToArray();
@@ -101,13 +101,12 @@ public sealed class RegistryComparison
         {
             if (this.Differences.Any(change => IsWithin(change.Location, deleted.Location) && !selected.Contains(change)))
             {
-                throw new InvalidOperationException(
-                    $"Select every change under {deleted.Location.Address} before exporting its deletion. A .reg key deletion removes the entire subtree.");
+                throw new InvalidOperationException(string.Format(CoreStrings.IncompleteKeyDeletion, deleted.Location.Address));
             }
 
             if (deleted.Location.Parent is null)
             {
-                throw new InvalidOperationException("A root hive cannot be deleted.");
+                throw new InvalidOperationException(CoreStrings.ARootHiveCannotBeDeleted);
             }
         }
 

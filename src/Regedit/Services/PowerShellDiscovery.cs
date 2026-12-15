@@ -13,7 +13,7 @@ internal static class PowerShellDiscovery
     internal static string? FindPowerShell7(string configuredPath, bool use32Bit, out string? error, out string? version)
     {
         version = null;
-        var width = use32Bit ? "32-bit" : "64-bit";
+        var width = use32Bit ? AppStrings.View32Bit : AppStrings.View64Bit;
         var custom = !string.IsNullOrWhiteSpace(configuredPath);
         var programFiles = Environment.GetFolderPath(
             use32Bit && Environment.Is64BitOperatingSystem
@@ -27,18 +27,15 @@ internal static class PowerShellDiscovery
             path = path[1..^1];
         }
 
-        if (!Path.IsPathFullyQualified(path) ||
-            !string.Equals(Path.GetFileName(path), "pwsh.exe", StringComparison.OrdinalIgnoreCase))
+        if (!Path.IsPathFullyQualified(path) || !string.Equals(Path.GetFileName(path), "pwsh.exe", StringComparison.OrdinalIgnoreCase))
         {
-            error = "Enter the full path to pwsh.exe in Terminal settings.";
+            error = AppStrings.PowerShellDiscoveryEnterFullPathPwshExe;
             return null;
         }
 
         if (!File.Exists(path))
         {
-            error = custom
-                ? "The configured pwsh.exe could not be found. Update the path in Terminal settings."
-                : $"PowerShell 7 ({width}) was not found. Install it or enter its path in Terminal settings.";
+            error = custom ? AppStrings.PowerShellDiscoveryConfiguredPwshExeCouldNot : string.Format(AppStrings.PowerShellNotFound, width);
             return null;
         }
 
@@ -50,22 +47,22 @@ internal static class PowerShellDiscovery
             var fileVersion = FileVersionInfo.GetVersionInfo(path);
             if (magic is null || fileVersion.ProductMajorPart != 7)
             {
-                error = "The selected executable is not PowerShell 7.";
+                error = AppStrings.PowerShellDiscoverySelectedExecutableNotPowerShell7;
                 return null;
             }
 
             if ((magic == PEMagic.PE32) != use32Bit)
             {
-                error = $"This session needs {width} PowerShell to use the requested registry view.";
+                error = string.Format(AppStrings.PowerShellWrongArchitecture, width);
                 return null;
             }
 
             version = fileVersion.ProductVersion?.Split(' ', 2)[0];
         }
-        catch (Exception errorReadingFile) when (errorReadingFile is IOException or UnauthorizedAccessException
-                                                or BadImageFormatException or Win32Exception)
+        catch (Exception errorReadingFile) when (errorReadingFile is IOException or UnauthorizedAccessException or BadImageFormatException
+                                                     or Win32Exception)
         {
-            error = $"Could not read the PowerShell executable. {errorReadingFile.Message}";
+            error = string.Format(AppStrings.CouldNotReadThePowerShellExecutableFormat, errorReadingFile.Message);
             return null;
         }
 

@@ -11,11 +11,11 @@ namespace JPSoftworks.Regedit.Dialogs;
 
 public sealed partial class RecentInspectionsView : UserControl
 {
+    internal event Action? SelectionChanged;
+
     private readonly InspectionHistoryStore _store;
     private InspectionHistory _history;
     private bool _updating;
-
-    internal event Action? SelectionChanged;
 
     internal InspectionVisit? Selected => this.Visits.SelectedItem as InspectionVisit;
 
@@ -62,7 +62,7 @@ public sealed partial class RecentInspectionsView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
-            this.ErrorText.Text = "Couldn’t update inspection history. Try again.";
+            this.ErrorText.Text = AppStrings.RecentInspectionsCouldntUpdateInspectionHistoryTry;
             this.ErrorText.Visibility = Visibility.Visible;
         }
         finally
@@ -78,7 +78,7 @@ public sealed partial class RecentInspectionsView : UserControl
         var hasVisits = this._history.Visits.Length > 0;
         this.Recording.IsOn = this._history.IsRecording;
         this.ClearButton.IsEnabled = hasVisits;
-        this.StatusText.Text = hasVisits ? string.Empty : "No inspections recorded.";
+        this.StatusText.Text = hasVisits ? string.Empty : AppStrings.NoInspectionsRecorded;
         this.StatusText.Visibility = hasVisits ? Visibility.Collapsed : Visibility.Visible;
         this.Visits.Visibility = hasVisits ? Visibility.Visible : Visibility.Collapsed;
         this.Visits.ItemsSource = this._history.Visits;

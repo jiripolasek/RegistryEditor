@@ -30,7 +30,7 @@ internal static partial class DialogWindowNative
         var menu = GetSystemMenu(window, 0);
         if (menu == 0 || EnableMenuItem(menu, CloseCommand, GrayedByCommand) == -1)
         {
-            throw new InvalidOperationException("Could not disable the dialog window's Close command.");
+            throw new InvalidOperationException(AppStrings.DialogWindowNativeCouldNotDisableDialogWindows);
         }
     }
 

@@ -150,17 +150,17 @@ internal sealed class NotesStore : IDisposable
             || target.Location.IsComputer
             || !string.Equals(target.Location.Machine, original.Location.Machine, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("Enter a registry key on the same computer.");
+            throw new ArgumentException(AppStrings.NotesStoreEnterRegistryKeySameComputer);
         }
 
         if (target.Location.View != original.Location.View)
         {
-            throw new ArgumentException("Keep the note in the same registry view.");
+            throw new ArgumentException(AppStrings.NotesStoreKeepNoteSameRegistryView);
         }
 
         if (!string.Equals(target.ValueName, original.ValueName, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("Keep the original value name when changing scope.");
+            throw new ArgumentException(AppStrings.NotesStoreKeepOriginalValueNameWhen);
         }
 
         target.Validate();
@@ -176,10 +176,10 @@ internal sealed class NotesStore : IDisposable
 
         var conflict = destination switch
         {
-            { CanUndoDelete: true } => "Undo Delete is available for a note at this scope. Choose another scope.",
+            { CanUndoDelete: true } => AppStrings.NotesStoreUndoDeleteAvailableNoteAt,
             { HasContent: true } or { IsDirty: true } => target.MatchRule is null
-                ? "A note already exists for this scope."
-                : "A matching rule already exists for this value name and branch.",
+                ? AppStrings.NotesStoreNoteAlreadyExistsScope
+                : AppStrings.NotesStoreMatchingRuleAlreadyExistsValue,
             _ => null
         };
         return (destination, conflict);
@@ -189,13 +189,13 @@ internal sealed class NotesStore : IDisposable
     {
         if (note.Current != note)
         {
-            throw new InvalidOperationException("The note scope changed. Close this dialog and try again.");
+            throw new InvalidOperationException(AppStrings.NotesStoreNoteScopeChangedCloseDialog);
         }
 
         ValidateScope(note.Target, target);
         if (!note.HasContent)
         {
-            throw new InvalidOperationException("Write a note before changing where it appears.");
+            throw new InvalidOperationException(AppStrings.NotesStoreWriteNoteBeforeChangingWhere);
         }
 
         var (destination, conflict) = this.CheckScopeDestination(note, target);
@@ -315,19 +315,19 @@ internal sealed class NotesStore : IDisposable
     {
         if (this.IsPaused)
         {
-            throw new InvalidOperationException("The note store is unavailable.");
+            throw new InvalidOperationException(AppStrings.TheNoteStoreIsUnavailable);
         }
 
         note.Validate();
         if (string.IsNullOrWhiteSpace(note.Text))
         {
-            throw new ArgumentException("Enter a note to save.");
+            throw new ArgumentException(AppStrings.EnterANoteToSave);
         }
 
         var saved = this.SavedNotes.FirstOrDefault(note.HasSameTarget);
         if (this.Find(note) is { IsDirty: true } || !string.Equals(saved?.Text, expectedText, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException("The note changed while this draft was open. Review the current note before saving.");
+            throw new InvalidOperationException(AppStrings.NotesStoreNoteChangedWhileDraftWas);
         }
 
         if (saved?.Text != note.Text)

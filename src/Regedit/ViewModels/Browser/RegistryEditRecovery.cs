@@ -24,12 +24,9 @@ internal sealed class RegistryEditRecovery
     {
         this.Target = target;
         this.CanOpenAsAdministrator = target.Location.Machine is null && !administrator && elevate is not null;
-        this.Guidance = administrator
-            ?
-            "This window is already running as administrator. Check the target's permissions and ownership, or ask its owner for access. Your draft remains here."
-            : this.CanOpenAsAdministrator
-                ? "You can open a separate administrator window and re-enter the edit there. This window and its draft stay open; the edit is not replayed."
-                : "Check the target's permissions or ask its owner for access. Your draft remains here.";
+        this.Guidance = administrator ? AppStrings.RegistryEditRecoveryWindowAlreadyRunningAsAdministrator :
+            this.CanOpenAsAdministrator ? AppStrings.RegistryEditRecoveryYouCanOpenSeparateAdministrator :
+            AppStrings.RegistryEditRecoveryCheckTargetsPermissionsAskIts;
         this.OpenAsAdministratorCommand = new AsyncRelayCommand(
             async () =>
             {

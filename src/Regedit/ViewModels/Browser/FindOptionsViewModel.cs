@@ -10,7 +10,10 @@ using Microsoft.Win32;
 namespace JPSoftworks.Regedit.ViewModels.Browser;
 
 internal sealed partial class FindOptionsViewModel(
-    RegistryLocation location, string query, SearchOptions? previous, SearchOptions? typed = null) : ObservableObject
+    RegistryLocation location,
+    string query,
+    SearchOptions? previous,
+    SearchOptions? typed = null) : ObservableObject
 {
     public string Query { get; set; } = query;
 
@@ -21,6 +24,7 @@ internal sealed partial class FindOptionsViewModel(
     public bool Values { get; set; } = previous?.Values ?? true;
 
     public bool Data { get; set; } = previous?.Data ?? true;
+
     public bool Notes { get; set; } = previous?.Notes ?? false;
 
     public bool Whole { get; set; } = previous?.Whole ?? false;
@@ -29,10 +33,13 @@ internal sealed partial class FindOptionsViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MoreFiltersHeader))]
-    public partial string Types { get; set; } = previous?.Types is { } types ? string.Join(", ", types.Select(type => (uint)type)) : string.Empty;
+    public partial string Types { get; set; }
+        = previous?.Types is { } types ? string.Join(", ", types.Select(type => (uint)type)) : string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasActivity), nameof(ShowInspectionHint), nameof(CanMatchKeyFields), nameof(MatchKeyNames), nameof(MatchNotes), nameof(MoreFiltersHeader))]
+    [NotifyPropertyChangedFor(
+        nameof(HasActivity), nameof(ShowInspectionHint), nameof(CanMatchKeyFields), nameof(MatchKeyNames), nameof(MatchNotes),
+        nameof(MoreFiltersHeader))]
     public partial int ActivityIndex { get; set; } = (int)((typed ?? previous)?.Activity ?? SearchActivity.None);
 
     public string Within { get; set; } = (typed ?? previous)?.ActivityWithin is { } within
@@ -40,6 +47,7 @@ internal sealed partial class FindOptionsViewModel(
         : string.Empty;
 
     public bool HasActivity => this.ActivityIndex > 0;
+
     public bool ShowInspectionHint => (SearchActivity)this.ActivityIndex is SearchActivity.Inspected or SearchActivity.Either;
 
     [ObservableProperty]
@@ -51,9 +59,12 @@ internal sealed partial class FindOptionsViewModel(
     public bool HasCustomModifiedRange => this.KeyModifiedIndex == KeyModifiedFilter.Presets.Count + 1;
 
     internal int ActiveFilterCount => (string.IsNullOrWhiteSpace(this.Types) ? 0 : 1)
-                                      + (this.HasActivity ? 1 : 0) + (this.HasKeyModified ? 1 : 0);
+                                      + (this.HasActivity ? 1 : 0)
+                                      + (this.HasKeyModified ? 1 : 0);
 
-    public string MoreFiltersHeader => this.ActiveFilterCount is 0 ? "More filters" : $"More filters ({this.ActiveFilterCount} active)";
+    public string MoreFiltersHeader => this.ActiveFilterCount is 0
+        ? AppStrings.MoreFilters
+        : string.Format(AppStrings.ActiveFilterCount, this.ActiveFilterCount);
 
     public DateTimeOffset? ModifiedFrom { get; set; } = PickerDate((typed ?? previous)?.KeyModified?.From);
 
@@ -91,8 +102,9 @@ internal sealed partial class FindOptionsViewModel(
 
     public string AllHivesLabel { get; } = FormatAllHivesLabel(location);
 
-    internal static string FormatAllHivesLabel(RegistryLocation location)
-        => $"All hives on {location.Machine ?? "this computer"} · {(location.View == RegistryView.Registry32 ? "32" : "64")}-bit";
+    internal static string FormatAllHivesLabel(RegistryLocation location) => string.Format(
+        AppStrings.AllHivesScope, location.Machine ?? AppStrings.FindOptionsThisComputer,
+        (location.View == RegistryView.Registry32 ? "32" : "64"));
 
     internal SavedSearch CreateSearch()
     {
@@ -101,13 +113,16 @@ internal sealed partial class FindOptionsViewModel(
             ? SearchQueryText.ParseWindow(this.Within.AsSpan().Trim())
             : null;
         var modified = this.HasCustomModifiedRange
-            ? new KeyModifiedFilter(From: LocalDate(this.ModifiedFrom), Through: LocalDate(this.ModifiedThrough))
-            : this.HasKeyModified ? new KeyModifiedFilter(Within: KeyModifiedFilter.Presets[this.KeyModifiedIndex - 1]) : null;
+            ?
+            new KeyModifiedFilter(From: LocalDate(this.ModifiedFrom), Through: LocalDate(this.ModifiedThrough))
+            : this.HasKeyModified
+                ? new KeyModifiedFilter(Within: KeyModifiedFilter.Presets[this.KeyModifiedIndex - 1])
+                : null;
         var options = new SearchOptions(
-            this.Query, this.MatchKeyNames, this.Values, this.Data, this.MatchCase, this.Whole,
-            RegistrySearch.ParseTypes(this.Types), activity, within, modified, Notes: this.MatchNotes);
+            this.Query, this.MatchKeyNames, this.Values, this.Data, this.MatchCase, this.Whole, RegistrySearch.ParseTypes(this.Types),
+            activity, within, modified, Notes: this.MatchNotes);
         var name = string.IsNullOrWhiteSpace(this.Query) && !this.HasActivity && modified is null
-            ? "Registry search"
+            ? AppStrings.RegistrySearch
             : SearchQueryText.Format(options);
         var roots = location.GetScopeRoots(this.ScopeIndex == 1, includeAliases: this.HasActivity);
         var search = new SavedSearch(name, roots, options);
@@ -115,8 +130,8 @@ internal sealed partial class FindOptionsViewModel(
         return search;
     }
 
-    private static int ModifiedIndex(KeyModifiedFilter? filter) => filter is null ? 0
-        : filter.Within is { } window ? KeyModifiedFilter.Presets.IndexOf(window) + 1 : KeyModifiedFilter.Presets.Count + 1;
+    private static int ModifiedIndex(KeyModifiedFilter? filter) => filter is null ? 0 :
+        filter.Within is { } window ? KeyModifiedFilter.Presets.IndexOf(window) + 1 : KeyModifiedFilter.Presets.Count + 1;
 
     private static DateTimeOffset? PickerDate(DateOnly? date) => date is { } day
         ? new DateTimeOffset(day.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Local))

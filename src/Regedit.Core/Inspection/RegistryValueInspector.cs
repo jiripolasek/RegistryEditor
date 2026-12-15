@@ -41,12 +41,12 @@ public static class RegistryValueInspector
     {
         if (offset < 0 || length < 0 || offset > data.Length || length > data.Length - offset)
         {
-            throw new ArgumentOutOfRangeException(nameof(offset), "The byte selection is outside the value.");
+            throw new ArgumentOutOfRangeException(nameof(offset), CoreStrings.RegistryValueInspectorByteSelectionOutsideValue);
         }
 
         if (length > 65536)
         {
-            throw new ArgumentException("Interpret at most 65,536 bytes at a time.");
+            throw new ArgumentException(CoreStrings.RegistryValueInspectorInterpretAtMost65536);
         }
 
         var bytes = data.AsSpan(offset, length);
@@ -54,7 +54,7 @@ public static class RegistryValueInspector
         {
             if (length != 16)
             {
-                throw new FormatException("A GUID requires exactly 16 bytes.");
+                throw new FormatException(CoreStrings.AGUIDRequiresExactly16Bytes);
             }
 
             return new Guid(bytes, format == ByteInterpretation.Rfc4122Guid).ToString("D");
@@ -65,7 +65,7 @@ public static class RegistryValueInspector
         {
             if (length != 8)
             {
-                throw new FormatException("This timestamp format requires exactly 8 bytes.");
+                throw new FormatException(CoreStrings.RegistryValueInspectorTimestampFormatRequiresExactly8);
             }
 
             var value = BinaryPrimitives.ReadInt64LittleEndian(bytes);

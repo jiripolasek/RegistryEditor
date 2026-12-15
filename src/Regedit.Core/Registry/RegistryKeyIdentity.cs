@@ -112,13 +112,13 @@ internal static class RegistryKeyIdentity
 
             if (status is not (bufferTooSmall or bufferOverflow) || length < sizeof(int))
             {
-                throw new IOException($"Could not identify the registry key (NTSTATUS 0x{status:X8}).");
+                throw new IOException(string.Format(CoreStrings.CannotIdentifyKey, status));
             }
 
             buffer = new byte[length];
         }
 
-        throw new IOException("The registry key changed while its backing path was being read.");
+        throw new IOException(CoreStrings.RegistryKeyIdentityRegistryKeyChangedWhileIts);
     }
 
     private static string ExpandUserClasses(string path)

@@ -126,10 +126,11 @@ public sealed partial class MainWindow : Window
         viewModel.WatchFailed += session =>
         {
             this.ShowApplicationNotice(
-                "Watch stopped unexpectedly", session.Target + "\n" + session.Error!.Message, NoticeKind.Error, (NotificationAction[])
+                AppStrings.WatchStoppedUnexpectedly, session.Target + "\n" + session.Error!.Message, NoticeKind.Error,
+                (NotificationAction[])
                 [
                     new NotificationAction(
-                        "Open watch", _ =>
+                        AppStrings.OpenWatch, _ =>
                         {
                             viewModel.RevealWatchCommand.Execute(session);
                             return Task.CompletedTask;
@@ -138,12 +139,8 @@ public sealed partial class MainWindow : Window
         };
         var dialogs = new RegistryDialogs(this);
         journal.ConfirmRevert = entry => dialogs.ConfirmAsync(
-            "Revert this edit?",
-            entry.Summary
-            + "\n"
-            + entry.Path
-            + "\n\nThe current values must still match the recorded after-state. Registry writes are not atomic. Recreated keys restore owner, group, and access rules; auditing and key metadata are not restored.",
-            "Check and revert");
+            AppStrings.RevertThisEditQuestion, string.Format(AppStrings.ConfirmRevertEdit, entry.Summary, entry.Path),
+            AppStrings.CheckAndRevert);
         journal.RefreshBrowser = () => viewModel.ContextBrowser?.RefreshCommand.ExecuteAsync(null) ?? Task.CompletedTask;
         journal.Notice += (title, message, kind) => this.ShowApplicationNotice(title, message, kind);
         var branches = new RegistryBranchCommands(registry) { Dialogs = dialogs };
@@ -190,10 +187,9 @@ public sealed partial class MainWindow : Window
         this.Dialogs = new WindowDialogPresenter(
             this, this.Shell, this.ViewModel,
             () => this.ShowApplicationNotice(
-                viewModel.IsDialogOpen ? "Finish the open dialog first" : "The window is closing",
-                viewModel.IsDialogOpen
-                    ? "Close the open dialog, then try again."
-                    : "A new dialog can't be opened while the window is closing.", NoticeKind.Warning));
+                viewModel.IsDialogOpen ? AppStrings.FinishTheOpenDialogFirst : AppStrings.TheWindowIsClosing,
+                viewModel.IsDialogOpen ? AppStrings.MainWindowCloseOpenDialogThenTry : AppStrings.MainWindowNewDialogCantBeOpened,
+                NoticeKind.Warning));
         this.Shell.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(this.Shell_PointerReleased), true);
         this.Shell.AddHandler(UIElement.DragOverEvent, new DragEventHandler(this.RegistryFile_DragOver), true);
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
@@ -270,7 +266,7 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                this.ShowApplicationNotice("Settings could not be saved", ex.Message, NoticeKind.Error);
+                this.ShowApplicationNotice(AppStrings.SettingsCouldNotBeSaved, ex.Message, NoticeKind.Error);
             }
         };
         this.ViewModel.PropertyChanged += this.ShellStateChanged;
@@ -379,7 +375,8 @@ public sealed partial class MainWindow : Window
         }
 
         this._startupError = null;
-        await this.Dialogs.ShowAsync(new AppDialog("Startup notice", error, close: "OK", defaultButton: ContentDialogButton.Close));
+        await this.Dialogs.ShowAsync(
+            new AppDialog(AppStrings.StartupNotice, error, close: AppStrings.OK, defaultButton: ContentDialogButton.Close));
     }
 
     private void TitleBarRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args)
@@ -620,8 +617,8 @@ public sealed partial class MainWindow : Window
 
     private void UpdateTitle()
     {
-        var prefix = this.IsAdministrator && this.ViewModel.VisibleBrowser is not null ? "Administrator: " : string.Empty;
-        this.Title = $"{prefix}{this.ViewModel.ActiveTab?.Title} - Registry Editor";
+        var prefix = this.IsAdministrator && this.ViewModel.VisibleBrowser is not null ? AppStrings.MainWindowAdministrator : string.Empty;
+        this.Title = string.Format(AppStrings.WindowTitle, prefix, this.ViewModel.ActiveTab?.Title);
     }
 
     private void Shell_PointerReleased(object sender, PointerRoutedEventArgs args)

@@ -160,6 +160,9 @@ internal static class RegistryFilePreviewViewModelTests
                 return Task.FromResult(outcome);
             });
         await model.OpenProposalAsync();
+        check(
+            model.Document?.Metadata.Title == RegistryProposal.DisplayTitle && model.Metadata.Title == model.Title,
+            "Generated proposal metadata uses the same localized title as the preview");
         model.SelectRegistry64Command.Execute(null);
         check(
             model.TargetRegistryView == RegistryView.Registry32
@@ -187,7 +190,9 @@ internal static class RegistryFilePreviewViewModelTests
             !reopened.ImportCommand.CanExecute(null) && reopenedNotices.Any(notice => notice.Title == "Proposal applied"),
             "Reviewing a completed proposal shows its outcome and disables apply");
 
-        var linkedProposal = RegistryProposal.Restore(target, [before], proposal.Source);
+        var linkedProposal = RegistryProposal.Restore(
+            target, [before],
+            proposal.Source.Replace(";Title=" + RegistryProposal.DisplayTitle, ";Title=Earlier title", StringComparison.Ordinal));
         var blockedOutcome = new RegistryProposal.ApplyOutcome(
             RegistryProposal.ApplyStatus.LinkedTarget, 0, Detail: "Open the destination key and ask for a new proposal there.");
         var linkedPreview = new RegistryFilePreviewViewModel(
@@ -195,6 +200,9 @@ internal static class RegistryFilePreviewViewModelTests
             linkedProposal, _ => Task.FromResult(blockedOutcome));
         var linkedNotices = CaptureNotices(linkedPreview);
         await linkedPreview.OpenProposalAsync();
+        check(
+            linkedPreview.Document?.Metadata.Title == "Earlier title" && linkedPreview.Metadata.Title == linkedPreview.Title,
+            "A restored proposal shows the current title without rewriting saved source");
         await linkedPreview.ImportCommand.ExecuteAsync(null);
         check(
             linkedProposal.Outcome == blockedOutcome
@@ -479,7 +487,8 @@ internal static class RegistryFilePreviewViewModelTests
             {
                 var sameTimeWithChild = beforeChild.Rename! with { SourceLastWrite = RegistryService.ReadLastWriteTime(key)!.Value };
                 check(
-                    RegistryProposal.RestoreRename(source, sameTimeWithChild).Apply(registry).Status == RegistryProposal.ApplyStatus.OutOfDate,
+                    RegistryProposal.RestoreRename(source, sameTimeWithChild).Apply(registry).Status
+                    == RegistryProposal.ApplyStatus.OutOfDate,
                     "An immediate child change blocks a rename even when the last-write timestamp matches");
             }
 

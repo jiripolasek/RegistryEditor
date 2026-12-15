@@ -26,9 +26,11 @@ namespace JPSoftworks.Regedit.Views.Tools;
 
 internal sealed partial class AgentChatView
 {
-    private const string FullRegistryDescription = "Read access to all accessible local registry keys in both registry views";
-    private const string ProposalReviewReminder = "Only you can apply proposed changes.";
     private RegistryReadRequest? _displayedReadRequest;
+
+    private static string FullRegistryDescription => AppStrings.AgentChatReadAccessAllAccessibleLocal;
+
+    private static string ProposalReviewReminder => AppStrings.OnlyYouCanApplyProposedChanges;
 
     private bool CanAttachContext => this.CanEditChat && this._chat.Attachments.Count < AgentAttachment.MaximumAttachments;
 
@@ -51,8 +53,8 @@ internal sealed partial class AgentChatView
 
         var items = this._chat.Attachments.Select(attachment => attachment.Key is { } key
             ? new AgentContextItem(
-                attachment, key.Name + (attachment.IncludeSubkeys ? " + subkeys" : string.Empty),
-                ReadAddress(key, attachment.IncludeBothViews) + (attachment.IncludeSubkeys ? " · With subkeys" : string.Empty),
+                attachment, key.Name + (attachment.IncludeSubkeys ? AppStrings.AgentChatSubkeysUpdateComposerContext : string.Empty),
+                ReadAddress(key, attachment.IncludeBothViews) + (attachment.IncludeSubkeys ? AppStrings.WithSubkeys : string.Empty),
                 SymbolGlyphs.Get(Symbol.Folder))
             : new AgentContextItem(attachment, attachment.Label, attachment.FilePath!, SymbolGlyphs.Get(Symbol.Document))).ToList();
         if (target is not null)
@@ -73,7 +75,7 @@ internal sealed partial class AgentChatView
 
         if (includesNotes)
         {
-            items.Add(new AgentContextItem(null, "Registry notes", "Registry notes", ToolKind.Notes.Choice().Glyph));
+            items.Add(new AgentContextItem(null, AppStrings.RegistryNotes, AppStrings.RegistryNotes, ToolKind.Notes.Choice().Glyph));
         }
 
         var approvedCount = this._chat.GrantedRegistryScopes.Count;
@@ -81,21 +83,21 @@ internal sealed partial class AgentChatView
         {
             var label = this._chat.GrantedRegistryScopes.Any(scope => scope.IncludeSubkeys)
                 ?
-                approvedCount == 1 ? "1 registry grant" : $"{approvedCount} registry grants"
+                approvedCount == 1 ? AppStrings.AgentChat1RegistryGrant : string.Format(AppStrings.RegistryGrantCount, approvedCount)
                 : approvedCount == 1
-                    ? "1 approved key"
-                    : $"{approvedCount} approved keys";
+                    ? AppStrings.AgentChat1ApprovedKey
+                    : string.Format(AppStrings.ApprovedKeyCount, approvedCount);
             items.Add(new AgentContextItem(null, label, label, SymbolGlyphs.Get(Symbol.Folder), IsReadGrant: true));
         }
 
         var sharedRead = this._workspace.RegistryAccess == AgentRegistryAccess.AllowAllLocalReads;
         if (sharedRead || this._chat.AllowFullRegistryRead)
         {
-            var description = sharedRead ? FullRegistryDescription + ". Allowed by Settings." : FullRegistryDescription;
+            var description = sharedRead ? FullRegistryDescription + AppStrings.AllowedBySettings : FullRegistryDescription;
             items.Insert(
                 0,
                 new AgentContextItem(
-                    null, "Entire local registry", description, "\uE7F4", IsFullRegistry: true, IsSharedRegistry: sharedRead));
+                    null, AppStrings.EntireLocalRegistry, description, "\uE7F4", IsFullRegistry: true, IsSharedRegistry: sharedRead));
         }
 
         if (this.ContextItems.ItemsSource is not AgentContextItem[] previous || !previous.SequenceEqual(items))
@@ -108,7 +110,7 @@ internal sealed partial class AgentChatView
     }
 
     private static string ReadAddress(RegistryLocation key, bool includeBothViews) =>
-        includeBothViews ? $"{key.Address} · Both views" : ToolPresentation.Address(key);
+        includeBothViews ? string.Format(AppStrings.BothViewsFormat, key.Address) : ToolPresentation.Address(key);
 
     private void UpdateRegistryReadPrompt()
     {
@@ -128,8 +130,8 @@ internal sealed partial class AgentChatView
         var title = new TextBlock
         {
             Text = request.Scopes.Length == 1
-                ? $"{chat.ProviderInfo.Name} requests registry access"
-                : $"{chat.ProviderInfo.Name} requests access to {request.Scopes.Length} registry locations",
+                ? string.Format(AppStrings.RequestsRegistryAccessFormat, chat.ProviderInfo.Name)
+                : string.Format(AppStrings.AgentRequestsLocations, chat.ProviderInfo.Name, request.Scopes.Length),
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap
         };
@@ -153,12 +155,12 @@ internal sealed partial class AgentChatView
             var path = new TextBlock { Text = address, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
             AutomationProperties.SetAutomationId(path, $"AgentRegistryReadPath{choices.Count}");
             var picker = new ComboBox();
-            var exact = new ComboBoxItem { Content = "This key", Tag = false };
+            var exact = new ComboBoxItem { Content = AppStrings.ThisKey, Tag = false };
             picker.Items.Add(exact);
             picker.SelectedItem = exact;
             if (request.CanIncludeSubkeys(scope.Key))
             {
-                var branch = new ComboBoxItem { Content = "This key and its subkeys", Tag = true };
+                var branch = new ComboBoxItem { Content = AppStrings.ThisKeyAndItsSubkeys, Tag = true };
                 picker.Items.Add(branch);
                 if (scope.IncludeSubkeys)
                 {
@@ -166,10 +168,10 @@ internal sealed partial class AgentChatView
                 }
             }
 
-            picker.Items.Add(new ComboBoxItem { Content = "Skip this key" });
+            picker.Items.Add(new ComboBoxItem { Content = AppStrings.SkipThisKey });
             AutomationProperties.SetAutomationId(picker, $"AgentRegistryReadScope{choices.Count}");
-            AutomationProperties.SetName(picker, $"Read access for {address}");
-            var covered = new TextBlock { Text = "Included in the parent branch", Style = caption, Visibility = Visibility.Collapsed };
+            AutomationProperties.SetName(picker, string.Format(AppStrings.ReadAccessForFormat, address));
+            var covered = new TextBlock { Text = AppStrings.IncludedInTheParentBranch, Style = caption, Visibility = Visibility.Collapsed };
             choices.Add((scope, picker, covered));
             rows.Children.Add(new StackPanel { Spacing = 3, Children = { path, picker, covered } });
         }
@@ -183,17 +185,17 @@ internal sealed partial class AgentChatView
         };
         var reminder = new TextBlock
         {
-            Text = $"Read-only access in both registry views. {ProposalReviewReminder}",
+            Text = string.Format(AppStrings.AgentReadAccessReminder, ProposalReviewReminder),
             Style = caption,
             TextWrapping = TextWrapping.Wrap
         };
-        var deny = new Button { Content = "Deny" };
+        var deny = new Button { Content = AppStrings.Deny };
         AutomationProperties.SetAutomationId(deny, "DenyAgentRegistryRead");
         deny.Click += (_, _) => this._workspace.DecideRegistryRead(chat, request, RegistryReadDecision.Deny);
-        var allowForChat = new MenuFlyoutItem { Text = "Allow for this chat" };
+        var allowForChat = new MenuFlyoutItem { Text = AppStrings.AllowForThisChat };
         AutomationProperties.SetAutomationId(allowForChat, "AllowAgentRegistryReadForChat");
         allowForChat.Click += (_, _) => Decide(remember: true);
-        var allow = new SplitButton { Content = "Allow once", Flyout = new MenuFlyout { Items = { allowForChat } } };
+        var allow = new SplitButton { Content = AppStrings.AllowOnce, Flyout = new MenuFlyout { Items = { allowForChat } } };
         AutomationProperties.SetAutomationId(allow, "AllowAgentRegistryReadOnce");
         allow.Click += (_, _) => Decide(remember: false);
         foreach (var row in choices)
@@ -314,7 +316,7 @@ internal sealed partial class AgentChatView
         var chat = this._chat;
         if (item.IsSharedRegistry)
         {
-            var settings = new MenuFlyoutItem { Text = "Registry access settings", Icon = new SymbolIcon(Symbol.Setting) };
+            var settings = new MenuFlyoutItem { Text = AppStrings.RegistryAccessSettings, Icon = new SymbolIcon(Symbol.Setting) };
             settings.Click += (_, _) => this._window.ViewModel.OpenSettingsCommand.Execute(null);
             menu.Items.Add(settings);
             return;
@@ -322,17 +324,17 @@ internal sealed partial class AgentChatView
 
         if (item.Attachment is { Key: { } key } attachment)
         {
-            var goToKey = new MenuFlyoutItem { Text = "Go to key", Icon = new SymbolIcon(Symbol.Folder) };
+            var goToKey = new MenuFlyoutItem { Text = AppStrings.GoToKey, Icon = new SymbolIcon(Symbol.Folder) };
             goToKey.Click += async (_, _) => await this.OpenReferencedKeyAsync(key, newTab: false);
             menu.Items.Add(goToKey);
 
-            var newTab = new MenuFlyoutItem { Text = "Open in new tab", Icon = new SymbolIcon(Symbol.NewWindow) };
+            var newTab = new MenuFlyoutItem { Text = AppStrings.OpenInNewTab, Icon = new SymbolIcon(Symbol.NewWindow) };
             newTab.Click += async (_, _) => await this.OpenReferencedKeyAsync(key, newTab: true);
             menu.Items.Add(newTab);
 
             var branch = new ToggleMenuFlyoutItem
             {
-                Text = item.IsImplicit ? "Attach with subkeys" : "Include subkeys",
+                Text = item.IsImplicit ? AppStrings.AttachWithSubkeys : AppStrings.IncludeSubkeys,
                 IsChecked = !item.IsImplicit && attachment.IncludeSubkeys,
                 IsEnabled = this.CanEditChat && (!item.IsImplicit || item.CanAttach)
             };
@@ -353,10 +355,10 @@ internal sealed partial class AgentChatView
                 var location = new MenuFlyoutSubItem
                 {
                     Text = ReadAddress(granted.Key, granted.IncludeBothViews)
-                           + (granted.IncludeSubkeys ? " · With subkeys" : string.Empty)
+                           + (granted.IncludeSubkeys ? AppStrings.WithSubkeys : string.Empty)
                 };
                 ToolTipService.SetToolTip(location, location.Text);
-                var revoke = new MenuFlyoutItem { Text = "Revoke access", IsEnabled = this.CanEditChat };
+                var revoke = new MenuFlyoutItem { Text = AppStrings.RevokeAccess, IsEnabled = this.CanEditChat };
                 revoke.Click += (_, _) => this._workspace.RevokeRegistryReads(chat, granted);
                 location.Items.Add(revoke);
                 menu.Items.Add(location);
@@ -364,14 +366,14 @@ internal sealed partial class AgentChatView
         }
         else if (!item.IsFullRegistry && item.Attachment is null && this.Target is { } currentKey)
         {
-            var notes = new MenuFlyoutItem { Text = "Open notes for this key" };
+            var notes = new MenuFlyoutItem { Text = AppStrings.OpenNotesForThisKey };
             notes.Click += (_, _) => this._window.ShowNotesForKey(currentKey);
             menu.Items.Add(notes);
         }
 
         if ((item.Attachment?.Key?.Address ?? item.Attachment?.FilePath) is { } path)
         {
-            var copy = new MenuFlyoutItem { Text = "Copy path", Icon = new SymbolIcon(Symbol.Copy) };
+            var copy = new MenuFlyoutItem { Text = AppStrings.CopyPath, Icon = new SymbolIcon(Symbol.Copy) };
             copy.Click += (_, _) => ClipboardText.Set(path);
             menu.Items.Add(copy);
         }
@@ -388,9 +390,9 @@ internal sealed partial class AgentChatView
 
         var remove = new MenuFlyoutItem
         {
-            Text = item.IsReadGrant ? "Revoke all approved keys" :
-                item.IsFullRegistry ? "Revoke registry access" :
-                item.Attachment is null ? "Remove registry notes" : "Remove attachment",
+            Text = item.IsReadGrant ? AppStrings.RevokeAllApprovedKeys :
+                item.IsFullRegistry ? AppStrings.RevokeRegistryAccess :
+                item.Attachment is null ? AppStrings.RemoveRegistryNotes : AppStrings.RemoveAttachment,
             IsEnabled = this.CanEditChat,
             Icon = new SymbolIcon(Symbol.Cancel)
         };
@@ -406,8 +408,8 @@ internal sealed partial class AgentChatView
 
     private void AddExportActions(MenuFlyout menu, AgentChat? savedChat = null)
     {
-        var copy = new MenuFlyoutItem { Text = "Copy conversation", Icon = new SymbolIcon(Symbol.Copy) };
-        var save = new MenuFlyoutItem { Text = "Save conversation as…", Icon = new SymbolIcon(Symbol.Save) };
+        var copy = new MenuFlyoutItem { Text = AppStrings.CopyConversation, Icon = new SymbolIcon(Symbol.Copy) };
+        var save = new MenuFlyoutItem { Text = AppStrings.SaveConversationAsEllipsis, Icon = new SymbolIcon(Symbol.Save) };
         AutomationProperties.SetAutomationId(copy, "CopyAgentChat");
         AutomationProperties.SetAutomationId(save, "SaveAgentChat");
         var chat = savedChat ?? this._chat;
@@ -440,8 +442,8 @@ internal sealed partial class AgentChatView
                         chat.Title.Split(
                             Path.GetInvalidFileNameChars(), StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                     .TrimEnd(' ', '.');
-                var suggested = name.Length is > 0 and <= 100 ? $"Chat - {name}" : "Registry chat";
-                if (await new RegistryDialogs(this._window).PickSaveAsync(suggested, ".md", "Markdown document") is not { } path)
+                var suggested = name.Length is > 0 and <= 100 ? string.Format(AppStrings.ChatFormat, name) : AppStrings.RegistryChat;
+                if (await new RegistryDialogs(this._window).PickSaveAsync(suggested, ".md", AppStrings.MarkdownDocument) is not { } path)
                 {
                     return;
                 }
@@ -454,13 +456,13 @@ internal sealed partial class AgentChatView
             }
 
             StatusNotifications.Show(
-                this._window.Notifications, save ? "Conversation saved" : "Conversation copied", chat.Title, NoticeKind.Success,
-                key: "agent-chat-export");
+                this._window.Notifications, save ? AppStrings.ConversationSaved : AppStrings.ConversationCopied, chat.Title,
+                NoticeKind.Success, key: "agent-chat-export");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or ArgumentException)
         {
             StatusNotifications.Show(
-                this._window.Notifications, save ? "Could not save conversation" : "Could not copy conversation", ex.Message,
+                this._window.Notifications, save ? AppStrings.CouldNotSaveConversation : AppStrings.CouldNotCopyConversation, ex.Message,
                 NoticeKind.Error, key: "agent-chat-export");
         }
     }
@@ -475,14 +477,14 @@ internal sealed partial class AgentChatView
         var menu = new MenuFlyout();
         if (proposal.Outcome is not null)
         {
-            var review = new MenuFlyoutItem { Text = "Review original proposal", Icon = new SymbolIcon(Symbol.Document) };
+            var review = new MenuFlyoutItem { Text = AppStrings.ReviewOriginalProposal, Icon = new SymbolIcon(Symbol.Document) };
             review.Click += async (_, _) => await this.ReviewProposalAsync(artifact, proposal);
             menu.Items.Add(review);
         }
 
         if (proposal.Rename is null)
         {
-            var save = new MenuFlyoutItem { Text = "Save proposal as…", Icon = new SymbolIcon(Symbol.Save) };
+            var save = new MenuFlyoutItem { Text = AppStrings.SaveProposalAsEllipsis, Icon = new SymbolIcon(Symbol.Save) };
             AutomationProperties.SetAutomationId(save, "SaveConversationProposal");
             save.Click += async (_, _) => await this.SaveProposalAsync(artifact.Title, proposal);
             menu.Items.Add(save);
@@ -502,15 +504,15 @@ internal sealed partial class AgentChatView
         var chat = this._chat;
         try
         {
-            if (await new RegistryDialogs(this._window).PickSaveAsync(title, ".reg", "Registry file") is { } path)
+            if (await new RegistryDialogs(this._window).PickSaveAsync(title, ".reg", AppStrings.RegistryFile) is { } path)
             {
                 await proposal.SaveAsync(path);
-                chat.History.Status = $"Saved proposal to {Path.GetFileName(path)}.";
+                chat.History.Status = string.Format(AppStrings.SavedProposalToFormat, Path.GetFileName(path));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException)
         {
-            chat.History.Status = "Couldn't save the proposal. " + ex.Message;
+            chat.History.Status = string.Format(AppStrings.CouldntSaveTheProposalFormat, ex.Message);
         }
     }
 
@@ -531,7 +533,7 @@ internal sealed partial class AgentChatView
     {
         if (this.AcceptRegistryKeyDrop(args))
         {
-            args.DragUIOverride.Caption = "Add key to Agent chat";
+            args.DragUIOverride.Caption = AppStrings.AddKeyToAgentChat;
             args.DragUIOverride.IsCaptionVisible = true;
         }
     }
@@ -596,7 +598,7 @@ internal sealed partial class AgentChatView
 
     private MenuFlyoutItem CreateConfigureAgentsItem(MenuFlyout menu)
     {
-        var item = new MenuFlyoutItem { Text = "Configure agents…", Icon = new SymbolIcon(Symbol.Setting) };
+        var item = new MenuFlyoutItem { Text = AppStrings.ConfigureAgentsEllipsis, Icon = new SymbolIcon(Symbol.Setting) };
         AutomationProperties.SetAutomationId(item, "ConfigureAgents");
         item.Click += (_, _) => this._window.RunAfterMenuCloses(menu, this._window.ShowAgentSettings);
         return item;
@@ -611,14 +613,14 @@ internal sealed partial class AgentChatView
             var reference = new MenuFlyoutSubItem
             {
                 Text = attachment.Key is { } location
-                    ? $"{location.Name} · {(attachment.IncludeBothViews ? "Both views" : location.View == RegistryView.Registry32 ? "32-bit" : "64-bit")}"
-                      + (attachment.IncludeSubkeys ? " + subkeys" : string.Empty)
+                    ? $"{location.Name} · {(attachment.IncludeBothViews ? AppStrings.BothViews : location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)}"
+                      + (attachment.IncludeSubkeys ? AppStrings.AgentChatSubkeysUpdateComposerContext : string.Empty)
                     : attachment.Label,
                 Icon = new SymbolIcon(attachment.Key is null ? Symbol.Document : Symbol.Folder)
             };
             AutomationProperties.SetName(reference, attachment.FilePath ?? attachment.Label);
             ToolTipService.SetToolTip(reference, attachment.FilePath ?? attachment.Label);
-            var remove = new MenuFlyoutItem { Text = "Remove reference", IsEnabled = this.CanEditChat };
+            var remove = new MenuFlyoutItem { Text = AppStrings.RemoveReference, IsEnabled = this.CanEditChat };
             remove.Click += (_, _) => this._workspace.UpdateAttachment(chat, attachment, remove: true);
             reference.Items.Add(remove);
             this.ContextMenu.Items.Add(reference);
@@ -629,19 +631,19 @@ internal sealed partial class AgentChatView
             this.ContextMenu.Items.Add(new MenuFlyoutSeparator());
         }
 
-        var file = new MenuFlyoutItem { Text = "Attach text file…", IsEnabled = this.CanAttachContext };
+        var file = new MenuFlyoutItem { Text = AppStrings.AttachTextFileEllipsis, IsEnabled = this.CanAttachContext };
         file.Click += async (_, _) => await this.AttachFileAsync(chat);
         this.ContextMenu.Items.Add(file);
-        var key = new MenuFlyoutItem { Text = "Reference a registry key…", IsEnabled = this.CanAttachContext };
+        var key = new MenuFlyoutItem { Text = AppStrings.ReferenceARegistryKeyEllipsis, IsEnabled = this.CanAttachContext };
         key.Click += async (_, _) => await this.AttachKeyAsync(chat);
         this.ContextMenu.Items.Add(key);
 
         var fullRegistry = new ToggleMenuFlyoutItem
         {
-            Text = "Read entire local registry", IsChecked = chat.AllowFullRegistryRead, IsEnabled = this.CanEditChat
+            Text = AppStrings.ReadEntireLocalRegistry, IsChecked = chat.AllowFullRegistryRead, IsEnabled = this.CanEditChat
         };
         AutomationProperties.SetAutomationId(fullRegistry, "AgentFullRegistryRead");
-        var fullRegistryHelp = $"For this chat. {FullRegistryDescription}. {ProposalReviewReminder}";
+        var fullRegistryHelp = string.Format(AppStrings.AgentReadPermission, FullRegistryDescription, ProposalReviewReminder);
         AutomationProperties.SetHelpText(fullRegistry, fullRegistryHelp);
         ToolTipService.SetToolTip(fullRegistry, fullRegistryHelp);
         fullRegistry.Click += (_, _) =>
@@ -655,12 +657,12 @@ internal sealed partial class AgentChatView
 
         var notes = new ToggleMenuFlyoutItem
         {
-            Text = "Use registry notes",
+            Text = AppStrings.UseRegistryNotes,
             IsChecked = chat.UseNotes,
             IsEnabled = this.CanEditChat && RegistryProposal.SupportsTarget(this.Target)
         };
         AutomationProperties.SetAutomationId(notes, "AgentUseRegistryNotes");
-        ToolTipService.SetToolTip(notes, "Share saved notes for this branch and attached keys with the provider.");
+        ToolTipService.SetToolTip(notes, AppStrings.AgentChatShareSavedNotesBranchAttached);
         notes.Click += (_, _) => this._workspace.SetUseNotes(chat, notes.IsChecked);
         this.ContextMenu.Items.Add(notes);
         this.ContextMenu.Items.Add(new MenuFlyoutSeparator());
@@ -689,7 +691,9 @@ internal sealed partial class AgentChatView
         }
 
         var key = draft.Note.Location;
-        var target = draft.Note.ValueName is { } name ? $"Value note · {(name.Length == 0 ? "(Default)" : name)}" : "Key note";
+        var target = draft.Note.ValueName is { } name
+            ? string.Format(AppStrings.ValueNoteFormat, (name.Length == 0 ? AppStrings.DefaultValueName : name))
+            : AppStrings.KeyNote;
         var content = new StackPanel
         {
             Spacing = 10,
@@ -697,7 +701,8 @@ internal sealed partial class AgentChatView
             {
                 new TextBlock
                 {
-                    Text = $"{target}\n{key.Path} · {(key.View == RegistryView.Registry32 ? "32-bit" : "64-bit")}",
+                    Text
+                        = $"{target}\n{key.Path} · {(key.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)}",
                     TextWrapping = TextWrapping.Wrap
                 }
             }
@@ -707,7 +712,7 @@ internal sealed partial class AgentChatView
             content.Children.Add(
                 new TextBox
                 {
-                    Header = "Current note",
+                    Header = AppStrings.CurrentNote,
                     IsReadOnly = true,
                     AcceptsReturn = true,
                     MaxHeight = 120,
@@ -718,7 +723,7 @@ internal sealed partial class AgentChatView
 
         var editor = new TextBox
         {
-            Header = "Note to save",
+            Header = AppStrings.NoteToSave,
             AcceptsReturn = true,
             MinHeight = 100,
             MaxHeight = 200,
@@ -727,14 +732,14 @@ internal sealed partial class AgentChatView
         };
         AutomationProperties.SetAutomationId(editor, "AgentNoteReviewText");
         content.Children.Add(editor);
-        var dialog = new AppDialog("Review note", content, "Save note", defaultButton: ContentDialogButton.Close);
+        var dialog = new AppDialog(AppStrings.ReviewNote, content, AppStrings.SaveNote, defaultButton: ContentDialogButton.Close);
         dialog.PrimaryButtonClick += (_, args) =>
         {
             try
             {
                 if (!this.CanInteract)
                 {
-                    throw new InvalidOperationException("The agent chat is unavailable.");
+                    throw new InvalidOperationException(AppStrings.TheAgentChatIsUnavailable);
                 }
 
                 store.SaveReviewedNote(draft.Note with { Text = editor.Text }, existing);
@@ -748,7 +753,7 @@ internal sealed partial class AgentChatView
         };
         if (await this._window.Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
         {
-            chat.History.Status = "Note saved.";
+            chat.History.Status = AppStrings.NoteSaved;
         }
     }
 
@@ -763,7 +768,7 @@ internal sealed partial class AgentChatView
             {
                 if (new FileInfo(path).Length > AgentAttachment.MaximumFileBytes)
                 {
-                    chat.History.Status = "Attachments must be text files up to 16 KB.";
+                    chat.History.Status = AppStrings.AgentChatAttachmentsMustBeTextFiles;
                     return;
                 }
 
@@ -783,17 +788,17 @@ internal sealed partial class AgentChatView
         var view = active?.View ?? target?.View ?? RegistryView.Registry64;
         var input = new TextBox
         {
-            Header = "Local registry key",
+            Header = AppStrings.LocalRegistryKey,
             PlaceholderText = @"HKCU\Software\Example",
             Text = RegistryProposal.SupportsReadTarget(active) ? active!.Path : target?.Path ?? string.Empty
         };
-        var includeSubkeys = new CheckBox { Content = "Include subkeys" };
+        var includeSubkeys = new CheckBox { Content = AppStrings.IncludeSubkeys };
         var reminder = new TextBlock
         {
-            Text = $"Read-only access in both registry views. {ProposalReviewReminder}", TextWrapping = TextWrapping.Wrap
+            Text = string.Format(AppStrings.AgentReadAccessReminder, ProposalReviewReminder), TextWrapping = TextWrapping.Wrap
         };
         var body = new StackPanel { Spacing = 8, Children = { input, includeSubkeys, reminder } };
-        var dialog = new AppDialog("Reference a registry key", body, "Add reference");
+        var dialog = new AppDialog(AppStrings.ReferenceARegistryKey, body, AppStrings.AddReference);
         dialog.FocusOnOpen(input);
         RegistryLocation? reference = null;
         dialog.PrimaryButtonClick += (_, args) =>
@@ -803,7 +808,7 @@ internal sealed partial class AgentChatView
                 var key = RegistryLocation.Parse(input.Text, view);
                 if (!RegistryProposal.SupportsReadTarget(key))
                 {
-                    throw new ArgumentException("Choose a local registry key.");
+                    throw new ArgumentException(AppStrings.ChooseALocalRegistryKey);
                 }
 
                 reference = key;
@@ -857,14 +862,16 @@ internal sealed record AgentContextItem(
 
     private bool IncludesSubkeys => this.Attachment?.IncludeSubkeys == true;
 
-    public string CompactScope => this.IncludesSubkeys ? "+ subkeys" : "· Key only";
+    public string CompactScope => this.IncludesSubkeys ? AppStrings.AgentChatSubkeysCompactScope : AppStrings.KeyOnly;
 
-    public string ScopeLabel => this.IncludesSubkeys ? "This key and its subkeys" : "This key";
+    public string ScopeLabel => this.IncludesSubkeys ? AppStrings.ThisKeyAndItsSubkeys : AppStrings.ThisKey;
 
-    public string AttachName => $"Attach current key {this.Description}";
+    public string AttachName => string.Format(AppStrings.AttachCurrentKey, this.Description);
 
     public string AttachHint => $"{this.Description}\n{this.ScopeLabel}"
-                                + (this.CanAttach ? "\nSelect to attach this key to the chat." : "\nRemove an attachment to add this key.");
+                                + (this.CanAttach ? AppStrings.AgentChatSelectAttachKeyChat : AppStrings.AgentChatRemoveAttachmentAddKey);
 
-    public string RemoveName => this.IsFullRegistry ? "Revoke access to the entire local registry" : $"Remove {this.Description}";
+    public string RemoveName => this.IsFullRegistry
+        ? AppStrings.AgentChatRevokeAccessEntireLocalRegistry
+        : string.Format(AppStrings.RemoveFormat, this.Description);
 }

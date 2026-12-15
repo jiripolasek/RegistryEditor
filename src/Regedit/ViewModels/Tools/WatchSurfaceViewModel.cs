@@ -51,7 +51,7 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
 
     public IReadOnlyList<WatchObservation> SelectedObservations { get; set; } = [];
 
-    public string PauseLabel => this.IsViewingPaused ? "Resume viewing" : "Pause viewing";
+    public string PauseLabel => this.IsViewingPaused ? AppStrings.ResumeViewing : AppStrings.PauseViewing;
 
     public int PendingCount => Math.Max(0, (this.Selected?.Observations.Count ?? 0) - this._seenCount);
 
@@ -67,18 +67,19 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
         ? string.Empty
         :
         !this.IsCapturing
-            ? "Capture stopped · Observations retained"
+            ? AppStrings.CaptureStoppedObservationsRetained
             :
             this.IsViewingPaused
                 ?
-                $"Viewing paused · {this.PendingCount:N0} new {(this.PendingCount == 1 ? "observation" : "observations")} · Capture continues"
+                string.Format(
+                    this.PendingCount == 1 ? AppStrings.PausedObservationSingular : AppStrings.PausedObservationPlural, this.PendingCount)
                 : this.IsFollowing
-                    ? "Following latest observations"
-                    : "Reading earlier observations · Follow latest to return";
+                    ? AppStrings.FollowingLatestObservations
+                    : AppStrings.WatchSurfaceReadingEarlierObservationsFollowLatest;
 
     public string Context => this.Selected is { } session
-        ? session.Status + " · Started " + session.Started.ToLocalTime().ToString("G")
-        : "Choose an explicit local registry target. Observations are retained for this window.";
+        ? string.Format(AppStrings.WatchStarted, session.Status, session.Started.ToLocalTime().ToString("G"))
+        : AppStrings.WatchSurfaceChooseExplicitLocalRegistryTarget;
 
     public string CaptureStatus => this.Selected?.Status ?? string.Empty;
 
@@ -92,7 +93,7 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
 
     public string ValueTarget => this.CurrentValue is { } row
         ? FormatTarget(this._window.ContextLocation, row.Value?.Name ?? string.Empty)
-        : "Select one value in the registry tab, including (Default) if it has not been set.";
+        : AppStrings.WatchSurfaceSelectOneValueRegistryTab;
 
     private bool CanStartBranch =>
         this.CurrentLocation is not null && !this._window.IsClosing && !this._window.CanCloseWindow;
@@ -129,12 +130,14 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
     internal static string FormatTarget(RegistryLocation? location, string? valueName)
     {
         return location is null
-            ? "Select a registry key first. Live watches support local keys only."
+            ? AppStrings.WatchSurfaceSelectRegistryKeyFirstLive
             : (location.Machine ?? Environment.MachineName)
               + " · "
               + location.Address
-              + (location.View == RegistryView.Registry32 ? " · 32-bit" : " · 64-bit")
-              + (valueName is null ? " · Branch" : " · Value: " + (valueName.Length == 0 ? "(Default)" : valueName));
+              + (location.View == RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix)
+              + (valueName is null
+                  ? AppStrings.WatchBranchSuffix
+                  : string.Format(AppStrings.WatchValueSuffix, (valueName.Length == 0 ? AppStrings.DefaultValueName : valueName)));
     }
 
     partial void OnSelectedChanging(WatchSession? value) { this.DetachSession(); }

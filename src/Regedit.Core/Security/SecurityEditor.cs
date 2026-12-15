@@ -102,10 +102,10 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
         this._server = location.Machine is null ? 0 : this.Text(location.Machine);
         (string Name, uint Mask)[] rights =
         [
-            ("Full control", 0xF003F), ("Read", 0x20019), ("Query value", 1), ("Set value", 2),
-            ("Create subkey", 4), ("Enumerate subkeys", 8), ("Notify", 16), ("Create link", 32),
-            ("Delete", 0x10000), ("Read permissions", 0x20000), ("Change permissions", 0x40000),
-            ("Take ownership", 0x80000)
+            (CoreStrings.FullControl, 0xF003F), (CoreStrings.Read, 0x20019), (CoreStrings.QueryValue, 1), (CoreStrings.SetValue, 2),
+            (CoreStrings.CreateSubkey, 4), (CoreStrings.EnumerateSubkeys, 8), (CoreStrings.Notify, 16), (CoreStrings.CreateLink, 32),
+            (CoreStrings.Delete, 0x10000), (CoreStrings.ReadPermissions, 0x20000), (CoreStrings.ChangePermissions, 0x40000),
+            (CoreStrings.TakeOwnership, 0x80000)
         ];
         this._accessCount = (uint)rights.Length;
         this._access = this.Allocate(Marshal.SizeOf<SecurityAccess>() * rights.Length);
@@ -116,7 +116,8 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
                 this._access + i * Marshal.SizeOf<SecurityAccess>(), false);
         }
 
-        (string Name, uint Flags)[] inheritance = [("This key only", 0), ("This key and subkeys", 2), ("Subkeys only", 10)];
+        (string Name, uint Flags)[] inheritance =
+            [(CoreStrings.ThisKeyOnly, 0), (CoreStrings.ThisKeyAndSubkeys, 2), (CoreStrings.SubkeysOnly, 10)];
         this._inherit = this.Allocate(Marshal.SizeOf<SecurityInherit>() * inheritance.Length);
         for (var i = 0; i < inheritance.Length; i++)
         {
@@ -173,8 +174,7 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
         try
         {
             this._journal.RecordActivity(
-                "Change permissions", this._location,
-                $"Native Windows permission change (flags 0x{requested:X}). Previous access rules are not retained for automatic revert.",
+                "Change permissions", this._location, string.Format(CoreStrings.PermissionChangeDetails, requested),
                 () => Marshal.ThrowExceptionForHR(this.SetSecurityCore(requested, descriptor)));
             return 0;
         }
@@ -251,7 +251,7 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
             ? RegistryKey.OpenBaseKey(this._location.Hive!.Value, this._location.View)
             : RemoteRegistryCredentials.OpenBaseKey(this._location.Hive!.Value, this._location.Machine, this._location.View);
         return root.OpenSubKey(this._location.SubKey, RegistryKeyPermissionCheck.Default, (RegistryRights)rights)
-               ?? throw new IOException("The registry key no longer exists.");
+               ?? throw new IOException(CoreStrings.TheRegistryKeyNoLongerExists);
     }
 
     private int SetSecurityCore(uint requested, nint descriptor)

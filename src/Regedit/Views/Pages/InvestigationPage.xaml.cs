@@ -32,8 +32,6 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class InvestigationPage : Page, IPanelView
 {
-    private const string InspectCurrentValueLabel = "Inspect current value";
-
     private readonly WindowDialogPresenter _dialogs;
     private readonly ToolCommand _inspectCommand;
     private readonly Button? _inspectCurrentValue;
@@ -42,6 +40,8 @@ public sealed partial class InvestigationPage : Page, IPanelView
     private bool _detailsExpanded, _detailsCollapsed;
     private bool _docked;
     private bool _restoringSelection;
+
+    private static string InspectCurrentValueLabel => AppStrings.InspectCurrentValue;
 
     internal InvestigationViewModel ViewModel { get; }
 
@@ -87,7 +87,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this.Count.Visibility = this.IsSearch ? Visibility.Collapsed : Visibility.Visible;
         this.ApplyListSpacing(listSpacing);
         var inspect = new ToolCommand(
-            "Show details", Symbol.View, this.IsSearch ? ToolCommandPlacement.Overflow : ToolCommandPlacement.Primary)
+            AppStrings.ShowDetails, Symbol.View, this.IsSearch ? ToolCommandPlacement.Overflow : ToolCommandPlacement.Primary)
         {
             AutomationId = "InspectDetails", IsToggle = true, ShortcutText = "Alt+P"
         };
@@ -102,12 +102,14 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this.BuildItemCommands();
         this.ItemCommands.SetCommands(this._itemCommands.Where(command => command != this._inspectCommand));
         var panelSearch = new PanelSearch(
-            this.IsSearch ? "Filter search results" : "Filter tool items", this.IsSearch ? "SearchResultFilter" : "ToolSearch",
-            this.IsSearch ? "Filter results…" : "Search " + viewModel.Title.ToLowerInvariant() + "…",
-            "Filter by name, registry path or displayed data", () => this.Search?.Filter ?? viewModel.Query, text => this.SetFilter(text));
+            this.IsSearch ? AppStrings.FilterSearchResults : AppStrings.FilterToolItems,
+            this.IsSearch ? "SearchResultFilter" : "ToolSearch",
+            this.IsSearch ? AppStrings.FilterResultsEllipsis :
+            this.IsWorkspace ? AppStrings.SearchWorkspacesEllipsis : AppStrings.SearchSavedSearchesEllipsis,
+            AppStrings.InvestigationFilterByNameRegistryPath, () => this.Search?.Filter ?? viewModel.Query, text => this.SetFilter(text));
         this.PanelSearch = panelSearch;
         this.LocalControls.SearchPlaceholder = panelSearch.Placeholder;
-        this.LocalControls.SearchName = this.IsSearch ? "Filter search results" : "Filter tool items";
+        this.LocalControls.SearchName = this.IsSearch ? AppStrings.FilterSearchResults : AppStrings.FilterToolItems;
         this.LocalControls.SearchText = this.Search?.Filter ?? viewModel.Query;
         AutomationProperties.SetAutomationId(this.LocalControls.SearchBox, this.IsSearch ? "SearchResultFilter" : "ToolSearch");
         viewModel.PropertyChanged += (_, args) =>
@@ -196,6 +198,21 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
     public PanelSearch? PanelSearch { get; }
 
+    public void SetDocked(bool docked)
+    {
+        this._docked = docked;
+        this.Layout.Style = docked ? null : (Style)Application.Current.Resources["ToolPageSurfaceStyle"];
+        this.PageHeader.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
+        this.Count.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
+        this.ResultColumns.ShowColumns = this.LocalControls.ShowColumns;
+        this.Collection.RowSpacing = docked ? 0 : 8;
+        this.SearchContext.Margin = docked ? new Thickness(12, 0, 12, 0) : new Thickness(0);
+
+        // The panel header renders the filter and item commands; the page keeps its own bar in place.
+        this.LocalControls.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
+        this.ShowSelection(this.ViewModel.Selected);
+    }
+
     internal void CopyContextFrom(InvestigationPage source)
     {
         this._detailsExpanded = source._detailsExpanded;
@@ -236,21 +253,6 @@ public sealed partial class InvestigationPage : Page, IPanelView
         }
     }
 
-    public void SetDocked(bool docked)
-    {
-        this._docked = docked;
-        this.Layout.Style = docked ? null : (Style)Application.Current.Resources["ToolPageSurfaceStyle"];
-        this.PageHeader.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
-        this.Count.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
-        this.ResultColumns.ShowColumns = this.LocalControls.ShowColumns;
-        this.Collection.RowSpacing = docked ? 0 : 8;
-        this.SearchContext.Margin = docked ? new Thickness(12, 0, 12, 0) : new Thickness(0);
-
-        // The panel header renders the filter and item commands; the page keeps its own bar in place.
-        this.LocalControls.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
-        this.ShowSelection(this.ViewModel.Selected);
-    }
-
     private void InitializeResults(ColumnLayoutPersistence? layouts)
     {
         var anomalySearch = this.Search?.Search.Options.FindAnomalies == true;
@@ -259,14 +261,14 @@ public sealed partial class InvestigationPage : Page, IPanelView
             var declared = this.ResultColumns.Columns.ToArray();
             if (anomalySearch)
             {
-                declared[0].Header = "Name";
-                declared[2].Header = "Finding";
+                declared[0].Header = AppStrings.Name;
+                declared[2].Header = AppStrings.Finding;
             }
             else
             {
-                declared[0].Header = "Name";
-                declared[1].Header = this.IsWorkspace ? "Contents" : "Registry scope";
-                declared[2].Header = "Find";
+                declared[0].Header = AppStrings.Name;
+                declared[1].Header = this.IsWorkspace ? AppStrings.Contents : AppStrings.RegistryScope;
+                declared[2].Header = AppStrings.Find;
             }
 
             this.ResultColumns.Columns.Clear();
@@ -277,7 +279,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
         }
 
         var list = this.Results;
-        AutomationProperties.SetName(list, this.IsSearch ? "Investigation results" : "Investigation items");
+        AutomationProperties.SetName(list, this.IsSearch ? AppStrings.InvestigationResults : AppStrings.InvestigationItems);
         list.ItemContainerStyle = (Style)Application.Current.Resources["ToolListItemStyle"];
         list.DoubleTapped += this.Results_DoubleTapped;
         list.PreviewKeyDown += this.Results_KeyDown;
@@ -285,8 +287,9 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this.ResultColumns.ItemAutomationName = item => (item as InvestigationRow)?.AccessibleName;
         if (layouts is not null)
         {
-            var listId = anomalySearch ? "AnomalyResults"
-                : this.IsSearch ? "SearchResults" : this.IsWorkspace ? "Workspaces" : "SavedSearches";
+            var listId = anomalySearch ? "AnomalyResults" :
+                this.IsSearch ? "SearchResults" :
+                this.IsWorkspace ? "Workspaces" : "SavedSearches";
             layouts.Attach(this.ResultColumns, listId);
         }
     }
@@ -297,10 +300,10 @@ public sealed partial class InvestigationPage : Page, IPanelView
         {
             this.AddRunCommands(search.RunCommand, search.RunCancelCommand);
             this._itemCommands.Add(
-                new ToolCommand("Open result", Symbol.Forward)
+                new ToolCommand(AppStrings.OpenResult, Symbol.Forward)
                 {
-                    AutomationName = "Open selected result",
-                    ToolTip = "Open selected result (Enter)",
+                    AutomationName = AppStrings.OpenSelectedResult,
+                    ToolTip = AppStrings.OpenSelectedResultEnter,
                     ShortcutText = "Enter",
                     Command = search.OpenCommand,
                     Attach = button => MiddleClick.Attach(
@@ -308,7 +311,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
                         row => search.OpenInBackgroundCommand.Execute(row))
                 });
             this._itemCommands.Add(
-                new ToolCommand("Open in new tab", Symbol.NewWindow, ToolCommandPlacement.Overflow)
+                new ToolCommand(AppStrings.OpenInNewTab, Symbol.NewWindow, ToolCommandPlacement.Overflow)
                 {
                     IconSource = (IconSource)Application.Current.Resources["OpenInNewTabIcon"],
                     Command = search.OpenNewTabCommand,
@@ -318,32 +321,32 @@ public sealed partial class InvestigationPage : Page, IPanelView
                 });
             this._itemCommands.Add(this._inspectCommand);
             this._itemCommands.Add(
-                new ToolCommand("Search scope", Symbol.Filter, ToolCommandPlacement.Overflow) { Flyout = this.SearchScopeFlyout });
+                new ToolCommand(AppStrings.SearchScope, Symbol.Filter, ToolCommandPlacement.Overflow) { Flyout = this.SearchScopeFlyout });
             this._itemCommands.Add(
-                new ToolCommand("Copy query", Symbol.Copy, ToolCommandPlacement.Overflow) { Command = search.CopyQueryCommand });
+                new ToolCommand(AppStrings.CopyQuery, Symbol.Copy, ToolCommandPlacement.Overflow) { Command = search.CopyQueryCommand });
             this._itemCommands.Add(
-                new ToolCommand("Save search", Symbol.Save, ToolCommandPlacement.Overflow) { Command = search.SaveCommand });
+                new ToolCommand(AppStrings.SaveSearch, Symbol.Save, ToolCommandPlacement.Overflow) { Command = search.SaveCommand });
             return;
         }
 
         this._itemCommands.Add(this._inspectCommand);
         if (this.Saved is { } saved)
         {
-            this._itemCommands.Add(new ToolCommand("Run search", Symbol.Find) { Command = saved.RunCommand });
-            this._itemCommands.Add(new ToolCommand("Remove selected", Symbol.Delete) { Command = saved.RemoveCommand });
+            this._itemCommands.Add(new ToolCommand(AppStrings.RunSearch, Symbol.Find) { Command = saved.RunCommand });
+            this._itemCommands.Add(new ToolCommand(AppStrings.RemoveSelected, Symbol.Delete) { Command = saved.RemoveCommand });
         }
         else if (this.Workspaces is { } workspaces)
         {
-            this._itemCommands.Add(new ToolCommand("Save workspace…", Symbol.Save) { Command = workspaces.SaveCommand });
-            this._itemCommands.Add(new ToolCommand("Open workspace", Symbol.OpenFile) { Command = workspaces.OpenCommand });
-            this._itemCommands.Add(new ToolCommand("Remove selected", Symbol.Delete) { Command = workspaces.RemoveCommand });
+            this._itemCommands.Add(new ToolCommand(AppStrings.SaveWorkspaceEllipsis, Symbol.Save) { Command = workspaces.SaveCommand });
+            this._itemCommands.Add(new ToolCommand(AppStrings.OpenWorkspace, Symbol.OpenFile) { Command = workspaces.OpenCommand });
+            this._itemCommands.Add(new ToolCommand(AppStrings.RemoveSelected, Symbol.Delete) { Command = workspaces.RemoveCommand });
         }
     }
 
     private void AddRunCommands(IAsyncRelayCommand runCommand, ICommand cancelCommand)
     {
-        var run = new ToolCommand("Run search", Symbol.Refresh) { Command = runCommand };
-        var cancel = new ToolCommand("Cancel search", Symbol.Stop) { Command = cancelCommand };
+        var run = new ToolCommand(AppStrings.RunSearch, Symbol.Refresh) { Command = runCommand };
+        var cancel = new ToolCommand(AppStrings.CancelSearch, Symbol.Stop) { Command = cancelCommand };
 
         void UpdateRunState()
         {
@@ -376,8 +379,8 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
     private async Task<string?> RequestNameAsync(string initial)
     {
-        var form = new NameForm(this.IsSearch ? "Search name" : "Workspace name", initial);
-        var dialog = new AppDialog(this.IsSearch ? "Save search" : "Save current workspace", form, "Save");
+        var form = new NameForm(this.IsSearch ? AppStrings.SearchName : AppStrings.WorkspaceName, initial);
+        var dialog = new AppDialog(this.IsSearch ? AppStrings.SaveSearch : AppStrings.SaveCurrentWorkspace, form, AppStrings.Save);
         dialog.FocusOnOpen(form.Input);
         return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? form.Value : null;
     }
@@ -385,9 +388,12 @@ public sealed partial class InvestigationPage : Page, IPanelView
     private async Task<WorkspaceRestoreOptions?> PreviewWorkspaceAsync(RegistryWorkspace workspace)
     {
         var form = new WorkspaceRestoreForm(workspace);
-        var dialog = new AppDialog("Open workspace", form, "Add workspace") { SecondaryButtonText = "Open in new window" };
-        form.ReplaceTabs.Checked += (_, _) => dialog.PrimaryButtonText = "Replace tabs";
-        form.ReplaceTabs.Unchecked += (_, _) => dialog.PrimaryButtonText = "Add workspace";
+        var dialog = new AppDialog(AppStrings.OpenWorkspace, form, AppStrings.AddWorkspace)
+        {
+            SecondaryButtonText = AppStrings.OpenInNewWindow
+        };
+        form.ReplaceTabs.Checked += (_, _) => dialog.PrimaryButtonText = AppStrings.ReplaceTabs;
+        form.ReplaceTabs.Unchecked += (_, _) => dialog.PrimaryButtonText = AppStrings.AddWorkspace;
         return await this._dialogs.ShowAsync(dialog) switch
         {
             ContentDialogResult.Primary => form.Options,
@@ -399,9 +405,9 @@ public sealed partial class InvestigationPage : Page, IPanelView
     private async Task<bool> ConfirmRemoteAsync(string[] computers)
     {
         var dialog = new AppDialog(
-            "Connect to workspace computers?",
-            "Opening this workspace uses your Windows credentials to read registries on: " + string.Join(", ", computers),
-            "Connect and open", defaultButton: ContentDialogButton.Close);
+            AppStrings.ConnectToWorkspaceComputersQuestion,
+            string.Format(AppStrings.ConfirmWorkspaceConnections, string.Join(", ", computers)), AppStrings.ConnectAndOpen,
+            defaultButton: ContentDialogButton.Close);
         return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
@@ -426,7 +432,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
     internal void SetToolsAction(Action<Button> action)
     {
         this.PageHeader.SetAction(
-            "Tools", "ToolsButton", action,
+            AppStrings.Tools, "ToolsButton", action,
             new FontIcon
             {
                 FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily),
@@ -440,7 +446,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
     internal void SetDockAction(Action action)
     {
-        this.PageHeader.SetAction("Show in panel", "ShowInPanelButton", _ => action(), Symbol.DockBottom);
+        this.PageHeader.SetAction(AppStrings.ShowInPanel, "ShowInPanelButton", _ => action(), Symbol.DockBottom);
     }
 
     internal void ApplyListSpacing(double spacing)
@@ -477,14 +483,15 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this.Details.RelatedContent = previewOnly ? this._inspectCurrentValue : null;
         this._inspectCommand.IsEnabled = selected.Count > 0;
         this._inspectCommand.IsChecked = visible;
-        this._inspectCommand.Label = visible ? "Hide details" : "Show details";
+        this._inspectCommand.Label = visible ? AppStrings.HideDetails : AppStrings.ShowDetails;
         if (selected.Count == 0)
         {
             this.Details.Show(string.Empty, string.Empty, string.Empty);
         }
         else if (selected.Count > 1)
         {
-            this.Details.Show($"{selected.Count:N0} items selected", string.Empty, "Select one item to inspect its details.");
+            this.Details.Show(
+                string.Format(AppStrings.ItemsSelected, selected.Count), string.Empty, AppStrings.InvestigationSelectOneItemInspectIts);
         }
         else if (selected is [var row])
         {
@@ -498,7 +505,8 @@ public sealed partial class InvestigationPage : Page, IPanelView
                     search.Name, string.Join("\n", search.Roots.Select(ToolPresentation.Address)), string.Empty, (ToolComparison[])
                     [
                         new ToolComparison(
-                            string.Empty, SearchQueryText.Format(search.Options), ToolPresentation.SearchOptionsText(search.Options), "Query", "Match options")
+                            string.Empty, SearchQueryText.Format(search.Options), ToolPresentation.SearchOptionsText(search.Options),
+                            AppStrings.Query, AppStrings.MatchOptions)
                     ]);
             }
             else if (row.Source is RegistrySearchMatch { IsAnomaly: true })
@@ -511,12 +519,14 @@ public sealed partial class InvestigationPage : Page, IPanelView
                 {
                     RegistrySearchMatch match => new ToolComparison(
                         string.Empty, row.Before, row.After,
-                        previewOnly ? "Captured value preview" : match.ValueName is null ? "Key" : "Value", "Match", AfterValue: match.Value),
+                        previewOnly ? AppStrings.CapturedValuePreview : match.ValueName is null ? AppStrings.Key : AppStrings.Value,
+                        AppStrings.Match, AfterValue: match.Value),
                     RegistryDifference difference => ToolPresentation.Compare(difference) with { Name = string.Empty },
-                    _ => new ToolComparison(string.Empty, row.Before, row.After, "Details", "Contents")
+                    _ => new ToolComparison(string.Empty, row.Before, row.After, AppStrings.Details, AppStrings.Contents)
                 };
-                this.Details.Show(row.Title, row.Path, row.Subtitle, (ToolComparison[])[comparison],
-                    limit: previewOnly ? "The current value may have changed since the search." : string.Empty);
+                this.Details.Show(
+                    row.Title, row.Path, row.Subtitle, (ToolComparison[])[comparison],
+                    limit: previewOnly ? AppStrings.InvestigationCurrentValueMayHaveChanged : string.Empty);
             }
         }
 
@@ -578,10 +588,11 @@ public sealed partial class InvestigationPage : Page, IPanelView
             return Task.CompletedTask;
         }
 
-        return ValueInspector.ShowDialogAsync(new ValueInspectorViewModel(entry), this._dialogs, (_, dialog) =>
-        {
-            dialog.Title = "Current value";
-            dialog.Opened += (_, _) => opened();
-        });
+        return ValueInspector.ShowDialogAsync(
+            new ValueInspectorViewModel(entry), this._dialogs, (_, dialog) =>
+            {
+                dialog.Title = AppStrings.CurrentValue;
+                dialog.Opened += (_, _) => opened();
+            });
     }
 }

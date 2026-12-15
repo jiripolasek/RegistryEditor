@@ -6,6 +6,7 @@ using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Core.Snapshots;
+using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Models.Registry;
 
 
@@ -13,13 +14,13 @@ namespace JPSoftworks.Regedit.Models.Tools;
 
 public sealed class InvestigationRow
 {
-    private const string MissingValueText = "Value missing";
-
     private readonly RegistryEntry? _matchIcon;
 
     private string? _before;
 
     private string? _tableSummary;
+
+    private static string MissingValueText => AppStrings.ValueMissing;
 
     public string Kind { get; }
 
@@ -62,7 +63,8 @@ public sealed class InvestigationRow
     {
         JournalEntry entry => JournalTarget(entry, false, this.Path) + " · " + JournalSummary(entry),
         WatchObservation observation => WatchTarget(observation, false) + " · " + WatchSummary(observation),
-        RegistrySearchMatch { KeyLastModifiedUtc: { } modified } => $"{this.Path} · Key last modified {modified.ToLocalTime():G}",
+        RegistrySearchMatch { KeyLastModifiedUtc: { } modified } => string.Format(
+            AppStrings.MatchLastModified, this.Path, modified.ToLocalTime()),
         _ => this.Path
     };
 
@@ -77,7 +79,7 @@ public sealed class InvestigationRow
     {
         RegistrySearchMatch { Value: { } value } => Detail(value),
         RegistrySearchMatch { ValuePreview: { } preview } => Detail(this.Kind, preview.DataLength, preview.DisplayText, preview.RawBytes),
-        RegistrySearchMatch { ValueName: null } match => "Key name: " + match.Location.Name,
+        RegistrySearchMatch { ValueName: null } match => string.Format(AppStrings.KeyNameFormat, match.Location.Name),
         RegistrySearchMatch => this.TableSummary,
         _ => string.Empty
     };
@@ -92,9 +94,11 @@ public sealed class InvestigationRow
 
     public string TableSubject => this.Source switch
     {
-        JournalEntry entry when entry.Before.FirstOrDefault()?.Scope.ValueNames is [var name] => name.Length == 0 ? "(Default)" : name,
+        JournalEntry entry when entry.Before.FirstOrDefault()?.Scope.ValueNames is [var name] => name.Length == 0
+            ? AppStrings.DefaultValueName
+            : name,
         WatchObservation { Change.Before: null, Change.After: null } observation => observation.Change.Location.Name,
-        WatchObservation observation => observation.Change.Name.Length == 0 ? "(Default)" : observation.Change.Name,
+        WatchObservation observation => observation.Change.Name.Length == 0 ? AppStrings.DefaultValueName : observation.Change.Name,
         _ => this.Title
     };
 
@@ -102,8 +106,12 @@ public sealed class InvestigationRow
         (this.Source switch
         {
             RegistrySearchMatch { IsAnomaly: true } finding => finding.MatchedText,
-            RegistrySearchMatch match => match.Value?.DisplayPreview ?? match.ValuePreview?.DisplayText ??
-                (match.ValueName switch { null => "Key", "" => "(value not set)", _ => MissingValueText }),
+            RegistrySearchMatch match => match.Value?.DisplayPreview
+                                         ?? match.ValuePreview?.DisplayText
+                                         ?? (match.ValueName switch
+                                         {
+                                             null => AppStrings.Key, "" => AppStrings.ValueNotSet, _ => MissingValueText
+                                         }),
             JournalEntry entry => JournalSummary(entry),
             WatchObservation observation => WatchSummary(observation),
             _ => this.Subtitle
@@ -123,16 +131,21 @@ public sealed class InvestigationRow
 
     public bool HasDataIcon => this._matchIcon?.HasDataIcon == true;
 
-    public string Glyph => this._matchIcon?.Glyph ?? (this.Source switch
-    {
-        RegistrySearchMatch { IsAnomaly: true } => "\uE7BA",
-        JournalEntry entry => ToolPresentation.JournalGlyph(entry.OperationKind),
-        _ => ToolPresentation.Glyph(this.HasNoteSummary ? "Note" : this.Kind)
-    });
+    public string Glyph => this._matchIcon?.Glyph
+                           ?? (this.Source switch
+                           {
+                               RegistrySearchMatch { IsAnomaly: true } => "\uE7BA",
+                               JournalEntry entry => ToolPresentation.JournalGlyph(entry.OperationKind),
+                               NoteDraft => "\uF56B",
+                               SavedSearch => "\uE721",
+                               RegistryWorkspace => "\uE8F1",
+                               _ => "\uE81C"
+                           });
 
-    public string IconFontFamily => this._matchIcon?.IconFontFamily ?? (this.HasNoteSummary
-        ? ToolPresentation.FluentSystemIconsFontFamily
-        : "Segoe Fluent Icons, Segoe MDL2 Assets");
+    public string IconFontFamily => this._matchIcon?.IconFontFamily
+                                    ?? (this.HasNoteSummary
+                                        ? ToolPresentation.FluentSystemIconsFontFamily
+                                        : "Segoe Fluent Icons, Segoe MDL2 Assets");
 
     public string IconStyleKey => this.Source switch
     {
@@ -184,27 +197,39 @@ public sealed class InvestigationRow
         if (source is RegistrySearchMatch { IsAnomaly: false } match)
         {
             // The icon only needs the captured name and type.
-            var iconValue = match.Value ?? (match is { ValueName: { } name, ValuePreview: { } preview }
-                ? new RegistryValue(name, preview.Type, []) : null);
+            var iconValue = match.Value
+                            ?? (match is { ValueName: { } name, ValuePreview: { } preview }
+                                ? new RegistryValue(name, preview.Type, [])
+                                : null);
             this._matchIcon = new RegistryEntry(match.ValueName is null ? match.Location : null, iconValue)
             {
-                SourceLocation = match.Location,
-                IsDefaultPlaceholder = match.ValueName == "" && iconValue is null
+                SourceLocation = match.Location, IsDefaultPlaceholder = match.ValueName == "" && iconValue is null
             };
         }
+
         this.Time = time;
         this.Status = status ?? subtitle;
     }
 
     internal InvestigationRow(RegistrySearchMatch match)
         : this(
-            (match.AnomalousValueType ?? match.Value?.Type ?? match.ValuePreview?.Type) is { } type ? RegistryValue.FormatType(type) :
-                match.ValueName switch { null => "Key", "" => "Value", _ when match.IsAnomaly => "Value", _ => MissingValueText },
-            match.ValueName == "" ? "(Default)" : match.IsAnomaly ? match.AnomalyDisplayName : match.ValueName ?? match.Location.Name,
+            (match.AnomalousValueType ?? match.Value?.Type ?? match.ValuePreview?.Type) is { } type
+                ? RegistryValue.FormatType(type)
+                : match.ValueName switch
+                {
+                    null => AppStrings.Key, "" => AppStrings.Value, _ when match.IsAnomaly => AppStrings.Value, _ => MissingValueText
+                },
+            match.ValueName == "" ? AppStrings.DefaultValueName :
+            match.IsAnomaly ? match.AnomalyDisplayName : match.ValueName ?? match.Location.Name,
             match.IsAnomaly ? match.AnomalyDisplayPath : match.Location.Address,
-            match.IsAnomaly ? match.MatchedText :
-                (match.KeyLastModifiedUtc is { } modified ? $"Key last modified {modified.ToLocalTime():G} · " : string.Empty)
-                + match.Fields + " · " + match.MatchedText, null, match.MatchedText, match)
+            match.IsAnomaly
+                ? match.MatchedText
+                : (match.KeyLastModifiedUtc is { } modified
+                      ? string.Format(AppStrings.LastModifiedPrefix, modified.ToLocalTime())
+                      : string.Empty)
+                  + match.Fields
+                  + " · "
+                  + match.MatchedText, null, match.MatchedText, match)
     {
     }
 
@@ -222,10 +247,11 @@ public sealed class InvestigationRow
             change.After is null ? change.AfterText : Detail(change.After), change);
     }
 
-    internal static InvestigationRow Journal(JournalEntry entry, string status)
+    internal static InvestigationRow Journal(JournalEntry entry, string status, bool revertedOrArchived = false)
     {
+        var showStatus = !entry.IsCompleted || entry.Reverts is not null || revertedOrArchived;
         return new InvestigationRow(
-            entry.Operation, entry.Operation, ToolPresentation.JournalTarget(entry), status == "Completed" ? string.Empty : status,
+            entry.DisplayOperation, entry.DisplayOperation, ToolPresentation.JournalTarget(entry), showStatus ? status : string.Empty,
             string.Empty, string.Empty, entry, entry.Time.ToLocalTime().ToString("t"), status);
     }
 
@@ -252,10 +278,9 @@ public sealed class InvestigationRow
 
         var prefix = start == 0 ? string.Empty : "…";
         return new InvestigationRow(
-            note.Kind, note.Title, ToolPresentation.Address(note.Location),
-            prefix + Shorten(text[start..], 256), string.Empty, string.Empty, note,
-            note.SaveError is not null ? "Couldn’t save" : note.IsDirty ? "Unsaved" : string.Empty,
-            note.SaveError is not null ? "Couldn’t save" : note.IsDirty ? "Unsaved changes" : "Saved")
+            note.Kind, note.Title, ToolPresentation.Address(note.Location), prefix + Shorten(text[start..], 256), string.Empty,
+            string.Empty, note, note.SaveError is not null ? AppStrings.CouldntSave : note.IsDirty ? AppStrings.Unsaved : string.Empty,
+            note.SaveError is not null ? AppStrings.CouldntSave : note.IsDirty ? AppStrings.UnsavedChanges : AppStrings.Saved)
         {
             NoteTitleMatches = titleMatches,
             NotePathMatches = pathMatches,
@@ -263,17 +288,17 @@ public sealed class InvestigationRow
         };
     }
 
-    public static string Detail(RegistryValue? value, string fallback = "Absent")
+    public static string Detail(RegistryValue? value, string? fallback = null)
     {
-        return value is null
-            ? fallback
-            : Detail(value.TypeName, value.Data.Length, value.DisplayPreview, value.Data);
+        return value is null ? fallback ?? AppStrings.Absent : Detail(value.TypeName, value.Data.Length, value.DisplayPreview, value.Data);
     }
 
     private static string Detail(string typeName, int dataLength, string displayText, ReadOnlySpan<byte> bytes)
     {
         var raw = bytes[..Math.Min(128, bytes.Length)];
-        return $"{typeName} · {dataLength:N0} bytes\n{displayText}\n\nRaw preview: {Convert.ToHexString(raw)}{(dataLength > raw.Length ? "…" : string.Empty)}";
+        return string.Format(
+            AppStrings.ValueDetail, typeName, dataLength, displayText, Convert.ToHexString(raw),
+            (dataLength > raw.Length ? "…" : string.Empty));
     }
 
     private static string Shorten(string text, int limit)
@@ -290,8 +315,8 @@ public sealed class InvestigationRow
         var name = names.Length switch
         {
             0 => string.Empty,
-            1 => names[0].Length == 0 ? "(Default)" : names[0],
-            2 => string.Join(" → ", names.Select(value => value.Length == 0 ? "(Default)" : value)),
+            1 => names[0].Length == 0 ? AppStrings.DefaultValueName : names[0],
+            2 => string.Join(" → ", names.Select(value => value.Length == 0 ? AppStrings.DefaultValueName : value)),
             _ => string.Empty
         };
         if (compact)
@@ -307,13 +332,13 @@ public sealed class InvestigationRow
         var fullAddress = path;
         var fullSubject = names.Length == 0
             ? string.Empty
-            : " · " + string.Join(", ", names.Select(value => value.Length == 0 ? "(Default)" : value));
+            : " · " + string.Join(", ", names.Select(value => value.Length == 0 ? AppStrings.DefaultValueName : value));
         var identity = location is null
             ? string.Empty
             : " · "
               + (location.Machine ?? Environment.MachineName)
               + " · "
-              + (location.View == Microsoft.Win32.RegistryView.Registry32 ? "32-bit" : "64-bit");
+              + (location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
         return fullAddress + fullSubject + identity;
     }
 
@@ -324,7 +349,7 @@ public sealed class InvestigationRow
             || entry.OperationKind is not (JournalOperation.CreateValue or JournalOperation.EditValue or JournalOperation.RenameValue
                 or JournalOperation.DeleteValue))
         {
-            return entry.Activity ?? entry.Operation;
+            return entry.Activity ?? entry.DisplayOperation;
         }
 
         var before = entry.Before.Length == 1 ? entry.Before[0] : null;
@@ -340,14 +365,14 @@ public sealed class InvestigationRow
             || after.Scope.ValueNames is null
             || !names.SequenceEqual(after.Scope.ValueNames, StringComparer.OrdinalIgnoreCase))
         {
-            return entry.Operation;
+            return entry.DisplayOperation;
         }
 
         var beforeValues = before.Snapshot.Keys[0].Values;
         var afterValues = after.Snapshot.Keys[0].Values;
         if (beforeValues.Length > 1 || afterValues.Length > 1)
         {
-            return entry.Operation;
+            return entry.DisplayOperation;
         }
 
         var oldValue = beforeValues.FirstOrDefault();
@@ -355,10 +380,14 @@ public sealed class InvestigationRow
         if (oldValue is not null && !names.Contains(oldValue.Name, StringComparer.OrdinalIgnoreCase)
             || newValue is not null && !names.Contains(newValue.Name, StringComparer.OrdinalIgnoreCase))
         {
-            return entry.Operation;
+            return entry.DisplayOperation;
         }
 
-        return entry.Operation + " · " + ValueSummary(oldValue, "Absent") + " → " + ValueSummary(newValue, "Absent");
+        return entry.DisplayOperation
+               + " · "
+               + ValueSummary(oldValue, AppStrings.Absent)
+               + " → "
+               + ValueSummary(newValue, AppStrings.Absent);
     }
 
     private static string WatchTarget(WatchObservation observation, bool compact)
@@ -367,7 +396,7 @@ public sealed class InvestigationRow
         var name = string.Empty;
         if (change.Before is not null || change.After is not null)
         {
-            name = change.Name.Length == 0 ? "(Default)" : change.Name;
+            name = change.Name.Length == 0 ? AppStrings.DefaultValueName : change.Name;
         }
 
         return compact
@@ -377,7 +406,7 @@ public sealed class InvestigationRow
               + " · "
               + (change.Location.Machine ?? Environment.MachineName)
               + " · "
-              + (change.Location.View == Microsoft.Win32.RegistryView.Registry32 ? "32-bit" : "64-bit");
+              + (change.Location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
     }
 
     private static string CompactWatchTarget(RegistryLocation location, string name)
@@ -395,8 +424,8 @@ public sealed class InvestigationRow
             return change.Change;
         }
 
-        var before = ValueSummary(change.Before, "Absent");
-        var after = ValueSummary(change.After, "Absent");
+        var before = ValueSummary(change.Before, AppStrings.Absent);
+        var after = ValueSummary(change.After, AppStrings.Absent);
         return Shorten(change.Change + " · " + before + " → " + after, 180);
     }
 

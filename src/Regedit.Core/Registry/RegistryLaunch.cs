@@ -37,12 +37,11 @@ public static partial class RegistryLaunch
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {
-                throw new ArgumentException(
-                    $"Unknown option: {argument}. Use a registry path or regedit2:// link, optionally followed by --32.");
+                throw new ArgumentException(string.Format(CoreStrings.UnknownLaunchOption, argument));
             }
             else if (address is not null)
             {
-                throw new ArgumentException("Specify one registry path or regedit2:// link. Put paths containing spaces in double quotes.");
+                throw new ArgumentException(CoreStrings.RegistryLaunchSpecifyOneRegistryPathRegedit2);
             }
             else
             {
@@ -54,7 +53,7 @@ public static partial class RegistryLaunch
         {
             if (view == RegistryView.Registry32)
             {
-                throw new ArgumentException("Specify a registry path or regedit2:// link with --32.");
+                throw new ArgumentException(CoreStrings.RegistryLaunchSpecifyRegistryPathRegedit2Link);
             }
 
             return null;
@@ -70,13 +69,13 @@ public static partial class RegistryLaunch
         const string prefix = Scheme + "://";
         if (!uri.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("Use a registry link such as regedit2://HKCU/Software.");
+            throw new ArgumentException(CoreStrings.RegistryLaunchUseRegistryLinkSuchAs);
         }
 
         var path = uri[prefix.Length..];
         if (path.Contains('#'))
         {
-            throw new ArgumentException("Encode # in registry links as %23.");
+            throw new ArgumentException(CoreStrings.EncodeInRegistryLinksAs23);
         }
 
         var query = path.IndexOf('?');
@@ -86,8 +85,7 @@ public static partial class RegistryLaunch
             {
                 "view=32" => RegistryView.Registry32,
                 "view=64" => RegistryView.Registry64,
-                _ => throw new ArgumentException(
-                    "The only supported registry link options are ?view=32 and ?view=64. Encode ? in key names as %3F.")
+                _ => throw new ArgumentException(CoreStrings.RegistryLaunchOnlySupportedRegistryLinkOptions)
             };
             path = path[..query];
         }
@@ -99,7 +97,7 @@ public static partial class RegistryLaunch
             && !RegistryLocation.Roots.Any(hive =>
                 hive.Name.Equals(root, StringComparison.OrdinalIgnoreCase) || hive.Alias.Equals(root, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ArgumentException("Registry links must start with a local registry hive or Computer.");
+            throw new ArgumentException(CoreStrings.RegistryLaunchRegistryLinksMustStartLocal);
         }
 
         var location = RegistryLocation.Parse(root, view);
@@ -107,7 +105,7 @@ public static partial class RegistryLaunch
         {
             if (location.IsComputer)
             {
-                throw new ArgumentException("Use a registry link such as regedit2://HKCU/Software.");
+                throw new ArgumentException(CoreStrings.RegistryLaunchUseRegistryLinkSuchAs);
             }
 
             location = location.Child(DecodeSegment(part));
@@ -127,7 +125,7 @@ public static partial class RegistryLaunch
 
             if (index + 2 >= segment.Length || !Uri.IsHexDigit(segment[index + 1]) || !Uri.IsHexDigit(segment[index + 2]))
             {
-                throw new ArgumentException("The registry link contains an invalid percent escape. Encode a literal % as %25.");
+                throw new ArgumentException(CoreStrings.RegistryLaunchRegistryLinkContainsInvalidPercent);
             }
 
             index += 2;

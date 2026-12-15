@@ -18,8 +18,8 @@ internal sealed partial class SavedSearchesViewModel : InvestigationViewModel
 
     internal SavedSearchesViewModel(InvestigationStore store, Action<SavedSearch> run)
         : base(
-            "Saved searches", "Select a search to run it in a new results tab or remove it.", "No saved searches",
-            "Save a search from its results tab to run it again later.")
+            AppStrings.SavedSearches, AppStrings.SavedSearchesSelectSearchRunNewResults, AppStrings.NoSavedSearches,
+            AppStrings.SavedSearchesSaveSearchFromItsResults)
     {
         this._store = store;
         this._run = run;
@@ -33,8 +33,9 @@ internal sealed partial class SavedSearchesViewModel : InvestigationViewModel
             this._store.Searches.Select(search =>
             {
                 var query = SearchQueryText.Format(search.Options);
-                return new InvestigationRow("Saved search", search.Name, string.Join(", ", search.Roots.Select(root => root.Address)),
-                    query, string.Empty, query, search);
+                return new InvestigationRow(
+                    AppStrings.SavedSearch, search.Name, string.Join(", ", search.Roots.Select(root => root.Address)), query, string.Empty,
+                    query, search);
             }));
     }
 
@@ -65,7 +66,7 @@ internal sealed partial class SavedSearchesViewModel : InvestigationViewModel
         }
         catch (Exception ex)
         {
-            this.Report("Could not remove saved searches", ex.Message, NoticeKind.Error);
+            this.Report(AppStrings.CouldNotRemoveSavedSearches, ex.Message, NoticeKind.Error);
         }
     }
 

@@ -2,8 +2,9 @@
     x:Class="JPSoftworks.Regedit.Dialogs.SnapshotComparisonDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Snapshot comparison"
-    CloseButtonText="Close"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources"
+    Title="{loc:Localize Key=SnapshotComparison}"
+    CloseButtonText="{loc:Localize Key=Close}"
     DefaultButton="Close"
     Style="{StaticResource AppDialogStyle}">
     <ContentDialog.Resources>

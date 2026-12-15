@@ -110,7 +110,7 @@ public partial class App : Application
                         using var process
                             = Process.Start(
                                   RegistryLaunch.CreateElevationStartInfo(Environment.ProcessPath!, RegistryLocation.Parse("Computer")))
-                              ?? throw new InvalidOperationException("Couldn't open an administrator window.");
+                              ?? throw new InvalidOperationException(AppStrings.CouldntOpenAnAdministratorWindow);
                         this.StopServices();
                         this.Exit();
                         return;
@@ -124,7 +124,7 @@ public partial class App : Application
                     catch (Exception ex)
                     {
                         this._logger.LogFailure(LogLevel.Warning, "Launch administrator task", ex);
-                        startupError = $"Couldn't open an administrator window: {ex.Message}";
+                        startupError = string.Format(AppStrings.AdministratorLaunchError, ex.Message);
                         location = RegistryLocation.Parse("Computer");
                     }
                 }
@@ -154,7 +154,7 @@ public partial class App : Application
             catch (Exception ex)
             {
                 this._logger.LogFailure(LogLevel.Warning, "Register protocol", ex);
-                startupError = $"{startupError}\n\nCouldn't register regedit2:// links: {ex.Message}".Trim();
+                startupError = string.Format(AppStrings.ProtocolRegistrationError, startupError, ex.Message).Trim();
             }
 #endif
 

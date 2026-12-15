@@ -14,37 +14,36 @@ internal sealed class PowerShellRun(string script, IReadOnlyList<RegistryLocatio
     private readonly string _pipeName = $"Regedit.PowerShell.{Guid.NewGuid():N}";
 
     internal string StartupCommand => $$"""
-        $regeditPipe = [IO.Pipes.NamedPipeClientStream]::new('.', '{{this._pipeName}}', [IO.Pipes.PipeDirection]::InOut)
-        try {
-            $regeditPipe.Connect(30000)
-            $regeditReader = [IO.BinaryReader]::new($regeditPipe, [Text.Encoding]::UTF8, $true)
-            $regeditStatus = [byte]0
-            $regeditError = ''
-            try {
-                & ([ScriptBlock]::Create($regeditReader.ReadString()))
-            } catch {
-                $regeditStatus = [byte]1
-                $regeditError = $_.ToString()
-                Write-Error -ErrorRecord $_ -ErrorAction Continue
-            } finally {
-                $regeditPipe.WriteByte($regeditStatus)
-                $regeditBytes = [Text.Encoding]::UTF8.GetBytes(
-                    $regeditError.Substring(0, [Math]::Min($regeditError.Length, {{ErrorCharacterLimit}})))
-                $regeditPipe.Write($regeditBytes, 0, $regeditBytes.Length)
-                $regeditPipe.Flush()
-                $regeditReader.Dispose()
-            }
-        } finally {
-            $regeditPipe.Dispose()
-        }
-        """;
+                                        $regeditPipe = [IO.Pipes.NamedPipeClientStream]::new('.', '{{this._pipeName}}', [IO.Pipes.PipeDirection]::InOut)
+                                        try {
+                                            $regeditPipe.Connect(30000)
+                                            $regeditReader = [IO.BinaryReader]::new($regeditPipe, [Text.Encoding]::UTF8, $true)
+                                            $regeditStatus = [byte]0
+                                            $regeditError = ''
+                                            try {
+                                                & ([ScriptBlock]::Create($regeditReader.ReadString()))
+                                            } catch {
+                                                $regeditStatus = [byte]1
+                                                $regeditError = $_.ToString()
+                                                Write-Error -ErrorRecord $_ -ErrorAction Continue
+                                            } finally {
+                                                $regeditPipe.WriteByte($regeditStatus)
+                                                $regeditBytes = [Text.Encoding]::UTF8.GetBytes(
+                                                    $regeditError.Substring(0, [Math]::Min($regeditError.Length, {{ErrorCharacterLimit}})))
+                                                $regeditPipe.Write($regeditBytes, 0, $regeditBytes.Length)
+                                                $regeditPipe.Flush()
+                                                $regeditReader.Dispose()
+                                            }
+                                        } finally {
+                                            $regeditPipe.Dispose()
+                                        }
+                                        """;
 
     internal async Task<PowerShellRunResult> DeliverAsync(CancellationToken cancellationToken)
     {
         // Only the new shell receives the script. Registry data stays off the command line and disk.
         await using var pipe = new NamedPipeServerStream(
-            this._pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            this._pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         using (var startup = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
             startup.CancelAfter(TimeSpan.FromSeconds(30));
@@ -54,7 +53,7 @@ internal sealed class PowerShellRun(string script, IReadOnlyList<RegistryLocatio
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                throw new IOException("PowerShell did not connect to receive the reviewed script.");
+                throw new IOException(AppStrings.PowerShellRunPowerShellDidNotConnectReceive);
             }
         }
 
@@ -73,7 +72,7 @@ internal sealed class PowerShellRun(string script, IReadOnlyList<RegistryLocatio
             1 when reply[0] == 0 => new PowerShellRunResult(targets, true, null),
             > 0 when length < reply.Length && reply[0] == 1 => new PowerShellRunResult(
                 targets, false, Encoding.UTF8.GetString(reply.AsSpan(1, length - 1))),
-            _ => throw new IOException("PowerShell ended without returning a script result.")
+            _ => throw new IOException(AppStrings.PowerShellRunPowerShellEndedWithoutReturningScript)
         };
     }
 }

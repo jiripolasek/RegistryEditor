@@ -19,7 +19,7 @@ internal sealed class FavoriteDialogs : IFavoriteDialogs
     public async Task<Favorite?> EditFavoriteAsync(Favorite draft, bool fixedLocation, FavoriteFolder[] folders, string? error)
     {
         var form = new FavoriteForm(FavoriteFormKind.Add, folders, draft.FolderId, draft, fixedLocation);
-        var dialog = new AppDialog("Add favorite", form, "Add");
+        var dialog = new AppDialog(AppStrings.AddFavorite, form, AppStrings.Add);
         dialog.FocusOnOpen(form.InitialFocus);
         if (error is not null)
         {
@@ -37,15 +37,15 @@ internal sealed class FavoriteDialogs : IFavoriteDialogs
     public async Task<(string Name, string? ParentId)?> NewFolderAsync(FavoriteFolder[] folders, string? parentId)
     {
         var form = new FavoriteForm(FavoriteFormKind.NewFolder, folders, parentId);
-        var dialog = new AppDialog("New favorites folder", form, "Create");
+        var dialog = new AppDialog(AppStrings.NewFavoritesFolder, form, AppStrings.Create);
         dialog.FocusOnOpen(form.InitialFocus);
         return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? (form.FavoriteName, form.FolderId) : null;
     }
 
     public async Task<string?> RenameAsync(string name, bool isFolder)
     {
-        var form = new NameForm("Name", name);
-        var dialog = new AppDialog(isFolder ? "Rename folder" : "Rename favorite", form, "Save");
+        var form = new NameForm(AppStrings.Name, name);
+        var dialog = new AppDialog(isFolder ? AppStrings.RenameFolder : AppStrings.RenameFavorite, form, AppStrings.Save);
         dialog.FocusOnOpen(form.Input);
         return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? form.Value : null;
     }
@@ -53,17 +53,16 @@ internal sealed class FavoriteDialogs : IFavoriteDialogs
     public async Task<FavoriteFolder?> ChooseFolderAsync(FavoriteFolder[] folders, string? folderId)
     {
         var form = new FavoriteForm(FavoriteFormKind.Move, folders, folderId);
-        var dialog = new AppDialog("Move to folder", form, "Move");
+        var dialog = new AppDialog(AppStrings.MoveToFolder, form, AppStrings.Move);
         dialog.FocusOnOpen(form.InitialFocus);
         return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? form.Folder : null;
     }
 
     public async Task<bool> ConfirmRemoveAsync(int favorites, int folders)
     {
-        var message
-            = $"Remove {favorites:N0} favorites and {folders:N0} folders, including their contents? Registry keys will remain unchanged.";
+        var message = string.Format(AppStrings.ConfirmRemoveFavorites, favorites, folders);
         return await this._dialogs.ShowAsync(
-                   new AppDialog("Remove favorites?", message, "Remove", defaultButton: ContentDialogButton.Close))
+                   new AppDialog(AppStrings.RemoveFavoritesQuestion, message, AppStrings.Remove, defaultButton: ContentDialogButton.Close))
                == ContentDialogResult.Primary;
     }
 }

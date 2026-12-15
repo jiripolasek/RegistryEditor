@@ -12,8 +12,12 @@ using JPSoftworks.Regedit.Services;
 namespace JPSoftworks.Regedit.ViewModels.Browser;
 
 internal sealed partial class InspectorNotesViewModel(
-    NotesStore store, RegistryLocation location, bool isKey, RegistryValue? value,
-    bool showContainingKeyNote, Action<NoteDraft> open) : ObservableObject
+    NotesStore store,
+    RegistryLocation location,
+    bool isKey,
+    RegistryValue? value,
+    bool showContainingKeyNote,
+    Action<NoteDraft> open) : ObservableObject
 {
     private readonly KeyNote _keyTarget = new(location, string.Empty);
     private readonly KeyNote _valueTarget = new(location, string.Empty) { ValueName = value?.Name ?? string.Empty };
@@ -21,23 +25,41 @@ internal sealed partial class InspectorNotesViewModel(
     private NoteDraft[] _matches = [];
 
     private NoteDraft? Primary => this._matches.Length > 0 ? this._matches[0] : null;
+
     private RegistryLocation? Origin => this.Primary is { Target.MatchRule: not null } note ? note.Location : null;
 
     public bool IsVisible => !isKey || this.HasKeyNote;
+
     public bool HasKeyNote => this._keyNote?.HasContent == true;
+
     public string KeyExcerpt => this._keyNote?.Text ?? string.Empty;
+
     public bool HasPrimary => this.Primary is not null;
+
     public string ValueExcerpt => this.Primary?.Text ?? string.Empty;
+
     public bool IsShared => this.Origin is not null;
-    public string OriginLabel => this.Origin is { } source ? $"Shared from {source.Name}" : string.Empty;
+
+    public string OriginLabel => this.Origin is { } source ? string.Format(AppStrings.SharedFromFormat, source.Name) : string.Empty;
+
     public string OriginAddress => this.Origin?.Address ?? string.Empty;
-    public string EditLabel => this.IsShared ? "Edit shared note" : "Edit";
-    public string EditName => this.IsShared ? "Edit shared note" : "Edit value note";
+
+    public string EditLabel => this.IsShared ? AppStrings.EditSharedNote : AppStrings.Edit;
+
+    public string EditName => this.IsShared ? AppStrings.EditSharedNote : AppStrings.EditValueNote;
+
     public string EditId => this.IsShared ? "EditMatchingNote" : "EditValueNote";
+
     public bool CanAddValueNote => !isKey && (!this.HasPrimary || this.IsShared);
+
     public bool HasMore => this._matches.Length > 1;
+
     public bool HasValueActions => this.HasMore || this.CanAddValueNote;
-    public string MoreLabel => this._matches.Length == 2 ? "1 more shared note" : $"{this._matches.Length - 1} more shared notes";
+
+    public string MoreLabel => this._matches.Length == 2
+        ? AppStrings.InspectorNotes1MoreSharedNote
+        : string.Format(AppStrings.MoreSharedNotes, this._matches.Length - 1);
+
     internal IEnumerable<NoteDraft> OtherMatches => this._matches.Skip(1);
 
     internal void Activate()

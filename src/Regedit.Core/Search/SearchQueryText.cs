@@ -10,24 +10,12 @@ public static class SearchQueryText
 {
     private const string AnomaliesQuery = "find:anomalies";
 
-    [Flags]
-    private enum MatchFields
-    {
-        None = 0,
-        KeyNames = 1,
-        ValueNames = 2,
-        ValueData = 4,
-        Notes = 8,
-        ValueFields = ValueNames | ValueData,
-        Default = KeyNames | ValueFields
-    }
-
     public static SearchOptions Parse(string query) => Parse(query, allowDraft: false, out _, out _);
 
     public static SearchOptions ParseDraft(string query, out string? error) => ParseDraft(query, out error, out _);
 
-    public static SearchOptions ParseDraft(string query, out string? error, out bool hasMatchSelection)
-        => Parse(query, allowDraft: true, out error, out hasMatchSelection);
+    public static SearchOptions ParseDraft(string query, out string? error, out bool hasMatchSelection) =>
+        Parse(query, allowDraft: true, out error, out hasMatchSelection);
 
     private static SearchOptions Parse(string query, bool allowDraft, out string? error, out bool hasMatchSelection)
     {
@@ -68,7 +56,7 @@ public static class SearchQueryText
                 {
                     if (activity != SearchActivity.None)
                     {
-                        throw new ArgumentException("Use one activity filter per search.");
+                        throw new ArgumentException(CoreStrings.UseOneActivityFilterPerSearch);
                     }
 
                     activity = word[9..].ToString().ToUpperInvariant() switch
@@ -76,14 +64,14 @@ public static class SearchQueryText
                         "EDITED" => SearchActivity.Edited,
                         "INSPECTED" => SearchActivity.Inspected,
                         "ANY" or "EITHER" => SearchActivity.Either,
-                        _ => throw new ArgumentException("Use activity:edited, activity:inspected, or activity:either.")
+                        _ => throw new ArgumentException(CoreStrings.SearchQueryTextUseActivityEditedActivityInspected)
                     };
                 }
                 else if (word.StartsWith("within:", StringComparison.OrdinalIgnoreCase))
                 {
                     if (within is not null)
                     {
-                        throw new ArgumentException("Use one activity time window per search.");
+                        throw new ArgumentException(CoreStrings.SearchQueryTextUseOneActivityTimeWindow);
                     }
 
                     within = ParseWindow(word[7..]);
@@ -92,7 +80,7 @@ public static class SearchQueryText
                 {
                     if (modified is not null)
                     {
-                        throw new ArgumentException("Use one Key last modified filter per search.");
+                        throw new ArgumentException(CoreStrings.SearchQueryTextUseOneKeyLastModified);
                     }
 
                     modified = ParseKeyModified(word[9..]);
@@ -101,7 +89,7 @@ public static class SearchQueryText
                 {
                     if (matchFields is not null)
                     {
-                        throw new ArgumentException("Use one match: field list per search.");
+                        throw new ArgumentException(CoreStrings.SearchQueryTextUseOneMatchFieldList);
                     }
 
                     matchFields = ParseMatchFields(word[6..]);
@@ -123,11 +111,11 @@ public static class SearchQueryText
         string? validationError = null;
         if (activity == SearchActivity.None && within is not null)
         {
-            validationError = "Use within: with an activity filter, for example activity:edited within:7d.";
+            validationError = CoreStrings.SearchQueryTextUseWithinActivityFilterExample;
         }
         else if (activity != SearchActivity.None && (matchFields.GetValueOrDefault() & (MatchFields.KeyNames | MatchFields.Notes)) != 0)
         {
-            validationError = "With an activity filter, choose match:names, match:data, or match:names,data.";
+            validationError = CoreStrings.SearchQueryTextActivityFilterChooseMatchNames;
         }
 
         if (validationError is not null)
@@ -144,16 +132,16 @@ public static class SearchQueryText
         if (start == 0)
         {
             var unquoted = Unquote(query);
-            return new SearchOptions(ContainsFilterSyntax(unquoted) || unquoted.Length > 0 && string.IsNullOrWhiteSpace(unquoted)
-                ? unquoted : query);
+            return new SearchOptions(
+                ContainsFilterSyntax(unquoted) || unquoted.Length > 0 && string.IsNullOrWhiteSpace(unquoted) ? unquoted : query);
         }
 
         AddText(query.AsSpan(start));
         var fields = matchFields ?? DefaultMatchFields(activity);
         return new SearchOptions(
             string.Join(' ', text), Keys: fields.HasFlag(MatchFields.KeyNames), Values: fields.HasFlag(MatchFields.ValueNames),
-            Data: fields.HasFlag(MatchFields.ValueData), Activity: activity,
-            ActivityWithin: within, KeyModified: modified, Notes: fields.HasFlag(MatchFields.Notes));
+            Data: fields.HasFlag(MatchFields.ValueData), Activity: activity, ActivityWithin: within, KeyModified: modified,
+            Notes: fields.HasFlag(MatchFields.Notes));
 
         void AddText(ReadOnlySpan<char> part)
         {
@@ -164,8 +152,8 @@ public static class SearchQueryText
         }
     }
 
-    private static MatchFields DefaultMatchFields(SearchActivity activity)
-        => activity == SearchActivity.None ? MatchFields.Default : MatchFields.ValueFields;
+    private static MatchFields DefaultMatchFields(SearchActivity activity) =>
+        activity == SearchActivity.None ? MatchFields.Default : MatchFields.ValueFields;
 
     private static MatchFields ParseMatchFields(ReadOnlySpan<char> text)
     {
@@ -178,7 +166,7 @@ public static class SearchQueryText
                 "NAMES" => MatchFields.ValueNames,
                 "DATA" => MatchFields.ValueData,
                 "NOTES" => MatchFields.Notes,
-                _ => throw new ArgumentException("Choose fields from match:keys,names,data,notes. Use commas without spaces.")
+                _ => throw new ArgumentException(CoreStrings.SearchQueryTextChooseFieldsFromMatchKeys)
             };
         }
 
@@ -203,17 +191,19 @@ public static class SearchQueryText
 
             return DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
                 ? parsed
-                : throw new ArgumentException("Use YYYY-MM-DD dates, for example modified:2026-11-01..2026-11-22.");
+                : throw new ArgumentException(CoreStrings.SearchQueryTextUseYYYYMMDDDates);
         }
     }
 
     public static TimeSpan ParseWindow(ReadOnlySpan<char> text)
     {
         var hoursPerUnit = text.IsEmpty ? 0 : char.ToLowerInvariant(text[^1]) switch { 'h' => 1, 'd' => 24, _ => 0 };
-        if (hoursPerUnit == 0 || !int.TryParse(text[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
-                              || count <= 0 || (long)count * hoursPerUnit > TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerHour)
+        if (hoursPerUnit == 0
+            || !int.TryParse(text[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+            || count <= 0
+            || (long)count * hoursPerUnit > TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerHour)
         {
-            throw new ArgumentException("Enter a positive time window in hours or days, such as 12h or 7d.");
+            throw new ArgumentException(CoreStrings.SearchQueryTextEnterPositiveTimeWindowHours);
         }
 
         return TimeSpan.FromTicks((long)count * hoursPerUnit * TimeSpan.TicksPerHour);
@@ -225,7 +215,7 @@ public static class SearchQueryText
     {
         if (options.FindAnomalies)
         {
-            return quotePlainText ? AnomaliesQuery : "Anomalies";
+            return quotePlainText ? AnomaliesQuery : CoreStrings.Anomalies;
         }
 
         var text = options.Text;
@@ -235,9 +225,11 @@ public static class SearchQueryText
                           | (options.Activity == SearchActivity.None && options.Notes ? MatchFields.Notes : MatchFields.None);
         var hasMatchSelection = matchFields != MatchFields.None && matchFields != DefaultMatchFields(options.Activity);
         var hasFilters = options.Activity != SearchActivity.None || options.KeyModified is not null || hasMatchSelection;
-        if (text.Length > 0 && (hasFilters || quotePlainText) && (ContainsFilterSyntax(text)
-                               || hasFilters && (text.Contains('"') || text.AsSpan().Trim().Length != text.Length)
-                               || string.IsNullOrWhiteSpace(text)))
+        if (text.Length > 0
+            && (hasFilters || quotePlainText)
+            && (ContainsFilterSyntax(text)
+                || hasFilters && (text.Contains('"') || text.AsSpan().Trim().Length != text.Length)
+                || string.IsNullOrWhiteSpace(text)))
         {
             text = '"' + text.Replace("\"", "\"\"") + '"';
         }
@@ -310,8 +302,10 @@ public static class SearchQueryText
             }
 
             var tail = text.AsSpan(index);
-            if (tail.StartsWith("activity:", StringComparison.OrdinalIgnoreCase) || tail.StartsWith("within:", StringComparison.OrdinalIgnoreCase)
-                || tail.StartsWith("modified:", StringComparison.OrdinalIgnoreCase) || tail.StartsWith("match:", StringComparison.OrdinalIgnoreCase))
+            if (tail.StartsWith("activity:", StringComparison.OrdinalIgnoreCase)
+                || tail.StartsWith("within:", StringComparison.OrdinalIgnoreCase)
+                || tail.StartsWith("modified:", StringComparison.OrdinalIgnoreCase)
+                || tail.StartsWith("match:", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -336,5 +330,17 @@ public static class SearchQueryText
         }
 
         return text[1..^1].Replace("\"\"", "\"");
+    }
+
+    [Flags]
+    private enum MatchFields
+    {
+        None = 0,
+        KeyNames = 1,
+        ValueNames = 2,
+        ValueData = 4,
+        Notes = 8,
+        ValueFields = ValueNames | ValueData,
+        Default = KeyNames | ValueFields
     }
 }

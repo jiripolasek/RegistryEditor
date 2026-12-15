@@ -31,8 +31,8 @@ public sealed partial class MainWindow
         {
             button.Flyout = this.BottomPanelMenu;
             AutomationProperties.SetAutomationId(button, "BottomPanelAddButton");
-            AutomationProperties.SetName(button, "Open panel");
-            ToolTipService.SetToolTip(button, "Open panel");
+            AutomationProperties.SetName(button, AppStrings.OpenPanel);
+            ToolTipService.SetToolTip(button, AppStrings.OpenPanel);
         }
     }
 
@@ -153,6 +153,7 @@ public sealed partial class MainWindow
         {
             return;
         }
+
         this.ViewModel.PromoteBottomTab();
     }
 

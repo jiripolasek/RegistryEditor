@@ -18,21 +18,23 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
     private readonly RegistryEntry _entry;
 
     public string TypeText => this._entry.Type;
-    public string SizeText => this._entry.Value is { } value ? $"{value.Data.Length:N0} bytes" : string.Empty;
+
+    public string SizeText => this._entry.Value is { } value ? string.Format(AppStrings.BytesCount, value.Data.Length) : string.Empty;
 
     public string Warning => this._entry.Warning;
+
     public bool HasWarning => this._entry.HasWarning;
 
     public string Heading => this.HasStoredValue ? $"{this.TypeText} · {this.SizeText}" :
-        this._entry.IsDefaultPlaceholder ? $"{this.TypeText} · Value not set" : this.TypeText;
+        this._entry.IsDefaultPlaceholder ? string.Format(AppStrings.ValueNotSetFormat, this.TypeText) : this.TypeText;
 
     internal RegistryValue? InspectedValue => this._entry.Value;
 
     public string Name => this._entry.Name;
 
-    public string NameLabel => this.HasNavigationIcon ? "Key name" : "Value name";
+    public string NameLabel => this.HasNavigationIcon ? AppStrings.KeyName : AppStrings.ValueName;
 
-    public string CopyNameLabel => this.HasNavigationIcon ? "Copy key name" : "Copy value name";
+    public string CopyNameLabel => this.HasNavigationIcon ? AppStrings.CopyKeyName : AppStrings.CopyValueName;
 
     public bool HasText => this._entry.HasStringIcon || this._entry.HasLinkIcon;
 
@@ -61,12 +63,15 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
     private bool HasHexPreview => this.HasStoredValue && !this.HasText && !this.HasNumber;
 
     public bool HasDataReadout => this.HasText || this.HasHexPreview;
+
     public bool CanCopyData => this.HasText || (this.HasHexPreview && this.Bytes.Length > 0);
-    public string DataLabel => this.IsLink ? "Stored target path" :
-        !this.HasHexPreview ? "Value data (full contents)" :
-        this.Bytes.Length > HexPreviewByteLimit ? $"Value data (first {HexPreviewByteLimit} bytes)" :
-        "Value data (hex)";
-    public string CopyDataLabel => this.HasHexPreview ? "Copy hex preview" : "Copy value data (full contents)";
+
+    public string DataLabel => this.IsLink ? AppStrings.StoredTargetPath :
+        !this.HasHexPreview ? AppStrings.ValueDataFullContents :
+        this.Bytes.Length > HexPreviewByteLimit ? string.Format(AppStrings.TruncatedValueData, HexPreviewByteLimit) :
+        AppStrings.ValueDataHex;
+
+    public string CopyDataLabel => this.HasHexPreview ? AppStrings.CopyHexPreview : AppStrings.CopyValueDataFullContents;
 
     public IAsyncRelayCommand? OpenTargetCommand { get; }
 
@@ -92,6 +97,7 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
     public string IconFontFamily => this._entry.IconFontFamily;
 
     public string Data { get; }
+
     public string DataReadout { get; }
 
     public IAsyncRelayCommand? RevealFileCommand { get; }
@@ -120,7 +126,7 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
     public partial int FormatIndex { get; set; }
 
     [ObservableProperty]
-    public partial string Result { get; private set; } = "Choose a format and byte range, then select Interpret.";
+    public partial string Result { get; private set; } = AppStrings.ValueInspectorChooseFormatByteRangeThen;
 
     internal ValueInspectorViewModel(RegistryValue value, string? data = null, IAsyncRelayCommand? revealFileCommand = null)
         : this(new RegistryEntry(null, value), data, revealFileCommand)
@@ -139,12 +145,12 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
         this.Number = entry.Value is { } value ? RegistryValueInspector.Number(value) : null;
         var bytes = this.Bytes;
         this.DataReadout = !this.HasHexPreview ? this.Data :
-            bytes.Length == 0 ? "(empty)" :
+            bytes.Length == 0 ? AppStrings.EmptyValue :
             RegistryValueEditorViewModel.FormatHex(bytes.AsSpan(0, Math.Min(HexPreviewByteLimit, bytes.Length)));
         this.Length = Math.Min(16, bytes.Length);
         this.LinkLocation = entry.LinkLocation;
         this.OpenTargetCommand = openTargetCommand;
-        this.TargetStatus = this.LinkLocation is null ? "Invalid target path" : "Not checked";
+        this.TargetStatus = this.LinkLocation is null ? AppStrings.InvalidTargetPath : AppStrings.NotChecked;
     }
 
     internal async Task LoadTargetStatusAsync(RegistryService registry)
@@ -154,27 +160,27 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
             return;
         }
 
-        this.TargetStatus = "Checking target…";
+        this.TargetStatus = AppStrings.CheckingTargetEllipsis;
         try
         {
             await Task.Run(() =>
             {
                 using var key = registry.Open(target);
             });
-            this.TargetStatus = "Available";
+            this.TargetStatus = AppStrings.Available;
         }
         catch (FileNotFoundException)
         {
-            this.TargetStatus = "Missing";
+            this.TargetStatus = AppStrings.Missing;
         }
         catch (Exception error) when (error is UnauthorizedAccessException or SecurityException
                                       || error is Win32Exception { NativeErrorCode: 5 })
         {
-            this.TargetStatus = "Inaccessible";
+            this.TargetStatus = AppStrings.Inaccessible;
         }
         catch (Exception error)
         {
-            this.TargetStatus = "Unavailable: " + error.Message;
+            this.TargetStatus = string.Format(AppStrings.UnavailableFormat, error.Message);
         }
     }
 
@@ -193,7 +199,7 @@ internal sealed partial class ValueInspectorViewModel : ObservableObject
                 || this.Offset != Math.Truncate(this.Offset)
                 || this.Length != Math.Truncate(this.Length))
             {
-                throw new ArgumentException("Offset and byte count must be whole numbers.");
+                throw new ArgumentException(AppStrings.ValueInspectorOffsetByteCountMustBe);
             }
 
             this.Result = RegistryValueInspector.Interpret(

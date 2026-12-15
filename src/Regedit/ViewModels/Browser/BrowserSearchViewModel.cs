@@ -63,7 +63,7 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
         }
         catch (ArgumentException ex)
         {
-            this.Notice?.Invoke("Could not start search", ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.CouldNotStartSearch, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -94,7 +94,7 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
         }
         catch (Exception ex)
         {
-            this.Notice?.Invoke("Could not start search", ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.CouldNotStartSearch, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -111,13 +111,15 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
             var target = scope ?? location();
             if (await chooseScope(target) is { } allHives && !this._closed)
             {
-                this.StartSearch(new SavedSearch("Find anomalies", target.GetScopeRoots(allHives),
-                    new SearchOptions(string.Empty) { FindAnomalies = true }));
+                this.StartSearch(
+                    new SavedSearch(
+                        AppStrings.FindAnomalies, target.GetScopeRoots(allHives),
+                        new SearchOptions(string.Empty) { FindAnomalies = true }));
             }
         }
         catch (Exception ex)
         {
-            this.Notice?.Invoke("Could not start anomaly scan", ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.CouldNotStartAnomalyScan, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -133,8 +135,8 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
     {
         if (!this._closed)
         {
-            this.ReportStatus("Could not open search result.");
-            this.Notice?.Invoke("Could not open search result", error.Message, NoticeKind.Error);
+            this.ReportStatus(AppStrings.CouldNotOpenSearchResult);
+            this.Notice?.Invoke(AppStrings.BrowserSearchCouldNotOpenSearchResult, error.Message, NoticeKind.Error);
         }
     }
 

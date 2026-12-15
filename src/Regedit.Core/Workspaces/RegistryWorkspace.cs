@@ -19,7 +19,7 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
             || this.Watches is null
             || this.Tabs.Length + this.Searches.Length + this.Watches.Length is < 1 or > 64)
         {
-            throw new ArgumentException("A workspace needs a name and between 1 and 64 registry tabs, searches, or watches.");
+            throw new ArgumentException(CoreStrings.RegistryWorkspaceWorkspaceNeedsNameBetween1);
         }
 
         foreach (var search in this.Searches)
@@ -36,13 +36,13 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
         {
             if (watch is null)
             {
-                throw new ArgumentException("A saved watch is missing.");
+                throw new ArgumentException(CoreStrings.ASavedWatchIsMissing);
             }
 
             ValidateLocation(watch.Location);
             if (watch.Location.Machine is not null)
             {
-                throw new ArgumentException("Workspaces support local watches only.");
+                throw new ArgumentException(CoreStrings.WorkspacesSupportLocalWatchesOnly);
             }
 
             if (watch.ValueName is not null)
@@ -61,7 +61,7 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
                 ? !allowComputer || location.SubKey.Length != 0
                 : !RegistryLocation.Roots.Any(root => root.Hive == location.Hive)))
         {
-            throw new ArgumentException("Invalid saved registry location.");
+            throw new ArgumentException(CoreStrings.InvalidSavedRegistryLocation);
         }
 
         if (location.Machine is { } machine
@@ -69,7 +69,7 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
                 || machine.Any(c => char.IsWhiteSpace(c) || c is '/' or '\\' or '\0')
                 || !location.IsComputer && location.Hive is not (RegistryHive.LocalMachine or RegistryHive.Users)))
         {
-            throw new ArgumentException("Invalid saved registry location.");
+            throw new ArgumentException(CoreStrings.InvalidSavedRegistryLocation);
         }
 
         if (location.SubKey.Length > 0)

@@ -22,12 +22,12 @@ public sealed partial class SettingsPage
         TextBox? apiEndpoint = null,
         PasswordBox? apiKey = null)
     {
-        var test = new Button { Content = "Test connection" };
+        var test = new Button { Content = AppStrings.TestConnection };
         var status = new InfoBar { IsClosable = false };
         AutomationProperties.SetAutomationId(test, id + "TestConnection");
-        AutomationProperties.SetName(test, $"Test connection to {provider.Name}");
+        AutomationProperties.SetName(test, string.Format(AppStrings.TestConnectionToFormat, provider.Name));
         AutomationProperties.SetAutomationId(status, id + "ConnectionResult");
-        ToolTipService.SetToolTip(test, "Send a short test prompt using these settings");
+        ToolTipService.SetToolTip(test, AppStrings.SettingsSendShortTestPromptUsing);
         CancellationTokenSource? active = null;
         test.Unloaded += (_, _) => Reset();
         test.Click += async (_, _) =>
@@ -40,7 +40,7 @@ public sealed partial class SettingsPage
             using var request = new CancellationTokenSource();
             active = request;
             test.IsEnabled = false;
-            Show("Testing connection…", "Checking the CLI, credentials, and model.", InfoBarSeverity.Informational);
+            Show(AppStrings.TestingConnectionEllipsis, AppStrings.CheckingTheCLICredentialsAndModel, InfoBarSeverity.Informational);
             try
             {
                 var settings = readSettings();
@@ -58,7 +58,7 @@ public sealed partial class SettingsPage
             {
                 if (!request.IsCancellationRequested)
                 {
-                    Show("Check agent settings", ex.Message, InfoBarSeverity.Error);
+                    Show(AppStrings.CheckAgentSettings, ex.Message, InfoBarSeverity.Error);
                 }
             }
             finally
@@ -98,19 +98,19 @@ public sealed partial class SettingsPage
             };
             Button? action = result.Issue switch
             {
-                AgentConnectionIssue.Executable => FocusField("Edit executable path", executable),
-                AgentConnectionIssue.Authentication when byok && apiKey is not null => FocusField("Edit API key", apiKey),
+                AgentConnectionIssue.Executable => FocusField(AppStrings.EditExecutablePath, executable),
+                AgentConnectionIssue.Authentication when byok && apiKey is not null => FocusField(AppStrings.EditAPIKey, apiKey),
                 AgentConnectionIssue.Authentication when login is not null => ActionButton(
-                    "Copy sign-in command", () => ClipboardText.Set(login)),
+                    AppStrings.CopySignInCommand, () => ClipboardText.Set(login)),
                 AgentConnectionIssue.ApiEndpoint or AgentConnectionIssue.Reply when byok && apiEndpoint is not null => FocusField(
-                    "Edit API endpoint", apiEndpoint),
+                    AppStrings.EditAPIEndpoint, apiEndpoint),
                 AgentConnectionIssue.Model when result.Choices is { Length: > 0 } choices => ChooseModel(choices, modelField),
-                AgentConnectionIssue.Model => FocusField("Edit model ID", modelField),
+                AgentConnectionIssue.Model => FocusField(AppStrings.EditModelID, modelField),
                 _ => null
             };
             if (result.Issue == AgentConnectionIssue.Authentication && !byok && login is not null)
             {
-                message = $"Run {login} in a terminal, then test again.";
+                message = string.Format(AppStrings.SettingsRunTerminalThenTestAgainFormat, login);
             }
 
             Show(
@@ -132,7 +132,7 @@ public sealed partial class SettingsPage
                 menu.Items.Add(item);
             }
 
-            return new DropDownButton { Content = "Choose model", Flyout = menu };
+            return new DropDownButton { Content = AppStrings.ChooseModel, Flyout = menu };
         }
 
         Button FocusField(string label, Control target) => ActionButton(

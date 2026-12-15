@@ -13,7 +13,10 @@ public sealed record RegistryValueInspection(RegistryLocation Location, string V
 public static partial class RegistrySearch
 {
     private static Dictionary<RegistryLocation, Dictionary<string, SearchActivity>> GetActivityCandidates(
-        RegistryService registry, SavedSearch search, IEnumerable<RegistryValueInspection>? inspections, CancellationToken token,
+        RegistryService registry,
+        SavedSearch search,
+        IEnumerable<RegistryValueInspection>? inspections,
+        CancellationToken token,
         out int skippedJournalEntries)
     {
         var candidates = new Dictionary<RegistryLocation, Dictionary<string, SearchActivity>>(LocationComparer);
@@ -24,12 +27,14 @@ public static partial class RegistrySearch
 
         if (search.Options.Activity is SearchActivity.Edited or SearchActivity.Either)
         {
-            var history = registry.Journal?.ReadHistory(token) ?? throw new InvalidOperationException("The change journal is unavailable.");
+            var history = registry.Journal?.ReadHistory(token)
+                          ?? throw new InvalidOperationException(CoreStrings.TheChangeJournalIsUnavailable);
             skippedJournalEntries = history.DamagedFiles.Length;
             foreach (var entry in history.Entries.Reverse())
             {
                 token.ThrowIfCancellationRequested();
-                if (!InWindow(entry.Time) || !entry.Before.Any(state => search.Roots.Any(root =>
+                if (!InWindow(entry.Time)
+                    || !entry.Before.Any(state => search.Roots.Any(root =>
                         Project(state.Scope.Location, root) is not null || Project(root, state.Scope.Location) is not null)))
                 {
                     continue;
@@ -48,7 +53,7 @@ public static partial class RegistrySearch
 
         if (search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either)
         {
-            foreach (var inspection in inspections ?? throw new InvalidOperationException("Inspection history is unavailable."))
+            foreach (var inspection in inspections ?? throw new InvalidOperationException(CoreStrings.InspectionHistoryIsUnavailable))
             {
                 token.ThrowIfCancellationRequested();
                 if (InWindow(inspection.Time))
@@ -64,7 +69,8 @@ public static partial class RegistrySearch
 
         void Add(RegistryLocation location, string name, SearchActivity activity)
         {
-            var target = search.Roots.Any(location.IsAtOrBelow) ? location
+            var target = search.Roots.Any(location.IsAtOrBelow)
+                ? location
                 : search.Roots.Select(root => Project(location, root)).FirstOrDefault(result => result is not null);
             if (target is null)
             {
@@ -97,13 +103,16 @@ public static partial class RegistrySearch
                 return location;
             }
 
-            if (location.View != root.View || BackingPath(location) is not { } child || BackingPath(root) is not { } parent
+            if (location.View != root.View
+                || BackingPath(location) is not { } child
+                || BackingPath(root) is not { } parent
                 || !RegistryKeyIdentity.AtOrBelow(child, parent))
             {
                 return null;
             }
 
-            return child.Length == parent.Length ? root
+            return child.Length == parent.Length
+                ? root
                 : root with { SubKey = root.SubKey.Length == 0 ? child[(parent.Length + 1)..] : root.SubKey + child[parent.Length..] };
         }
 
@@ -135,8 +144,8 @@ public static partial class RegistrySearch
 
     private static string ActivityLabel(SearchActivity activity) => activity switch
     {
-        SearchActivity.Edited => "Edited",
-        SearchActivity.Inspected => "Inspected",
-        _ => "Edited and inspected"
+        SearchActivity.Edited => CoreStrings.Edited,
+        SearchActivity.Inspected => CoreStrings.Inspected,
+        _ => CoreStrings.EditedAndInspected
     };
 }

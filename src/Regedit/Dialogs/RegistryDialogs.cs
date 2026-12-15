@@ -37,16 +37,13 @@ internal sealed class RegistryDialogs(MainWindow window) : IRegistryBranchDialog
 
     public Task<bool> RequestComputerNameAsync(Func<string, Task> connect)
     {
-        var form = new NameForm(
-            "Computer name", placeholder: "SERVER01",
-            hint:
-            "Uses your Windows credentials first. If sign-in fails or access is denied, Windows asks you to sign in with another account. The remote computer must allow Remote Registry connections.");
+        var form = new NameForm(AppStrings.ComputerName, placeholder: "SERVER01", hint: AppStrings.RegistryUsesWindowsCredentialsFirstIf);
         return this.ShowFormAsync(
-            "Connect network registry", form, "Connect", () =>
+            AppStrings.ConnectNetworkRegistry, form, AppStrings.Connect, () =>
             {
                 var computer = form.Value;
                 return NetworkRegistryConnection.ConnectAsync(window.Handle, computer, () => connect(computer));
-            }, "Connect network registry", ContentDialogButton.Close, form.Input);
+            }, AppStrings.ConnectNetworkRegistry, ContentDialogButton.Close, form.Input);
     }
 
     public Task<bool> ConfirmAsync(string title, string message, string accept)
@@ -56,8 +53,8 @@ internal sealed class RegistryDialogs(MainWindow window) : IRegistryBranchDialog
 
     public async Task<string?> RequestMountNameAsync(string file, string previous, string? error)
     {
-        var form = new NameForm("Mount key name", previous, file);
-        var dialog = new AppDialog("Load hive", form, "Load", defaultButton: ContentDialogButton.Close);
+        var form = new NameForm(AppStrings.MountKeyName, previous, file);
+        var dialog = new AppDialog(AppStrings.LoadHive, form, AppStrings.Load, defaultButton: ContentDialogButton.Close);
         dialog.FocusOnOpen(form.Input);
         if (error is not null)
         {
@@ -71,12 +68,13 @@ internal sealed class RegistryDialogs(MainWindow window) : IRegistryBranchDialog
     {
         if (!PrintManager.IsSupported())
         {
-            throw new InvalidOperationException("Printing is not available on this computer.");
+            throw new InvalidOperationException(AppStrings.RegistryPrintingNotAvailableComputer);
         }
 
         var form = new PrintRangeForm(location.IsComputer);
         return await this.ShowFormAsync(
-            "Print registry", form, "Preview", () => Task.CompletedTask, initialFocus: location.IsComputer ? null : form.Input)
+            AppStrings.PrintRegistry, form, AppStrings.Preview, () => Task.CompletedTask,
+            initialFocus: location.IsComputer ? null : form.Input)
             ? form.Range
             : null;
     }

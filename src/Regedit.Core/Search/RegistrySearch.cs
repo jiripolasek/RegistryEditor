@@ -18,8 +18,8 @@ public static partial class RegistrySearch
 
     private static readonly EqualityComparer<RegistryLocation> LocationComparer = EqualityComparer<RegistryLocation>.Create(
         (left, right) => left?.IsSameLocation(right) ?? right is null,
-        location => HashCode.Combine(location.Hive, location.View,
-            StringComparer.OrdinalIgnoreCase.GetHashCode(location.Machine ?? string.Empty),
+        location => HashCode.Combine(
+            location.Hive, location.View, StringComparer.OrdinalIgnoreCase.GetHashCode(location.Machine ?? string.Empty),
             StringComparer.OrdinalIgnoreCase.GetHashCode(location.SubKey)));
 
     internal static string ValueSearchText(RegistryValue value)
@@ -56,8 +56,7 @@ public static partial class RegistrySearch
                 }
             }
 
-            throw new ArgumentException(
-                $"Unknown value type: {part}. Use REG_SZ, REG_DWORD, or a numeric type code; separate types with commas.");
+            throw new ArgumentException(string.Format(CoreStrings.UnknownSearchValueType, part));
         }).Distinct().ToArray();
     }
 
@@ -69,40 +68,47 @@ public static partial class RegistrySearch
             || search.Roots.Length == 0
             || search.Options is null)
         {
-            throw new ArgumentException("A saved search needs a name, options, and a scope.");
+            throw new ArgumentException(CoreStrings.RegistrySearchSavedSearchNeedsNameOptions);
         }
 
         var options = search.Options;
-        if (!Enum.IsDefined(options.Activity) || options.Text is null
-            || options.ActivityWithin is { } within && (options.Activity == SearchActivity.None
-                                                         || within.Ticks <= 0 || within.Ticks % TimeSpan.TicksPerHour != 0))
+        if (!Enum.IsDefined(options.Activity)
+            || options.Text is null
+            || options.ActivityWithin is { } within
+            && (options.Activity == SearchActivity.None || within.Ticks <= 0 || within.Ticks % TimeSpan.TicksPerHour != 0))
         {
-            throw new ArgumentException("Choose a valid activity and time window.");
+            throw new ArgumentException(CoreStrings.RegistrySearchChooseValidActivityTimeWindow);
         }
 
         options.KeyModified?.Validate();
-        if (options.FindAnomalies &&
-            (options.Text.Length != 0 || options.Activity != SearchActivity.None || options.KeyModified is not null
-             || options.Types is { Length: > 0 } || options.Notes || options.Whole || options.MatchCase))
+        if (options.FindAnomalies
+            && (options.Text.Length != 0
+                || options.Activity != SearchActivity.None
+                || options.KeyModified is not null
+                || options.Types is { Length: > 0 }
+                || options.Notes
+                || options.Whole
+                || options.MatchCase))
         {
-            throw new ArgumentException("Find anomalies uses only the search scope.");
+            throw new ArgumentException(CoreStrings.RegistrySearchFindAnomaliesUsesOnlySearch);
         }
 
-        if (!options.FindAnomalies && options.Activity == SearchActivity.None
+        if (!options.FindAnomalies
+            && options.Activity == SearchActivity.None
             && (options.Text.Length == 0 && options.KeyModified is null
                 || !(options.MatchKeyResults || options.MatchValueResults || options.MatchNoteResults)))
         {
-            throw new ArgumentException("Enter search text or choose a filter, then select where to look for matches.");
+            throw new ArgumentException(CoreStrings.RegistrySearchEnterSearchTextChooseFilter);
         }
 
         if (options.Activity != SearchActivity.None && options.Notes)
         {
-            throw new ArgumentException("Activity filters match values only. Choose value names or value data.");
+            throw new ArgumentException(CoreStrings.RegistrySearchActivityFiltersMatchValuesOnly);
         }
 
         if (options.Activity != SearchActivity.None && options.Text.Length > 0 && !(options.Values || options.Data))
         {
-            throw new ArgumentException("Choose value names or value data to match text in an activity search.");
+            throw new ArgumentException(CoreStrings.RegistrySearchChooseValueNamesValueData);
         }
 
         foreach (var root in search.Roots)
@@ -218,8 +224,7 @@ public static partial class RegistrySearch
             Publish(true);
             return new RegistrySearchResults(matches.ToArray(), skipped, truncated)
             {
-                SkippedJournalEntries = skippedJournalEntries,
-                SkippedUnknownTimestamps = skippedTimestamps.Count
+                SkippedJournalEntries = skippedJournalEntries, SkippedUnknownTimestamps = skippedTimestamps.Count
             };
         }
 
@@ -247,17 +252,22 @@ public static partial class RegistrySearch
                 return false;
             }
 
-            var fields = note is null ? "Key name" : nameMatches ? "Key name and note" : "Key note";
+            var fields = note is null ? CoreStrings.KeyName : nameMatches ? CoreStrings.KeyNameAndNote : CoreStrings.KeyNote;
             var text = note ?? location.Name;
-            Add(new RegistrySearchMatch(location, null, null, fields, textless ? text : Excerpt(text))
-            {
-                KeyLastModifiedUtc = lastWriteTime
-            });
+            Add(
+                new RegistrySearchMatch(location, null, null, fields, textless ? text : Excerpt(text))
+                {
+                    KeyLastModifiedUtc = lastWriteTime
+                });
             return true;
         }
 
-        bool FindValues(RegistryLocation location, RegistryKey key, Dictionary<string, SearchActivity>? activities = null,
-            List<KeyNote>? exactAtKey = null, List<KeyNote>? rulesAtKey = null)
+        bool FindValues(
+            RegistryLocation location,
+            RegistryKey key,
+            Dictionary<string, SearchActivity>? activities = null,
+            List<KeyNote>? exactAtKey = null,
+            List<KeyNote>? rulesAtKey = null)
         {
             IEnumerable<KeyNote>? valueNotes = exactAtKey is null ? rulesAtKey :
                 rulesAtKey is null ? exactAtKey : exactAtKey.Concat(rulesAtKey);
@@ -345,8 +355,10 @@ public static partial class RegistrySearch
                 nameMatch = value is not null && nameMatch;
                 var data = searchData && value is not null ? ValueSearchText(value) : string.Empty;
                 var dataMatch = searchData && value is not null && Matches(data);
-                var note = exactNote ?? (value is null ? null :
-                    noteCandidates?.FirstOrDefault(candidate => candidate.MatchesValue(location, name, value)));
+                var note = exactNote
+                           ?? (value is null
+                               ? null
+                               : noteCandidates?.FirstOrDefault(candidate => candidate.MatchesValue(location, name, value)));
                 if (!textless && !nameMatch && !dataMatch && note is null)
                 {
                     continue;
@@ -357,11 +369,13 @@ public static partial class RegistrySearch
                     return false;
                 }
 
-                var fields = textless ? "Value" : nameMatch && dataMatch ? "Value name and data" : nameMatch ? "Value name" : "Data";
+                var fields = textless ? CoreStrings.Value :
+                    nameMatch && dataMatch ? CoreStrings.ValueNameAndData :
+                    nameMatch ? CoreStrings.ValueName : CoreStrings.Data;
                 if (note is not null)
                 {
-                    fields = nameMatch && dataMatch ? "Value name, data, and note" :
-                        nameMatch || dataMatch ? fields + " and note" : "Value note";
+                    fields = nameMatch && dataMatch ? CoreStrings.ValueNameDataAndNote :
+                        nameMatch || dataMatch ? string.Format(CoreStrings.MatchWithNote, fields) : CoreStrings.ValueNote;
                 }
 
                 if (activity != SearchActivity.None)
@@ -384,11 +398,11 @@ public static partial class RegistrySearch
                     }
                 }
 
-                Add(new RegistrySearchMatch(location, name, value, fields, excerpt)
-                {
-                    KeyLastModifiedUtc = lastWriteTime,
-                    ValuePreview = preview
-                });
+                Add(
+                    new RegistrySearchMatch(location, name, value, fields, excerpt)
+                    {
+                        KeyLastModifiedUtc = lastWriteTime, ValuePreview = preview
+                    });
             }
 
             return true;
@@ -419,7 +433,7 @@ public static partial class RegistrySearch
         var notesOnly = options.MatchNoteResults && !options.MatchKeyResults && !options.MatchValueResults;
         if (options.MatchNoteResults)
         {
-            foreach (var note in notes ?? throw new InvalidOperationException("Notes are unavailable."))
+            foreach (var note in notes ?? throw new InvalidOperationException(CoreStrings.NotesAreUnavailable))
             {
                 token.ThrowIfCancellationRequested();
                 if (!Matches(note.Text))
@@ -587,5 +601,6 @@ public static partial class RegistrySearch
         return Finish();
     }
 
-    private static bool IsReadFailure(Exception ex) => ex is UnauthorizedAccessException or SecurityException or IOException or Win32Exception;
+    private static bool IsReadFailure(Exception ex) =>
+        ex is UnauthorizedAccessException or SecurityException or IOException or Win32Exception;
 }

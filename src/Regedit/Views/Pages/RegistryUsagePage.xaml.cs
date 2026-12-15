@@ -33,10 +33,6 @@ public sealed partial class RegistryUsagePage : Page
 
     internal ListView ResultsList => this.Subkeys.ListView;
 
-    internal void FocusResults() => this.ResultsList.Focus(FocusState.Keyboard);
-
-    internal void StopTrackingBindings() => this.Bindings.StopTracking();
-
     internal RegistryUsagePage(MainWindow window, RegistryUsageTab viewModel)
     {
         this.ViewModel = viewModel;
@@ -58,32 +54,42 @@ public sealed partial class RegistryUsagePage : Page
             }
         };
 
-        this.Subkeys.Columns.Add(new ListColumn
-        {
-            Id = "Subkey", Header = "Subkey", MinWidth = 120, FillWeight = 5, CanHide = false,
-            CellText = item => item is RegistryUsageEntry row
-                ? this.ViewModel.IsParentRow(row) ? ".." : row.Location.Name
-                : null
-        });
-        this.Subkeys.Columns.Add(NumberColumn("ValueData", "Value data (bytes)", 120, row => row.ValueDataBytes));
-        this.Subkeys.Columns.Add(NumberColumn("Keys", "Keys", 72, row => row.KeyCount));
-        this.Subkeys.Columns.Add(NumberColumn("Values", "Values", 72, row => row.ValueCount));
-        this.Subkeys.Columns.Add(new ListColumn
-        {
-            Id = "Status", Header = "Status", MinWidth = 104, DefaultWidth = 112,
-            CellTemplate = (DataTemplate)this.Resources["UsageStatusCell"]
-        });
+        this.Subkeys.Columns.Add(
+            new ListColumn
+            {
+                Id = "Subkey",
+                Header = AppStrings.Subkey,
+                MinWidth = 120,
+                FillWeight = 5,
+                CanHide = false,
+                CellText = item => item is RegistryUsageEntry row ? this.ViewModel.IsParentRow(row) ? ".." : row.Location.Name : null
+            });
+        this.Subkeys.Columns.Add(NumberColumn("ValueData", AppStrings.ValueDataBytes, 120, row => row.ValueDataBytes));
+        this.Subkeys.Columns.Add(NumberColumn("Keys", AppStrings.Keys, 72, row => row.KeyCount));
+        this.Subkeys.Columns.Add(NumberColumn("Values", AppStrings.Values, 72, row => row.ValueCount));
+        this.Subkeys.Columns.Add(
+            new ListColumn
+            {
+                Id = "Status",
+                Header = AppStrings.Status,
+                MinWidth = 104,
+                DefaultWidth = 112,
+                CellTemplate = (DataTemplate)this.Resources["UsageStatusCell"]
+            });
         this.Subkeys.ItemAutomationName = item => item switch
         {
-            RegistryUsageEntry row when this.ViewModel.IsParentRow(row) => ".., Parent key",
-            RegistryUsageEntry { KeyCount: 0 } row => $"{row.Location.Name}, unavailable. {RowStatusHelp(row.KeyCount, row.SkippedBranches)}",
-            RegistryUsageEntry row => $"{row.Location.Name}, {RegistryUsageTab.FormatCount(row.ValueDataBytes, "byte")}"
-                                      + $", {RegistryUsageTab.FormatCount(row.KeyCount, "key")}, {RegistryUsageTab.FormatCount(row.ValueCount, "value")}"
-                                      + (row.SkippedBranches > 0 ? $", partial results. {RowStatusHelp(row.KeyCount, row.SkippedBranches)}" : string.Empty),
+            RegistryUsageEntry row when this.ViewModel.IsParentRow(row) => AppStrings.RegistryUsageParentKey,
+            RegistryUsageEntry { KeyCount: 0 } row => string.Format(
+                AppStrings.SubkeyUnavailable, row.Location.Name, RowStatusHelp(row.KeyCount, row.SkippedBranches)),
+            RegistryUsageEntry row => $"{row.Location.Name}, {RegistryUsageTab.FormatBytes(row.ValueDataBytes)}"
+                                      + $", {RegistryUsageTab.FormatKeys(row.KeyCount)}, {RegistryUsageTab.FormatValues(row.ValueCount)}"
+                                      + (row.SkippedBranches > 0
+                                          ? string.Format(AppStrings.PartialResultsSuffix, RowStatusHelp(row.KeyCount, row.SkippedBranches))
+                                          : string.Empty),
             _ => null
         };
         var list = this.ResultsList;
-        AutomationProperties.SetName(list, "Subkeys by value data size");
+        AutomationProperties.SetName(list, AppStrings.SubkeysByValueDataSize);
         AutomationProperties.SetAutomationId(list, "RegistryUsageSubkeys");
         list.Loaded += this.ResultsList_FirstLoaded;
         if (viewModel.SelectedSubkey is { } selected)
@@ -104,6 +110,10 @@ public sealed partial class RegistryUsagePage : Page
         ListContextMenu.Attach(list, this.CreateSubkeyMenu);
     }
 
+    internal void FocusResults() => this.ResultsList.Focus(FocusState.Keyboard);
+
+    internal void StopTrackingBindings() => this.Bindings.StopTracking();
+
     private void SelectSubkey(RegistryLocation location)
     {
         this.ResultsList.SelectedItem = this.ViewModel.Rows.FirstOrDefault(row => location.IsSameLocation(row.Location));
@@ -119,8 +129,8 @@ public sealed partial class RegistryUsagePage : Page
         parentIcon.Visibility = isParentRow ? Visibility.Visible : Visibility.Collapsed;
         if (isParentRow && parentIcon.Data is null)
         {
-            parentIcon.Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry),
-                Application.Current.Resources["RegistryParentIconData"]);
+            parentIcon.Data = (Geometry)XamlBindingHelper.ConvertValue(
+                typeof(Geometry), Application.Current.Resources["RegistryParentIconData"]);
         }
     }
 
@@ -133,15 +143,18 @@ public sealed partial class RegistryUsagePage : Page
         }
 
         var focused = FocusManager.GetFocusedElement(root);
-        this.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-        {
-            if (this.ResultsList.IsLoaded && this.ResultsList.XamlRoot == root
-                && ReferenceEquals(this._window.ViewModel.ActiveTab, this.ViewModel) && !this._window.Dialogs.IsOpen
-                && ReferenceEquals(FocusManager.GetFocusedElement(root), focused))
+        this.DispatcherQueue.TryEnqueue(
+            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                this.FocusResults();
-            }
-        });
+                if (this.ResultsList.IsLoaded
+                    && this.ResultsList.XamlRoot == root
+                    && ReferenceEquals(this._window.ViewModel.ActiveTab, this.ViewModel)
+                    && !this._window.Dialogs.IsOpen
+                    && ReferenceEquals(FocusManager.GetFocusedElement(root), focused))
+                {
+                    this.FocusResults();
+                }
+            });
     }
 
     private void Preferences_PropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -160,13 +173,14 @@ public sealed partial class RegistryUsagePage : Page
         }
 
         var menu = new MenuFlyout();
-        var open = this.ViewModel.IsParentRow(row) ? "Open parent key" : "Open subkey";
+        var open = this.ViewModel.IsParentRow(row) ? AppStrings.OpenParentKey : AppStrings.OpenSubkey;
         var target = new RegistryUsageTab.ScanTarget(row.Location);
         ListContextMenu.Add(
             menu, open, () => this._window.RunAfterMenuCloses(menu, () => this.TryScan(target)),
             this.ViewModel.ScanCommand.CanExecute(target), icon: Symbol.OpenFile, shortcut: "Enter");
         ListContextMenu.Add(
-            menu, "Open in browser", () => this._window.RunAfterMenuCloses(menu, () => this._window.ViewModel.OpenBrowser(row.Location)),
+            menu, AppStrings.OpenInBrowser,
+            () => this._window.RunAfterMenuCloses(menu, () => this._window.ViewModel.OpenBrowser(row.Location)),
             iconSource: (IconSource)Application.Current.Resources["OpenInNewTabIcon"]);
         return menu;
     }
@@ -186,14 +200,17 @@ public sealed partial class RegistryUsagePage : Page
 
     internal static Visibility RowStatusVisibility(long skippedBranches) => skippedBranches > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    internal static string RowStatusText(long keyCount) => keyCount == 0 ? "Unavailable" : "Partial";
+    internal static string RowStatusText(long keyCount) => keyCount == 0 ? AppStrings.Unavailable : AppStrings.Partial;
 
     internal static string RowStatusHelp(long keyCount, long skippedBranches) => keyCount == 0
-        ? "This subkey could not be opened during the scan. Its contents are excluded from the totals."
-        : skippedBranches > 0 ? RegistryUsageTab.DescribePartialResults(skippedBranches) : string.Empty;
+        ?
+        AppStrings.RegistryUsageSubkeyCouldNotBeOpened
+        : skippedBranches > 0
+            ? RegistryUsageTab.DescribePartialResults(skippedBranches)
+            : string.Empty;
 
     private static string ScanProgressText(bool isCancellationRequested) =>
-        isCancellationRequested ? "Canceling scan…" : "Scanning registry branch…";
+        isCancellationRequested ? AppStrings.CancelingScanEllipsis : AppStrings.ScanningRegistryBranchEllipsis;
 
     private void Page_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
     {
@@ -205,19 +222,23 @@ public sealed partial class RegistryUsagePage : Page
 
         static bool Down(VirtualKey key) => (InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;
         var needsAlt = args.Key is VirtualKey.Left or VirtualKey.Right or VirtualKey.Up;
-        if (Down(VirtualKey.Menu) != needsAlt || Down(VirtualKey.Control) || Down(VirtualKey.Shift)
-            || Down(VirtualKey.LeftWindows) || Down(VirtualKey.RightWindows))
+        if (Down(VirtualKey.Menu) != needsAlt
+            || Down(VirtualKey.Control)
+            || Down(VirtualKey.Shift)
+            || Down(VirtualKey.LeftWindows)
+            || Down(VirtualKey.RightWindows))
         {
             return;
         }
 
-        this.TryScan(args.Key switch
-        {
-            VirtualKey.Left or VirtualKey.Back => this.ViewModel.BackTarget,
-            VirtualKey.Right => this.ViewModel.ForwardTarget,
-            VirtualKey.Up => this.ViewModel.UpTarget,
-            _ => this.ViewModel.CurrentTarget
-        });
+        this.TryScan(
+            args.Key switch
+            {
+                VirtualKey.Left or VirtualKey.Back => this.ViewModel.BackTarget,
+                VirtualKey.Right => this.ViewModel.ForwardTarget,
+                VirtualKey.Up => this.ViewModel.UpTarget,
+                _ => this.ViewModel.CurrentTarget
+            });
         args.Handled = true;
     }
 

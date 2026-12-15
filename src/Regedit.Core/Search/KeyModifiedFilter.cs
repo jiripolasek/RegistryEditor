@@ -8,8 +8,8 @@ namespace JPSoftworks.Regedit.Core.Search;
 
 public sealed record KeyModifiedFilter(TimeSpan? Within = null, DateOnly? From = null, DateOnly? Through = null)
 {
-    public static ReadOnlyCollection<TimeSpan> Presets { get; } =
-        Array.AsReadOnly(new[] { TimeSpan.FromHours(1), TimeSpan.FromHours(24), TimeSpan.FromDays(7), TimeSpan.FromDays(30) });
+    public static ReadOnlyCollection<TimeSpan> Presets { get; } = Array.AsReadOnly(
+        new[] { TimeSpan.FromHours(1), TimeSpan.FromHours(24), TimeSpan.FromDays(7), TimeSpan.FromDays(30) });
 
     internal void Validate()
     {
@@ -17,7 +17,7 @@ public sealed record KeyModifiedFilter(TimeSpan? Within = null, DateOnly? From =
         {
             if (this.From is not null || this.Through is not null || !Presets.Contains(within))
             {
-                throw new ArgumentException("Choose a Key last modified preset of 1h, 24h, 7d, or 30d.");
+                throw new ArgumentException(CoreStrings.KeyModifiedFilterChooseKeyLastModifiedPreset);
             }
 
             return;
@@ -25,17 +25,17 @@ public sealed record KeyModifiedFilter(TimeSpan? Within = null, DateOnly? From =
 
         if (this.From is null && this.Through is null)
         {
-            throw new ArgumentException("Enter a start or end date for Key last modified.");
+            throw new ArgumentException(CoreStrings.KeyModifiedFilterEnterStartEndDateKey);
         }
 
         if (this.From > this.Through)
         {
-            throw new ArgumentException("The start date must be on or before the end date.");
+            throw new ArgumentException(CoreStrings.KeyModifiedFilterStartDateMustBeBefore);
         }
 
         if (this.From is { Year: < 1601 } || this.Through is { Year: < 1601 })
         {
-            throw new ArgumentException("Use dates in 1601 or later for Key last modified.");
+            throw new ArgumentException(CoreStrings.KeyModifiedFilterUseDates1601LaterKey);
         }
     }
 

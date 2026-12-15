@@ -13,14 +13,13 @@ public sealed partial class ToolView
     private async void ChangeNoteScope_Click(object sender, RoutedEventArgs args)
     {
         var browser = this._window.ViewModel.ContextBrowser;
-        if (this.Notes is not { } notes ||
-            notes.CreateScopeEditor(browser?.Location, browser?.SelectedEntry?.Value) is not { } editor)
+        if (this.Notes is not { } notes || notes.CreateScopeEditor(browser?.Location, browser?.SelectedEntry?.Value) is not { } editor)
         {
             return;
         }
 
         var form = new NoteScopeForm(editor);
-        var dialog = new AppDialog("Where should this note appear?", form, "Save scope")
+        var dialog = new AppDialog(AppStrings.WhereShouldThisNoteAppearQuestion, form, AppStrings.SaveScope)
         {
             IsPrimaryButtonEnabled = editor.CanSave
         };

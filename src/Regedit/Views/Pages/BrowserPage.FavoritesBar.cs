@@ -52,8 +52,7 @@ public sealed partial class BrowserPage
 
         foreach (var folder in this._window.Favorites.Folders.Where(folder => folder.ParentId is null))
         {
-            var button = this.CreateFavoriteBarButton(
-                folder.Name, SymbolGlyphs.Get(Symbol.Folder), new FavoriteItemId(folder.Id, true));
+            var button = this.CreateFavoriteBarButton(folder.Name, SymbolGlyphs.Get(Symbol.Folder), new FavoriteItemId(folder.Id, true));
             this.AttachFavoriteBarMenu(button, this._window.CreateFavoritesMenu(folder.Id));
             items.Add(button);
         }
@@ -62,7 +61,7 @@ public sealed partial class BrowserPage
         {
             var button = this.CreateFavoriteBarButton(
                 favorite.Name, SymbolGlyphs.Get(Symbol.Favorite), new FavoriteItemId(favorite.Id, false));
-            var path = favorite.Address + (favorite.Is32Bit ? " (32-bit)" : " (64-bit)");
+            var path = favorite.Address + (favorite.Is32Bit ? AppStrings.View32BitParenthetical : AppStrings.View64BitParenthetical);
             AutomationProperties.SetHelpText(button, path);
             ToolTipService.SetToolTip(button, favorite.Name + Environment.NewLine + path);
             button.Click += async (_, _) => await this._window.OpenFavoriteAsync(favorite);
@@ -71,7 +70,7 @@ public sealed partial class BrowserPage
 
         if (items.Count == 0)
         {
-            var button = this.CreateFavoriteBarButton("Show Favorites", "\uE728");
+            var button = this.CreateFavoriteBarButton(AppStrings.ShowFavorites, "\uE728");
             AutomationProperties.SetAutomationId(button, "FavoriteBarOpenSidebar");
             button.Click += (_, _) => this._window.ShowFavorites();
             items.Add(button);
@@ -94,8 +93,10 @@ public sealed partial class BrowserPage
         button.Flyout = menu;
         button.PointerEntered += (_, args) =>
         {
-            if (args.Pointer.PointerDeviceType == PointerDeviceType.Mouse && !args.Pointer.IsInContact &&
-                this._openFavoriteBarMenu is { } openMenu && !ReferenceEquals(openMenu, menu))
+            if (args.Pointer.PointerDeviceType == PointerDeviceType.Mouse
+                && !args.Pointer.IsInContact
+                && this._openFavoriteBarMenu is { } openMenu
+                && !ReferenceEquals(openMenu, menu))
             {
                 // WinUI closes the previous flyout before opening its sibling.
                 menu.ShowAt(button);
@@ -163,28 +164,23 @@ public sealed partial class BrowserPage
 
     private HashSet<FavoriteItemId> OverflowFavoriteItems()
     {
-        return this.FavoriteBarItems.Children.Skip(this._visibleFavoriteBarItems).OfType<Button>()
-            .Select(button => button.Tag).OfType<FavoriteItemId>().ToHashSet();
+        return this.FavoriteBarItems.Children.Skip(this._visibleFavoriteBarItems).OfType<Button>().Select(button => button.Tag)
+            .OfType<FavoriteItemId>().ToHashSet();
     }
 
     private Button CreateFavoriteBarButton(string name, string glyph, FavoriteItemId? item = null)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14 });
-        content.Children.Add(new TextBlock
-        {
-            Text = name,
-            MaxWidth = 160,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        });
+        content.Children.Add(new TextBlock { Text = name, MaxWidth = 160, TextTrimming = TextTrimming.CharacterEllipsis });
         var button = new Button { Content = content, Style = (Style)this.Resources["FavoritesBarButtonStyle"] };
         AutomationProperties.SetName(button, name);
         ToolTipService.SetToolTip(button, name);
         if (item is { } entry)
         {
             button.Tag = entry;
-            AutomationProperties.SetAutomationId(button,
-                entry.IsFolder ? $"FavoriteBarFolder_{entry.Id}" : $"FavoriteBarBookmark_{entry.Id}");
+            AutomationProperties.SetAutomationId(
+                button, entry.IsFolder ? $"FavoriteBarFolder_{entry.Id}" : $"FavoriteBarBookmark_{entry.Id}");
             button.ContextFlyout = this._favoriteBarContextMenu;
             button.AllowDrop = true;
             this.WireFavoriteDragGesture(button);
@@ -195,25 +191,27 @@ public sealed partial class BrowserPage
             };
             button.DropCompleted += (_, _) => this._favoritesBarDrag.Clear();
             button.DragOver += (_, args) => this.AcceptFavoriteBarDrop(button, args, preview: true);
-            button.Drop += async (_, args) => await this._favoritesBarDrag.CompleteDropAsync(args, async () =>
-            {
-                if (this.AcceptFavoriteBarDrop(button, args) is { } move)
+            button.Drop += async (_, args) => await this._favoritesBarDrag.CompleteDropAsync(
+                args, async () =>
                 {
-                    await this._window.RunFavoriteActionAsync("Move favorite", () =>
+                    if (this.AcceptFavoriteBarDrop(button, args) is { } move)
                     {
-                        if (move.Folder is { } folder)
-                        {
-                            this._window.Favorites.Move((FavoriteItemId[])[move.Item], folder);
-                        }
-                        else
-                        {
-                            this._window.Favorites.Reorder(move.Item, move.Offset);
-                        }
+                        await this._window.RunFavoriteActionAsync(
+                            "Move favorite", () =>
+                            {
+                                if (move.Folder is { } folder)
+                                {
+                                    this._window.Favorites.Move((FavoriteItemId[])[move.Item], folder);
+                                }
+                                else
+                                {
+                                    this._window.Favorites.Reorder(move.Item, move.Offset);
+                                }
 
-                        return Task.CompletedTask;
-                    });
-                }
-            });
+                                return Task.CompletedTask;
+                            });
+                    }
+                });
         }
 
         return button;
@@ -223,37 +221,38 @@ public sealed partial class BrowserPage
     {
         Point origin = default;
         uint? pointerId = null;
-        button.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, args) =>
-        {
-            var point = args.GetCurrentPoint(button);
-            if (point.Properties.IsLeftButtonPressed)
+        button.AddHandler(
+            PointerPressedEvent, new PointerEventHandler((_, args) =>
             {
-                origin = point.Position;
-                pointerId = point.PointerId;
-            }
-        }), true);
-        button.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(async (_, args) =>
-        {
-            var point = args.GetCurrentPoint(button);
-            if (pointerId != point.PointerId || !point.Properties.IsLeftButtonPressed ||
-                Math.Abs(point.Position.X - origin.X) < 6 && Math.Abs(point.Position.Y - origin.Y) < 6)
+                var point = args.GetCurrentPoint(button);
+                if (point.Properties.IsLeftButtonPressed)
+                {
+                    origin = point.Position;
+                    pointerId = point.PointerId;
+                }
+            }), true);
+        button.AddHandler(
+            PointerMovedEvent, new PointerEventHandler(async (_, args) =>
             {
-                return;
-            }
+                var point = args.GetCurrentPoint(button);
+                if (pointerId != point.PointerId
+                    || !point.Properties.IsLeftButtonPressed
+                    || Math.Abs(point.Position.X - origin.X) < 6 && Math.Abs(point.Position.Y - origin.Y) < 6)
+                {
+                    return;
+                }
 
-            // The button captures the press for Click, so release its capture before starting the drag.
-            pointerId = null;
-            button.ReleasePointerCapture(args.Pointer);
-            args.Handled = true;
-            await this._window.RunFavoriteActionAsync("Drag favorite", async () =>
-            {
-                await button.StartDragAsync(args.GetCurrentPoint(null));
-            });
-        }), true);
+                // The button captures the press for Click, so release its capture before starting the drag.
+                pointerId = null;
+                button.ReleasePointerCapture(args.Pointer);
+                args.Handled = true;
+                await this._window.RunFavoriteActionAsync(
+                    "Drag favorite", async () => { await button.StartDragAsync(args.GetCurrentPoint(null)); });
+            }), true);
         var reset = new PointerEventHandler((_, _) => pointerId = null);
-        button.AddHandler(UIElement.PointerReleasedEvent, reset, true);
-        button.AddHandler(UIElement.PointerCanceledEvent, reset, true);
-        button.AddHandler(UIElement.PointerCaptureLostEvent, reset, true);
+        button.AddHandler(PointerReleasedEvent, reset, true);
+        button.AddHandler(PointerCanceledEvent, reset, true);
+        button.AddHandler(PointerCaptureLostEvent, reset, true);
     }
 
     private void PopulateFavoriteBarContextMenu()
@@ -266,29 +265,32 @@ public sealed partial class BrowserPage
         var dialogs = new FavoriteDialogs(this._window.Dialogs);
         if (item is { IsFolder: false } bookmark)
         {
-            Add("Open", Symbol.OpenFile, () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id)));
-            Add("Open in new tab", Symbol.NewWindow,
-                () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id), true));
+            Add(AppStrings.Open, Symbol.OpenFile, () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id)));
+            Add(AppStrings.OpenInNewTab, Symbol.NewWindow, () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id), true));
         }
         else
         {
-            Add("Add favorite…", Symbol.Add, () => FavoritesViewModel.AddFavoriteAsync(
-                store, dialogs, this.ViewModel.Location.IsComputer ? null : this.ViewModel.Location, item?.Id));
-            Add("New folder…", Symbol.NewFolder, () => FavoritesViewModel.CreateFolderAsync(store, dialogs, item?.Id));
+            Add(
+                AppStrings.AddFavoriteEllipsis, Symbol.Add,
+                () => FavoritesViewModel.AddFavoriteAsync(
+                    store, dialogs, this.ViewModel.Location.IsComputer ? null : this.ViewModel.Location, item?.Id));
+            Add(AppStrings.NewFolderEllipsis, Symbol.NewFolder, () => FavoritesViewModel.CreateFolderAsync(store, dialogs, item?.Id));
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
         if (item is { } entry)
         {
-            Add("Rename…", Symbol.Rename, () => FavoritesViewModel.RenameItemAsync(store, dialogs, entry));
-            Add("Move to folder…", Symbol.MoveToFolder,
+            Add(AppStrings.RenameEllipsis, Symbol.Rename, () => FavoritesViewModel.RenameItemAsync(store, dialogs, entry));
+            Add(
+                AppStrings.MoveToFolderEllipsis, Symbol.MoveToFolder,
                 () => FavoritesViewModel.MoveItemsToFolderAsync(store, dialogs, (FavoriteItemId[])[entry], null));
             var siblings = store.SiblingIds(entry);
             var index = Array.IndexOf(siblings, entry.Id);
-            Add("Move earlier", Symbol.Back, () => Reorder(-1), index > 0);
-            Add("Move later", Symbol.Forward, () => Reorder(1), index >= 0 && index < siblings.Length - 1);
+            Add(AppStrings.MoveEarlier, Symbol.Back, () => Reorder(-1), index > 0);
+            Add(AppStrings.MoveLater, Symbol.Forward, () => Reorder(1), index >= 0 && index < siblings.Length - 1);
             menu.Items.Add(new MenuFlyoutSeparator());
-            Add(entry.IsFolder ? "Remove folder…" : "Remove favorite…", Symbol.Delete,
+            Add(
+                entry.IsFolder ? AppStrings.RemoveFolderEllipsis : AppStrings.RemoveFavoriteEllipsis, Symbol.Delete,
                 () => FavoritesViewModel.RemoveItemsAsync(store, dialogs, (FavoriteItemId[])[entry]));
 
             Task Reorder(int offset)
@@ -299,11 +301,12 @@ public sealed partial class BrowserPage
         }
         else
         {
-            Add("Show Favorites", Symbol.Favorite, () =>
-            {
-                this._window.ShowFavorites();
-                return Task.CompletedTask;
-            });
+            Add(
+                AppStrings.ShowFavorites, Symbol.Favorite, () =>
+                {
+                    this._window.ShowFavorites();
+                    return Task.CompletedTask;
+                });
         }
 
         void Add(string label, Symbol symbol, Func<Task> action, bool enabled = true)
@@ -316,20 +319,21 @@ public sealed partial class BrowserPage
                 await this._window.RunFavoriteActionAsync(label, action);
                 if (previousIndex >= 0 && anchor is not null && !buttons.Contains(anchor))
                 {
-                    this.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
-                    {
-                        if (this.IsLoaded && this.Settings.ShowFavoritesBar && buttons.Count > 0)
+                    this.DispatcherQueue.TryEnqueue(
+                        DispatcherQueuePriority.Low, () =>
                         {
-                            var target = buttons.OfType<Button>().FirstOrDefault(button => Equals(button.Tag, item)) ??
-                                         (Button)buttons[Math.Min(previousIndex, buttons.Count - 1)];
-                            if (target.Visibility == Visibility.Collapsed)
+                            if (this.IsLoaded && this.Settings.ShowFavoritesBar && buttons.Count > 0)
                             {
-                                target = this.FavoriteBarOverflowButton;
-                            }
+                                var target = buttons.OfType<Button>().FirstOrDefault(button => Equals(button.Tag, item))
+                                             ?? (Button)buttons[Math.Min(previousIndex, buttons.Count - 1)];
+                                if (target.Visibility == Visibility.Collapsed)
+                                {
+                                    target = this.FavoriteBarOverflowButton;
+                                }
 
-                            target.Focus(FocusState.Programmatic);
-                        }
-                    });
+                                target.Focus(FocusState.Programmatic);
+                            }
+                        });
                 }
             };
             menu.Items.Add(command);
@@ -337,10 +341,14 @@ public sealed partial class BrowserPage
     }
 
     private (FavoriteItemId Item, string? Folder, int Offset)? AcceptFavoriteBarDrop(
-        Button button, DragEventArgs args, bool preview = false)
+        Button button,
+        DragEventArgs args,
+        bool preview = false)
     {
-        if (this._favoritesBarDrag.GetSource(args) is not { } source || button.Tag is not FavoriteItemId target ||
-            source == target || button.ActualWidth <= 0)
+        if (this._favoritesBarDrag.GetSource(args) is not { } source
+            || button.Tag is not FavoriteItemId target
+            || source == target
+            || button.ActualWidth <= 0)
         {
             return null;
         }
@@ -351,7 +359,7 @@ public sealed partial class BrowserPage
             args.AcceptedOperation = DataPackageOperation.Move;
             if (preview)
             {
-                args.DragUIOverride.Caption = $"Move into {AutomationProperties.GetName(button)}";
+                args.DragUIOverride.Caption = string.Format(AppStrings.MoveIntoFormat, AutomationProperties.GetName(button));
             }
 
             return (source, target.Id, 0);
@@ -368,7 +376,8 @@ public sealed partial class BrowserPage
         if (preview)
         {
             var title = AutomationProperties.GetName(button);
-            args.DragUIOverride.Caption = after ? $"Move after {title}" : $"Move before {title}";
+            args.DragUIOverride.Caption
+                = after ? string.Format(AppStrings.MoveAfterFormat, title) : string.Format(AppStrings.MoveBeforeFormat, title);
         }
 
         return (source, null, offset);

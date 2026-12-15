@@ -33,7 +33,7 @@ public static class RegistryWatcher
     {
         if (root.Machine is not null)
         {
-            throw new NotSupportedException("Live watch supports local registry keys only.");
+            throw new NotSupportedException(CoreStrings.RegistryWatcherLiveWatchSupportsLocalRegistry);
         }
 
         if (valueName is not null)
@@ -152,7 +152,7 @@ public static class RegistryWatcher
 
             if (error == RegistryNative.ErrorKeyDeleted || after.Keys.Length == 0)
             {
-                throw new IOException("The watched key was deleted. The watch has stopped; start a new watch if it is recreated.");
+                throw new IOException(CoreStrings.RegistryWatcherWatchedKeyWasDeletedWatch);
             }
 
             before = after;

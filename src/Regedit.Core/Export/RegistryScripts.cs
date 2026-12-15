@@ -16,8 +16,8 @@ public static class RegistryScripts
 {
     public static string PowerShellLocation(RegistryLocation location)
     {
-        var path = location.FormatPath(RegistryPathFormat.PowerShellProvider) ??
-                   throw new ArgumentException("Select a local registry key.", nameof(location));
+        var path = location.FormatPath(RegistryPathFormat.PowerShellProvider)
+                   ?? throw new ArgumentException(CoreStrings.SelectALocalRegistryKey, nameof(location));
         return "Set-Location -LiteralPath " + Quote(path);
     }
 
@@ -160,7 +160,7 @@ public static class RegistryScripts
         var changes = selection.ToArray();
         if (changes.Length == 0)
         {
-            throw new InvalidOperationException("Select changes to copy.");
+            throw new InvalidOperationException(CoreStrings.SelectChangesToCopy);
         }
 
         foreach (var change in changes)
@@ -168,7 +168,7 @@ public static class RegistryScripts
             RegistryWorkspace.ValidateLocation(change.Location);
             if (change.Kind == RegistryChangeKind.KeyRemoved && change.Location.Parent is null)
             {
-                throw new InvalidOperationException("Root hives cannot be deleted.");
+                throw new InvalidOperationException(CoreStrings.RootHivesCannotBeDeleted);
             }
 
             if (change.After is { } after)
@@ -222,7 +222,6 @@ public static class RegistryScripts
 
     private static Exception Unsupported()
     {
-        return new InvalidOperationException(
-            "These bytes, names, or types cannot be represented losslessly by this reg.exe batch script. Use Copy PowerShell, which preserves raw bytes and all value types.");
+        return new InvalidOperationException(CoreStrings.LosslessBatchExportUnavailable);
     }
 }

@@ -48,9 +48,9 @@ internal sealed class ConversationHistory
     internal ConversationMessage? LatestMessage =>
         this.Entries.OfType<ConversationMessage>().LastOrDefault(message => message.Text.Length > 0);
 
-    internal ConversationMessage AddMessage(string author, string text, bool isUser)
+    internal ConversationMessage AddMessage(string author, string text, bool isUser, bool isGenerated = false)
     {
-        var message = new ConversationMessage(author, text, isUser, DateTimeOffset.Now);
+        var message = new ConversationMessage(author, text, isUser, DateTimeOffset.Now, isGenerated);
         this.Entries.Add(message);
         return message;
     }
@@ -66,7 +66,8 @@ internal sealed class ConversationDivider(string text, DateTimeOffset createdAt)
     internal string Text { get; } = text;
 }
 
-internal sealed class ConversationMessage(string author, string text, bool isUser, DateTimeOffset createdAt) : ConversationEntry(createdAt)
+internal sealed class ConversationMessage(string author, string text, bool isUser, DateTimeOffset createdAt, bool isGenerated = false)
+    : ConversationEntry(createdAt)
 {
     internal event EventHandler? TextChanged;
 
@@ -75,6 +76,8 @@ internal sealed class ConversationMessage(string author, string text, bool isUse
     internal string Author { get; } = author;
 
     internal bool IsUser { get; } = isUser;
+
+    internal bool IsGenerated { get; } = isGenerated;
 
     internal string Text { get; private set; } = text;
 

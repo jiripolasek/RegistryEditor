@@ -1,10 +1,11 @@
 <UserControl
     x:Class="JPSoftworks.Regedit.Dialogs.PrintRangeForm"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <RadioButtons x:Name="RangeInput" Header="Print range">
-        <x:String>Current key</x:String>
-        <x:String>Selected branch</x:String>
-        <x:String>All registry hives</x:String>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources">
+    <RadioButtons x:Name="RangeInput" Header="{loc:Localize Key=PrintRange}">
+        <RadioButton Content="{loc:Localize Key=CurrentKey}" />
+        <RadioButton Content="{loc:Localize Key=SelectedBranch}" />
+        <RadioButton Content="{loc:Localize Key=AllRegistryHives}" />
     </RadioButtons>
 </UserControl>

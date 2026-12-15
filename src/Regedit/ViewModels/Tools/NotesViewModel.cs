@@ -37,10 +37,9 @@ internal sealed partial class NotesViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(
-        nameof(Text), nameof(HasNote), nameof(Title), nameof(Path), nameof(Scope), nameof(Status),
-        nameof(ShowMetadata), nameof(NoteType), nameof(NoteTypeGlyph), nameof(RegistryContext), nameof(MatchScope), nameof(SaveState),
-        nameof(ShowContextNavigation), nameof(CanUndoDelete), nameof(HasSaveError),
-        nameof(OpenLabel), nameof(CanChangeScope), nameof(ScopeLabel))]
+        nameof(Text), nameof(HasNote), nameof(Title), nameof(Path), nameof(Scope), nameof(Status), nameof(ShowMetadata), nameof(NoteType),
+        nameof(NoteTypeGlyph), nameof(RegistryContext), nameof(MatchScope), nameof(SaveState), nameof(ShowContextNavigation),
+        nameof(CanUndoDelete), nameof(HasSaveError), nameof(OpenLabel), nameof(CanChangeScope), nameof(ScopeLabel))]
     [NotifyCanExecuteChangedFor(
         nameof(SaveCommand), nameof(OpenCommand), nameof(DeleteCommand), nameof(UndoDeleteCommand), nameof(CopyPathCommand),
         nameof(CopyNoteCommand))]
@@ -54,14 +53,14 @@ internal sealed partial class NotesViewModel : ObservableObject
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
-    public string OpenLabel => this.Selected?.Target.MatchRule is not null ? "Open branch" :
-        this.Selected?.ValueName is null ? "Open key" : "Open value";
+    public string OpenLabel => this.Selected?.Target.MatchRule is not null ? AppStrings.OpenBranch :
+        this.Selected?.ValueName is null ? AppStrings.OpenKey : AppStrings.OpenValue;
 
     public bool CanChangeScope => this.Selected is { ValueName: not null, HasContent: true };
 
     public string ScopeLabel => this.Selected?.Target.MatchRule is not null
-        ? "Edit matching rule…"
-        : "Show on matching values…";
+        ? AppStrings.EditMatchingRuleEllipsis
+        : AppStrings.ShowOnMatchingValuesEllipsis;
 
     public string Text
     {
@@ -78,12 +77,10 @@ internal sealed partial class NotesViewModel : ObservableObject
     public bool HasNote => this.Selected is not null;
 
     public string Title =>
-        this.Selected?.Title ?? (this._followContext ? "Select a registry key" : "Select a note");
+        this.Selected?.Title ?? (this._followContext ? AppStrings.SelectARegistryKey : AppStrings.SelectANote);
 
     public string Path => this.Selected?.Location.Address
-                          ?? (this._followContext
-                              ? "Select a key in the registry tab to view or write its note."
-                              : "Choose a note or use New note to enter a registry key.");
+                          ?? (this._followContext ? AppStrings.NotesSelectKeyRegistryTabView : AppStrings.NotesChooseNoteUseNewNote);
 
     public bool ShowMetadata => !this._followContext && this.HasNote;
 
@@ -93,18 +90,15 @@ internal sealed partial class NotesViewModel : ObservableObject
         this.Selected?.ValueName is null ? "\uE8B7" : "\uE8A5";
 
     public string RegistryContext => this.Selected is { } note
-        ? (note.Location.Machine ?? "This computer") + (note.Location.View == RegistryView.Registry32
-            ? " · 32-bit registry"
-            : " · 64-bit registry")
+        ? (note.Location.Machine ?? AppStrings.ThisComputer)
+          + (note.Location.View == RegistryView.Registry32 ? AppStrings.Registry32BitSuffix : AppStrings.Registry64BitSuffix)
         : string.Empty;
 
     public string MatchScope => this.Selected?.RuleSummary ?? string.Empty;
 
-    public string Scope => this.MatchScope is { Length: > 0 } match
-        ? this.RegistryContext + "\n" + match
-        : this.RegistryContext;
+    public string Scope => this.MatchScope is { Length: > 0 } match ? this.RegistryContext + "\n" + match : this.RegistryContext;
 
-    public string CurrentKeyHelp => this.CurrentLocation is { } location ? Address(location) : "Select a registry tab";
+    public string CurrentKeyHelp => this.CurrentLocation is { } location ? Address(location) : AppStrings.SelectARegistryTab;
 
     public NoteSaveState SaveState => this.Selected switch
     {
@@ -117,18 +111,18 @@ internal sealed partial class NotesViewModel : ObservableObject
 
     public string Status => this.SaveState switch
     {
-        NoteSaveState.Saving => "Saving…",
-        NoteSaveState.Failed => "Couldn’t save",
-        NoteSaveState.Unsaved => "Unsaved changes",
-        NoteSaveState.Saved => "Saved",
+        NoteSaveState.Saving => AppStrings.SavingEllipsis,
+        NoteSaveState.Failed => AppStrings.CouldntSave,
+        NoteSaveState.Unsaved => AppStrings.UnsavedChanges,
+        NoteSaveState.Saved => AppStrings.Saved,
         _ => this.Selected is null ? string.Empty :
-            this.Selected.ValueName is null ? "No note for this key" : "No note for this value"
+            this.Selected.ValueName is null ? AppStrings.NoNoteForThisKey : AppStrings.NoNoteForThisValue
     };
 
     public bool ShowContextNavigation => this._followContext && this.IsDetached;
 
-    private bool IsDetached => this.Selected is { } note &&
-                               (note.ValueName is not null || this.CurrentLocation is null || !note.Matches(this.CurrentLocation));
+    private bool IsDetached => this.Selected is { } note
+                               && (note.ValueName is not null || this.CurrentLocation is null || !note.Matches(this.CurrentLocation));
 
     public bool CanUndoDelete => this.Selected?.CanUndoDelete == true;
 
@@ -198,10 +192,15 @@ internal sealed partial class NotesViewModel : ObservableObject
             return null;
         }
 
-        var matchingValue = context is not null && note.Target.AppliesAt(context) && value is not null &&
-                            string.Equals(name, value.Name, StringComparison.OrdinalIgnoreCase) ? value : null;
-        return new NoteScopeViewModel(this._notes, note, context, matchingValue,
-            error => this.ActionFailed?.Invoke("Change note scope", error));
+        var matchingValue
+            = context is not null
+              && note.Target.AppliesAt(context)
+              && value is not null
+              && string.Equals(name, value.Name, StringComparison.OrdinalIgnoreCase)
+                ? value
+                : null;
+        return new NoteScopeViewModel(
+            this._notes, note, context, matchingValue, error => this.ActionFailed?.Invoke("Change note scope", error));
     }
 
     internal bool SaveScope(NoteScopeViewModel editor)
@@ -273,13 +272,9 @@ internal sealed partial class NotesViewModel : ObservableObject
                 var path = MatchPath(Address(note.Location), pathMatchers);
                 var bodyStart = note.Text.ReplaceLineEndings(" ").IndexOf(query, StringComparison.OrdinalIgnoreCase);
                 return (Note: note, Title: title, Path: path, BodyStart: bodyStart);
-            })
-            .Where(match => match.Title.Score > 0 || match.Path.Score > 0 || match.BodyStart >= 0)
-            .OrderByDescending(match => match.Title.Score)
-            .ThenByDescending(match => match.BodyStart >= 0)
-            .ThenByDescending(match => match.Path.Score)
-            .ThenBy(match => match.BodyStart)
-            .Select(match => InvestigationRow.Note(
+            }).Where(match => match.Title.Score > 0 || match.Path.Score > 0 || match.BodyStart >= 0)
+            .OrderByDescending(match => match.Title.Score).ThenByDescending(match => match.BodyStart >= 0)
+            .ThenByDescending(match => match.Path.Score).ThenBy(match => match.BodyStart).Select(match => InvestigationRow.Note(
                 match.Note, match.Title.Positions, match.Path.Positions,
                 match.BodyStart < 0 ? null : Enumerable.Range(match.BodyStart, query.Length).ToArray()));
     }
@@ -461,7 +456,7 @@ internal sealed partial class NotesViewModel : ObservableObject
 
             if (note.Text != text)
             {
-                throw new InvalidOperationException("The note changed while confirming. Review it before deleting.");
+                throw new InvalidOperationException(AppStrings.NotesNoteChangedWhileConfirmingReview);
             }
 
             this._notes.Delete(note);

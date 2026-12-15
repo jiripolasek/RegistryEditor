@@ -37,7 +37,7 @@ Build self-contained Native AOT releases for x64 and ARM64 with the MSVC Desktop
 .\Build-Release.ps1
 ```
 
-The script clears `artifacts/release` and creates app and symbol ZIPs for each architecture there. Distribute `Regedit-win-<architecture>.zip`; retain `Regedit-win-<architecture>-symbols.zip` for debugging. Published satellite resources are limited to `en-US`.
+The script clears `artifacts/release` and creates app and symbol ZIPs for each architecture there. Distribute `Regedit-win-<architecture>.zip`; retain `Regedit-win-<architecture>-symbols.zip` for debugging. The app currently ships English resources only.
 
 For Inno Setup installers and production signing, see [Windows installers](../../installer/readme.md).
 
@@ -48,3 +48,15 @@ dotnet run --project tests/Regedit.Tests -- --suite network-registry-native
 ```
 
 That native suite uses synthetic credentials without connecting to a server or requiring a configured test account.
+
+## Localization
+
+The neutral language is English (en-US). The build generates the C# class `AppStrings` from [Regedit/Resources/Strings.resx](../../src/Regedit/Resources/Strings.resx) and `CoreStrings` from [Regedit.Core/Resources/Strings.resx](../../src/Regedit.Core/Resources/Strings.resx).
+
+Use `AppStrings.Settings` in C#. In XAML, declare `xmlns:loc="using:JPSoftworks.Regedit.Resources"` and use `Text="{loc:Localize Key=Settings}"`. Keep complete messages together and describe numbered placeholders in the resource comment so translators can reorder them.
+
+Use stable identifiers for comparisons, automation, storage and command syntax. For example, an omnibox item has a `GroupId` for grouping and a `Group` for the displayed heading.
+
+The default test run checks neutral fallback and resolves the XAML keys. Native AOT also needs the referenced project's satellites in `IlcSatelliteAssembly`. [Localization.targets](../../src/Localization.targets) adds them from `ReferenceSatellitePaths`. When adding languages, also review `SatelliteResourceLanguages` in `Regedit.csproj` and the Windows App SDK MUI filter in `Directory.Build.targets`.
+
+To check both catalogs in a Native AOT release, use a temporary source copy and give `AppTheme` and `InvalidRegistryFileHeader` distinctive translations for the same UI culture. Extract the x64 Release ZIP and run it under that culture. Verify the app's theme heading in Settings, then preview a disposable `.reg` file with an invalid first line and verify the Core message in Problems. A loose `Regedit.Core.resources.dll` in the ZIP alone does not establish that the native executable can load it.

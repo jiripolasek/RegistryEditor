@@ -19,11 +19,12 @@ public sealed partial class ToolView
         var notes = this.Tool == ToolKind.Notes;
         var count = this.Rows.Count;
         var selected = this.Results.SelectedItems.Count;
-        var noun = notes ? (count == 1 ? "note" : "notes") : (count == 1 ? "item" : "items");
+        var format = notes ? count == 1 ? AppStrings.NoteCountSingular : AppStrings.NoteCountPlural :
+            count == 1 ? AppStrings.ItemCountSingular : AppStrings.ItemCountPlural;
         var status = notes ? this.NotesStatusText : this.Count;
-        status.Text = $"{count:N0} {noun}"
-                      + (selected > 0 ? $" · {selected:N0} selected" : string.Empty)
-                      + (this.Tool == ToolKind.Journal ? " · Retained until removed" : string.Empty);
+        status.Text = string.Format(format, count)
+                      + (selected > 0 ? string.Format(AppStrings.SelectedCountSuffix, selected) : string.Empty)
+                      + (this.Tool == ToolKind.Journal ? AppStrings.RetainedUntilRemoved : string.Empty);
     }
 
     private void UpdateDetails()
@@ -47,23 +48,23 @@ public sealed partial class ToolView
         {
             inspect.IsEnabled = selected.Length > 0 || this.Tool == ToolKind.Notes && visible;
             inspect.IsChecked = visible;
-            inspect.Label = visible ? "Hide details" : "Show details";
+            inspect.Label = visible ? AppStrings.HideDetails : AppStrings.ShowDetails;
         }
 
         if (visible && detailTool)
         {
             if (selected.Length == 0)
             {
-                this.Details.Show("Select an item", string.Empty, "Select an item to inspect its details.");
+                this.Details.Show(AppStrings.SelectAnItem, string.Empty, AppStrings.ToolSelectItemInspectItsDetails);
             }
             else if (selected.Length > 1)
             {
                 this.Details.Show(
-                    $"{selected.Length:N0} items selected", string.Empty, this.Tool switch
+                    string.Format(AppStrings.ItemsSelected, selected.Length), string.Empty, this.Tool switch
                     {
-                        ToolKind.Journal => "Copy a script for the selected changes. Select one edit to inspect or revert it.",
-                        ToolKind.Watches => "Copy a script for the selected observations. Select one observation to inspect it.",
-                        _ => "Use the collection actions to organize these items."
+                        ToolKind.Journal => AppStrings.ToolCopyScriptSelectedChangesSelect,
+                        ToolKind.Watches => AppStrings.ToolCopyScriptSelectedObservationsSelect,
+                        _ => AppStrings.FavoritesUseCollectionActionsOrganizeThese
                     });
             }
             else
@@ -76,23 +77,24 @@ public sealed partial class ToolView
                         var conflict = this.JournalHistory.BlockingEdit(entry);
                         var views = entry.Before.Select(state => state.Scope.Location)
                             .Concat(entry.ActivityLocation is { } location ? (RegistryLocation[])[location] : [])
-                            .Select(location => location.View == RegistryView.Registry32 ? "32-bit" : "64-bit").Distinct();
+                            .Select(location => location.View).Distinct().Select(view =>
+                                view == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
                         this.Details.Show(
-                            entry.Operation, entry.Path, $"{row.Status}\n{string.Join(", ", views)}",
+                            entry.DisplayOperation, entry.Path, $"{row.Status}\n{string.Join(", ", views)}",
                             entry.Activity is not null
-                                ? (ToolComparison[])[new ToolComparison("Activity", entry.Activity, string.Empty, "Details")]
+                                ? (ToolComparison[])
+                                [new ToolComparison(AppStrings.Activity, entry.Activity, string.Empty, AppStrings.Details)]
                                 : changes.Take(30).Select(change =>
                                     changes.Count == 1
                                         ? ToolPresentation.Compare(change) with { Name = string.Empty }
                                         : ToolPresentation.Compare(change)),
-                            changes.Count > 30
-                                ? $"Showing the first 30 of {changes.Count:N0} differences. Script copying includes all selected differences."
-                                : string.Empty, entry.Time, conflict?.Reason ?? string.Empty);
+                            changes.Count > 30 ? string.Format(AppStrings.DifferencePreviewLimit, changes.Count) : string.Empty, entry.Time,
+                            conflict?.Reason ?? string.Empty);
                         break;
                     case WatchObservation observation:
                         this.Details.Show(
                             observation.Change.Change, observation.Change.Location.Address,
-                            observation.Change.Location.View == RegistryView.Registry32 ? "32-bit" : "64-bit",
+                            observation.Change.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit,
                             (ToolComparison[])[ToolPresentation.Compare(observation.Change) with { Name = string.Empty }],
                             timestamp: observation.Time);
                         break;
@@ -133,9 +135,7 @@ public sealed partial class ToolView
         this.Collection.Visibility = compactNotes ? Visibility.Collapsed : Visibility.Visible;
         var inspector = notes ? (FrameworkElement)this.NotePanel : this.Details;
         var visible = inspector.Visibility == Visibility.Visible;
-        var beside = this._docked
-                     || !this._compact
-                     && width - this.Layout.Padding.Left - this.Layout.Padding.Right >= (notes ? 760 : 1000);
+        var beside = this._docked || !this._compact && width - this.Layout.Padding.Left - this.Layout.Padding.Right >= (notes ? 760 : 1000);
         this.InspectorWidth.Width = visible && (beside || compactNotes)
             ? notes ? new GridLength(1, GridUnitType.Star) : new GridLength(285)
             : new GridLength(0);
@@ -154,7 +154,11 @@ public sealed partial class ToolView
         this.DetailsSplitter.Arrange(
             inspector, this.InspectorWidth, this.InspectorHeight, beside, visible && !compactNotes,
             () => this.ListWidth.ActualWidth + this.InspectorWidth.ActualWidth,
-            notes ? () => this.Workspace.ActualHeight - this.NotesStatusBar.ActualHeight
-                - this.Workspace.BorderThickness.Top - this.Workspace.BorderThickness.Bottom : null);
+            notes
+                ? () => this.Workspace.ActualHeight
+                        - this.NotesStatusBar.ActualHeight
+                        - this.Workspace.BorderThickness.Top
+                        - this.Workspace.BorderThickness.Bottom
+                : null);
     }
 }

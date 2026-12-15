@@ -209,16 +209,20 @@ internal static class CodeBehindMoveTests
         var current = currentHive.Child("Software");
         var reads = new List<RegistryLocation>();
         var autoRunKeys = Enumerable.Range(0, 31).Select(index => $"AutoRun{index:00}");
-        var suggestions = new RegistryAddressSuggestions(location =>
-        {
-            reads.Add(location);
-            return [..autoRunKeys.Reverse(), "RunOnce", "runAll", "xRun", "Absent", "Run"];
-        }, [], new NavigationHistory(currentHive));
+        var suggestions = new RegistryAddressSuggestions(
+            location =>
+            {
+                reads.Add(location);
+                return [..autoRunKeys.Reverse(), "RunOnce", "runAll", "xRun", "Absent", "Run"];
+            }, [], new NavigationHistory(currentHive));
         var fresh = await suggestions.SuggestAsync(string.Empty, currentHive, CancellationToken.None);
-        check(fresh.Select(item => item.Address).SequenceEqual(currentHive.GetHives().Where(root => root != currentHive).Select(root => root.Address))
-              && reads.Count == 0, "A fresh starting list shows the other hives without reading the registry");
-        check(fresh.Select(item => item.RightText).SequenceEqual(["HKCR", "HKLM", "HKU", "HKCC"])
-              && fresh.All(item => item is { Group: "Hives", IconGlyph: "\uE8B7" }),
+        check(
+            fresh.Select(item => item.Address)
+                .SequenceEqual(currentHive.GetHives().Where(root => root != currentHive).Select(root => root.Address))
+            && reads.Count == 0, "A fresh starting list shows the other hives without reading the registry");
+        check(
+            fresh.Select(item => item.RightText).SequenceEqual(["HKCR", "HKLM", "HKU", "HKCC"])
+            && fresh.All(item => item is { Group: "Hives", IconGlyph: "\uE8B7" }),
             "A fresh profile groups hive aliases under Hives without promoting an arbitrary row");
         var roots = await suggestions.SuggestAsync("hkc", current, CancellationToken.None);
         var expected = RegistryLocation.Roots.Where(root =>
@@ -273,69 +277,94 @@ internal static class CodeBehindMoveTests
             new("Startup", run.Address),
             new("Second name", run.Address)
         };
-        var suggestions = new RegistryAddressSuggestions(_ => throw new InvalidOperationException("Unexpected registry read"), favorites, history);
+        var suggestions = new RegistryAddressSuggestions(
+            _ => throw new InvalidOperationException("Unexpected registry read"), favorites, history);
         var matches = await suggestions.SuggestAsync("rUn", current, CancellationToken.None);
-        check(matches.Select(item => item.Label).SequenceEqual(["Startup", "run backup", "Runner", "Nightly run", "Diagnostics"])
-              && matches[0].Detail == run.Address && matches.All(item => item.Command is null),
+        check(
+            matches.Select(item => item.Label).SequenceEqual(["Startup", "run backup", "Runner", "Nightly run", "Diagnostics"])
+            && matches[0].Detail == run.Address
+            && matches.All(item => item.Command is null),
             "Names and leaves outrank path matches, and a favorite and a differently cased history visit share one address row");
-        check(matches.Take(2).All(item => item is { Group: "Suggestions", IconGlyph: "\uE734" })
-              && matches.Where(item => item.Group == "Favorites").Select(item => item.Label).SequenceEqual(["Nightly run"])
-              && matches.Where(item => item.Group == "History").Select(item => item.Label).SequenceEqual(["Runner", "Diagnostics"]),
+        check(
+            matches.Take(2).All(item => item is { Group: "Suggestions", IconGlyph: "\uE734" })
+            && matches.Where(item => item.Group == "Favorites").Select(item => item.Label).SequenceEqual(["Nightly run"])
+            && matches.Where(item => item.Group == "History").Select(item => item.Label).SequenceEqual(["Runner", "Diagnostics"]),
             "A plain search promotes two distinct matches with their source icons and groups the remaining destinations by source");
+        check(
+            matches.Select(item => item.GroupId).SequenceEqual(["Suggestions", "Suggestions", "History", "Favorites", "History"]),
+            "Promoted rows and remaining destinations have stable group identifiers");
         var roots = await suggestions.SuggestAsync("HKCU", current, CancellationToken.None);
-        check(roots.Select(item => item.Label).SequenceEqual(["HKEY_CURRENT_USER", "HKCU tools"]),
+        check(
+            roots.Select(item => item.Label).SequenceEqual(["HKEY_CURRENT_USER", "HKCU tools"]),
             "A hive alias wins over a bookmark to the same hive and favorites mentioning the alias");
 
         var otherView = await suggestions.SuggestAsync("run", current with { View = RegistryView.Registry32 }, CancellationToken.None);
         var remoteRun = await suggestions.SuggestAsync("run", remote with { Machine = "server" }, CancellationToken.None);
-        check(otherView is [{ Label: "32-bit run" }] && remoteRun is [{ Label: "Remote run" }] && remoteRun[0].Address == remote.Address,
+        check(
+            otherView is [{ Label: "32-bit run" }] && remoteRun is [{ Label: "Remote run" }] && remoteRun[0].Address == remote.Address,
             "Ordinary suggestions preserve the active view and machine and omit other computers");
         var remoteHives = await suggestions.SuggestAsync("HK", remote, CancellationToken.None);
-        check(remoteHives.Take(2).Select(item => item.Address).SequenceEqual(remote.GetHives().Select(hive => hive.Address)),
+        check(
+            remoteHives.Take(2).Select(item => item.Address).SequenceEqual(remote.GetHives().Select(hive => hive.Address)),
             "Bare hive aliases on a remote computer offer its supported machine-qualified addresses");
         var explicitRoot = await suggestions.SuggestAsync(@"Computer\HKCU", remote, CancellationToken.None);
         check(explicitRoot is [{ Address: "HKEY_CURRENT_USER" }], "An explicit Computer path completes local hives");
         var starting = await suggestions.SuggestAsync(string.Empty, current, CancellationToken.None);
         var secondName = await suggestions.SuggestAsync("Second name", current, CancellationToken.None);
-        check(starting.Concat(matches).All(item => item.ActionsKey == favorites.FirstOrDefault(favorite => favorite.Name == item.Label)?.Id)
-              && secondName.Single().ActionsKey == favorites[^1].Id,
+        check(
+            starting.Concat(matches).All(item => item.ActionsKey == favorites.FirstOrDefault(favorite => favorite.Name == item.Label)?.Id)
+            && secondName.Single().ActionsKey == favorites[^1].Id,
             "Favorite actions follow the displayed bookmark ID through promotion, ranking and same-address duplicates");
 
         var personal = starting.TakeWhile(item => item.Group != "Hives").ToArray();
-        check(personal.Select(item => item.Label).SequenceEqual(["Startup", "Diagnostics", "Runner", "run backup", "Nightly run",
-                  "HKCU bookmark", "HKCU tools", "Editor"])
-              && starting.All(item => item.Command is null),
+        check(
+            personal.Select(item => item.Label).SequenceEqual(
+            [
+                "Startup", "Diagnostics", "Runner", "run backup", "Nightly run",
+                "HKCU bookmark", "HKCU tools", "Editor"
+            ])
+            && starting.All(item => item.Command is null),
             "A bookmarked visit appears once with its first saved name, even beyond the five other favorites");
-        check(starting[0].Address == history.GetNearbyLocations().First().Address && starting[0].Detail == starting[0].Address
-              && personal.Take(3).Select(item => item.IconGlyph).SequenceEqual(["\uE734", "\uE81C", "\uE81C"])
-              && personal.Take(3).Select(item => item.Group).SequenceEqual(["Suggestions", "Suggestions", "History"])
-              && personal.Skip(3).All(item => item is { Group: "Favorites", IconGlyph: "\uE734" })
-              && starting.Take(5).All(item => item.RightText is null) && starting[5].RightText == "HKCU",
+        check(
+            starting[0].Address == history.GetNearbyLocations().First().Address
+            && starting[0].Detail == starting[0].Address
+            && personal.Take(3).Select(item => item.IconGlyph).SequenceEqual(["\uE734", "\uE81C", "\uE81C"])
+            && personal.Take(3).Select(item => item.Group).SequenceEqual(["Suggestions", "Suggestions", "History"])
+            && personal.Skip(3).All(item => item is { Group: "Favorites", IconGlyph: "\uE734" })
+            && starting.Take(5).All(item => item.RightText is null)
+            && starting[5].RightText == "HKCU",
             "Starting rows distinguish history and favorites and show hive aliases even for named bookmarks");
         var remoteStart = await suggestions.SuggestAsync(string.Empty, remote, CancellationToken.None);
-        check(remoteStart.Select(item => item.Address).SequenceEqual(remote.GetHives().Select(root => root.Address))
-              && remoteStart.Select(item => item.RightText).SequenceEqual(["HKLM", "HKU"]),
+        check(
+            remoteStart.Select(item => item.Address).SequenceEqual(remote.GetHives().Select(root => root.Address))
+            && remoteStart.Select(item => item.RightText).SequenceEqual(["HKLM", "HKU"]),
             "Starting suggestions exclude the current key and other machines, then fill remaining places with hives");
-        var viewStart = await suggestions.SuggestAsync(string.Empty, current with { View = RegistryView.Registry32 }, CancellationToken.None);
-        check(viewStart.Select(item => item.Label).SequenceEqual(new[] { "32-bit run" }.Concat(current.GetHives().Select(hive => hive.Name))),
+        var viewStart = await suggestions.SuggestAsync(
+            string.Empty, current with { View = RegistryView.Registry32 }, CancellationToken.None);
+        check(
+            viewStart.Select(item => item.Label).SequenceEqual(new[] { "32-bit run" }.Concat(current.GetHives().Select(hive => hive.Name))),
             "Only a favorite from the active registry view shares the starting list with its hives");
 
         favorites.Add(new Favorite("HKC", current.Child("Settings").Address));
         var exactFavorite = await suggestions.SuggestAsync("hkc", current, CancellationToken.None);
-        check(exactFavorite[0] is { Label: "HKC", Group: "Suggestions" }
-              && exactFavorite[1] is { RightText: "HKCR", Group: "Suggestions" }
-              && exactFavorite[2] is { RightText: "HKCU", Group: "Hives" },
+        check(
+            exactFavorite[0] is { Label: "HKC", Group: "Suggestions" }
+            && exactFavorite[1] is { RightText: "HKCR", Group: "Suggestions" }
+            && exactFavorite[2] is { RightText: "HKCU", Group: "Hives" },
             "An exact favorite name outranks partial hive aliases, and equally ranked hives retain their navigation order");
         favorites.AddRange(Enumerable.Range(0, 35).Select(index => new Favorite("Limit entry", current.Child($"Key{index:00}").Address)));
         favorites.AddRange(Enumerable.Range(0, 31).Select(_ => new Favorite("Limit", current.Child("Winner").Address)));
         var limited = await suggestions.SuggestAsync("limit", current, CancellationToken.None);
-        check(limited.Count == 30 && limited[0].Label == "Limit" && limited[^1].Address == current.Child("Key28").Address,
+        check(
+            limited.Count == 30 && limited[0].Label == "Limit" && limited[^1].Address == current.Child("Key28").Address,
             "The best bare-word matches survive the combined limit and equal labels are ordered by full address");
 
         history.MoveTo(2);
         var nearby = await suggestions.SuggestAsync(string.Empty, history.Current, CancellationToken.None);
-        check(nearby.Take(3).Select(item => item.Address).SequenceEqual([run.Address, current.Address, current.Child("Runner").Address],
-                  StringComparer.OrdinalIgnoreCase) && nearby.Take(3).Select(item => item.Group).SequenceEqual(["Suggestions", "Suggestions", "History"]),
+        check(
+            nearby.Take(3).Select(item => item.Address).SequenceEqual(
+                [run.Address, current.Address, current.Child("Runner").Address], StringComparer.OrdinalIgnoreCase)
+            && nearby.Take(3).Select(item => item.Group).SequenceEqual(["Suggestions", "Suggestions", "History"]),
             "A bookmarked visit is promoted ahead of the other nearby visits, with Back first on a distance tie");
 
         for (var index = 0; index < 7; index++)
@@ -344,10 +373,11 @@ internal static class CodeBehindMoveTests
         }
 
         var full = await suggestions.SuggestAsync(string.Empty, history.Current, CancellationToken.None);
-        check(full.Take(5).Select(item => item.Label).SequenceEqual(["Visit5", "Visit4", "Visit3", "Visit2", "Visit1"])
-              && full.Count(item => item.Group == "Favorites") == 5
-              && full.Where(item => item.Group == "Hives").Select(item => item.RightText).SequenceEqual(["HKCR", "HKLM", "HKU", "HKCC"])
-              && full.DistinctBy(item => item.Address, StringComparer.OrdinalIgnoreCase).Count() == full.Count,
+        check(
+            full.Take(5).Select(item => item.Label).SequenceEqual(["Visit5", "Visit4", "Visit3", "Visit2", "Visit1"])
+            && full.Count(item => item.Group == "Favorites") == 5
+            && full.Where(item => item.Group == "Hives").Select(item => item.RightText).SequenceEqual(["HKCR", "HKLM", "HKU", "HKCC"])
+            && full.DistinctBy(item => item.Address, StringComparer.OrdinalIgnoreCase).Count() == full.Count,
             "Five recent visits and five additional favorites leave every other hive available as a distinct starting destination");
     }
 

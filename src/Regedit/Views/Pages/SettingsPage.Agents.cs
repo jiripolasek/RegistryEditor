@@ -47,32 +47,26 @@ public sealed partial class SettingsPage
     {
         var saved = this.ViewModel.AgentChatShortcut;
         var candidate = saved;
-        var recorder = new TextBox
-        {
-            IsReadOnly = true,
-            Text = this.ViewModel.AgentChatShortcutLabel
-        };
-        AutomationProperties.SetName(recorder, "Agent chat shortcut");
+        var recorder = new TextBox { IsReadOnly = true, Text = this.ViewModel.AgentChatShortcutLabel };
+        AutomationProperties.SetName(recorder, AppStrings.AgentChatShortcut);
         AutomationProperties.SetAutomationId(recorder, "RecordAgentChatShortcut");
         var status = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Warning };
         var dialog = new ContentDialog
         {
-            Title = "Open Agent chat shortcut",
+            Title = AppStrings.OpenAgentChatShortcut,
             Content = new StackPanel { Spacing = 8, Children = { recorder, status } },
-            PrimaryButtonText = "Save",
-            SecondaryButtonText = "Reset to default",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = AppStrings.Save,
+            SecondaryButtonText = AppStrings.ResetToDefault,
+            CloseButtonText = AppStrings.Cancel,
             IsPrimaryButtonEnabled = false,
             IsSecondaryButtonEnabled = saved is not null
         };
         dialog.Opened += (_, _) => recorder.Focus(FocusState.Keyboard);
         recorder.PreviewKeyDown += (_, args) =>
         {
-            if (args.Key is VirtualKey.Tab or VirtualKey.Escape or VirtualKey.Enter
-                or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl
-                or VirtualKey.Menu or VirtualKey.LeftMenu or VirtualKey.RightMenu
-                or VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift
-                or VirtualKey.LeftWindows or VirtualKey.RightWindows)
+            if (args.Key is VirtualKey.Tab or VirtualKey.Escape or VirtualKey.Enter or VirtualKey.Control or VirtualKey.LeftControl
+                or VirtualKey.RightControl or VirtualKey.Menu or VirtualKey.LeftMenu or VirtualKey.RightMenu or VirtualKey.Shift
+                or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.LeftWindows or VirtualKey.RightWindows)
             {
                 return;
             }
@@ -80,7 +74,7 @@ public sealed partial class SettingsPage
             args.Handled = true;
             var shortcut = new AgentChatShortcut((ConsoleKey)args.Key, RegistryKeyboardShortcuts.Modifiers);
             var error = RegistryKeyboardShortcuts.IsWindowsDown || RegistryKeyboardShortcuts.IsAltGraphDown
-                ? "Try a function key, or hold Ctrl with a letter or number."
+                ? AppStrings.SettingsTryFunctionKeyHoldCtrl
                 : shortcut.ValidationError();
             status.Message = error ?? string.Empty;
             status.IsOpen = error is not null;
@@ -105,10 +99,10 @@ public sealed partial class SettingsPage
 
     private StackPanel CreateRegistryAccessSettings(AgentChatStore store)
     {
-        const string title = "Registry access";
+        var title = AppStrings.RegistryAccess;
         var picker = new ComboBox
         {
-            ItemsSource = new[] { "Ask before expanding", "Stay within context", "Allow all local registry reads" }
+            ItemsSource = new[] { AppStrings.AskBeforeExpanding, AppStrings.StayWithinContext, AppStrings.AllowAllLocalRegistryReads }
         };
         this._registryAccessPicker = picker;
         AutomationProperties.SetName(picker, title);
@@ -164,8 +158,8 @@ public sealed partial class SettingsPage
 
         void UpdateDescription() =>
             card.Description = saved == AgentRegistryAccess.AllowAllLocalReads
-                ? "All agents can read accessible local keys in both registry views. Only you can apply proposed changes after review."
-                : "Shared by all agents. Registry access is read-only. Only you can apply proposed changes after review.";
+                ? AppStrings.SettingsAllAgentsCanReadAccessible
+                : AppStrings.SettingsSharedByAllAgentsRegistry;
 
         void ShowError(Exception ex)
         {
@@ -176,16 +170,16 @@ public sealed partial class SettingsPage
 
     private static SettingsCard CreateAgentInstructionsSettings(AgentChatStore store)
     {
-        const string title = "Custom instructions";
+        var title = AppStrings.CustomInstructions;
         var editor = CreateInstructionsEditor("AgentInstructions");
-        var save = new Button { Content = "Save instructions", IsEnabled = false };
+        var save = new Button { Content = AppStrings.SaveInstructions, IsEnabled = false };
         var status = new InfoBar { IsClosable = false };
         AutomationProperties.SetName(editor, title);
         AutomationProperties.SetAutomationId(save, "SaveAgentInstructions");
         var card = new SettingsCard
         {
             Header = title,
-            Description = "Included with chat messages to all agents.",
+            Description = AppStrings.SettingsIncludedChatMessagesAllAgents,
             ContentAlignment = ContentAlignment.Vertical,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel { Spacing = 8, Children = { editor, save, status } }
@@ -226,7 +220,7 @@ public sealed partial class SettingsPage
                 store.SaveInstructions(instructions);
                 saved = instructions;
                 save.IsEnabled = false;
-                ShowStatus("Instructions saved.", InfoBarSeverity.Success);
+                ShowStatus(AppStrings.InstructionsSaved, InfoBarSeverity.Success);
             }
             catch (Exception ex) when (IsAgentSettingsError(ex))
             {
@@ -252,45 +246,51 @@ public sealed partial class SettingsPage
         AutomationProperties.SetAutomationId(expander, id);
         var executable = new TextBox
         {
-            Header = provider.Id == AgentProvider.Copilot ? "CLI executable path" : "ACP adapter path",
-            PlaceholderText = "Detect automatically",
+            Header = provider.Id == AgentProvider.Copilot ? AppStrings.CLIExecutablePath : AppStrings.ACPAdapterPath,
+            PlaceholderText = AppStrings.DetectAutomatically,
             MaxLength = 1024
         };
-        var model = new TextBox { Header = "Default model ID", PlaceholderText = "Provider default", MaxLength = 128 };
-        var effort = new TextBox { Header = "Default reasoning effort ID", PlaceholderText = "Model default", MaxLength = 64 };
-        var instructions = CreateInstructionsEditor(id + "Instructions", header: "Additional instructions");
-        var useByok = new CheckBox { Content = "Bring your own key (BYOK)" };
+        var model = new TextBox { Header = AppStrings.DefaultModelID, PlaceholderText = AppStrings.ProviderDefault, MaxLength = 128 };
+        var effort = new TextBox
+        {
+            Header = AppStrings.DefaultReasoningEffortID, PlaceholderText = AppStrings.ModelDefault, MaxLength = 64
+        };
+        var instructions = CreateInstructionsEditor(id + "Instructions", header: AppStrings.AdditionalInstructions);
+        var useByok = new CheckBox { Content = AppStrings.BringYourOwnKeyBYOK };
         var apiUrl = new TextBox
         {
             Header = provider.Id switch
             {
-                AgentProvider.Copilot => "OpenAI-compatible API base URL",
-                AgentProvider.Codex => "Responses API base URL",
-                _ => "Anthropic API base URL"
+                AgentProvider.Copilot => AppStrings.OpenAICompatibleAPIBaseURL,
+                AgentProvider.Codex => AppStrings.ResponsesAPIBaseURL,
+                _ => AppStrings.AnthropicAPIBaseURL
             },
             PlaceholderText = provider.DefaultApiBaseUrl,
             MaxLength = 1024
         };
         var apiModel = new TextBox
         {
-            Header = "API model ID",
+            Header = AppStrings.APIModelID,
             MaxLength = 128,
             Visibility = provider.Id == AgentProvider.Copilot ? Visibility.Visible : Visibility.Collapsed
         };
         var apiFormat = new ComboBox
         {
-            Header = "API format",
-            ItemsSource = new[] { "Chat Completions", "Responses" },
+            Header = AppStrings.APIFormat,
+            ItemsSource = new[] { AppStrings.ChatCompletions, AppStrings.Responses },
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Visibility = apiModel.Visibility
         };
-        var password = new PasswordBox { Header = "API key", MaxLength = 4096, PasswordRevealMode = PasswordRevealMode.Hidden };
+        var password = new PasswordBox
+        {
+            Header = AppStrings.SettingsAPIKey, MaxLength = 4096, PasswordRevealMode = PasswordRevealMode.Hidden
+        };
         var apiFields = new StackPanel
         {
             Spacing = 8, Visibility = Visibility.Collapsed, Children = { apiUrl, apiFormat, apiModel, password }
         };
-        var save = new Button { Content = "Save", IsEnabled = false };
+        var save = new Button { Content = AppStrings.Save, IsEnabled = false };
         var status = new InfoBar { IsClosable = false };
         AgentProviderSettings? saved = null;
         AutomationProperties.SetAutomationId(executable, id + "Path");
@@ -303,7 +303,7 @@ public sealed partial class SettingsPage
         AutomationProperties.SetAutomationId(password, id + "ApiKey");
         AutomationProperties.SetAutomationId(save, id + "Save");
         AutomationProperties.SetAutomationId(status, id + "Status");
-        AutomationProperties.SetName(save, $"Save {provider.Name} settings");
+        AutomationProperties.SetName(save, string.Format(AppStrings.SaveSettingsFormat, provider.Name));
         var connection = CreateAgentConnectionTest(provider, id, ReadTestSettings, executable, model, apiModel, apiUrl, password);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { save, connection.Button } };
         var card = new SettingsCard
@@ -368,7 +368,7 @@ public sealed partial class SettingsPage
             var edited = ReadInputs(original);
             if (edited.Executable != original.Executable && edited.Executable is { } path && !provider.IsExecutablePath(path))
             {
-                ShowStatus("Enter the full path of an installed executable.", InfoBarSeverity.Error);
+                ShowStatus(AppStrings.SettingsEnterFullPathInstalledExecutable, InfoBarSeverity.Error);
                 executable.Focus(FocusState.Programmatic);
                 return;
             }
@@ -389,7 +389,7 @@ public sealed partial class SettingsPage
                         {
                             if (changeByok && latest.Byok != original.Byok)
                             {
-                                throw new IOException("BYOK settings changed in another window. Reopen Settings and apply your changes.");
+                                throw new IOException(AppStrings.SettingsBYOKSettingsChangedAnotherWindow);
                             }
 
                             return latest with
@@ -401,7 +401,7 @@ public sealed partial class SettingsPage
                                 Byok = changeByok ? edited.Byok : latest.Byok
                             };
                         }));
-                ShowStatus("Settings saved.", InfoBarSeverity.Success);
+                ShowStatus(AppStrings.SettingsSaved, InfoBarSeverity.Success);
             }
             catch (Exception ex) when (IsAgentSettingsError(ex))
             {
@@ -422,7 +422,7 @@ public sealed partial class SettingsPage
             var key = settings.Byok is null ? null : OptionalAgentSetting(password.Password);
             if (key?.Any(char.IsControl) == true)
             {
-                throw new ArgumentException("Enter the API key on a single line.");
+                throw new ArgumentException(AppStrings.SettingsEnterAPIKeySingleLine);
             }
 
             return key;
@@ -440,7 +440,7 @@ public sealed partial class SettingsPage
                 && provider.GetApiEndpoint(previous).GetLeftPart(UriPartial.Authority)
                 != provider.GetApiEndpoint(byok).GetLeftPart(UriPartial.Authority))
             {
-                throw new ArgumentException("Enter an API key for the new host. To clear a saved key, turn off BYOK and save.");
+                throw new ArgumentException(AppStrings.SettingsEnterAPIKeyNewHost);
             }
 
             return edited with
@@ -476,9 +476,7 @@ public sealed partial class SettingsPage
             var useApiModel = provider.Id == AgentProvider.Copilot && useByok.IsChecked == true;
             apiFields.Visibility = useByok.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             model.Visibility = useApiModel ? Visibility.Collapsed : Visibility.Visible;
-            card.Description = useApiModel
-                ? "Use the model ID your API endpoint expects."
-                : "Leave the model blank to reuse the last model used with this agent.";
+            card.Description = useApiModel ? AppStrings.SettingsUseModelIDAPIEndpoint : AppStrings.SettingsLeaveModelBlankReuseLast;
             save.IsEnabled = HasEdits();
             if (save.IsEnabled)
             {
@@ -490,7 +488,9 @@ public sealed partial class SettingsPage
         {
             saved = settings;
             executable.Text = settings.Executable ?? string.Empty;
-            model.PlaceholderText = settings.LastModelId is { } last ? $"Last used: {last}" : "Provider default";
+            model.PlaceholderText = settings.LastModelId is { } last
+                ? string.Format(AppStrings.LastUsedModel, last)
+                : AppStrings.ProviderDefault;
             model.Text = settings.Model ?? string.Empty;
             effort.Text = settings.Effort ?? string.Empty;
             instructions.Text = settings.Instructions ?? string.Empty;
@@ -499,8 +499,9 @@ public sealed partial class SettingsPage
             apiModel.Text = settings.Byok?.Model ?? string.Empty;
             apiFormat.SelectedIndex = settings.Byok?.UseResponsesApi == true ? 1 : 0;
             password.Password = string.Empty;
-            password.PlaceholderText = settings.Byok?.ProtectedKey is not null ? "Leave blank to keep the saved key" :
-                provider.Id == AgentProvider.Claude ? "Enter your Anthropic API key" : "Optional for endpoints without authentication";
+            password.PlaceholderText = settings.Byok?.ProtectedKey is not null ? AppStrings.SettingsLeaveBlankKeepSavedKey :
+                provider.Id == AgentProvider.Claude ? AppStrings.EnterYourAnthropicAPIKey :
+                AppStrings.SettingsOptionalEndpointsWithoutAuthentication;
             UpdateEditState();
         }
 

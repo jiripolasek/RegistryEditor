@@ -55,7 +55,7 @@ internal static class NetworkRegistryConnection
         using var token = PromptForCredentials(owner, computer);
         if (token is null)
         {
-            throw new OperationCanceledException("The connection was canceled.");
+            throw new OperationCanceledException(AppStrings.TheConnectionWasCanceled);
         }
 
         await RemoteRegistryCredentials.AuthenticateAsync(computer, token, connect);
@@ -67,8 +67,8 @@ internal static class NetworkRegistryConnection
         uint authenticationSize = 0;
         try
         {
-            fixed (char* message = $"Enter an account with registry access on {computer}.")
-            fixed (char* caption = "Connect network registry")
+            fixed (char* message = string.Format(AppStrings.NetworkRegistryCredentials, computer))
+            fixed (char* caption = AppStrings.ConnectNetworkRegistry)
             {
                 var info = new CREDUI_INFOW
                 {

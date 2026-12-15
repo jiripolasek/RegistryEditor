@@ -46,15 +46,19 @@ public sealed class NoteDraft : ObservableObject
     public string Title => this.ValueName switch
     {
         null => this.Location.Name,
-        "" => "(Default)",
+        "" => AppStrings.DefaultValueName,
         var name => name
     };
 
-    public string Kind => this.Target.MatchRule is not null ? "Match rule" :
-        this.ValueName is null ? "Key note" : "Value note";
+    public string Kind => this.Target.MatchRule is not null ? AppStrings.MatchRule :
+        this.ValueName is null ? AppStrings.KeyNote : AppStrings.ValueNote;
+
+    internal string DeleteConfirmation => string.Format(
+        this.Target.MatchRule is not null ? AppStrings.ConfirmDeleteMatchRule :
+        this.ValueName is null ? AppStrings.ConfirmDeleteKeyNote : AppStrings.ConfirmDeleteValueNote, this.Title);
 
     internal string RuleSummary => this.Target.MatchRule is { } rule
-        ? this.Location.Name + " and subkeys" + rule.Describe()
+        ? string.Format(AppStrings.KeyAndSubkeys, this.Location.Name, rule.Describe())
         : string.Empty;
 
     public string Text
@@ -77,33 +81,6 @@ public sealed class NoteDraft : ObservableObject
             }
 
             this.SetText(value);
-        }
-    }
-
-    private void SetText(string text)
-    {
-        if (this.SetProperty(ref this._text, text, nameof(this.Text)))
-        {
-            this.OnPropertyChanged(nameof(this.IsDirty));
-            this.OnPropertyChanged(nameof(this.HasContent));
-            this.OnPropertyChanged(nameof(this.CanUndoDelete));
-        }
-    }
-
-    internal void ReloadSaved(KeyNote? note)
-    {
-        if (note is not null)
-        {
-            this.Target = note with { Text = string.Empty };
-        }
-
-        var text = note?.Text ?? string.Empty;
-        if (this._text != text)
-        {
-            this._savedText = text;
-            this._deletedText = null;
-            this.SaveError = null;
-            this.SetText(text);
         }
     }
 
@@ -137,6 +114,33 @@ public sealed class NoteDraft : ObservableObject
         this._text = note.Text;
         this._savedText = note.Text;
         this._target = note with { Text = string.Empty };
+    }
+
+    private void SetText(string text)
+    {
+        if (this.SetProperty(ref this._text, text, nameof(this.Text)))
+        {
+            this.OnPropertyChanged(nameof(this.IsDirty));
+            this.OnPropertyChanged(nameof(this.HasContent));
+            this.OnPropertyChanged(nameof(this.CanUndoDelete));
+        }
+    }
+
+    internal void ReloadSaved(KeyNote? note)
+    {
+        if (note is not null)
+        {
+            this.Target = note with { Text = string.Empty };
+        }
+
+        var text = note?.Text ?? string.Empty;
+        if (this._text != text)
+        {
+            this._savedText = text;
+            this._deletedText = null;
+            this.SaveError = null;
+            this.SetText(text);
+        }
     }
 
     public bool Matches(RegistryLocation location)

@@ -55,7 +55,8 @@ internal sealed partial class MainWindowViewModel
         var browser = destination.Browser;
         if (search.SelectNext() is not { } match)
         {
-            browser.Search.ReportStatus($"{search.Title} · " + (search.IsBusy ? "Searching for more matches…" : "No more results."));
+            browser.Search.ReportStatus(
+                $"{search.Title} · " + (search.IsBusy ? AppStrings.SearchingForMoreMatchesEllipsis : AppStrings.NoMoreResults));
             return;
         }
 

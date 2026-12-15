@@ -54,16 +54,12 @@ internal sealed record AgentProviderInfo(
 {
     internal static AgentProviderInfo[] All { get; } =
     [
+        new(AgentProvider.Copilot, "GitHub Copilot", "copilot", AppStrings.AgentProvidersInstallGitHubCopilotCLIRun),
         new(
-            AgentProvider.Copilot, "GitHub Copilot", "copilot",
-            "Install GitHub Copilot CLI and run copilot login, or set the path to your existing installation in Settings → Agents."),
-        new(
-            AgentProvider.Codex, "Codex", "codex-acp",
-            "Install Codex and sign in, or set the path to an installed ACP adapter in Settings → Agents.", "read-only", "codex",
+            AgentProvider.Codex, "Codex", "codex-acp", AppStrings.AgentProvidersInstallCodexSignSetPath, "read-only", "codex",
             "@agentclientprotocol/codex-acp@1.1.13"),
         new(
-            AgentProvider.Claude, "Claude Code", "claude-agent-acp",
-            "Install Claude Code and sign in, or set the path to an installed ACP adapter in Settings → Agents.", "plan", "claude",
+            AgentProvider.Claude, "Claude Code", "claude-agent-acp", AppStrings.AgentProvidersInstallClaudeCodeSignSet, "plan", "claude",
             "@agentclientprotocol/claude-agent-acp@0.65.0")
     ];
 
@@ -73,8 +69,10 @@ internal sealed record AgentProviderInfo(
 
     internal static AgentProviderInfo For(AgentProvider provider) => All.First(info => info.Id == provider);
 
-    internal static AgentProviderInfo Custom(Guid id, string name = "Custom agent") =>
-        new(AgentProvider.Custom, name, string.Empty, "Configure this ACP agent in Settings → Agents.", CustomId: id);
+    internal static AgentProviderInfo Custom(Guid id, string? name = null) =>
+        new(
+            AgentProvider.Custom, name ?? AppStrings.CustomAgent, string.Empty, AppStrings.AgentProvidersConfigureACPAgentSettingsAgents,
+            CustomId: id);
 
     internal bool IsSameAgent(AgentProviderInfo other) => this.Id == other.Id && this.CustomId == other.CustomId;
 
@@ -91,7 +89,7 @@ internal sealed record AgentProviderInfo(
             || uri.Query.Length > 0
             || uri.Fragment.Length > 0)
         {
-            throw new ArgumentException("Enter an HTTPS API base URL or an HTTP loopback URL, without credentials or a query string.");
+            throw new ArgumentException(AppStrings.AgentProvidersEnterHTTPSAPIBaseURL);
         }
 
         return uri;
@@ -102,12 +100,12 @@ internal sealed record AgentProviderInfo(
         _ = this.GetApiEndpoint(byok);
         if (this.Id == AgentProvider.Copilot && (string.IsNullOrWhiteSpace(byok.Model) || byok.Model.Any(char.IsControl)))
         {
-            throw new ArgumentException("Enter the model ID your API endpoint expects.");
+            throw new ArgumentException(AppStrings.AgentProvidersEnterModelIDAPIEndpoint);
         }
 
         if (this.Id == AgentProvider.Claude && !hasKey)
         {
-            throw new ArgumentException("Enter an Anthropic API key.");
+            throw new ArgumentException(AppStrings.EnterAnAnthropicAPIKey);
         }
     }
 
@@ -119,7 +117,7 @@ internal sealed record AgentProviderInfo(
         {
             return this.IsExecutablePath(configuredPath)
                 ? (configuredPath, false, null)
-                : (null, false, $"Set the path to an installed {this.Name} executable in Settings → Agents.");
+                : (null, false, string.Format(AppStrings.AgentExecutableRequired, this.Name));
         }
 
         if (this.Id == AgentProvider.Custom)
@@ -136,8 +134,8 @@ internal sealed record AgentProviderInfo(
         if (this.NativeCommand is { } native && this.FindCommand(native, searchDirectories) is not null)
         {
             return this.FindCommand("npx", searchDirectories) is { } npx
-                ? (npx, true, $"{this.Name} detected. Set up its ACP adapter to connect. The first connection may download it using npm.")
-                : (null, false, $"{this.Name} detected. Install Node.js for adapter setup or set the adapter path in Settings → Agents.");
+                ? (npx, true, string.Format(AppStrings.AgentAdapterDetected, this.Name))
+                : (null, false, string.Format(AppStrings.AgentAdapterNeedsNode, this.Name));
         }
 
         return (null, false, this.Setup);
@@ -166,10 +164,10 @@ internal sealed record AgentProviderInfo(
     {
         if (!this.IsExecutablePath(executable))
         {
-            throw new FileNotFoundException($"Choose an installed {this.Name} executable.");
+            throw new FileNotFoundException(string.Format(AppStrings.ChooseAgentExecutable, this.Name));
         }
 
-        var package = useNpx ? this.AdapterPackage ?? throw new InvalidOperationException("This provider has no npm adapter.") : null;
+        var package = useNpx ? this.AdapterPackage ?? throw new InvalidOperationException(AppStrings.ThisProviderHasNoNpmAdapter) : null;
         var shim = Path.GetExtension(executable).Equals(".cmd", StringComparison.OrdinalIgnoreCase);
         if (this.Id == AgentProvider.Custom)
         {
@@ -242,12 +240,12 @@ internal sealed record AgentProviderInfo(
     {
         if (string.IsNullOrWhiteSpace(settings.Name) || settings.Name.Any(char.IsControl))
         {
-            throw new ArgumentException("Enter a name for the agent.");
+            throw new ArgumentException(AppStrings.EnterANameForTheAgent);
         }
 
         if (settings.Executable is not { } executable || !this.IsExecutablePath(executable))
         {
-            throw new ArgumentException("Enter the full path to an installed ACP executable (.exe or .cmd).");
+            throw new ArgumentException(AppStrings.AgentProvidersEnterFullPathInstalledACP);
         }
 
         ValidateCustomArguments(executable, settings.Arguments);
@@ -257,12 +255,12 @@ internal sealed record AgentProviderInfo(
     {
         if (arguments?.Any(character => char.IsControl(character) && character != '\t') == true)
         {
-            throw new ArgumentException("Enter the launch arguments on one line.");
+            throw new ArgumentException(AppStrings.AgentProvidersEnterLaunchArgumentsOneLine);
         }
 
         if (!string.IsNullOrWhiteSpace(arguments) && Path.GetExtension(executable).Equals(".cmd", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("To pass launch arguments, choose the executable that runs the .cmd adapter.");
+            throw new ArgumentException(AppStrings.AgentProvidersPassLaunchArgumentsChooseExecutable);
         }
     }
 

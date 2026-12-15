@@ -15,12 +15,12 @@ namespace JPSoftworks.Regedit.Services;
 
 internal sealed record InspectionVisit(RegistryLocation Location, string ValueName, DateTimeOffset LastInspectedUtc)
 {
-    public string DisplayName => this.ValueName.Length == 0 ? "(Default)" : this.ValueName;
+    public string DisplayName => this.ValueName.Length == 0 ? AppStrings.DefaultValueName : this.ValueName;
 
     public string Address => this.Location.Address;
 
     public string Details =>
-        $"{(this.Location.View == RegistryView.Registry32 ? "32-bit" : "64-bit")} · {this.LastInspectedUtc.LocalDateTime:g}";
+        $"{(this.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)} · {this.LastInspectedUtc.LocalDateTime:g}";
 }
 
 internal sealed record InspectionHistory(bool IsRecording, InspectionVisit[] Visits);
@@ -35,10 +35,22 @@ internal sealed class InspectionHistoryStore(string path, ILogger<InspectionHist
     private Task _lastUpdate = Task.CompletedTask;
     private bool _disposed;
 
+    public void Dispose()
+    {
+        Task pending;
+        lock (this._gate)
+        {
+            this._disposed = true;
+            pending = this._lastUpdate;
+        }
+
+        pending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing).GetAwaiter().GetResult();
+    }
+
     internal Task<InspectionHistory> ReadAsync() => this.UpdateAsync((history, _) => history);
 
-    internal Task<InspectionHistory> SetRecordingAsync(bool enabled) => this.UpdateAsync((history, _) =>
-        history.IsRecording == enabled ? history : history with { IsRecording = enabled }, create: enabled);
+    internal Task<InspectionHistory> SetRecordingAsync(bool enabled) => this.UpdateAsync(
+        (history, _) => history.IsRecording == enabled ? history : history with { IsRecording = enabled }, create: enabled);
 
     internal Task<InspectionHistory> ClearAsync() => this.UpdateAsync((history, _) =>
         history.Visits.Length == 0 ? history : history with { Visits = [] });
@@ -86,7 +98,7 @@ internal sealed class InspectionHistoryStore(string path, ILogger<InspectionHist
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using var lease = ProfileFileLock.Acquire(path + ".lock", "Another window is updating inspection history. Try again shortly.");
+        using var lease = ProfileFileLock.Acquire(path + ".lock", AppStrings.InspectionHistoryStoreAnotherWindowUpdatingInspectionHistory);
         var previous = this.Load();
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         var retained = previous.Visits.Where(visit => visit.LastInspectedUtc >= now - Retention).Take(VisitLimit).ToArray();
@@ -109,7 +121,7 @@ internal sealed class InspectionHistoryStore(string path, ILogger<InspectionHist
         var history = JsonSerializer.Deserialize(File.ReadAllText(path), InspectionHistoryJsonContext.Default.InspectionHistory);
         if (history?.Visits is null || history.Visits.Any(visit => visit?.ValueName is null))
         {
-            throw new JsonException("Inspection history is incomplete.");
+            throw new JsonException(AppStrings.InspectionHistoryIsIncomplete);
         }
 
         foreach (var visit in history.Visits)
@@ -132,18 +144,6 @@ internal sealed class InspectionHistoryStore(string path, ILogger<InspectionHist
         {
             File.Delete(temporary);
         }
-    }
-
-    public void Dispose()
-    {
-        Task pending;
-        lock (this._gate)
-        {
-            this._disposed = true;
-            pending = this._lastUpdate;
-        }
-
-        pending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing).GetAwaiter().GetResult();
     }
 }
 

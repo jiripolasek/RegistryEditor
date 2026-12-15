@@ -85,26 +85,27 @@ internal sealed partial class ToolResultActionsViewModel(Action<string> copy) : 
     private void CopyScript(Func<IReadOnlyList<RegistryDifference>, string> format)
     {
         this.Copy(
-            () => format(this.SelectedChanges()), "Script copied", "Review it before running. Copying does not change the registry.",
-            "Could not copy script");
+            () => format(this.SelectedChanges()), AppStrings.ScriptCopied, AppStrings.SnapshotComparisonReviewBeforeRunningCopyingDoes,
+            AppStrings.CouldNotCopyScript);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void CopyPaths()
     {
-        this.Copy(() => ResultText.Paths(this.Selected), null, null, "Could not copy results");
+        this.Copy(() => ResultText.Paths(this.Selected), null, null, AppStrings.CouldNotCopyResults);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void CopyResults()
     {
-        this.Copy(() => ResultText.Table(this.Selected, row => row.TableSubject), null, null, "Could not copy results");
+        this.Copy(() => ResultText.Table(this.Selected, row => row.TableSubject), null, null, AppStrings.CouldNotCopyResults);
     }
 
     [RelayCommand]
     private void CopyExactBytes(RegistryValue value)
     {
-        this.Copy(() => ResultText.Hex(value), "Exact bytes copied", ResultText.BytesCopied(value), "Could not copy exact bytes");
+        this.Copy(
+            () => ResultText.Hex(value), AppStrings.ExactBytesCopied, ResultText.BytesCopied(value), AppStrings.CouldNotCopyExactBytes);
     }
 
     private void Copy(Func<string> text, string? successTitle, string? successMessage, string failureTitle)

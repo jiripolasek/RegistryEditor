@@ -19,7 +19,7 @@ public sealed partial class InvestigationPage
             menu.Items.Add(
                 new MenuFlyoutItem
                 {
-                    Text = "Open result",
+                    Text = AppStrings.OpenResult,
                     Command = search.OpenCommand,
                     Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Forward) },
                     KeyboardAcceleratorTextOverride = "Enter"
@@ -27,13 +27,14 @@ public sealed partial class InvestigationPage
             menu.Items.Add(
                 new MenuFlyoutItem
                 {
-                    Text = "Open in new tab",
+                    Text = AppStrings.OpenInNewTab,
                     Command = search.OpenNewTabCommand,
                     Icon = new IconSourceElement { IconSource = (IconSource)Application.Current.Resources["OpenInNewTabIcon"] }
                 });
         }
+
         ListContextMenu.Add(
-            menu, "Show details", () =>
+            menu, AppStrings.ShowDetails, () =>
             {
                 this._detailsExpanded = true;
                 this._detailsCollapsed = false;
@@ -42,17 +43,18 @@ public sealed partial class InvestigationPage
             }, this.ViewModel.Selected.Count == 1, icon: Symbol.View, shortcut: this.IsWide ? null : "Alt+P");
         if (this.ViewModel.Selected is [{ Source: RegistrySearchMatch { Value: { } value } }])
         {
-            ListContextMenu.Add(menu, "Inspect value", () => this.InspectValue(value), icon: Symbol.View);
+            ListContextMenu.Add(menu, AppStrings.InspectValue, () => this.InspectValue(value), icon: Symbol.View);
         }
         else if (this.Search is { } previewSearch
                  && this.ViewModel.Selected is [{ Source: RegistrySearchMatch { ValuePreview: not null } }])
         {
-            menu.Items.Add(new MenuFlyoutItem
-            {
-                Text = InspectCurrentValueLabel,
-                Command = previewSearch.InspectCurrentValueCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.View) }
-            });
+            menu.Items.Add(
+                new MenuFlyoutItem
+                {
+                    Text = InspectCurrentValueLabel,
+                    Command = previewSearch.InspectCurrentValueCommand,
+                    Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.View) }
+                });
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -60,21 +62,22 @@ public sealed partial class InvestigationPage
             new MenuFlyoutItem
             {
                 Text = this.ViewModel.Selected.Any(row => row.Source is RegistrySearchMatch { IsAnomaly: true } match
-                                                         && row.Path != match.Location.Address)
-                    ? "Copy displayed path" : "Copy path",
+                                                          && row.Path != match.Location.Address)
+                    ? AppStrings.CopyDisplayedPath
+                    : AppStrings.CopyPath,
                 Command = this.ViewModel.CopyPathsCommand,
                 Icon = new FontIcon { Glyph = "\uE62F" }
             });
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = "Copy results",
+                Text = AppStrings.CopyResults,
                 Command = this.ViewModel.CopyResultsCommand,
                 Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         menu.Items.Add(new MenuFlyoutSeparator());
         ListContextMenu.Add(
-            menu, "Select all", () => this.Results.SelectAll(), this.ViewModel.DisplayRows.Count > 0, icon: Symbol.SelectAll,
+            menu, AppStrings.SelectAll, () => this.Results.SelectAll(), this.ViewModel.DisplayRows.Count > 0, icon: Symbol.SelectAll,
             shortcut: "Ctrl+A");
         return menu;
     }

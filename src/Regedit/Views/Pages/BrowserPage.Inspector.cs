@@ -16,7 +16,7 @@ public sealed partial class BrowserPage
 {
     private void UpdateValueInspector()
     {
-        var action = this.ViewModel.IsInspectorOpen ? "Close detail panel" : "Show detail panel";
+        var action = this.ViewModel.IsInspectorOpen ? AppStrings.CloseDetailPanel : AppStrings.ShowDetailPanel;
         AutomationProperties.SetName(this.ToggleValueInspector, action);
         ToolTipService.SetToolTip(this.ToggleValueInspector, action + " (Alt+P)");
         this.ValueInspectorButtonIcon.Glyph = this.ViewModel.IsInspectorOpen ? "\uE89F" : "\uE8A0";
@@ -37,7 +37,7 @@ public sealed partial class BrowserPage
         {
             this.ValueInspectorContent.Content = new TextBlock
             {
-                Text = "Key name contains embedded NULs.\n\n" + warning.DisplayPath,
+                Text = string.Format(AppStrings.KeyNameContainsEmbeddedNULsFormat, warning.DisplayPath),
                 TextWrapping = TextWrapping.Wrap,
                 IsTextSelectionEnabled = true
             };
@@ -46,7 +46,7 @@ public sealed partial class BrowserPage
         {
             this.ValueInspectorContent.Content = new TextBlock
             {
-                Text = "Select one key or value to inspect.", TextWrapping = TextWrapping.Wrap
+                Text = AppStrings.BrowserSelectOneKeyValueInspect, TextWrapping = TextWrapping.Wrap
             };
         }
 
@@ -86,8 +86,8 @@ public sealed partial class BrowserPage
         }
 
         inspector.Notes = new InspectorNotesViewModel(
-            this._window.ViewModel.NoteStore, location, inspector.ViewModel.HasNavigationIcon,
-            inspector.ViewModel.InspectedValue, showContainingKeyNote: dialog is null, open: note =>
+            this._window.ViewModel.NoteStore, location, inspector.ViewModel.HasNavigationIcon, inspector.ViewModel.InspectedValue,
+            showContainingKeyNote: dialog is null, open: note =>
             {
                 dialog?.Hide();
                 this._window.ShowNote(note);

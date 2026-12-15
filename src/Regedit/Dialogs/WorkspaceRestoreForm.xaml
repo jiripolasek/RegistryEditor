@@ -1,7 +1,8 @@
 <UserControl
     x:Class="JPSoftworks.Regedit.Dialogs.WorkspaceRestoreForm"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:JPSoftworks.Regedit.Resources">
     <StackPanel Style="{StaticResource DialogFieldsPanelStyle}">
         <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
             <StackPanel AutomationProperties.AutomationId="WorkspacePreviewTargets" Spacing="12">
@@ -23,20 +24,20 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
-        <TextBlock Text="Add workspace and Open in new window keep your current tabs. Replace closes browser and search tabs after all targets are prepared. Tool tabs, note drafts and existing watches stay available." TextWrapping="Wrap" />
+        <TextBlock Text="{loc:Localize Key=WorkspaceRestoreAddWorkspaceOpenNewWindow}" TextWrapping="Wrap" />
         <CheckBox
             x:Name="ReplaceInput"
             AutomationProperties.AutomationId="WorkspaceReplaceTabs"
-            Content="Replace browser and search tabs"
+            Content="{loc:Localize Key=ReplaceBrowserAndSearchTabs}"
             IsChecked="False" />
         <CheckBox
             x:Name="StartInput"
             AutomationProperties.AutomationId="WorkspaceStartInvestigations"
-            Content="Start saved searches and watches"
+            Content="{loc:Localize Key=StartSavedSearchesAndWatches}"
             IsChecked="False" />
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Without Start, saved search tabs are ready to run and watches remain saved in the workspace."
+            Text="{loc:Localize Key=WorkspaceRestoreWithoutStartSavedSearchTabs}"
             TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>
