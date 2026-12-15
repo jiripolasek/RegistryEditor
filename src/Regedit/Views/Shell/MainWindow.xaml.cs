@@ -236,8 +236,9 @@ public sealed partial class MainWindow : Window
                     preview.ApplyEditorFont(this.Settings.EditorFont);
                 }
             }
-            else if (property is not (nameof(SettingsViewModel.ColumnLayout) or nameof(SettingsViewModel.EditorLayoutIndex)
-                     or nameof(SettingsViewModel.AgentChatEnterBehaviorIndex) or nameof(SettingsViewModel.AgentChatShortcutLabel)))
+            else if (property is not (nameof(SettingsViewModel.LanguageIndex) or nameof(SettingsViewModel.ColumnLayout)
+                     or nameof(SettingsViewModel.EditorLayoutIndex) or nameof(SettingsViewModel.AgentChatEnterBehaviorIndex)
+                     or nameof(SettingsViewModel.AgentChatShortcutLabel)))
             {
                 this.ApplyViewSettings();
             }

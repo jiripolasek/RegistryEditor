@@ -57,6 +57,8 @@ Use `AppStrings.Settings` in C#. In XAML, declare `xmlns:loc="using:JPSoftworks.
 
 Use stable identifiers for comparisons, automation, storage and command syntax. For example, an omnibox item has a `GroupId` for grouping and a `Group` for the displayed heading.
 
+Settings → Appearance → App language defaults to **Use Windows language**. It uses the Windows display language when supported and falls back to English otherwise. The selector displays native names and saves the culture tag. Changes take effect on the next launch. Register a new culture in [AppLanguages.Supported](../../src/Regedit/Models/Settings/AppLanguages.cs) once both catalogs are available.
+
 The default test run checks neutral fallback and resolves the XAML keys. Native AOT also needs the referenced project's satellites in `IlcSatelliteAssembly`. [Localization.targets](../../src/Localization.targets) adds them from `ReferenceSatellitePaths`. When adding languages, also review `SatelliteResourceLanguages` in `Regedit.csproj` and the Windows App SDK MUI filter in `Directory.Build.targets`.
 
 To check both catalogs in a Native AOT release, use a temporary source copy and give `AppTheme` and `InvalidRegistryFileHeader` distinctive translations for the same UI culture. Extract the x64 Release ZIP and run it under that culture. Verify the app's theme heading in Settings, then preview a disposable `.reg` file with an invalid first line and verify the Core message in Problems. A loose `Regedit.Core.resources.dll` in the ZIP alone does not establish that the native executable can load it.

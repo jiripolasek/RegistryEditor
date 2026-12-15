@@ -17,6 +17,7 @@ internal static class SettingsViewModelTests
     {
         await CheckDefaultDataFontAsync(check);
         await CheckFontFamiliesAsync(check);
+        CheckLanguage(check);
         CheckBackdrop(check);
         CheckForwardButtonMode(check);
         CheckAgentChatControls(check);
@@ -512,6 +513,67 @@ internal static class SettingsViewModelTests
                 && !failed.IsLoadingFontFamilies
                 && failed.DataFontFamily == "Manual fallback",
                 $"Manual entry and a later font load recover after {failure.GetType().Name}");
+        }
+    }
+
+    private static void CheckLanguage(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditLanguage.");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            var settings = AppSettings.Load(path);
+            var model = new SettingsViewModel(settings, change => settings.UpdatePreferences(change, path));
+            var saved = new List<string>();
+            model.PreferenceSaved += saved.Add;
+            check(
+                model.LanguageIndex == 0 && settings.Language is null && model.LanguageNames[0] == AppStrings.UseWindowsLanguage,
+                "Language defaults to following Windows");
+            model.LanguageIndex = 0;
+            model.LanguageIndex = -1;
+            model.LanguageIndex = model.LanguageNames.Length;
+            check(!File.Exists(path) && saved.Count == 0, "Opening the selector and invalid selections never write preferences");
+
+            var english = Array.FindIndex(AppLanguages.Supported, culture => culture.Name == "en-US") + 1;
+            model.LanguageIndex = english;
+            var reopened = AppSettings.Load(path);
+            check(
+                english > 0
+                && reopened.Language == "en-US"
+                && new SettingsViewModel(reopened, _ => { }).LanguageIndex == english
+                && saved.SequenceEqual([nameof(model.LanguageIndex)]),
+                "An explicit English selection persists its culture name and reopens at the same choice");
+
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                model.LanguageIndex = 0;
+                check(
+                    model.IsSaveErrorOpen
+                    && model.LanguageIndex == english
+                    && AppSettings.Load(path).Language == "en-US"
+                    && saved.Count == 1, "A failed save rolls back the selected language");
+            }
+
+            model.LanguageIndex = 0;
+            check(
+                !model.IsSaveErrorOpen && AppSettings.Load(path).Language is null && saved.Count == 2,
+                "Selecting Use Windows language clears the override");
+
+            var otherWindow = new SettingsViewModel(reopened, change => reopened.UpdatePreferences(change, path));
+            otherWindow.ReloadLanguage(AppSettings.Load(path));
+            check(otherWindow.LanguageIndex == 0, "Open settings pages reflect a language change in another window");
+            otherWindow.LanguageIndex = english;
+            check(AppSettings.Load(path).Language == "en-US", "A reloaded language becomes the baseline for subsequent saves");
+
+            File.WriteAllText(path, """{"Language":"unknown-language","Theme":"Dark"}""");
+            var unknown = AppSettings.Load(path);
+            check(
+                unknown.LoadError is null && unknown.Language is null && unknown.Theme == "Dark",
+                "An unavailable language restores the default without discarding other preferences");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
         }
     }
 

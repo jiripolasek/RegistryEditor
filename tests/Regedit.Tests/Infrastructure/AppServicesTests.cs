@@ -35,7 +35,7 @@ internal static class AppServicesTests
                 saveRemoved(new HashSet<string>([entries.Single(entry => entry.FavoriteId is not null).Arguments]));
                 return Task.CompletedTask;
             });
-            IServiceCollection services = AppServices.Configure(backend, path);
+            IServiceCollection services = AppServices.Configure(backend, AppSettings.Load(path), path);
             services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
             var reads = 0;
             services.AddSingleton<Func<AppSettings>>(_ => () =>

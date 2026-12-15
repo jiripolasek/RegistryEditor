@@ -69,6 +69,8 @@ public sealed partial class AppSettings
 
     public string Theme { get; set; } = "Default";
 
+    internal string? Language { get; set; }
+
     public string Backdrop { get; set; } = "Mica";
 
     public string WebSearchUrl { get; set; } = RegistryWebSearch.Bing;
@@ -213,6 +215,7 @@ public sealed partial class AppSettings
                 .Select(tab => tab with { Layout = tab.Layout?.Normalize() }).ToList();
             settings._restoredSessionIds = settings._sessions.Select(session => session.Id).ToHashSet(StringComparer.Ordinal);
             settings.Theme = saved.Theme is "Light" or "Dark" ? saved.Theme : "Default";
+            settings.Language = AppLanguages.Find(saved.Language)?.Name;
             settings.Backdrop = saved.Backdrop == "Acrylic" ? "Acrylic" : "Mica";
             settings.WebSearchUrl = RegistryWebSearch.IsValidTemplate(saved.WebSearchUrl)
                 ? saved.WebSearchUrl!.Trim()
@@ -318,13 +321,18 @@ public sealed partial class AppSettings
             this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl, this.RegistryFileLayout,
             this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
             this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily, this.TerminalFontSize,
-            this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut);
+            this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language);
         try
         {
             change(this);
             if (this.Theme is not ("Default" or "Light" or "Dark"))
             {
                 throw new ArgumentException(AppStrings.ChooseAnAppTheme);
+            }
+
+            if (this.Language is not null && AppLanguages.Find(this.Language)?.Name != this.Language)
+            {
+                throw new ArgumentException(AppStrings.ChooseAnAppLanguage);
             }
 
             if (this.Backdrop is not ("Mica" or "Acrylic"))
@@ -396,12 +404,13 @@ public sealed partial class AppSettings
         catch
         {
             (this.Theme, this.FontFamily, this.FontSize, this.ShowStatusBar, this.ShowKeysInList, this.ShowParentKeyInList,
-                this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
-                this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode,
-                this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl,
-                this.RegistryFileLayout, this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
-                this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily,
-                this.TerminalFontSize, this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut) = previous;
+                    this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
+                    this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode,
+                    this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl,
+                    this.RegistryFileLayout, this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
+                    this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily,
+                    this.TerminalFontSize, this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language)
+                = previous;
             throw;
         }
     }
@@ -458,5 +467,6 @@ public sealed partial class AppSettings
         bool ExperimentalTerminalEnabled = false,
         bool ConfirmCloseMultipleTabs = false,
         bool AgentChatSendOnEnter = false,
-        AgentChatShortcut? AgentChatShortcut = null);
+        AgentChatShortcut? AgentChatShortcut = null,
+        string? Language = null);
 }

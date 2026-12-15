@@ -19,7 +19,7 @@ namespace JPSoftworks.Regedit.Infrastructure;
 
 internal static class AppServices
 {
-    internal static ServiceCollection Configure(IJumpListBackend jumpListBackend, string? settingsPath = null)
+    internal static ServiceCollection Configure(IJumpListBackend jumpListBackend, AppSettings startupSettings, string? settingsPath = null)
     {
         settingsPath = Path.GetFullPath(settingsPath ?? AppSettings.FilePath);
         var services = new ServiceCollection();
@@ -38,8 +38,7 @@ internal static class AppServices
         services.AddSingleton(provider => new JumpListService(
             provider.GetRequiredService<Func<AppSettings>>(), provider.GetRequiredService<IJumpListBackend>(), settingsPath,
             provider.GetRequiredService<ILogger<JumpListService>>()));
-        services.AddSingleton(provider => new FavoritesStore(
-            provider.GetRequiredService<Func<AppSettings>>()(), settings => settings.Save(settingsPath)));
+        services.AddSingleton(new FavoritesStore(startupSettings, settings => settings.Save(settingsPath)));
         services.AddSingleton(provider =>
         {
             var settings = provider.GetRequiredService<Func<AppSettings>>()();

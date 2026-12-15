@@ -633,6 +633,12 @@
   <data name="AnyType" xml:space="preserve">
     <value>Any type</value>
   </data>
+  <data name="AppLanguage" xml:space="preserve">
+    <value>App language</value>
+  </data>
+  <data name="AppLanguageDescription" xml:space="preserve">
+    <value>If your Windows display language isn’t supported, English is the default. Restart the app to apply changes.</value>
+  </data>
   <data name="AppSettingsAnotherWindowSavingSettingsTry" xml:space="preserve">
     <value>Another window is saving settings. Try again shortly.</value>
   </data>
@@ -1169,6 +1175,9 @@
   <data name="ChooseAgentExecutable" xml:space="preserve">
     <value>Choose an installed {0} executable.</value>
     <comment>{0} = Name.</comment>
+  </data>
+  <data name="ChooseAnAppLanguage" xml:space="preserve">
+    <value>Choose an available app language.</value>
   </data>
   <data name="ChooseAnAppTheme" xml:space="preserve">
     <value>Choose an app theme.</value>
@@ -6120,6 +6129,9 @@
   </data>
   <data name="UseWindowsPowerShell51" xml:space="preserve">
     <value>Use Windows PowerShell 5.1</value>
+  </data>
+  <data name="UseWindowsLanguage" xml:space="preserve">
+    <value>Use Windows language</value>
   </data>
   <data name="UseWindowsSetting" xml:space="preserve">
     <value>Use Windows setting</value>

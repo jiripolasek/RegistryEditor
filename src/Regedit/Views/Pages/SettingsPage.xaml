@@ -79,6 +79,18 @@
                             <ComboBoxItem Content="{resources:Localize Key=Dark}" />
                         </ComboBox>
                     </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Description="{resources:Localize Key=AppLanguageDescription}" Header="{resources:Localize Key=AppLanguage}">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE774;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            x:Name="LanguageSelector"
+                            Width="200"
+                            AutomationProperties.AutomationId="LanguageSelector"
+                            AutomationProperties.Name="{resources:Localize Key=AppLanguage}"
+                            ItemsSource="{x:Bind ViewModel.LanguageNames}"
+                            SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" />
+                    </toolkit:SettingsCard>
                     <toolkit:SettingsCard Description="{resources:Localize Key=SettingsChooseMaterialBehindTabsRegistry}" Header="{resources:Localize Key=WindowBackdrop}">
                         <toolkit:SettingsCard.HeaderIcon>
                             <SymbolIcon Symbol="Pictures" />

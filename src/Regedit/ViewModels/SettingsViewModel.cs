@@ -62,6 +62,20 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         }
     }
 
+    public string[] LanguageNames { get; } = [AppStrings.UseWindowsLanguage, .. AppLanguages.Supported.Select(culture => culture.NativeName)];
+
+    public int LanguageIndex
+    {
+        get => Array.FindIndex(AppLanguages.Supported, culture => culture.Name == settings.Language) + 1;
+        set
+        {
+            if (value >= 0 && value <= AppLanguages.Supported.Length)
+            {
+                this.Update(this.LanguageIndex, value, s => s.Language = value == 0 ? null : AppLanguages.Supported[value - 1].Name);
+            }
+        }
+    }
+
     public int BackdropIndex
     {
         get => settings.Backdrop == "Acrylic" ? 1 : 0;
@@ -315,6 +329,15 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
     {
         get => settings.AutoSyncTree;
         set => this.Update(this.AutoSyncTree, value, s => s.AutoSyncTree = value);
+    }
+
+    internal void ReloadLanguage(AppSettings saved)
+    {
+        if (saved.LoadError is null && settings.Language != saved.Language)
+        {
+            settings.ReloadLanguage(saved.Language);
+            this.OnPropertyChanged(nameof(this.LanguageIndex));
+        }
     }
 
     internal void ReloadCloseConfirmation(AppSettings saved)

@@ -35,6 +35,12 @@ public sealed partial class AppSettings
         this._baseline[nameof(this.Notes)] = JsonSerializer.SerializeToNode(notes, SettingsJsonContext.Default.ListKeyNote);
     }
 
+    internal void ReloadLanguage(string? language)
+    {
+        this.Language = language;
+        this._baseline[nameof(this.Language)] = language;
+    }
+
     internal void ReloadCloseConfirmation(bool enabled)
     {
         this.ConfirmCloseMultipleTabs = enabled;
@@ -65,7 +71,7 @@ public sealed partial class AppSettings
                 this.HiddenJumpListFavorites.ToArray(), this.WebSearchUrl, this.RegistryFileLayout, this.EditorFont,
                 this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
                 this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize, this.ExperimentalTerminalEnabled,
-                this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut),
+                this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language),
             SettingsJsonContext.Default.SavedSettings)!.AsObject();
     }
 
