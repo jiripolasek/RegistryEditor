@@ -122,7 +122,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     public string FilePath => this._proposal?.Target.Address ?? this._buffer?.FilePath ?? AppStrings.OpenARegistryFile;
 
-    public string Title => this.IsProposal ? AppStrings.RegistryProposal :
+    public string Title => this.IsProposal ? RegistryProposal.DisplayTitle :
         this._buffer is null ? AppStrings.OpenARegFile : Path.GetFileName(this._buffer.FilePath) + (this.IsDirty ? " *" : string.Empty);
 
     public bool IsProposal => this._proposal is not null;
@@ -361,7 +361,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
             }
 
             this.Document = document;
-            this.Metadata = document.Metadata;
+            this.Metadata = this.IsProposal ? document.Metadata with { Title = RegistryProposal.DisplayTitle } : document.Metadata;
             var sourceSection = document.Sections.LastOrDefault(section => section.Line <= this.SourceLine);
             var path = sourceSection?.Path ?? this.SelectedKeyPath;
             this.SelectedKeyPath = path is not null && document.KeyChanges.ContainsKey(path)

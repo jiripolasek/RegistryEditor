@@ -38,6 +38,8 @@ public sealed record RegistryLocation(
         ? null
         : this with { SubKey = this.SubKey.Contains('\\') ? this.SubKey[..this.SubKey.LastIndexOf('\\')] : string.Empty };
 
+    public string GetDisplayName() => this.IsComputer && this.Machine is null ? CoreStrings.Computer : this.Name;
+
     public bool IsSameLocation(RegistryLocation? other)
     {
         return other is not null

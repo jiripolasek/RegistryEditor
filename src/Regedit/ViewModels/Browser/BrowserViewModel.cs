@@ -202,7 +202,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     public string Title => (!this.Location.IsComputer && this.Location.Machine is { } machine
                                ? $"{machine} · {this.Location.Name}"
-                               : this.Location.Name)
+                               : this.Location.GetDisplayName())
                            + (this.Is32Bit ? AppStrings.View32BitSuffix : string.Empty);
 
     public string ComputerName => this.Location.Machine ?? AppStrings.ThisComputer;
@@ -779,10 +779,11 @@ public sealed partial class BrowserViewModel : ObservableObject
         var existing = this._allEntries.Where(entry => entry.Value is not null).Select(entry => entry.Value!.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var stem = value.Name.Length == 0 ? AppStrings.Default : value.Name;
+        // Keep the counter outside the translated suffix so every collision produces a new name.
         string name;
         for (var number = 1;; number++)
         {
-            var suffix = number == 1 ? AppStrings.CopySuffix : string.Format(AppStrings.NumberedCopySuffix, number);
+            var suffix = number == 1 ? AppStrings.CopySuffix : $"{AppStrings.CopySuffix} ({number})";
             name = stem[..Math.Min(stem.Length, 16383 - suffix.Length)] + suffix;
             if (!existing.Contains(name))
             {
@@ -977,11 +978,7 @@ public sealed partial class BrowserViewModel : ObservableObject
             return ex.Message;
         }
 
-        var taken = this.Entries.Any(other =>
-            !ReferenceEquals(other, entry)
-            && !other.IsParent
-            && other.IsKey == entry.IsKey
-            && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase));
+        var taken = this.Entries.Any(other => !ReferenceEquals(other, entry) && HasStoredName(other, entry.IsKey, name));
         return !taken ? null : entry.IsKey ? AppStrings.BrowserKeyNameAlreadyExists : AppStrings.BrowserValueNameAlreadyExists;
     }
 
@@ -993,6 +990,9 @@ public sealed partial class BrowserViewModel : ObservableObject
     {
         return this.RenameItemAsync(StoredRegistryItem.FromRow(this.Location, entry), name);
     }
+
+    private static bool HasStoredName(RegistryEntry entry, bool isKey, string name) =>
+        string.Equals(isKey ? entry.Key?.Name : entry.Value?.Name, name, StringComparison.OrdinalIgnoreCase);
 
     private Task RenameItemAsync(StoredRegistryItem? item, string? confirmedName = null)
     {
@@ -1007,10 +1007,7 @@ public sealed partial class BrowserViewModel : ObservableObject
             form, EditTarget(item), token => item.Rename(this.Registry, form.Name, token),
             () => key is null ? null : this.LocationAfterKeyChange(key, form.Name), key?.Parent, key?.Name,
             confirmed: confirmedName is not null,
-            reselect: entries => entries.FirstOrDefault(entry =>
-                !entry.IsParent
-                && entry.IsKey == (key is not null)
-                && string.Equals(entry.Name, form.Name, StringComparison.OrdinalIgnoreCase)));
+            reselect: entries => entries.FirstOrDefault(entry => HasStoredName(entry, key is not null, form.Name)));
     }
 
     private IEnumerable<StoredRegistryItem> DeletableSelection()

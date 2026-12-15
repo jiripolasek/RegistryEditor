@@ -451,14 +451,9 @@ internal sealed class AgentWorkspace : IDisposable
         }
     }
 
-    internal async Task SubmitAsync(
-        AgentChat chat,
-        RegistryLocation? target,
-        Guid? sourceTabId,
-        NotesStore notes,
-        string prompt,
-        bool retry)
+    internal async Task SubmitAsync(AgentChat chat, AgentRetryRequest request, NotesStore notes, bool retry)
     {
+        var (prompt, target, sourceTabId, isProposalRefresh) = request;
         if (target is not null && !RegistryProposal.SupportsReadTarget(target)
             || string.IsNullOrWhiteSpace(prompt)
             || this.BeginOperation(chat) is not { } current)
@@ -468,7 +463,6 @@ internal sealed class AgentWorkspace : IDisposable
 
         using var turn = CancellationTokenSource.CreateLinkedTokenSource(this._lifetime.Token);
         turn.CancelAfter(TurnTimeout);
-        var request = new AgentRetryRequest(prompt, target, sourceTabId);
         (RegistryReadReport Report, RegistryLocation[] References)? interruptedReads = null;
         try
         {
@@ -498,7 +492,7 @@ internal sealed class AgentWorkspace : IDisposable
             }
 
             string? submittedDraft = null;
-            if ((!retry || current.RetryRequest == request) && current.History.Draft.Trim() == prompt)
+            if (!isProposalRefresh && (!retry || current.RetryRequest == request) && current.History.Draft.Trim() == prompt)
             {
                 submittedDraft = current.History.Draft;
                 current.History.Draft = string.Empty;
@@ -506,7 +500,7 @@ internal sealed class AgentWorkspace : IDisposable
 
             current.RetryRequest = null;
             current.UseSessionForTurn(session.SessionId, session.LaunchId, session.ByokRevision);
-            current.History.AddMessage(AppStrings.You, prompt, isUser: true);
+            current.History.AddMessage(AppStrings.You, prompt, isUser: true, isGenerated: isProposalRefresh);
             // Reserve the reply's position before its first chunk, even if a proposal arrives first.
             var reply = current.History.AddMessage(current.ProviderInfo.Name, string.Empty, isUser: false);
             this.QueueSave(current);

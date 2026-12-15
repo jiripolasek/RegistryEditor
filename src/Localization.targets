@@ -31,4 +31,11 @@
 
   <!-- WinUI compiles a temporary assembly before the SDK normally runs ResGen. -->
   <Target Name="GenerateStringsBeforeXaml" BeforeTargets="MarkupCompilePass1" DependsOnTargets="PrepareResourceNames;ResGen" Condition="'$(UseWinUI)' == 'true'" />
+
+  <!-- Native AOT collects the app's own satellites but can miss satellites from project references. -->
+  <Target Name="IncludeReferencedSatellitesForNativeAot" AfterTargets="_ComputeIlcCompileInputs" Condition="'$(MSBuildProjectName)' == 'Regedit' and '$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <IlcSatelliteAssembly Include="@(ReferenceSatellitePaths)" Exclude="@(IlcSatelliteAssembly)" />
+    </ItemGroup>
+  </Target>
 </Project>

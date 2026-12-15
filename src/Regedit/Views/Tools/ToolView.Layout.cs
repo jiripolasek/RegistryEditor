@@ -76,8 +76,9 @@ public sealed partial class ToolView
                         var changes = this.ResultActions.Differences(entry);
                         var conflict = this.JournalHistory.BlockingEdit(entry);
                         var views = entry.Before.Select(state => state.Scope.Location)
-                            .Concat(entry.ActivityLocation is { } location ? (RegistryLocation[])[location] : []).Select(location =>
-                                location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit).Distinct();
+                            .Concat(entry.ActivityLocation is { } location ? (RegistryLocation[])[location] : [])
+                            .Select(location => location.View).Distinct().Select(view =>
+                                view == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
                         this.Details.Show(
                             entry.DisplayOperation, entry.Path, $"{row.Status}\n{string.Join(", ", views)}",
                             entry.Activity is not null

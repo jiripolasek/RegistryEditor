@@ -270,6 +270,9 @@
   <data name="AgentChatReferenced" xml:space="preserve">
     <value>referenced</value>
   </data>
+  <data name="AgentChatRefreshProposal" xml:space="preserve">
+    <value>Check the selected key and prepare a fresh proposal for these changes.</value>
+  </data>
   <data name="AgentChatRegistryEditorProfileStillContains" xml:space="preserve">
     <value>Your Registry Editor profile still contains the saved chat files.</value>
   </data>
@@ -278,6 +281,10 @@
   </data>
   <data name="AgentChatRemovesMessagesDraftsProposalsFrom" xml:space="preserve">
     <value>This removes messages, drafts, and proposals from every Registry Editor window. Chats in use are skipped.</value>
+  </data>
+  <data name="AgentChatRenameAfterValueEdits" xml:space="preserve">
+    <value>Rename the selected key to {0} after any value edits.</value>
+    <comment>{0} = new registry key name.</comment>
   </data>
   <data name="AgentChatRevokeAccessEntireLocalRegistry" xml:space="preserve">
     <value>Revoke access to the entire local registry</value>
@@ -3576,10 +3583,6 @@
   <data name="NotificationSeverityWarning" xml:space="preserve">
     <value>Warning</value>
   </data>
-  <data name="NumberedCopySuffix" xml:space="preserve">
-    <value> - Copy ({0})</value>
-    <comment>{0} = number.</comment>
-  </data>
   <data name="NumericPreview" xml:space="preserve">
     <value>Decimal: {0} · Hexadecimal: 0x{1}</value>
     <comment>{0} = decimal number. {1} = hexadecimal digits.</comment>
@@ -4477,9 +4480,6 @@
   </data>
   <data name="RegistryPrintingNotAvailableComputer" xml:space="preserve">
     <value>Printing is not available on this computer.</value>
-  </data>
-  <data name="RegistryProposal" xml:space="preserve">
-    <value>Registry proposal</value>
   </data>
   <data name="RegistryProposalChanges" xml:space="preserve">
     <value>Registry proposal changes</value>

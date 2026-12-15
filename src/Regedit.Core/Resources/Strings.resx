@@ -66,6 +66,10 @@
   <data name="Completed" xml:space="preserve">
     <value>Completed</value>
   </data>
+  <data name="Computer" xml:space="preserve">
+    <value>Computer</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
   <data name="CopyKey" xml:space="preserve">
     <value>Copy key</value>
   </data>
@@ -509,6 +513,9 @@
   <data name="RegistryLocationStartAddressRegistryHiveExample" xml:space="preserve">
     <value>Start the address with a registry hive, for example HKCU\Software.</value>
   </data>
+  <data name="RegistryProposal" xml:space="preserve">
+    <value>Registry proposal</value>
+  </data>
   <data name="RegistryProposalApplyOutcomeDoesNotMatch" xml:space="preserve">
     <value>The apply outcome does not match the proposal.</value>
   </data>
@@ -671,6 +678,10 @@
   </data>
   <data name="RegistryValueValueHasNonstandardSizeUse" xml:space="preserve">
     <value>This value has a nonstandard size. Use Modify binary data to preserve it.</value>
+  </data>
+  <data name="RegistryViewComment" xml:space="preserve">
+    <value>Registry view {0}-bit</value>
+    <comment>Single-line comment in a generated registry proposal. {0} = 32 or 64.</comment>
   </data>
   <data name="RegistryWatcherLiveWatchSupportsLocalRegistry" xml:space="preserve">
     <value>Live watch supports local registry keys only.</value>

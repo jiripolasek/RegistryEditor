@@ -268,7 +268,7 @@ public sealed partial class RegistryTreePane : UserControl
     {
         return content switch
         {
-            RegistryLocation location => location.Name,
+            RegistryLocation location => location.GetDisplayName(),
             EmbeddedNulTreeKey key => key.DisplayName,
             _ => string.Empty
         };

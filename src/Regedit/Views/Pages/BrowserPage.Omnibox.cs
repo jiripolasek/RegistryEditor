@@ -182,14 +182,15 @@ public sealed partial class BrowserPage
     private OmniboxItem[] SuggestHistory(string query, ICommand openHistoryEntry)
     {
         return this.ViewModel.GetHistory(false).Concat(this.ViewModel.GetHistory(true))
-            .Where(entry => Matches(query, entry.Location.Name, entry.Location.Address)).Take(RegistryAddressSuggestions.SuggestionLimit)
-            .Select(entry => new OmniboxItem(entry.Location.Name, entry.Location.Address)
-            {
-                IconGlyph = SymbolGlyphs.Get(Symbol.Clock),
-                RightText = entry.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : null,
-                Command = openHistoryEntry,
-                CommandParameter = entry
-            }).ToArray();
+            .Where(entry => Matches(query, entry.Location.GetDisplayName(), entry.Location.Address))
+            .Take(RegistryAddressSuggestions.SuggestionLimit).Select(entry =>
+                new OmniboxItem(entry.Location.GetDisplayName(), entry.Location.Address)
+                {
+                    IconGlyph = SymbolGlyphs.Get(Symbol.Clock),
+                    RightText = entry.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : null,
+                    Command = openHistoryEntry,
+                    CommandParameter = entry
+                }).ToArray();
     }
 
     private OmniboxItem[] SuggestTabs(string query, ICommand switchTab)

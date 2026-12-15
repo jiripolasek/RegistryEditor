@@ -84,6 +84,12 @@ internal static class AgentSessionOptionsTests
             && RegistryAgentSession.ClassifyConnectionError("The provider closed its connection. Install the CLI and run copilot login.")
             == AgentConnectionIssue.None,
             "Connection tests classify authentication errors without treating general setup instructions as an auth failure");
+        var displayError = new IOException("Model not found. Sign-in required.");
+        check(
+            RegistryAgentSession.ClassifyConnectionError(displayError, string.Empty) == AgentConnectionIssue.None
+            && RegistryAgentSession.ClassifyConnectionError(displayError, "model_not_found") == AgentConnectionIssue.Model
+            && RegistryAgentSession.ClassifyConnectionError(displayError, "HTTP 401") == AgentConnectionIssue.Authentication,
+            "Connection tests ignore phrases in display errors and classify provider diagnostics");
         check(
             RegistryAgentSession.NoticeCaption("Codex could not update marketplace `fixture`: timed out.\rUpdating files: 100%")
             == "Codex couldn't refresh a plugin marketplace."

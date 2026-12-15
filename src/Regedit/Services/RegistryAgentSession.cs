@@ -636,10 +636,10 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
 
             if (message.TryGetProperty("error", out var error))
             {
-                var detail = this.RedactApiKey(error.GetProperty("message").GetString() ?? AppStrings.UnknownError);
-                if (AgentSessionOptions.ReadUnavailableModel(detail) is { } modelId)
+                var providerMessage = error.GetProperty("message").GetString();
+                if (providerMessage is not null && AgentSessionOptions.ReadUnavailableModel(providerMessage) is { } modelId)
                 {
-                    throw new UnavailableModelException(modelId, detail);
+                    throw new UnavailableModelException(this.RedactApiKey(modelId), this.RedactApiKey(providerMessage));
                 }
 
                 if (error.GetProperty("code").GetInt32() == -32000)
@@ -650,7 +650,9 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
                             : string.Format(AppStrings.AgentAuthenticationFailed, this._provider.Name));
                 }
 
-                throw new RequestFailedException(string.Format(AppStrings.AgentReturnedError, this._provider.Name, detail));
+                var issue = ClassifyConnectionError(providerMessage ?? string.Empty);
+                var detail = providerMessage is null ? AppStrings.UnknownError : this.RedactApiKey(providerMessage);
+                throw new RequestFailedException(string.Format(AppStrings.AgentReturnedError, this._provider.Name, detail), issue);
             }
 
             return message.GetProperty("result").Clone();
@@ -675,7 +677,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
     }
 
     private string RedactApiKey(string text) => this._apiKey is { Length: > 0 } key
-        ? text.Replace(key, AppStrings.APIKey, StringComparison.Ordinal)
+        ? text.Replace(key, this._connectionDiagnostics is null ? AppStrings.APIKey : "***", StringComparison.Ordinal)
         : text;
 
     private static string? ReadApiKey(AgentByokSettings? byok)
@@ -736,7 +738,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
                         .Any(command => AgentSessionOptions.ReadText(command, "name") == "context");
                     break;
                 case "notice" when AgentSessionOptions.ReadText(update, "title") is { } title:
-                    this._notice = NoticeCaption(this.RedactApiKey(title)) ?? this._notice;
+                    this.RecordNotice(title);
                     break;
                 case "agent_message_chunk" when update.TryGetProperty("content", out var content)
                                                 && AgentSessionOptions.ReadText(content, "type") == "text"
@@ -744,7 +746,7 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
                     {
                         if (this._provider.Id == AgentProvider.Codex && LegacyCodexNoticeTitle(text) is { } warning)
                         {
-                            this._notice = NoticeCaption(this.RedactApiKey(warning));
+                            this.RecordNotice(warning);
                         }
                         else if (!text.StartsWith("Info: Disabled tools:", StringComparison.Ordinal))
                         {
@@ -755,6 +757,17 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
                     }
             }
         }
+    }
+
+    private void RecordNotice(string title)
+    {
+        if (this._connectionDiagnostics is { } diagnostics)
+        {
+            AppendConnectionDiagnostic(diagnostics, "\n" + this.RedactApiKey(title) + "\n");
+            return;
+        }
+
+        this._notice = NoticeCaption(this.RedactApiKey(title)) ?? this._notice;
     }
 
     private static string? LegacyCodexNoticeTitle(string text)
@@ -862,7 +875,10 @@ internal sealed partial class RegistryAgentSession : IAsyncDisposable
         internal string ModelId { get; } = modelId;
     }
 
-    private sealed class RequestFailedException(string message) : InvalidOperationException(message);
+    private sealed class RequestFailedException(string message, AgentConnectionIssue issue) : InvalidOperationException(message)
+    {
+        internal AgentConnectionIssue Issue { get; } = issue;
+    }
 
     private sealed class AgentAuthenticationException(string message, Exception? inner = null) : InvalidOperationException(message, inner);
 }

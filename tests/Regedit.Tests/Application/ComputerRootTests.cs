@@ -4,6 +4,7 @@
 
 using System.Collections.Specialized;
 using System.Text.Json;
+using JPSoftworks.Regedit.Core;
 using JPSoftworks.Regedit.Core.Journal;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
@@ -27,6 +28,11 @@ internal static class ComputerRootTests
             remote.IsComputer && remote.Name == "SERVER01" && remote.Address == "\\\\SERVER01",
             "Server root addresses round-trip without a hive");
         check(RegistryLocation.Parse(remote.Address, remote.View) == remote, "Remote root round-trip retains its registry view");
+        check(
+            local.GetDisplayName() == CoreStrings.Computer
+            && remote.GetDisplayName() == remote.Machine
+            && new BrowserViewModel(new RegistryService(), local).Title == local.GetDisplayName() + AppStrings.View32BitSuffix,
+            "Only the local root uses a localized caption in browser titles");
         var localHives = local.GetHives();
         var remoteHives = remote.GetHives();
         check(
@@ -152,9 +158,10 @@ internal static class ComputerRootTests
             "Typing leaves the current list in place and invalidates edit selection immediately");
         await Task.WhenAll(firstFilter, viewModel.PendingFilter);
         check(
-            entryUpdates == 1 && viewModel.Entries.Count == 1 && viewModel.Entries[0].Key!.Hive == RegistryHive.LocalMachine
-            && viewModel.Status == "1 of 2 shown",
-            "A typing burst publishes only the final matching list");
+            entryUpdates == 1
+            && viewModel.Entries.Count == 1
+            && viewModel.Entries[0].Key!.Hive == RegistryHive.LocalMachine
+            && viewModel.Status == "1 of 2 shown", "A typing burst publishes only the final matching list");
         viewModel.Filter = "USERS";
         var clearedFilter = viewModel.PendingFilter;
         viewModel.Filter = string.Empty;
@@ -171,9 +178,9 @@ internal static class ComputerRootTests
         var oldRow = viewModel.Entries[0];
         await viewModel.RefreshCommand.ExecuteAsync(null);
         check(
-            ReferenceEquals(previousEntries, viewModel.Entries) && !ReferenceEquals(oldRow, viewModel.Entries[0])
-            && oldRow.Key == viewModel.Entries[0].Key,
-            "Refreshing the same key publishes fresh row objects in the existing collection");
+            ReferenceEquals(previousEntries, viewModel.Entries)
+            && !ReferenceEquals(oldRow, viewModel.Entries[0])
+            && oldRow.Key == viewModel.Entries[0].Key, "Refreshing the same key publishes fresh row objects in the existing collection");
         await viewModel.NavigateAsync(remote with { View = RegistryView.Registry64 });
         check(
             !viewModel.Is32Bit

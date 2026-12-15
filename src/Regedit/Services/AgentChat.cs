@@ -10,7 +10,7 @@ using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Services;
 
-internal sealed record AgentRetryRequest(string Prompt, RegistryLocation? Target, Guid? SourceTabId);
+internal sealed record AgentRetryRequest(string Prompt, RegistryLocation? Target, Guid? SourceTabId, bool IsProposalRefresh = false);
 
 internal sealed partial class AgentChat
 {
@@ -110,6 +110,24 @@ internal sealed partial class AgentChat
                 this.GrantedRegistryScopes.Add(grant);
             }
         }
+    }
+
+    internal AgentRetryRequest CreateProposalRefresh(ConversationArtifact artifact, RegistryProposal proposal)
+    {
+        var previous = this.History.Entries.TakeWhile(entry => entry != artifact).OfType<ConversationMessage>()
+            .LastOrDefault(message => message.IsUser);
+        var prompt = previous?.Text ?? proposal.Source;
+        if (previous is null && proposal.Rename is { } rename)
+        {
+            prompt += "\n" + string.Format(AppStrings.AgentChatRenameAfterValueEdits, rename.NewName);
+        }
+
+        if (previous is not { IsGenerated: true })
+        {
+            prompt = AppStrings.AgentChatRefreshProposal + "\n\n" + prompt;
+        }
+
+        return new AgentRetryRequest(prompt, proposal.Target, this.SourceTabId, IsProposalRefresh: true);
     }
 
     internal static ConversationArtifact CreateArtifact(RegistryProposal proposal, int number, DateTimeOffset createdAt)
@@ -362,7 +380,10 @@ internal sealed partial class AgentChat
             switch (entry)
             {
                 case ConversationMessage { Text.Length: > 0 } message:
-                    entries.Add(new SavedAgentEntry(message.CreatedAt, message.IsUser, message.Text, DividerBefore: dividerBefore));
+                    entries.Add(
+                        new SavedAgentEntry(
+                            message.CreatedAt, message.IsUser, message.Text, DividerBefore: dividerBefore,
+                            IsProposalRefresh: message.IsGenerated));
                     dividerBefore = null;
                     break;
                 case ConversationDivider divider:
@@ -460,7 +481,8 @@ internal sealed partial class AgentChat
 
                     chat.History.Entries.Add(
                         new ConversationMessage(
-                            entry.IsUser ? AppStrings.You : chat.ProviderInfo.Name, text, entry.IsUser, entry.CreatedAt));
+                            entry.IsUser ? AppStrings.You : chat.ProviderInfo.Name, text, entry.IsUser, entry.CreatedAt,
+                            entry.IsProposalRefresh));
                     break;
                 case { Text: null, Proposal: { Source: not null, Observed: not null } proposal, KeyReferences: null, NoteDraft: null }
                     when (proposal.Target ?? chat.Target) is { } location:

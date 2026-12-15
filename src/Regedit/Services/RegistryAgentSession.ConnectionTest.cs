@@ -130,9 +130,7 @@ internal sealed partial class RegistryAgentSession
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
                                           or JsonException or KeyNotFoundException or Win32Exception)
         {
-            var issue = error is AgentAuthenticationException ? AgentConnectionIssue.Authentication :
-                error is UnavailableModelException ? AgentConnectionIssue.Model :
-                ClassifyConnectionError(error.Message + "\n" + session?.ConnectionDetails());
+            var issue = ClassifyConnectionError(error, session?.ConnectionDetails() ?? string.Empty);
             var unavailable = (error as UnavailableModelException)?.ModelId;
             return DescribeConnectionFailure(byok, issue == AgentConnectionIssue.None ? stage : issue, session, unavailable ?? requested);
         }
@@ -157,7 +155,7 @@ internal sealed partial class RegistryAgentSession
                 choice.Id != failed
                 && choice.Id.Length <= 128
                 && !choice.Id.Any(char.IsControl)
-                && session.RedactApiKey(choice.Id) == choice.Id)
+                && (session._apiKey is not { Length: > 0 } key || !choice.Id.Contains(key, StringComparison.Ordinal)))
             .Select(choice => new AgentChoice(choice.Id, session.SafeModelLabel(choice.Name))).ToArray();
         var message = failed is null
             ? AppStrings.RegistryAgentSessionAgentDidntConfirmUsableModel
@@ -184,6 +182,14 @@ internal sealed partial class RegistryAgentSession
             byok is null
                 ? AppStrings.RegistryAgentSessionCheckProvidersAvailabilityTestAgain
                 : AppStrings.RegistryAgentSessionCheckAPIEndpointProviderAvailability)
+    };
+
+    internal static AgentConnectionIssue ClassifyConnectionError(Exception error, string diagnostics) => error switch
+    {
+        AgentAuthenticationException => AgentConnectionIssue.Authentication,
+        UnavailableModelException => AgentConnectionIssue.Model,
+        RequestFailedException { Issue: not AgentConnectionIssue.None } failure => failure.Issue,
+        _ => ClassifyConnectionError(diagnostics)
     };
 
     internal static AgentConnectionIssue ClassifyConnectionError(string details)
@@ -232,7 +238,7 @@ internal sealed partial class RegistryAgentSession
 
         lock (diagnostics)
         {
-            return diagnostics.ToString() + "\n" + this._notice;
+            return diagnostics.ToString();
         }
     }
 
@@ -243,11 +249,16 @@ internal sealed partial class RegistryAgentSession
         int count;
         while ((count = await stderr.ReadAsync(buffer.AsMemory(), this._lifetime.Token).ConfigureAwait(false)) > 0)
         {
-            lock (diagnostics)
-            {
-                diagnostics.Append(buffer, 0, count);
-                diagnostics.Remove(0, Math.Max(0, diagnostics.Length - ConnectionOutputLimit));
-            }
+            AppendConnectionDiagnostic(diagnostics, buffer.AsSpan(0, count));
+        }
+    }
+
+    private static void AppendConnectionDiagnostic(StringBuilder diagnostics, ReadOnlySpan<char> text)
+    {
+        lock (diagnostics)
+        {
+            diagnostics.Append(text);
+            diagnostics.Remove(0, Math.Max(0, diagnostics.Length - ConnectionOutputLimit));
         }
     }
 }

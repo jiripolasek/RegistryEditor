@@ -72,7 +72,7 @@ internal sealed class RegistryAddressSuggestions(
 
             // Snapshot the tab's mutable collections before ranking them on a worker.
             var destinations = favorites.ToArray().Select(favorite => (favorite.GetLocation(), favorite.Name, (string?)favorite.Id)).Concat(
-                history.GetNearbyLocations().ToArray().Select(visit => (visit, visit.Name, (string?)null)));
+                history.GetNearbyLocations().ToArray().Select(visit => (visit, visit.GetDisplayName(), (string?)null)));
             return await Task.Run(() => MatchDestinations(text, current, hives, destinations, cancellationToken), cancellationToken);
         }
 
@@ -155,7 +155,7 @@ internal sealed class RegistryAddressSuggestions(
 
     private static OmniboxItem DestinationItem(RegistryLocation location, Source source, string? label = null, string? favoriteId = null)
     {
-        return new OmniboxItem(label ?? location.Name, location.Address)
+        return new OmniboxItem(label ?? location.GetDisplayName(), location.Address)
         {
             GroupId = source.ToString(),
             Group = source switch

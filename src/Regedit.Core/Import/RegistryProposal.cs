@@ -24,6 +24,8 @@ public sealed class RegistryProposal
     private const int MaximumValuesPerPage = 32;
     private const int MaximumValueBytes = 2048;
 
+    public static string DisplayTitle => CoreStrings.RegistryProposal;
+
     public RegistryLocation Target { get; }
 
     public IReadOnlyList<ValueEdit> Edits { get; }
@@ -212,9 +214,10 @@ public sealed class RegistryProposal
         using var writer = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\r\n" };
         writer.WriteLine("Windows Registry Editor Version 5.00");
         writer.WriteLine();
-        writer.WriteLine(";Title=Registry proposal");
-        writer.WriteLine(";Description=" + string.Concat(reason.Select(character => IsNonPrinting(character) ? ' ' : character)));
-        writer.WriteLine($"; Registry view {(target.View == RegistryView.Registry32 ? "32" : "64")}-bit");
+        writer.WriteLine(";Title=" + SingleLine(DisplayTitle));
+        writer.WriteLine(";Description=" + SingleLine(reason));
+        writer.WriteLine(
+            "; " + SingleLine(string.Format(CoreStrings.RegistryViewComment, target.View == RegistryView.Registry32 ? "32" : "64")));
         RegistryLocation? previousKey = null;
         foreach (var edit in edits)
         {
@@ -638,6 +641,8 @@ public sealed class RegistryProposal
 
     private static bool SupportsType(RegistryValueType type) =>
         type is RegistryValueType.String or RegistryValueType.ExpandString or RegistryValueType.DWord or RegistryValueType.QWord;
+
+    private static string SingleLine(string text) => string.Concat(text.Select(character => IsNonPrinting(character) ? ' ' : character));
 
     private static bool IsNonPrinting(char character) =>
         char.IsControl(character) || char.GetUnicodeCategory(character) == UnicodeCategory.Format;

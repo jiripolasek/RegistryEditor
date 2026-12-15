@@ -36,7 +36,8 @@ internal sealed record SavedAgentEntry(
     RegistryLocation[]? KeyReferences = null,
     AgentNoteDraft? NoteDraft = null,
     RegistryReadReport? ReadReport = null,
-    string? DividerBefore = null);
+    string? DividerBefore = null,
+    bool IsProposalRefresh = false);
 
 internal sealed record SavedAgentChat(
     Guid Id,

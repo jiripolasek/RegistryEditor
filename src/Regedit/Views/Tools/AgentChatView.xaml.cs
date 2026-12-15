@@ -650,7 +650,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         if (this.CanSend)
         {
             await this._workspace.SubmitAsync(
-                this._chat, this.Target, this._window.ViewModel.ContextTabId, this._window.ViewModel.NoteStore, prompt, retry: false);
+                this._chat, new AgentRetryRequest(prompt, this.Target, this._window.ViewModel.ContextTabId),
+                this._window.ViewModel.NoteStore, retry: false);
         }
     }
 
@@ -678,15 +679,15 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         this.ShowChat(chat);
         this.ShowConversation();
         this.Conversation.FocusComposer();
-        await this._workspace.SubmitAsync(chat, target, chat.SourceTabId, this._window.ViewModel.NoteStore, prompt, retry: false);
+        await this._workspace.SubmitAsync(
+            chat, new AgentRetryRequest(prompt, target, chat.SourceTabId), this._window.ViewModel.NoteStore, retry: false);
     }
 
     private async void Retry_Requested(object? sender, EventArgs args)
     {
         if (this.CanSend && this._chat.RetryRequest is { } retry)
         {
-            await this._workspace.SubmitAsync(
-                this._chat, retry.Target, retry.SourceTabId, this._window.ViewModel.NoteStore, retry.Prompt, retry: true);
+            await this._workspace.SubmitAsync(this._chat, retry, this._window.ViewModel.NoteStore, retry: true);
         }
     }
 
@@ -801,22 +802,8 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             return;
         }
 
-        const string refresh = "Check the selected key and prepare a fresh proposal for these changes.\n\n";
-        var savedChanges = proposal.Source;
-        if (proposal.Rename is { } rename)
-        {
-            savedChanges += $"\nRename the selected key to {rename.NewName} after any value edits.";
-        }
-
-        var prompt = chat.History.Entries.TakeWhile(entry => entry != artifact).OfType<ConversationMessage>()
-                         .LastOrDefault(message => message.IsUser)?.Text
-                     ?? savedChanges;
-        if (!prompt.StartsWith(refresh, StringComparison.Ordinal))
-        {
-            prompt = refresh + prompt;
-        }
-
-        await this._workspace.SubmitAsync(chat, proposal.Target, chat.SourceTabId, this._window.ViewModel.NoteStore, prompt, retry: true);
+        await this._workspace.SubmitAsync(
+            chat, chat.CreateProposalRefresh(artifact, proposal), this._window.ViewModel.NoteStore, retry: true);
     }
 
     private async Task ReviewProposalAsync(ConversationArtifact artifact, RegistryProposal proposal)

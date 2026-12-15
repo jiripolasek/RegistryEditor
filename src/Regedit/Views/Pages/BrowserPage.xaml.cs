@@ -466,7 +466,7 @@ public sealed partial class BrowserPage : Page
         var breadcrumbs = new List<OmniboxItem>();
         for (RegistryLocation? ancestor = location; ancestor is not null; ancestor = ancestor.GetNavigationParent())
         {
-            breadcrumbs.Insert(0, new OmniboxItem(ancestor.Name, ancestor.Address));
+            breadcrumbs.Insert(0, new OmniboxItem(ancestor.GetDisplayName(), ancestor.Address));
         }
 
         breadcrumbs[^1] = breadcrumbs[^1] with { HasChildren = this.ViewModel.HasSubKeys };
