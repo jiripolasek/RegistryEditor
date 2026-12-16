@@ -4,13 +4,14 @@
 
 using JPSoftworks.Regedit.Models.Lists;
 using JPSoftworks.Regedit.Persistence;
+using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class ColumnLayoutSettingsTests
 {
-    internal static void Run(Action<bool, string> check)
+    internal static async Task RunAsync(Action<bool, string> check)
     {
         var directory = Directory.CreateTempSubdirectory("RegeditColumnLayouts.");
         try
@@ -19,8 +20,10 @@ internal static class ColumnLayoutSettingsTests
             File.WriteAllText(path, """{"FontFamily":"Segoe UI","FontSize":14}""");
             var first = AppSettings.Load(path);
             var second = AppSettings.Load(path);
-            var firstPreferences = new SettingsViewModel(first, change => first.UpdatePreferences(change, path));
-            var secondPreferences = new SettingsViewModel(second, change => second.UpdatePreferences(change, path));
+            using var writer = new PreferenceWriter(AppSettings.Load(path), path);
+            var preferences = new AppPreferences(writer);
+            using var firstPreferences = new SettingsViewModel(preferences, first);
+            using var secondPreferences = new SettingsViewModel(preferences, second);
             check(firstPreferences.ColumnLayout("Tool.Journal") is null, "Lists without a saved layout use defaults");
 
             var journal = new ColumnLayout(
@@ -30,7 +33,9 @@ internal static class ColumnLayoutSettingsTests
             ]);
             var search = new ColumnLayout([new ColumnState("Path", 300, true), new ColumnState("Subject", 0, true)]);
             firstPreferences.SaveColumnLayout("Tool.Journal", journal);
+            check(secondPreferences.ColumnLayout("Tool.Journal") is null, "Another window keeps its own list layout");
             secondPreferences.SaveColumnLayout("SearchResults", search);
+            await preferences.FlushAsync();
             var reloaded = AppSettings.Load(path);
             check(
                 reloaded.ColumnLayouts.TryGetValue("Tool.Journal", out var savedJournal)
@@ -41,6 +46,7 @@ internal static class ColumnLayoutSettingsTests
             var narrower = journal with { Columns = [journal.Columns[0] with { Width = 120 }, .. journal.Columns.Skip(1)] };
             secondPreferences.SaveColumnLayout("Tool.Journal", narrower);
             firstPreferences.SaveColumnLayout("Tool.Journal", journal with { Columns = journal.Columns.Reverse().ToArray() });
+            await preferences.FlushAsync();
             check(
                 !firstPreferences.IsSaveErrorOpen
                 && !secondPreferences.IsSaveErrorOpen

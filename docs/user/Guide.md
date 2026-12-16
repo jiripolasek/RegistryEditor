@@ -316,7 +316,13 @@ In a PowerShell 7 tab, **Show browser key in PowerShell** sends the current loca
 
 ### Journal storage and diagnostics
 
-Settings, favorites, notes, saved searches, and workspaces are stored in `%LOCALAPPDATA%\RegeditModern\settings.json`. Windows in one app instance share updates. Independent edits are combined, and conflicting edits to the same item are reported so you can keep your draft. Restart to pick up saved changes from another instance. Close older app versions before editing shared settings from multiple windows. Regedit keeps a backup of unreadable settings before replacement.
+Settings, favorites, notes, saved searches, and workspaces are stored in `%LOCALAPPDATA%\RegeditModern\settings.json`. Changes to preferences such as the theme, toolbar buttons, and visible registry columns appear immediately in other windows of the same instance. Regedit saves these changes in the background. Separately launched instances pick them up after the save. If another instance saves a different value for the same preference first, Regedit adopts that value, reports the conflict in the window where you edited it, and saves your other changes. If the file cannot be saved, Regedit restores the previous values unless you have already edited them again.
+
+Each window keeps its own tabs and pane sizes. Each registry tab keeps its own column widths and sort order.
+
+Independent edits are combined, and conflicting edits to the same item are reported so you can keep your draft. Restart to see changes to notes, saved searches, and workspaces from another instance. Close older app versions before editing shared settings from multiple windows.
+
+If Regedit reports that it couldn't load your settings, it starts with defaults. Before replacing a damaged file, Regedit saves the original as `settings.json.unreadable.<id>` in the same folder. After recovery, open windows can save their tabs and layouts without restarting.
 
 | Data | Location and scope |
 | --- | --- |

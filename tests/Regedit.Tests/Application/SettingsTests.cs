@@ -22,45 +22,49 @@ internal static class SettingsTests
         var file = Path.Combine(folder, "settings.json");
         try
         {
+            CheckOverlappingRecovery(Path.Combine(folder, "overlap.json"), check);
+            CheckCloseConfirmation(Path.Combine(folder, "close.json"), check);
             check(new AppSettings().AutoSyncTree, "New settings keep automatic tree tracking enabled");
             File.WriteAllText(file, "{}");
             var settings = AppSettings.Load(file);
             check(settings.AutoSyncTree, "Legacy settings retain automatic tree tracking when the preference is absent");
-            check(
-                !settings.ShowFavoritesBar && !settings.OpenFavoritesMenu,
-                "Legacy settings keep both favorites access options off");
+            check(!settings.ShowFavoritesBar && !settings.OpenFavoritesMenu, "Legacy settings keep both favorites access options off");
             check(
                 settings.Theme == "Default"
                 && settings.FontFamily == "Segoe UI Variable"
                 && settings.FontSize == 14
                 && settings.ShowStatusBar, "Settings page retains existing appearance defaults");
-            check(settings.TerminalFontFamily == "Consolas" && settings.TerminalFontSize == 14,
+            check(
+                settings.TerminalFontFamily == "Consolas" && settings.TerminalFontSize == 14,
                 "Legacy settings retain the terminal renderer's default font");
             check(!settings.ExperimentalTerminalEnabled, "Legacy settings keep the experimental terminal disabled");
             settings.Favorites.Add(new Favorite("Example", "HKCU\\Software"));
             settings.Tabs.Add(new SavedTab("HKCU"));
             settings.ToolPanePinned = true;
-            settings.UpdatePreferences(
-                value =>
+            settings.SavePreferences(
+                settings.CapturePreferences() with
                 {
-                    value.Theme = "Dark";
-                    value.FontFamily = " Consolas ";
-                    value.FontSize = 18;
-                    value.TerminalFontFamily = " Courier New ";
-                    value.TerminalFontSize = 24;
-                    value.ExperimentalTerminalEnabled = true;
-                    value.ShowStatusBar = false;
-                    value.ShowKeysInList = value.ShowParentKeyInList = value.ShowValuePreview = true;
-                    value.AutoSyncTree = false;
-                    value.ShowFavoritesBar = value.OpenFavoritesMenu = true;
+                    Theme = "Dark",
+                    FontFamily = " Consolas ",
+                    FontSize = 18,
+                    TerminalFontFamily = " Courier New ",
+                    TerminalFontSize = 24,
+                    ExperimentalTerminalEnabled = true,
+                    ShowStatusBar = false,
+                    ShowKeysInList = true,
+                    ShowParentKeyInList = true,
+                    ShowValuePreview = true,
+                    AutoSyncTree = false,
+                    ShowFavoritesBar = true,
+                    OpenFavoritesMenu = true
                 }, file);
             var loaded = AppSettings.Load(file);
             check(!loaded.AutoSyncTree, "Disabled automatic tree tracking survives saving and loading");
-            check(loaded.TerminalFontFamily == "Courier New" && loaded.TerminalFontSize == 24,
+            check(
+                loaded.TerminalFontFamily == "Courier New" && loaded.TerminalFontSize == 24,
                 "Terminal font preferences round-trip through the settings file");
             check(loaded.ExperimentalTerminalEnabled, "Experimental terminal consent survives saving and loading");
-            check(
-                loaded.ShowFavoritesBar && loaded.OpenFavoritesMenu, "Favorites access options survive saving and loading");
+            check(loaded.ShowFavoritesBar && loaded.OpenFavoritesMenu, "Favorites access options survive saving and loading");
             check(
                 loaded.LoadError is null
                 && loaded.Theme == "Dark"
@@ -76,12 +80,12 @@ internal static class SettingsTests
 
             var saved = File.ReadAllBytes(file);
 
-            void Reject(Action<AppSettings> change, string message)
+            void Reject(PreferenceSnapshot change, string message)
             {
                 var rejected = false;
                 try
                 {
-                    settings.UpdatePreferences(change, file);
+                    settings.SavePreferences(change, file);
                 }
                 catch (ArgumentException)
                 {
@@ -100,17 +104,15 @@ internal static class SettingsTests
             }
 
             Reject(
-                value =>
-                {
-                    value.Theme = "Light";
-                    value.FontFamily = " ";
-                }, "Invalid font restores all changed preferences and leaves the file intact");
-            Reject(value => value.Theme = "Blue", "Unknown themes cannot be saved");
-            Reject(value => { value.TerminalFontFamily = "Consolas"; value.TerminalFontSize = 33; },
+                settings.CapturePreferences() with { Theme = "Light", FontFamily = " " },
+                "Invalid font restores all changed preferences and leaves the file intact");
+            Reject(settings.CapturePreferences() with { Theme = "Blue" }, "Unknown themes cannot be saved");
+            Reject(
+                settings.CapturePreferences() with { TerminalFontFamily = "Consolas", TerminalFontSize = 33 },
                 "Invalid terminal font size restores both terminal font preferences");
             foreach (var size in new[] { double.NaN, double.PositiveInfinity, 7, 33 })
             {
-                Reject(value => value.FontSize = size, $"Invalid font size {size} leaves saved preferences intact");
+                Reject(settings.CapturePreferences() with { FontSize = size }, $"Invalid font size {size} leaves saved preferences intact");
             }
 
             var failed = false;
@@ -118,16 +120,19 @@ internal static class SettingsTests
             {
                 try
                 {
-                    settings.UpdatePreferences(
-                        value =>
+                    settings.SavePreferences(
+                        settings.CapturePreferences() with
                         {
-                            value.Theme = "Light";
-                            value.FontFamily = "Arial";
-                            value.FontSize = 12;
-                            value.ShowStatusBar = true;
-                            value.ShowKeysInList = value.ShowParentKeyInList = value.ShowValuePreview = false;
-                            value.AutoSyncTree = true;
-                            value.ShowFavoritesBar = value.OpenFavoritesMenu = false;
+                            Theme = "Light",
+                            FontFamily = "Arial",
+                            FontSize = 12,
+                            ShowStatusBar = true,
+                            ShowKeysInList = false,
+                            ShowParentKeyInList = false,
+                            ShowValuePreview = false,
+                            AutoSyncTree = true,
+                            ShowFavoritesBar = false,
+                            OpenFavoritesMenu = false
                         }, file);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -151,13 +156,8 @@ internal static class SettingsTests
                 && saved.SequenceEqual(File.ReadAllBytes(file)),
                 "Failed settings writes restore every preference without replacing the file");
             check(!Directory.EnumerateFiles(folder, "*.tmp").Any(), "Failed preference writes leave no temporary settings files");
-            settings.UpdatePreferences(
-                value =>
-                {
-                    value.Theme = "Default";
-                    value.ShowKeysInList = false;
-                    value.AutoSyncTree = true;
-                }, file);
+            settings.SavePreferences(
+                settings.CapturePreferences() with { Theme = "Default", ShowKeysInList = false, AutoSyncTree = true }, file);
             loaded = AppSettings.Load(file);
             check(loaded.AutoSyncTree, "Automatic tree tracking can be re-enabled after a failed settings write");
             check(
@@ -216,5 +216,65 @@ internal static class SettingsTests
 
             Directory.Delete(folder);
         }
+    }
+
+    private static void CheckOverlappingRecovery(string path, Action<bool, string> check)
+    {
+        var loader = new AppSettings.ProfileLoader(path);
+        File.WriteAllText(path, "{");
+        var first = loader.Load();
+
+        // Pause a successful read just before it reports recovery.
+        File.WriteAllText(path, "{}");
+        var pending = loader.BeginRead();
+        var readable = AppSettings.Load(path);
+        File.WriteAllText(path, "[");
+        var second = loader.Load();
+        var third = loader.Load();
+        check(
+            readable.LoadError is null && first.LoadError is not null && second.LoadError is not null && third.LoadError is not null,
+            "Repeated read failures keep each affected window's error visible");
+
+        loader.Resolve(pending);
+        check(
+            first.LoadError is null && second.LoadError is not null && third.LoadError is not null,
+            "A successful read clears only failures recorded before that read started");
+
+        second.SaveSession([new SavedTab("HKCU")], false, path);
+        loader.Resolve(pending);
+        check(
+            second.LoadError is null
+            && third.LoadError is null
+            && AppSettings.Load(path).Tabs.Count == 1
+            && File.ReadAllText(Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "overlap.json.unreadable.*").Single()) == "[",
+            "A repair backs up the latest damaged file and a late read cannot undo recovery");
+    }
+
+    private static void CheckCloseConfirmation(string path, Action<bool, string> check)
+    {
+        var loader = new AppSettings.ProfileLoader(path);
+        File.WriteAllText(path, """{"ConfirmCloseMultipleTabs":true,"Notes":[null]}""");
+        var damaged = loader.Load();
+        check(
+            damaged.LoadError is not null && AppSettings.ReadCloseConfirmation(path, null) == true,
+            "The close check reads the flag even when an unrelated note cannot be loaded");
+
+        const string repaired = """{"ConfirmCloseMultipleTabs":false}""";
+        File.WriteAllText(path, repaired);
+        check(
+            AppSettings.ReadCloseConfirmation(path, null) == false && damaged.LoadError is not null,
+            "Reading the close flag cannot certify that a damaged profile has recovered");
+        check(AppSettings.ReadCloseConfirmation(path, repaired) is null, "Unchanged content keeps the live close preference");
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            check(AppSettings.ReadCloseConfirmation(path, null) is null, "A locked profile keeps the live close preference");
+        }
+
+        File.WriteAllText(path, """{"Other":{"ConfirmCloseMultipleTabs":true}}""");
+        check(AppSettings.ReadCloseConfirmation(path, null) == false, "Only the root close flag overrides the legacy default");
+        File.WriteAllText(path, """{"ConfirmCloseMultipleTabs":"true"}""");
+        check(AppSettings.ReadCloseConfirmation(path, null) is null, "An invalid flag keeps the live close preference");
+        File.WriteAllText(path, """{"ConfirmCloseMultipleTabs":false,"Notes":[""");
+        check(AppSettings.ReadCloseConfirmation(path, null) is null, "A truncated document cannot suppress a live close prompt");
     }
 }

@@ -33,23 +33,32 @@ internal static class SearchLifecycleTests
             Location = root.Child("Second"), ValueName = "Named", Value = firstMatch.Value! with { Name = "Named" }
         };
         var noteHit = new RegistrySearchMatch(root, "Removed value", null, "Value note", "Remember this setting");
-        check(new InvestigationRow(noteHit) is
-            { Title: "Removed value", Kind: "Value missing", TableSummary: "Value missing", Before: "Value missing" },
+        check(
+            new InvestigationRow(noteHit) is
+                { Title: "Removed value", Kind: "Value missing", TableSummary: "Value missing", Before: "Value missing" },
             "A note on a missing named value identifies its state in the search row and details");
-        check(new InvestigationRow(noteHit with { ValueName = string.Empty }) is
-            { Title: "(Default)", Kind: "Value", TableSummary: "(value not set)", Before: "(value not set)" },
+        check(
+            new InvestigationRow(noteHit with { ValueName = string.Empty }) is
+                { Title: "(Default)", Kind: "Value", TableSummary: "(value not set)", Before: "(value not set)" },
             "A note on an unset default value uses the default placeholder in the search row and details");
         var keyRow = new InvestigationRow(noteHit with { ValueName = null, Fields = "Key note" });
-        check(keyRow is { Kind: "Key", TableSummary: "Key" } && keyRow.Before == "Key name: " + root.Name,
+        check(
+            keyRow is { Kind: "Key", TableSummary: "Key" } && keyRow.Before == "Key name: " + root.Name,
             "A key hit retains its key summary and name in the details");
 
         {
             var previewed = firstMatch with { Value = null, ValuePreview = new RegistrySearchValuePreview(firstMatch.Value!) };
             var row = new InvestigationRow(previewed);
             var original = new InvestigationRow(firstMatch);
-            check(row.Kind == original.Kind && row.Before == original.Before && row.TableSummary == original.TableSummary
-                  && row.After == original.After && row.Glyph == original.Glyph && row.HasDataIcon == original.HasDataIcon
-                  && row.MatchEntry is null && original.MatchEntry?.Value == firstMatch.Value,
+            check(
+                row.Kind == original.Kind
+                && row.Before == original.Before
+                && row.TableSummary == original.TableSummary
+                && row.After == original.After
+                && row.Glyph == original.Glyph
+                && row.HasDataIcon == original.HasDataIcon
+                && row.MatchEntry is null
+                && original.MatchEntry?.Value == firstMatch.Value,
                 "A preview-only default value preserves the captured details, match text, and icon");
 
             var targets = new List<(RegistryLocation Location, string Name)>();
@@ -78,15 +87,20 @@ internal static class SearchLifecycleTests
             string? copied = null;
             view.CopyTextRequested += text => copied = text;
             view.CopyResultsCommand.Execute(null);
-            check(view.InspectCurrentValueCommand.CanExecute(null) && targets.Count == 0 && copied?.EndsWith("\t01") == true,
+            check(
+                view.InspectCurrentValueCommand.CanExecute(null) && targets.Count == 0 && copied?.EndsWith("\t01") == true,
                 "Filtering, selecting, and copying use the captured preview without reading the registry");
             await view.InspectCurrentValueCommand.ExecuteAsync(null);
-            check(targets.SequenceEqual([(firstMatch.Location, string.Empty)]) && inspected is [var seen] && seen == current
-                  && view.Selected.Single().Before == row.Before && previewed.Value is null,
-                "Explicit inspection reads the exact current value without replacing the search snapshot");
+            check(
+                targets.SequenceEqual([(firstMatch.Location, string.Empty)])
+                && inspected is [var seen]
+                && seen == current
+                && view.Selected.Single().Before == row.Before
+                && previewed.Value is null, "Explicit inspection reads the exact current value without replacing the search snapshot");
             current = null;
             await view.InspectCurrentValueCommand.ExecuteAsync(null);
-            check(targets.Count == 2 && inspected.Count == 1 && notices is ["Value no longer exists"],
+            check(
+                targets.Count == 2 && inspected.Count == 1 && notices is ["Value no longer exists"],
                 "Inspecting a removed value reports it missing and leaves the captured preview available");
             view.Close();
         }
@@ -94,10 +108,9 @@ internal static class SearchLifecycleTests
         await CheckConcurrentInspectionAsync(check, query, store, firstMatch, secondMatch);
 
         {
-            var batches = Enumerable.Range(0, 1024)
-                .Select(index => (index % 2 == 0 ? "Even" : "Odd") + index)
-                .Select(name => new RegistrySearchMatch(root, name, new RegistryValue(name, RegistryValueType.String, []), "Name", "match"))
-                .Chunk(64).ToArray();
+            var batches = Enumerable.Range(0, 1024).Select(index => (index % 2 == 0 ? "Even" : "Odd") + index).Select(name =>
+                    new RegistrySearchMatch(root, name, new RegistryValue(name, RegistryValueType.String, []), "Name", "match")).Chunk(64)
+                .ToArray();
             var streamed = new SearchResultsViewModel(
                 query, store, (_, _) => throw new InvalidOperationException(), (_, _) => { }, findProgressively: (_, publish, _) =>
                 {
@@ -185,8 +198,7 @@ internal static class SearchLifecycleTests
             var textMatch = firstMatch with
             {
                 ValueName = "TextValue",
-                Value = new RegistryValue(
-                    "TextValue", RegistryValueType.String, System.Text.Encoding.Unicode.GetBytes("Displayed data\0"))
+                Value = new RegistryValue("TextValue", RegistryValueType.String, Encoding.Unicode.GetBytes("Displayed data\0"))
             };
             var filtered = new SearchResultsViewModel(
                 query, store, (_, _) =>
@@ -433,22 +445,22 @@ internal static class SearchLifecycleTests
     }
 
     private static async Task CheckConcurrentInspectionAsync(
-        Action<bool, string> check, SavedSearch query, InvestigationStore store, RegistrySearchMatch first, RegistrySearchMatch second)
+        Action<bool, string> check,
+        SavedSearch query,
+        InvestigationStore store,
+        RegistrySearchMatch first,
+        RegistrySearchMatch second)
     {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User!.Value;
         var computer = "search-inspection.test";
         var source = new RegistryLocation(RegistryHive.Users, sid + @"\Software\SearchLifecycleTests", computer, RegistryView.Registry32);
-        var slow = new InvestigationRow(first with
-        {
-            Location = source, Value = null, ValuePreview = new RegistrySearchValuePreview(first.Value!)
-        });
-        var link = new InvestigationRow(second with
-        {
-            Location = source, Value = null, ValuePreview = new RegistrySearchValuePreview(second.Value!)
-        });
-        var liveLink = new RegistryValue(second.ValueName!, RegistryValueType.Link,
-            Encoding.Unicode.GetBytes($@"\Registry\User\{sid}\Software\Target"));
+        var slow = new InvestigationRow(
+            first with { Location = source, Value = null, ValuePreview = new RegistrySearchValuePreview(first.Value!) });
+        var link = new InvestigationRow(
+            second with { Location = source, Value = null, ValuePreview = new RegistrySearchValuePreview(second.Value!) });
+        var liveLink = new RegistryValue(
+            second.ValueName!, RegistryValueType.Link, Encoding.Unicode.GetBytes($@"\Registry\User\{sid}\Software\Target"));
         var stalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<RegistryValue?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var inspectorOpened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -456,8 +468,8 @@ internal static class SearchLifecycleTests
         var directory = Directory.CreateTempSubdirectory("regedit-search-inspection-");
         try
         {
-            using var history = new InspectionHistoryStore(Path.Combine(directory.FullName, "history.json"),
-                NullLogger<InspectionHistoryStore>.Instance);
+            using var history = new InspectionHistoryStore(
+                Path.Combine(directory.FullName, "history.json"), NullLogger<InspectionHistoryStore>.Instance);
             await history.SetRecordingAsync(true);
             var view = new SearchResultsViewModel(
                 query with { Roots = [source] }, store, (_, _) => throw new InvalidOperationException(), (_, _) => { },
@@ -494,21 +506,27 @@ internal static class SearchLifecycleTests
                 await stalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 check(!view.InspectCurrentValueCommand.CanExecute(null), "A pending inspection prevents another read of the same result");
                 view.Selected = [link];
-                check(view.InspectCurrentValueCommand.CanExecute(null), "A stalled registry read leaves a newly selected result actionable");
+                check(
+                    view.InspectCurrentValueCommand.CanExecute(null), "A stalled registry read leaves a newly selected result actionable");
                 await view.InspectCurrentValueCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
                 check((await history.ReadAsync()).Visits.Length == 0, "A live read whose inspector did not open leaves history untouched");
                 didOpen = true;
                 showing = view.InspectCurrentValueCommand.ExecuteAsync(null);
                 await inspectorOpened.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 var recent = await history.ReadAsync();
-                check(!showing.IsCompleted && presented.Count == 2
-                      && presented[^1].LinkLocation == (source with { SubKey = sid + @"\Software\Target" })
-                      && recent.Visits is [var visit] && visit.Location == source && visit.ValueName == second.ValueName,
+                check(
+                    !showing.IsCompleted
+                    && presented.Count == 2
+                    && presented[^1].LinkLocation == (source with { SubKey = sid + @"\Software\Target" })
+                    && recent.Visits is [var visit]
+                    && visit.Location == source
+                    && visit.ValueName == second.ValueName,
                     "A remote link inspector retains the computer and view and records its visit as soon as it opens");
                 view.Selected = [];
                 dismissInspector.SetResult();
                 await showing.WaitAsync(TimeSpan.FromSeconds(5));
-                check((await history.ReadAsync()).Visits is [var recorded] && recorded == recent.Visits[0],
+                check(
+                    (await history.ReadAsync()).Visits is [var recorded] && recorded == recent.Visits[0],
                     "Clearing the search selection while the inspector is open preserves the original inspection visit");
             }
             finally
@@ -520,8 +538,11 @@ internal static class SearchLifecycleTests
                 await Task.WhenAll(pending, showing ?? Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
             }
 
-            check(retainedAfterClose == 1 && RemoteRegistryCredentials.ConnectionCount(computer) == 0 && presented.Count == 2
-                  && (await history.ReadAsync()).Visits.Length == 1,
+            check(
+                retainedAfterClose == 1
+                && RemoteRegistryCredentials.ConnectionCount(computer) == 0
+                && presented.Count == 2
+                && (await history.ReadAsync()).Visits.Length == 1,
                 "Closing a search preserves credentials until a superseded read returns and suppresses its display and history entry");
         }
         finally
@@ -552,14 +573,23 @@ internal static class SearchLifecycleTests
             var result = RegistrySearch.FindAll(registry, query, default, progress: batches.AddRange);
             var last = result.Matches.Last();
             var preview = last.ValuePreview;
-            check(!result.Truncated && result.Matches.Length == fullCount + 1 && result.Matches.SequenceEqual(batches)
-                  && batches.Take(fullCount).All(match => match.Value is { } value && value.Data.Length == data.Length)
-                  && last.Value is null && preview is { Type: RegistryValueType.Binary } && preview.DataLength == data.Length,
+            check(
+                !result.Truncated
+                && result.Matches.Length == fullCount + 1
+                && result.Matches.SequenceEqual(batches)
+                && batches.Take(fullCount).All(match => match.Value is { } value && value.Data.Length == data.Length)
+                && last.Value is null
+                && preview is { Type: RegistryValueType.Binary }
+                && preview.DataLength == data.Length,
                 "Streaming search retains full data through the exact byte limit and still returns later matches");
-            check(last is { Fields: "Data" } && last.MatchedText.EndsWith("DEADBEEF", StringComparison.Ordinal)
-                  && preview!.RawBytes.SequenceEqual(data.AsSpan(0, 128)) && preview.DisplayText.StartsWith("12 00", StringComparison.Ordinal),
+            check(
+                last is { Fields: "Data" }
+                && last.MatchedText.EndsWith("DEADBEEF", StringComparison.Ordinal)
+                && preview!.RawBytes.SequenceEqual(data.AsSpan(0, 128))
+                && preview.DisplayText.StartsWith("12 00", StringComparison.Ordinal),
                 "An over-budget data match retains its excerpt and both previews from the search");
-            check(RegistrySearch.FindAll(registry, query, default, limit: 1) is { Truncated: true, Matches: [_] },
+            check(
+                RegistrySearch.FindAll(registry, query, default, limit: 1) is { Truncated: true, Matches: [_] },
                 "Search still enforces the independent row limit");
         }
         finally
@@ -582,8 +612,9 @@ internal static class SearchLifecycleTests
         registry.Write(root.Child("Second"), new RegistryValue("Named", RegistryValueType.Binary, [2]), null);
         var settings = new AppSettings();
         var shell = new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry, target => new BrowserViewModel(registry, target),
-            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            target => new BrowserViewModel(registry, target), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(settings));
         try
         {
             shell.StartSearch(

@@ -6,7 +6,6 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
-using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.Views.Pages;
@@ -539,11 +538,7 @@ public sealed partial class MainWindow
                 return;
             }
 
-            if (this.ViewModel.OpenTabCount > 1)
-            {
-                this.Preferences.ReloadCloseConfirmation(AppSettings.Load());
-            }
-
+            this.ColumnLayouts.Flush();
             if (await this.ViewModel.TryCloseAsync(this.ConfirmCloseMultipleTabsAsync, this.ConfirmDirtyNotesAsync))
             {
                 this.Close();

@@ -16,7 +16,6 @@ using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Tools;
-using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
 using JPSoftworks.Regedit.ViewModels.Browser;
@@ -51,7 +50,7 @@ public sealed partial class BrowserPage : Page
 
     public BrowserViewModel ViewModel { get; }
 
-    public AppSettings Settings => this._window.Settings;
+    internal AppPreferences Settings => this._window.Settings;
 
     internal SettingsViewModel Preferences => this._window.Preferences;
 
@@ -401,7 +400,7 @@ public sealed partial class BrowserPage : Page
             await this.ViewModel.NavigateAsync(this.ViewModel.Location, false);
         }
 
-        if (this.Settings.LoadError is { } error)
+        if (this.Preferences.LoadError is { } error)
         {
             this.ShowError(error, AppStrings.CouldntLoadSettings);
         }

@@ -24,7 +24,8 @@ internal static class BottomPanelTests
         var store = new InvestigationStore(settings, () => { });
         var registry = new RegistryService();
         var shell = new MainWindowViewModel(
-            settings, store, registry, location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            settings, SettingsViewModelTests.CreateForWindow(settings), store, registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings));
         var origin = shell.OpenBrowser(RegistryLocation.Parse("HKCU\\Software"));
         var query = new SavedSearch("First", [origin.Browser.Location], new SearchOptions("First"));
@@ -128,8 +129,9 @@ internal static class BottomPanelTests
             shell.SaveLayout(path);
             var loaded = AppSettings.Load(path);
             var reopened = new MainWindowViewModel(
-                loaded, new InvestigationStore(loaded, () => { }), registry, location => new BrowserViewModel(registry, location),
-                NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(loaded));
+                loaded, SettingsViewModelTests.CreateForWindow(loaded), new InvestigationStore(loaded, () => { }), registry,
+                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+                NotesStoreTests.CreateStore(loaded));
             reopened.Initialize(null);
             check(
                 reopened.BottomPaneHeight == 250

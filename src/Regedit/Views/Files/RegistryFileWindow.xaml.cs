@@ -5,7 +5,7 @@
 using System.ComponentModel;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Models.Settings;
-using JPSoftworks.Regedit.Persistence;
+using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Files;
 using JPSoftworks.Regedit.Views.Shell;
 using Microsoft.UI.Windowing;
@@ -21,7 +21,7 @@ internal sealed partial class RegistryFileWindow : SecondaryWindow
     internal RegistryFileWindow(
         AppWindow owner,
         ElementTheme theme,
-        AppSettings settings,
+        AppPreferences settings,
         double scale,
         Func<IRegistryFileDialogs, RegistryFilePreviewViewModel> createViewModel)
     {

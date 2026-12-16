@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -15,13 +16,25 @@ using JPSoftworks.Regedit.Services;
 
 namespace JPSoftworks.Regedit.ViewModels;
 
-internal sealed partial class SettingsViewModel(AppSettings settings, Action<Action<AppSettings>> save) : ObservableObject
+internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
-    internal event Action<string>? PreferenceSaved;
+    internal event Action<IReadOnlyList<string>>? PreferencesChanged;
 
     internal event Action<Exception>? SaveFailed;
 
+    private readonly AppSettings _windowSettings;
+    private readonly Dictionary<string, ColumnLayout> _pendingLayouts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ColumnLayout> _layouts;
+    private readonly string _layoutKey = Guid.NewGuid().ToString("N");
+    private bool _disposed;
+    private long _editVersion;
+    private bool _saveFailurePending;
+    private Task _lastSave = Task.CompletedTask;
     private bool _defaultDataFontRequested;
+
+    internal AppPreferences Model { get; }
+
+    internal string? LoadError => this._windowSettings.LoadError;
 
     [ObservableProperty]
     public partial string? SaveError { get; private set; }
@@ -48,56 +61,62 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
     public partial string DefaultDataFontFamily { get; private set; } = MonospaceFonts.FallbackFamily;
 
     public RegistryFont DataFont =>
-        settings.DataFont ?? new RegistryFont(this.DefaultDataFontFamily, settings.FontSize);
+        this.Model.DataFont ?? new RegistryFont(this.DefaultDataFontFamily, this.Model.FontSize);
 
     public int ThemeIndex
     {
-        get => settings.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 };
+        get => this.Model.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 };
         set
         {
             if (value is >= 0 and <= 2)
             {
-                this.Update(this.ThemeIndex, value, s => s.Theme = value switch { 1 => "Light", 2 => "Dark", _ => "Default" });
+                var theme = value switch { 1 => "Light", 2 => "Dark", _ => "Default" };
+                this.Update(Preference.Theme.Set(theme));
             }
         }
     }
 
-    public string[] LanguageNames { get; } = [AppStrings.UseWindowsLanguage, .. AppLanguages.Supported.Select(culture => culture.NativeName)];
+    public string[] LanguageNames { get; } =
+        [AppStrings.UseWindowsLanguage, .. AppLanguages.Supported.Select(culture => culture.NativeName)];
 
     public int LanguageIndex
     {
-        get => Array.FindIndex(AppLanguages.Supported, culture => culture.Name == settings.Language) + 1;
+        get => Array.FindIndex(AppLanguages.Supported, culture => culture.Name == this.Model.Language) + 1;
         set
         {
             if (value >= 0 && value <= AppLanguages.Supported.Length)
             {
-                this.Update(this.LanguageIndex, value, s => s.Language = value == 0 ? null : AppLanguages.Supported[value - 1].Name);
+                this.Update(Preference.Language.Set(value == 0 ? null : AppLanguages.Supported[value - 1].Name));
             }
         }
     }
 
     public int BackdropIndex
     {
-        get => settings.Backdrop == "Acrylic" ? 1 : 0;
+        get => this.Model.Backdrop == "Acrylic" ? 1 : 0;
         set
         {
             if (value is 0 or 1)
             {
-                this.Update(this.BackdropIndex, value, s => s.Backdrop = value == 1 ? "Acrylic" : "Mica");
+                this.Update(Preference.Backdrop.Set(value == 1 ? "Acrylic" : "Mica"));
             }
         }
     }
 
     public bool UseCustomDataFont
     {
-        get => settings.DataFont is not null;
-        set => this.Update(this.UseCustomDataFont, value, s => s.DataFont = value ? this.DataFont : null);
+        get => this.Model.DataFont is not null;
+        set
+        {
+            var font = value ? this.DataFont : null;
+            this.Update(Preference.DataFont.Set(font));
+        }
     }
 
     public string WebSearchUrl
     {
-        get => settings.WebSearchUrl;
-        set => this.Update(this.WebSearchUrl, value, s => s.WebSearchUrl = value);
+        get => this.Model.WebSearchUrl;
+        set => this.Update(Preference.WebSearchUrl.Set(value));
     }
 
     public string DataFontFamily
@@ -105,9 +124,9 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         get => this.DataFont.Family;
         set
         {
-            if (settings.DataFont is { } font)
+            if (this.Model.DataFont is { } font)
             {
-                this.Update(this.DataFontFamily, value, s => s.DataFont = font with { Family = value });
+                this.Update(Preference.DataFont.Set(font with { Family = value }));
             }
         }
     }
@@ -117,249 +136,251 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         get => this.DataFont.Size;
         set
         {
-            if (settings.DataFont is { } font)
+            if (this.Model.DataFont is { } font)
             {
-                this.Update(this.DataFontSize, value, s => s.DataFont = font with { Size = value });
+                this.Update(Preference.DataFont.Set(font with { Size = value }));
             }
         }
     }
 
     public string PowerShellPath
     {
-        get => settings.PowerShellPath;
-        set => this.Update(this.PowerShellPath, value.Trim(), s => s.PowerShellPath = value.Trim());
+        get => this.Model.PowerShellPath;
+        set => this.Update(Preference.PowerShellPath.Set(value));
     }
 
     public bool OfferWindowsPowerShellFallback
     {
-        get => settings.OfferWindowsPowerShellFallback;
-        set => this.Update(this.OfferWindowsPowerShellFallback, value, s => s.OfferWindowsPowerShellFallback = value);
+        get => this.Model.OfferWindowsPowerShellFallback;
+        set => this.Update(Preference.OfferWindowsPowerShellFallback.Set(value));
     }
 
     public bool ExperimentalTerminalEnabled
     {
-        get => settings.ExperimentalTerminalEnabled;
-        set => this.Update(this.ExperimentalTerminalEnabled, value, s => s.ExperimentalTerminalEnabled = value);
+        get => this.Model.ExperimentalTerminalEnabled;
+        set => this.Update(Preference.ExperimentalTerminalEnabled.Set(value));
     }
 
     public string TerminalFontFamily
     {
-        get => settings.TerminalFontFamily;
-        set
-        {
-            var family = value.Trim();
-            this.Update(this.TerminalFontFamily, family, s => s.TerminalFontFamily = family);
-        }
+        get => this.Model.TerminalFontFamily;
+        set => this.Update(Preference.TerminalFontFamily.Set(value));
     }
 
     public double TerminalFontSize
     {
-        get => settings.TerminalFontSize;
+        get => this.Model.TerminalFontSize;
         set
         {
             var points = value is >= 8 and <= 32 ? (int)Math.Round(value) : AppSettings.DefaultTerminalFontSize;
-            if (points == settings.TerminalFontSize && value != points)
+            if (points == this.Model.TerminalFontSize && value != points)
             {
                 this.OnPropertyChanged(nameof(this.TerminalFontSize));
             }
 
-            this.Update(settings.TerminalFontSize, points, s => s.TerminalFontSize = points);
+            this.Update(Preference.TerminalFontSize.Set(points));
         }
     }
 
     public int EditorLayoutIndex
     {
-        get => (int)settings.RegistryFileLayout;
+        get => (int)this.Model.RegistryFileLayout;
         set
         {
             if (Enum.IsDefined((RegistryFileLayout)value))
             {
-                this.Update(this.EditorLayoutIndex, value, s => s.RegistryFileLayout = (RegistryFileLayout)value);
+                this.Update(Preference.RegistryFileLayout.Set((RegistryFileLayout)value));
             }
         }
     }
 
     public string EditorFontFamily
     {
-        get => settings.EditorFont.Family;
-        set => this.Update(this.EditorFontFamily, value, s => s.EditorFont = s.EditorFont with { Family = value });
+        get => this.Model.EditorFont.Family;
+        set
+        {
+            var font = this.Model.EditorFont with { Family = value };
+            this.Update(Preference.EditorFont.Set(font));
+        }
     }
 
     public double EditorFontSize
     {
-        get => settings.EditorFont.Size;
-        set => this.Update(this.EditorFontSize, value, s => s.EditorFont = s.EditorFont with { Size = value });
+        get => this.Model.EditorFont.Size;
+        set
+        {
+            var font = this.Model.EditorFont with { Size = value };
+            this.Update(Preference.EditorFont.Set(font));
+        }
     }
 
     public bool ShowListToolbar
     {
-        get => settings.ShowListToolbar;
-        set => this.Update(this.ShowListToolbar, value, s => s.ShowListToolbar = value);
+        get => this.Model.ShowListToolbar;
+        set => this.Update(Preference.ShowListToolbar.Set(value));
     }
 
     public bool ShowBackButton
     {
-        get => settings.ShowBackButton;
-        set => this.Update(this.ShowBackButton, value, s => s.ShowBackButton = value);
+        get => this.Model.ShowBackButton;
+        set => this.Update(Preference.ShowBackButton.Set(value));
     }
 
     public int ForwardButtonModeIndex
     {
-        get => (int)settings.ForwardButtonMode;
+        get => (int)this.Model.ForwardButtonMode;
         set
         {
             var mode = (ForwardButtonMode)value;
             if (Enum.IsDefined(mode))
             {
-                this.Update(this.ForwardButtonModeIndex, value, s => s.ForwardButtonMode = mode);
+                this.Update(Preference.ForwardButtonMode.Set(mode));
             }
         }
     }
 
     public bool ShowUpButton
     {
-        get => settings.ShowUpButton;
-        set => this.Update(this.ShowUpButton, value, s => s.ShowUpButton = value);
+        get => this.Model.ShowUpButton;
+        set => this.Update(Preference.ShowUpButton.Set(value));
     }
 
     public bool ShowRefreshButton
     {
-        get => settings.ShowRefreshButton;
-        set => this.Update(this.ShowRefreshButton, value, s => s.ShowRefreshButton = value);
+        get => this.Model.ShowRefreshButton;
+        set => this.Update(Preference.ShowRefreshButton.Set(value));
     }
 
     public bool ShowSearchBox
     {
-        get => settings.ShowSearchBox;
-        set => this.Update(this.ShowSearchBox, value, s => s.ShowSearchBox = value);
+        get => this.Model.ShowSearchBox;
+        set => this.Update(Preference.ShowSearchBox.Set(value));
     }
 
-    public ToolbarButtons ToolbarButtons => settings.ToolbarButtons;
+    public ToolbarButtons ToolbarButtons => this.Model.ToolbarButtons;
 
     public bool ShowFavoritesBar
     {
-        get => settings.ShowFavoritesBar;
-        set => this.Update(this.ShowFavoritesBar, value, s => s.ShowFavoritesBar = value);
+        get => this.Model.ShowFavoritesBar;
+        set => this.Update(Preference.ShowFavoritesBar.Set(value));
     }
 
     public bool OpenFavoritesMenu
     {
-        get => settings.OpenFavoritesMenu;
-        set => this.Update(this.OpenFavoritesMenu, value, s => s.OpenFavoritesMenu = value);
+        get => this.Model.OpenFavoritesMenu;
+        set => this.Update(Preference.OpenFavoritesMenu.Set(value));
     }
 
     public bool PanelTabsAtBottom
     {
-        get => settings.PanelTabsAtBottom;
-        set => this.Update(this.PanelTabsAtBottom, value, s => s.PanelTabsAtBottom = value);
+        get => this.Model.PanelTabsAtBottom;
+        set => this.Update(Preference.PanelTabsAtBottom.Set(value));
     }
 
     public bool ConfirmCloseMultipleTabs
     {
-        get => settings.ConfirmCloseMultipleTabs;
-        set => this.Update(this.ConfirmCloseMultipleTabs, value, s => s.ConfirmCloseMultipleTabs = value);
+        get => this.Model.ConfirmCloseMultipleTabs;
+        set => this.Update(Preference.ConfirmCloseMultipleTabs.Set(value));
     }
 
     public int AgentChatEnterBehaviorIndex
     {
-        get => settings.AgentChatSendOnEnter ? 1 : 0;
+        get => this.Model.AgentChatSendOnEnter ? 1 : 0;
         set
         {
             if (value is 0 or 1)
             {
-                this.Update(this.AgentChatEnterBehaviorIndex, value, s => s.AgentChatSendOnEnter = value == 1);
+                this.Update(Preference.AgentChatSendOnEnter.Set(value == 1));
             }
         }
     }
 
     internal AgentChatShortcut? AgentChatShortcut
     {
-        get => settings.AgentChatShortcut;
-        set => this.Update(this.AgentChatShortcut, value, s => s.AgentChatShortcut = value, nameof(this.AgentChatShortcutLabel));
+        get => this.Model.AgentChatShortcut;
+        set => this.Update(Preference.AgentChatShortcut.Set(value), nameof(this.AgentChatShortcutLabel));
     }
 
-    public string AgentChatShortcutLabel => settings.EffectiveAgentChatShortcut.ToString();
+    public string AgentChatShortcutLabel => this.Model.EffectiveAgentChatShortcut.ToString();
 
     public double ListRowPadding
     {
-        get => settings.ListRowPadding;
+        get => this.Model.ListRowPadding;
         set
         {
             if (double.IsFinite(value))
             {
                 var padding = Math.Clamp(Math.Round(value), 0, 10);
-                this.Update(this.ListRowPadding, padding, s => s.ListRowPadding = padding);
+                this.Update(Preference.ListRowPadding.Set(padding));
             }
         }
     }
 
-    public IReadOnlyList<RegistrySortColumn> ListColumns => settings.ListColumns;
+    public IReadOnlyList<RegistrySortColumn> ListColumns => this.Model.ListColumns;
 
     public bool ShowStatusBar
     {
-        get => settings.ShowStatusBar;
-        set => this.Update(this.ShowStatusBar, value, s => s.ShowStatusBar = value);
+        get => this.Model.ShowStatusBar;
+        set => this.Update(Preference.ShowStatusBar.Set(value));
     }
 
     public bool AlwaysShowAddressAsText
     {
-        get => settings.AlwaysShowAddressAsText;
-        set => this.Update(this.AlwaysShowAddressAsText, value, s => s.AlwaysShowAddressAsText = value);
+        get => this.Model.AlwaysShowAddressAsText;
+        set => this.Update(Preference.AlwaysShowAddressAsText.Set(value));
     }
 
     public bool ShowKeysInList
     {
-        get => settings.ShowKeysInList;
-        set => this.Update(this.ShowKeysInList, value, s => s.ShowKeysInList = value);
+        get => this.Model.ShowKeysInList;
+        set => this.Update(Preference.ShowKeysInList.Set(value));
     }
 
     public bool ShowParentKeyInList
     {
-        get => settings.ShowParentKeyInList;
-        set => this.Update(this.ShowParentKeyInList, value, s => s.ShowParentKeyInList = value);
+        get => this.Model.ShowParentKeyInList;
+        set => this.Update(Preference.ShowParentKeyInList.Set(value));
     }
 
     public bool ShowValuePreview
     {
-        get => settings.ShowValuePreview;
-        set => this.Update(this.ShowValuePreview, value, s => s.ShowValuePreview = value);
+        get => this.Model.ShowValuePreview;
+        set => this.Update(Preference.ShowValuePreview.Set(value));
     }
 
     public bool AutoSyncTree
     {
-        get => settings.AutoSyncTree;
-        set => this.Update(this.AutoSyncTree, value, s => s.AutoSyncTree = value);
+        get => this.Model.AutoSyncTree;
+        set => this.Update(Preference.AutoSyncTree.Set(value));
     }
 
-    internal void ReloadLanguage(AppSettings saved)
+    internal SettingsViewModel(AppPreferences model, AppSettings windowSettings)
     {
-        if (saved.LoadError is null && settings.Language != saved.Language)
-        {
-            settings.ReloadLanguage(saved.Language);
-            this.OnPropertyChanged(nameof(this.LanguageIndex));
-        }
+        this.Model = model;
+        this._windowSettings = windowSettings;
+        this._layouts = new Dictionary<string, ColumnLayout>(windowSettings.ColumnLayouts, StringComparer.Ordinal);
+        model.Changed += this.ApplyPreferences;
     }
 
-    internal void ReloadCloseConfirmation(AppSettings saved)
+    public void Dispose()
     {
-        if (saved.LoadError is null && this.ConfirmCloseMultipleTabs != saved.ConfirmCloseMultipleTabs)
-        {
-            settings.ReloadCloseConfirmation(saved.ConfirmCloseMultipleTabs);
-            this.OnPropertyChanged(nameof(this.ConfirmCloseMultipleTabs));
-        }
+        this._disposed = true;
+        this.Model.Changed -= this.ApplyPreferences;
     }
 
-    internal void ReloadAgentChatControls(AppSettings saved)
+    internal async Task<bool> FlushForCloseAsync()
     {
-        if (saved.LoadError is not null
-            || settings.AgentChatSendOnEnter == saved.AgentChatSendOnEnter && settings.AgentChatShortcut == saved.AgentChatShortcut)
+        // A later save in another window cannot acknowledge an error in this one.
+        Task pending;
+        do
         {
-            return;
-        }
+            pending = this._lastSave;
+            await pending;
+        } while (pending != this._lastSave);
 
-        settings.ReloadAgentChatControls(saved.AgentChatSendOnEnter, saved.AgentChatShortcut);
-        this.OnPropertyChanged(nameof(this.AgentChatEnterBehaviorIndex));
-        this.OnPropertyChanged(nameof(this.AgentChatShortcutLabel));
+        var pause = this._saveFailurePending && this.IsSaveErrorOpen;
+        this._saveFailurePending = false;
+        return !pause;
     }
 
     partial void OnDefaultDataFontFamilyChanged(string value)
@@ -368,6 +389,8 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
         {
             this.OnPropertyChanged(nameof(this.DataFont));
             this.OnPropertyChanged(nameof(this.DataFontFamily));
+            var changed = new[] { nameof(this.DataFont) };
+            this.Model.Notifications.Invoke(this.PreferencesChanged, handler => handler(changed));
         }
     }
 
@@ -442,19 +465,21 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
     [RelayCommand]
     private void ToggleToolbarButton(ToolbarButtons button)
     {
-        this.Update(this.ToolbarButtons, this.ToolbarButtons ^ button, s => s.ToolbarButtons ^= button, nameof(this.ToolbarButtons));
+        var buttons = this.ToolbarButtons ^ button;
+        this.Update(Preference.ToolbarButtons.Set(buttons), nameof(this.ToolbarButtons));
     }
 
     [RelayCommand]
     private void HideToolbarButton(ToolbarButtons button)
     {
-        this.Update(this.ToolbarButtons, this.ToolbarButtons & ~button, s => s.ToolbarButtons &= ~button, nameof(this.ToolbarButtons));
+        var buttons = this.ToolbarButtons & ~button;
+        this.Update(Preference.ToolbarButtons.Set(buttons), nameof(this.ToolbarButtons));
     }
 
     /// <summary>The saved column layout for a list, or null to use the list's defaults.</summary>
     internal ColumnLayout? ColumnLayout(string listId)
     {
-        return settings.ColumnLayouts.GetValueOrDefault(listId);
+        return this._pendingLayouts.GetValueOrDefault(listId) ?? this._layouts.GetValueOrDefault(listId);
     }
 
     internal void SaveColumnLayout(string listId, ColumnLayout layout)
@@ -465,16 +490,29 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
             return;
         }
 
-        this.Update(
-            current, layout,
-            s => s.ColumnLayouts = new Dictionary<string, ColumnLayout>(s.ColumnLayouts, StringComparer.Ordinal) { [listId] = layout },
-            nameof(this.ColumnLayout));
+        var snapshot = layout with { Columns = layout.Columns.ToImmutableArray() };
+        if (this.Update(
+                new PreferenceChange.Layout(this._layoutKey, listId, snapshot), nameof(this.ColumnLayout), saved =>
+                {
+                    if (saved)
+                    {
+                        this._layouts[listId] = snapshot;
+                    }
+
+                    if (ReferenceEquals(this._pendingLayouts.GetValueOrDefault(listId), snapshot))
+                    {
+                        this._pendingLayouts.Remove(listId);
+                    }
+                }))
+        {
+            this._pendingLayouts[listId] = snapshot;
+        }
     }
 
     /// <summary>Replaces the registry list's visible columns and their order.</summary>
     internal void SetListColumns(IReadOnlyList<RegistrySortColumn> columns)
     {
-        if (columns.Count > 0 && !columns.SequenceEqual(settings.ListColumns))
+        if (columns.Count > 0 && !columns.SequenceEqual(this.Model.ListColumns))
         {
             this.SaveColumns(columns.Distinct().ToArray());
         }
@@ -504,13 +542,13 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
     [RelayCommand]
     private void MoveColumnLeft(RegistrySortColumn column)
     {
-        this.MoveColumn(column, Array.IndexOf(settings.ListColumns, column) - 1);
+        this.MoveColumn(column, this.Model.ListColumns.IndexOf(column) - 1);
     }
 
     [RelayCommand]
     private void MoveColumnRight(RegistrySortColumn column)
     {
-        this.MoveColumn(column, Array.IndexOf(settings.ListColumns, column) + 1);
+        this.MoveColumn(column, this.Model.ListColumns.IndexOf(column) + 1);
     }
 
     internal void MoveColumn(RegistrySortColumn column, int destination)
@@ -529,38 +567,109 @@ internal sealed partial class SettingsViewModel(AppSettings settings, Action<Act
 
     private void SaveColumns(RegistrySortColumn[] columns)
     {
-        this.Update(settings.ListColumns, columns, s => s.ListColumns = columns, nameof(this.ListColumns));
+        this.Update(Preference.ListColumns.Set(columns.ToImmutableArray()), nameof(this.ListColumns));
     }
 
-    private void Update<T>(T current, T value, Action<AppSettings> change, [CallerMemberName] string property = "")
+    private bool Update(PreferenceChange change, [CallerMemberName] string property = "", Action<bool>? finish = null)
     {
-        if (EqualityComparer<T>.Default.Equals(current, value))
-        {
-            return;
-        }
-
+        var version = this._editVersion + 1;
         try
         {
-            save(change);
+            var (save, refresh) = this.Model.Update(change, Completed);
+            if (save is not null)
+            {
+                this._lastSave = save;
+                this._editVersion = version;
+                return true;
+            }
+
+            if (refresh)
+            {
+                this.OnPropertyChanged(property);
+            }
         }
-        catch (Exception ex)
+        catch (ArgumentException ex)
         {
-            this.SaveError = ex.Message;
-            this.IsSaveErrorOpen = true;
-            this.OnPropertyChanged(property);
-            this.SaveFailed?.Invoke(ex);
-            return;
+            this._editVersion = version;
+            this.ReportSaveFailure(ex, property);
         }
 
+        return false;
+
+        void Completed(Exception? failure)
+        {
+            if (this._disposed)
+            {
+                return;
+            }
+
+            finish?.Invoke(failure is null);
+            if (failure is not null)
+            {
+                this._saveFailurePending = true;
+                this.ReportSaveFailure(failure, property);
+            }
+            else if (version == this._editVersion)
+            {
+                this.ClearSaveError();
+            }
+        }
+    }
+
+    private void ReportSaveFailure(Exception error, string property)
+    {
+        this.SaveError = error.Message;
+        this.IsSaveErrorOpen = true;
+        this.OnPropertyChanged(property);
+        this.Model.Notifications.Invoke(this.SaveFailed, handler => handler(error));
+    }
+
+    private void ClearSaveError()
+    {
+        this._saveFailurePending = false;
         this.IsSaveErrorOpen = false;
         this.SaveError = null;
-        this.OnPropertyChanged(property);
-        if (property == nameof(this.UseCustomDataFont))
+    }
+
+    private void ApplyPreferences(IReadOnlyList<string> properties)
+    {
+        foreach (var property in properties)
         {
-            this.OnPropertyChanged(nameof(this.DataFontFamily));
-            this.OnPropertyChanged(nameof(this.DataFontSize));
+            switch (property)
+            {
+                case nameof(AppPreferences.DataFont):
+                    this.OnPropertyChanged(nameof(this.UseCustomDataFont));
+                    this.OnPropertyChanged(nameof(this.DataFontFamily));
+                    this.OnPropertyChanged(nameof(this.DataFontSize));
+                    break;
+                case nameof(AppPreferences.FontSize):
+                    if (!this.UseCustomDataFont && !properties.Contains(nameof(AppPreferences.DataFont)))
+                    {
+                        this.OnPropertyChanged(nameof(this.DataFontSize));
+                    }
+
+                    break;
+                case nameof(AppPreferences.EditorFont):
+                    this.OnPropertyChanged(nameof(this.EditorFontFamily));
+                    this.OnPropertyChanged(nameof(this.EditorFontSize));
+                    break;
+                default:
+                    this.OnPropertyChanged(
+                        property switch
+                        {
+                            nameof(AppPreferences.Theme) => nameof(this.ThemeIndex),
+                            nameof(AppPreferences.Language) => nameof(this.LanguageIndex),
+                            nameof(AppPreferences.Backdrop) => nameof(this.BackdropIndex),
+                            nameof(AppPreferences.RegistryFileLayout) => nameof(this.EditorLayoutIndex),
+                            nameof(AppPreferences.ForwardButtonMode) => nameof(this.ForwardButtonModeIndex),
+                            nameof(AppPreferences.AgentChatSendOnEnter) => nameof(this.AgentChatEnterBehaviorIndex),
+                            nameof(AppPreferences.AgentChatShortcut) => nameof(this.AgentChatShortcutLabel),
+                            _ => property
+                        });
+                    break;
+            }
         }
 
-        this.PreferenceSaved?.Invoke(property);
+        this.Model.Notifications.Invoke(this.PreferencesChanged, handler => handler(properties));
     }
 }

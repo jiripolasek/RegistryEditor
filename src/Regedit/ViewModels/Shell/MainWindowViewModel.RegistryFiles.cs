@@ -16,7 +16,7 @@ internal sealed partial class MainWindowViewModel
 
     internal bool CanOpenRegistryFile => !this.IsClosing && !this.CanCloseWindow;
 
-    internal RegistryFileLayout RegistryFileLayout => this._settings.RegistryFileLayout;
+    internal RegistryFileLayout RegistryFileLayout => this._preferences.Model.RegistryFileLayout;
 
     internal void RegisterRegistryFile(RegistryFilePreviewViewModel model)
     {

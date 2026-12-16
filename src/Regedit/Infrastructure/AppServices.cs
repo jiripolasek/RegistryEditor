@@ -19,13 +19,14 @@ namespace JPSoftworks.Regedit.Infrastructure;
 
 internal static class AppServices
 {
-    internal static ServiceCollection Configure(IJumpListBackend jumpListBackend, AppSettings startupSettings, string? settingsPath = null)
+    internal static ServiceCollection Configure(IJumpListBackend jumpListBackend, string? settingsPath = null)
     {
         settingsPath = Path.GetFullPath(settingsPath ?? AppSettings.FilePath);
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(_ => AppLogging.Open());
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
-        services.AddSingleton<Func<AppSettings>>(_ => () => AppSettings.Load(settingsPath));
+        services.AddSingleton(_ => new AppSettings.ProfileLoader(settingsPath));
+        services.AddSingleton<Func<AppSettings>>(provider => provider.GetRequiredService<AppSettings.ProfileLoader>().Load);
         services.AddScoped(provider => provider.GetRequiredService<Func<AppSettings>>()());
         services.AddSingleton(provider => new SearchHistoryStore(
             provider.GetRequiredService<Func<AppSettings>>(), settingsPath, provider.GetRequiredService<ILogger<SearchHistoryStore>>()));
@@ -38,7 +39,12 @@ internal static class AppServices
         services.AddSingleton(provider => new JumpListService(
             provider.GetRequiredService<Func<AppSettings>>(), provider.GetRequiredService<IJumpListBackend>(), settingsPath,
             provider.GetRequiredService<ILogger<JumpListService>>()));
-        services.AddSingleton(new FavoritesStore(startupSettings, settings => settings.Save(settingsPath)));
+        services.AddSingleton(provider => new SharedSettingsMonitor(
+            provider.GetRequiredService<Func<AppSettings>>()(), settingsPath,
+            provider.GetRequiredService<AppSettings.ProfileLoader>().LoadIfChanged,
+            logger: provider.GetRequiredService<ILogger<SharedSettingsMonitor>>(),
+            writerLogger: provider.GetRequiredService<ILogger<PreferenceWriter>>()));
+        services.AddSingleton(provider => provider.GetRequiredService<SharedSettingsMonitor>().Favorites);
         services.AddSingleton(provider =>
         {
             var settings = provider.GetRequiredService<Func<AppSettings>>()();
@@ -47,13 +53,12 @@ internal static class AppServices
         services.AddScoped(provider =>
         {
             var settings = provider.GetRequiredService<AppSettings>();
-            return new NotesStore(settings, move => settings.Save(settingsPath, move));
+            return new NotesStore(settings, provider.GetRequiredService<Func<AppSettings>>(), move => settings.Save(settingsPath, move));
         });
-        services.AddScoped(provider =>
-        {
-            var settings = provider.GetRequiredService<AppSettings>();
-            return new SettingsViewModel(settings, change => settings.UpdatePreferences(change, settingsPath));
-        });
+        services.AddSingleton(provider => new AppPreferences(
+            provider.GetRequiredService<SharedSettingsMonitor>().Writer, known => AppSettings.ReadCloseConfirmation(settingsPath, known)));
+        services.AddScoped(provider => new SettingsViewModel(
+            provider.GetRequiredService<AppPreferences>(), provider.GetRequiredService<AppSettings>()));
         services.AddScoped(_ => CreateJournal());
         services.AddScoped(provider => new JournalViewModel(
             provider.GetRequiredService<RegistryJournal>(), provider.GetRequiredService<ILogger<JournalViewModel>>(),
@@ -66,18 +71,18 @@ internal static class AppServices
             var registry = provider.GetRequiredService<RegistryService>();
             var clipboard = provider.GetRequiredService<RegistryEntryClipboard>();
             var favorites = provider.GetRequiredService<FavoritesStore>();
-            var settings = provider.GetRequiredService<AppSettings>();
-            var preferences = provider.GetRequiredService<SettingsViewModel>();
+            var preferences = provider.GetRequiredService<AppPreferences>();
             var history = provider.GetRequiredService<RegistryHistoryBroadcaster>();
             var inspections = provider.GetRequiredService<InspectionHistoryStore>();
             var notes = provider.GetRequiredService<NotesStore>();
             return location => new BrowserViewModel(
-                registry, location, clipboard, favorites, settings, preferences, historyBroadcaster: history,
-                inspectionHistory: inspections, notes: notes);
+                registry, location, clipboard, favorites, preferences, historyBroadcaster: history, inspectionHistory: inspections,
+                notes: notes);
         });
         services.AddScoped(provider => new MainWindowViewModel(
-            provider.GetRequiredService<AppSettings>(), provider.GetRequiredService<InvestigationStore>(),
-            provider.GetRequiredService<RegistryService>(), provider.GetRequiredService<Func<RegistryLocation, BrowserViewModel>>(),
+            provider.GetRequiredService<AppSettings>(), provider.GetRequiredService<SettingsViewModel>(),
+            provider.GetRequiredService<InvestigationStore>(), provider.GetRequiredService<RegistryService>(),
+            provider.GetRequiredService<Func<RegistryLocation, BrowserViewModel>>(),
             provider.GetRequiredService<ILogger<MainWindowViewModel>>(), provider.GetRequiredService<NotesStore>(),
             provider.GetRequiredService<RegistryHistoryBroadcaster>(), provider.GetRequiredService<JournalViewModel>(),
             provider.GetRequiredService<SearchHistoryStore>(), provider.GetRequiredService<InspectionHistoryStore>()));

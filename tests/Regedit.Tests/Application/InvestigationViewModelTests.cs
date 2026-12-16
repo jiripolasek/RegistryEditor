@@ -26,8 +26,8 @@ internal static class InvestigationViewModelTests
         var registry = new RegistryService();
         var store = new InvestigationStore(settings, () => { });
         var shell = new MainWindowViewModel(
-            settings, store, registry, target => new BrowserViewModel(registry, target), NullLogger<MainWindowViewModel>.Instance,
-            NotesStoreTests.CreateStore(settings));
+            settings, SettingsViewModelTests.CreateForWindow(settings), store, registry, target => new BrowserViewModel(registry, target),
+            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
         var origin = RegistryLocation.Parse(@"\\server\HKLM\Software", RegistryView.Registry32);
         var bytes = new byte[128 * 1024];
         var large = new RegistrySearchMatch(
@@ -263,14 +263,16 @@ internal static class InvestigationViewModelTests
     private static async Task CheckTypedMatchSelectionAsync(RegistryLocation location, Action<bool, string> check)
     {
         var selected = SearchQueryText.Parse("proxy MATCH:Data,Keys");
-        check(SearchQueryText.Parse("proxy") is { Keys: true, Values: true, Data: true, Notes: false }
-              && selected is { Text: "proxy", Keys: true, Values: false, Data: true }
-              && SearchQueryText.Format(selected) == "proxy match:keys,data",
+        check(
+            SearchQueryText.Parse("proxy") is { Keys: true, Values: true, Data: true, Notes: false }
+            && selected is { Text: "proxy", Keys: true, Values: false, Data: true }
+            && SearchQueryText.Format(selected) == "proxy match:keys,data",
             "A match list replaces the default fields and formats in a consistent order");
 
         var combined = SearchQueryText.Parse("\"match:keys\" activity:inspected within:12h modified:7d match:names");
-        check(combined is { Text: "match:keys", Keys: false, Values: true, Data: false, Activity: SearchActivity.Inspected }
-              && SearchQueryText.Parse(SearchQueryText.Format(combined)) == combined,
+        check(
+            combined is { Text: "match:keys", Keys: false, Values: true, Data: false, Activity: SearchActivity.Inspected }
+            && SearchQueryText.Parse(SearchQueryText.Format(combined)) == combined,
             "Matching literal operator text combines with field, activity, and last-modified filters");
 
         var input = new BrowserSearchViewModel(() => location);
@@ -278,7 +280,11 @@ internal static class InvestigationViewModelTests
         var errors = 0;
         input.ResultsRequested += searches.Add;
         input.Notice += (_, _, _) => errors++;
-        foreach (var invalid in new[] { "match:", "match:keys,", "match:comments", "match:names match:data", "match:keys activity:edited", "match:notes activity:inspected" })
+        foreach (var invalid in new[]
+                 {
+                     "match:", "match:keys,", "match:comments", "match:names match:data", "match:keys activity:edited",
+                     "match:notes activity:inspected"
+                 })
         {
             input.Query = "proxy " + invalid;
             input.QuickSearchCommand.Execute(null);
@@ -291,15 +297,18 @@ internal static class InvestigationViewModelTests
         input.FindRequested += form => Task.FromResult<SavedSearch?>(form.CreateSearch());
         await input.FindCommand.ExecuteAsync("proxy");
         await input.FindCommand.ExecuteAsync("proxy match:keys,names,data");
-        check(searches.Count == 3
-              && searches[0].Options is { Keys: false, Values: true, Data: false }
-              && searches[1].Options == searches[0].Options
-              && searches[2].Options is { Keys: true, Values: true, Data: true },
+        check(
+            searches.Count == 3
+            && searches[0].Options is { Keys: false, Values: true, Data: false }
+            && searches[1].Options == searches[0].Options
+            && searches[2].Options is { Keys: true, Values: true, Data: true },
             "An explicit match list replaces the previous dialog selection while a plain draft keeps it");
 
         await input.FindCommand.ExecuteAsync("proxy match:notes");
-        check(searches.Count == 4 && searches[^1].Options is { Keys: false, Values: false, Data: false, Notes: true }
-              && input.Query == "proxy match:notes" && SearchQueryText.Parse(input.Query) == searches[^1].Options,
-            "Typed key notes round-trip through the Advanced search form");
+        check(
+            searches.Count == 4
+            && searches[^1].Options is { Keys: false, Values: false, Data: false, Notes: true }
+            && input.Query == "proxy match:notes"
+            && SearchQueryText.Parse(input.Query) == searches[^1].Options, "Typed key notes round-trip through the Advanced search form");
     }
 }

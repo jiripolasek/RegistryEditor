@@ -394,8 +394,9 @@ internal static class CodeBehindMoveTests
             var settings = new AppSettings();
             var registry = new RegistryService();
             var window = new MainWindowViewModel(
-                settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
-                NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+                settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+                NotesStoreTests.CreateStore(settings));
             var journal = new JournalViewModel(
                 new RegistryJournal(Path.Combine(directory.FullName, "journal")), NullLogger<JournalViewModel>.Instance);
             var dialogs = new MenuDialogs();

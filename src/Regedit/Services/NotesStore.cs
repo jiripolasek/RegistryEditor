@@ -20,6 +20,7 @@ internal sealed class NotesStore : IDisposable
     internal event Action<NoteDraft, Exception>? SaveFailed;
 
     private readonly AppSettings _settings;
+    private readonly Func<AppSettings> _load;
     private readonly Action<NoteScopeMove?> _save;
     private readonly Func<CancellationToken, Task> _delay;
     private readonly ObservableCollection<NoteDraft> _drafts = [];
@@ -33,9 +34,14 @@ internal sealed class NotesStore : IDisposable
 
     internal bool IsPaused => this._paused || this._disposed;
 
-    internal NotesStore(AppSettings settings, Action<NoteScopeMove?> save, Func<CancellationToken, Task>? delay = null)
+    internal NotesStore(
+        AppSettings settings,
+        Func<AppSettings> load,
+        Action<NoteScopeMove?> save,
+        Func<CancellationToken, Task>? delay = null)
     {
         this._settings = settings;
+        this._load = load;
         this._save = save;
         this._delay = delay ?? (token => Task.Delay(TimeSpan.FromSeconds(1), token));
         this._savedNotes = settings.Notes.ToArray();
@@ -88,8 +94,9 @@ internal sealed class NotesStore : IDisposable
         return this._drafts.FirstOrDefault(note => note.Target.HasSameTarget(target));
     }
 
-    internal void ReloadSavedNotes(AppSettings latest)
+    internal void ReloadSavedNotes()
     {
+        var latest = this._load();
         if (latest.LoadError is { } error)
         {
             throw new IOException(error);
@@ -97,7 +104,6 @@ internal sealed class NotesStore : IDisposable
 
         var drafts = this._drafts.Where(draft => draft.IsDirty).ToArray();
 
-        bool HasDraft(KeyNote note) => drafts.Any(draft => draft.Target.HasSameTarget(note));
         // Keep the original saved version of each dirty draft for the next conflict check.
         var saved = latest.Notes.Where(note => !HasDraft(note)).Concat(this._settings.Notes.Where(HasDraft)).ToList();
         if (saved.SequenceEqual(this.SavedNotes))
@@ -129,6 +135,9 @@ internal sealed class NotesStore : IDisposable
         }
 
         this.Changed?.Invoke(this, EventArgs.Empty);
+        return;
+
+        bool HasDraft(KeyNote note) => drafts.Any(draft => draft.Target.HasSameTarget(note));
     }
 
     internal IEnumerable<NoteDraft> ForValue(RegistryLocation location, string name, RegistryValue? value)

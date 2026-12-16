@@ -35,18 +35,19 @@ internal static class SettingsConcurrencyTests
 
             first = AppSettings.Load(file);
             second = AppSettings.Load(file);
-            first.UpdatePreferences(settings => settings.Theme = "Dark", file);
-            second.UpdatePreferences(settings => settings.FontSize = 18, file);
+            var stale = AppSettings.Load(file);
+            first.SavePreferences(first.CapturePreferences() with { Theme = "Dark" }, file);
+            second.SavePreferences(second.CapturePreferences() with { FontSize = 18 }, file);
             var saved = AppSettings.Load(file);
             check(
                 saved.Theme == "Dark" && saved.FontSize == 18,
                 "Different preference changes merge without reverting another window's choice");
-            Reject(
-                () => second.UpdatePreferences(settings => settings.Theme = "Light", file), check,
-                "Conflicting preference changes fail without overwriting the first save");
+            check(second.Theme == "Dark", "Saving an independent preference also adopts the latest theme");
+            var conflict = stale.SavePreferences(stale.CapturePreferences() with { Theme = "Light" }, file);
+            check(conflict.Errors.ContainsKey(nameof(AppSettings.Theme)), "Conflicting preference changes report the rejected field");
             check(
-                second.Theme == "Default" && AppSettings.Load(file).Theme == "Dark",
-                "Preference conflicts retain the previous local state and current saved state");
+                stale.Theme == "Dark" && AppSettings.Load(file).Theme == "Dark",
+                "Preference conflicts adopt the winning state without overwriting the first save");
 
             foreach (var ownerSavesFirst in new[] { true, false })
             {

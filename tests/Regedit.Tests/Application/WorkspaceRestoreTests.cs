@@ -100,7 +100,8 @@ internal static class WorkspaceRestoreTests
         var settings = new AppSettings();
         var store = new InvestigationStore(settings, () => { });
         var shell = new MainWindowViewModel(
-            settings, store, registry, location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            settings, SettingsViewModelTests.CreateForWindow(settings), store, registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings));
         try
         {

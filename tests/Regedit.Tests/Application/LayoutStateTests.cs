@@ -204,7 +204,8 @@ internal static class LayoutStateTests
     {
         var registry = new RegistryService();
         return new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(settings));
     }
 }

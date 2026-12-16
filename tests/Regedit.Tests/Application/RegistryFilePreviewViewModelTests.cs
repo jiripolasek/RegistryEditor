@@ -1184,8 +1184,9 @@ internal static class RegistryFilePreviewViewModelTests
         var settings = AppSettings.Load(Path.Combine(directory, "shell-settings.json"));
         var registry = new RegistryService();
         var shell = new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(settings));
         var file = await WriteAsync(directory, "shell.reg");
         var firstDialogs = new Dialogs { Choice = RegistryFileSaveChoice.Cancel };
         var first = Create(firstDialogs);
@@ -1245,8 +1246,9 @@ internal static class RegistryFilePreviewViewModelTests
 
         var freshSettings = AppSettings.Load(Path.Combine(directory, "navigation-settings.json"));
         var navigationShell = new MainWindowViewModel(
-            freshSettings, new InvestigationStore(freshSettings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(freshSettings));
+            freshSettings, SettingsViewModelTests.CreateForWindow(freshSettings), new InvestigationStore(freshSettings, () => { }),
+            registry, location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(freshSettings));
         var editorRequests = 0;
         navigationShell.RegistryFileEditorSettingsRequested += () => editorRequests++;
         navigationShell.OpenRegistryFileEditorSettingsCommand.Execute(null);
@@ -1261,8 +1263,8 @@ internal static class RegistryFilePreviewViewModelTests
         var settings = AppSettings.Load(Path.Combine(directory, "batch-close-settings.json"));
         var registry = new RegistryService();
         var shell = new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance,
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings, _ => throw new IOException("Test note save failure")));
         var file = await WriteAsync(directory, "batch-close.reg");
         var firstDialogs = new Dialogs { Choice = RegistryFileSaveChoice.Discard };
