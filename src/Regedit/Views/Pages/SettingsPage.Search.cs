@@ -206,7 +206,7 @@ public sealed partial class SettingsPage
 
         var offset = sameQuery ? this.ResultScroll.VerticalOffset : 0;
         this._results = items.Select(item => new SettingsSearchRow(
-            item, this._editors.GetValueOrDefault(item.Target), search.Terms, CanRestore(item))).ToArray();
+            item, this._editors.GetValueOrDefault(item.Target), search.TermsFor(item), CanRestore(item))).ToArray();
         this.UpdatePreviews();
         if (this.SearchResults.Visibility != Visibility.Visible)
         {

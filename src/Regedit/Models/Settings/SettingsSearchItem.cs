@@ -4,7 +4,16 @@
 
 namespace JPSoftworks.Regedit.Models.Settings;
 
-internal sealed record SettingsSearchResults(SettingsSearchItem[] Items, string[] Terms);
+internal sealed class SettingsSearchResults(
+    SettingsSearchItem[] items,
+    string[] terms,
+    Dictionary<SettingsSearchItem, string[]>? corrections = null)
+{
+    internal SettingsSearchItem[] Items { get; } = items;
+
+    // Highlight the matched words and explain matching dropdown choices without rewriting the user's query.
+    internal string[] TermsFor(SettingsSearchItem item) => corrections?.GetValueOrDefault(item) ?? terms;
+}
 
 /// <summary>Index fixed, localized text only. Never include user-entered values.</summary>
 internal sealed class SettingsSearchItem(
@@ -21,6 +30,11 @@ internal sealed class SettingsSearchItem(
     private readonly string _description = Normalize(description ?? "");
 
     private readonly string[] _options = options ?? [];
+    private string[]? _words;
+
+    // Field order breaks ties between equally close spellings of the same word.
+    private string[] Words => this._words ??= string.Concat(this._title, this._keywords, this._description, this._location)
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     public SettingsTarget Target { get; } = target;
 
@@ -100,7 +114,7 @@ internal sealed class SettingsSearchItem(
         var shortcut = terms.Length > 1 && query.Contains('+');
         var matches = items.Select(item => (Item: item, Score: item.Score(normalized, terms, shortcut))).Where(match => match.Score > 0)
             .OrderByDescending(match => match.Score).Select(match => match.Item).ToArray();
-        return new(matches, terms);
+        return matches.Length > 0 ? new(matches, terms) : FindFuzzy(items, terms);
     }
 
     private bool ContainsShortcut(string query)
@@ -112,7 +126,7 @@ internal sealed class SettingsSearchItem(
                                        || field.Contains(query + " ", StringComparison.CurrentCultureIgnoreCase);
     }
 
-    private int Score(string query, string[] terms, bool shortcut)
+    private int Score(string query, string[] terms, bool shortcut = false)
     {
         var exact = this._title.Equals(query, StringComparison.CurrentCultureIgnoreCase) || (shortcut && this.ContainsShortcut(query));
         var score = exact ? 100 : 0;
@@ -150,6 +164,56 @@ internal sealed class SettingsSearchItem(
         }
 
         return this._location.Contains(word, StringComparison.CurrentCultureIgnoreCase) ? 1 : 0;
+    }
+
+    private static SettingsSearchResults FindFuzzy(IReadOnlyCollection<SettingsSearchItem> items, string[] terms)
+    {
+        var matchers = terms.Select(SettingsFuzzyTerm.Create).ToArray();
+        if (matchers.All(matcher => matcher is null))
+        {
+            return new([], terms);
+        }
+
+        var corrections = new Dictionary<SettingsSearchItem, string[]>();
+        var matches = new List<(SettingsSearchItem Item, int Cost, int Score)>();
+        foreach (var item in items)
+        {
+            var resolved = item.ResolveTerms(terms, matchers, out var cost);
+            if (resolved is null)
+            {
+                continue;
+            }
+
+            corrections.Add(item, resolved);
+            matches.Add((item, cost, item.Score(JoinTerms(resolved), resolved)));
+        }
+
+        var ranked = matches.OrderBy(match => match.Cost).ThenByDescending(match => match.Score).Select(match => match.Item);
+        return new(ranked.ToArray(), terms, corrections);
+    }
+
+    private string[]? ResolveTerms(string[] terms, SettingsFuzzyTerm?[] matchers, out int cost)
+    {
+        cost = 0;
+        string[]? resolved = null;
+        for (var index = 0; index < terms.Length; index++)
+        {
+            if (this.PrefixWeight(terms[index]) > 0)
+            {
+                continue;
+            }
+
+            if (matchers[index]?.BestMatch(this.Words) is not { } match)
+            {
+                return null;
+            }
+
+            resolved ??= [.. terms];
+            resolved[index] = match.Word;
+            cost += match.Cost;
+        }
+
+        return resolved;
     }
 
     // Explain matches that would otherwise be hidden inside a closed dropdown.

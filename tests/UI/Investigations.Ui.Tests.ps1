@@ -7325,6 +7325,30 @@ try {
         Browser
     }
 
+    Test-Ui 'Settings search falls back to fuzzy matches and keeps the original query' {
+        Browser
+        Open-Menu 'Settings'
+        Ui @('set-value', 'SettingsSearchBox', 'thme') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' -and $items.name -contains 'Search results (1)' }
+        Ui @('set-value', 'SettingsSearchBox', 'theem') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' }
+        Ui @('set-value', 'SettingsSearchBox', 'dakr') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' -and
+            $items.name -like '*Matches*Dark*' }
+        Ui @('set-value', 'SettingsSearchBox', 'term fnt size') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalFontSizeCard' -and
+            $items.name -contains 'Search results (1)' }
+        Ui @('set-value', 'SettingsSearchBox', 'erminal') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalCard' }
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ExperimentalTerminalSwitch' }
+        Assert-FocusedPane 'Enable experimental terminal'
+        Ui @('invoke', 'ResultsBackButton', '--action', 'invoke') | Out-Null
+        Ui @('wait-for', 'SettingsSearchBox', '--value', 'erminal', '-t', '5000') | Out-Null
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Browser
+    }
+
     Test-Ui 'Settings search finds descriptions options and prerequisites and preserves the query' {
         Browser
         Open-Menu 'Settings'
