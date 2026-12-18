@@ -9,6 +9,7 @@ using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Services;
+using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -18,11 +19,14 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class SettingsPage
 {
+    private AgentWorkspace? _agentWorkspace;
+
     private void AddAgentSettings(AgentChatStore store, WindowDialogPresenter dialogs, Section section)
     {
+        this._agentWorkspace = ((App)Application.Current).AgentChats;
         this.AgentChatShortcutButton.Click += async (_, _) => await this.ChangeAgentChatShortcutAsync(dialogs);
         List<Item> chat = [new(SettingsTarget.AgentEnterKey, AppStrings.EnterKey, this.AgentChatEnterBehavior)];
-        this.AgentChatOptions.Children.Add(CreateRegistryAccessSettings(store, chat));
+        this.AgentChatOptions.Children.Add(this.CreateRegistryAccessSettings(this._agentWorkspace, chat));
         this.AgentChatOptions.Children.Add(CreateAgentInstructionsSettings(store, chat));
         section.AddGroup(SettingsTarget.ChatHeading, this.ChatHeading, [.. chat]);
 
@@ -32,7 +36,7 @@ public sealed partial class SettingsPage
             section.Panel.Children.Add(CreateAgentSettings(provider, store, providers));
         }
 
-        section.Panel.Children.Add(CreateCustomAgentSettings(store, ((App)Application.Current).AgentChats, dialogs, providers));
+        section.Panel.Children.Add(CreateCustomAgentSettings(store, this._agentWorkspace, dialogs, providers));
         section.AddGroup(SettingsTarget.ProvidersHeading, this.ProvidersHeading, [.. providers]);
     }
 
@@ -90,75 +94,59 @@ public sealed partial class SettingsPage
         }
     }
 
-    private static StackPanel CreateRegistryAccessSettings(AgentChatStore store, List<Item> items)
+    private StackPanel CreateRegistryAccessSettings(AgentWorkspace workspace, List<Item> items)
     {
         var title = AppStrings.RegistryAccess;
-        var picker = new ComboBox
-        {
-            ItemsSource = new[] { AppStrings.AskBeforeExpanding, AppStrings.StayWithinContext, AppStrings.AllowAllLocalRegistryReads }
-        };
+        string[] policies = [AppStrings.AskBeforeExpanding, AppStrings.StayWithinContext, AppStrings.AllowAllLocalRegistryReads];
+        var picker = new ComboBox { ItemsSource = policies };
         items.Add(new Item(SettingsTarget.RegistryAccess, title, picker, AppStrings.SettingsAccessKeywords));
         AutomationProperties.SetName(picker, title);
         AutomationProperties.SetAutomationId(picker, "AgentRegistryAccessPolicy");
         var card = new SettingsCard { Header = title, Content = picker };
         AutomationProperties.SetAutomationId(card, "RegistryAccessCard");
         var status = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
-        var syncing = false;
-        var saved = AgentRegistryAccess.AskBeforeExpanding;
-        card.Loaded += (_, _) =>
+        this.Loaded += (_, _) =>
         {
-            try
-            {
-                saved = store.ReadRegistryAccess();
-                status.IsOpen = false;
-            }
-            catch (Exception ex) when (IsAgentSettingsError(ex))
-            {
-                ShowError(ex);
-            }
-
+            workspace.RefreshRegistryAccess();
+            workspace.RegistryAccessChanged += RegistryAccessChanged;
             ShowChoice();
         };
+        this.Unloaded += (_, _) => workspace.RegistryAccessChanged -= RegistryAccessChanged;
         picker.SelectionChanged += (_, _) =>
         {
-            if (syncing || picker.SelectedIndex < 0 || (AgentRegistryAccess)picker.SelectedIndex == saved)
+            if (picker.SelectedIndex >= 0 && (AgentRegistryAccess)picker.SelectedIndex != workspace.RegistryAccess)
             {
-                return;
-            }
-
-            try
-            {
-                var access = (AgentRegistryAccess)picker.SelectedIndex;
-                store.SaveRegistryAccess(access);
-                saved = access;
-                UpdateDescription();
-                status.IsOpen = false;
-            }
-            catch (Exception ex) when (IsAgentSettingsError(ex))
-            {
-                ShowError(ex);
-                ShowChoice();
+                TrySave((AgentRegistryAccess)picker.SelectedIndex);
             }
         };
         return new StackPanel { Spacing = 4, Children = { card, status } };
 
-        void ShowChoice()
+        bool TrySave(AgentRegistryAccess access)
         {
-            syncing = true;
-            picker.SelectedIndex = (int)saved;
-            syncing = false;
-            UpdateDescription();
+            try
+            {
+                workspace.SaveRegistryAccess(access);
+                return true;
+            }
+            catch (Exception ex) when (IsAgentSettingsError(ex))
+            {
+                picker.SelectedIndex = (int)workspace.RegistryAccess;
+                status.Message = ex.Message;
+                status.IsOpen = true;
+                return false;
+            }
         }
 
-        void UpdateDescription() =>
-            card.Description = saved == AgentRegistryAccess.AllowAllLocalReads
+        void RegistryAccessChanged(object? sender, EventArgs args) => ShowChoice();
+
+        void ShowChoice()
+        {
+            picker.SelectedIndex = (int)workspace.RegistryAccess;
+            card.Description = workspace.RegistryAccess == AgentRegistryAccess.AllowAllLocalReads
                 ? AppStrings.SettingsAllAgentsCanReadAccessible
                 : AppStrings.SettingsSharedByAllAgentsRegistry;
-
-        void ShowError(Exception ex)
-        {
-            status.Message = ex.Message;
-            status.IsOpen = true;
+            status.Message = workspace.RegistryAccessError ?? string.Empty;
+            status.IsOpen = workspace.RegistryAccessError is not null;
         }
     }
 
