@@ -1,0 +1,883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AGUIDRequiresExactly16Bytes" xml:space="preserve">
+    <value>GUID は 16 バイトでなければなりません。</value>
+  </data>
+  <data name="AJournalEntryIsEmpty" xml:space="preserve">
+    <value>変更履歴のエントリーは空です。</value>
+  </data>
+  <data name="ARegistryHiveCannotBeDeleted" xml:space="preserve">
+    <value>削除可能なレジストリハイブがありません。</value>
+  </data>
+  <data name="ARootHiveCannotBeDeleted" xml:space="preserve">
+    <value>根ハイブを削除できません。</value>
+  </data>
+  <data name="ASavedWatchIsMissing" xml:space="preserve">
+    <value>保存された監視が見つかりません。</value>
+  </data>
+  <data name="Absent" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="Anomalies" xml:space="preserve">
+    <value>異常</value>
+  </data>
+  <data name="ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0} バイト</value>
+    <comment>{0} = length.</comment>
+  </data>
+  <data name="CannotIdentifyKey" xml:space="preserve">
+    <value>レジストリキーを特定できませんでした (NTSTATUS 0x{0:X8})。</value>
+    <comment>{0} = status.</comment>
+  </data>
+  <data name="CannotRenameARootHive" xml:space="preserve">
+    <value>根ハイブの名前を変更できません。</value>
+  </data>
+  <data name="CannotRestoreARootHive" xml:space="preserve">
+    <value>根ハイブの復元できません。</value>
+  </data>
+  <data name="CannotSecureJournalDirectory" xml:space="preserve">
+    <value>管理者のログディレクトリを保護できませんでした。</value>
+  </data>
+  <data name="CannotVerifyKeyType" xml:space="preserve">
+    <value>レジストリキータイプを確認できませんでした (NTSTATUS 0x{0:X8})。</value>
+    <comment>{0} = status.</comment>
+  </data>
+  <data name="CannotVerifyProposal" xml:space="preserve">
+    <value>この提案が保存された時点でのキーの状態が変更されています。</value>
+  </data>
+  <data name="ChangePermissions" xml:space="preserve">
+    <value>アクセス許可の変更</value>
+  </data>
+  <data name="ChangedBeforeRename" xml:space="preserve">
+    <value>{0}は {1}で変更され、キーが名前を変更される前に変更されました。</value>
+    <comment>{0} = after Display Name. {1} = target Address.</comment>
+  </data>
+  <data name="ChangedSinceAgentRead" xml:space="preserve">
+    <value>{0} はエージェントが読み込んだ時点で {1} を変更されました。</value>
+    <comment>{0} = before Display Name. {1} = target Address.</comment>
+  </data>
+  <data name="ChooseADifferentValueName" xml:space="preserve">
+    <value>別の値名を選択してください。</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="Computer" xml:space="preserve">
+    <value>コンピューター</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
+  <data name="CopyKey" xml:space="preserve">
+    <value>キーのコピー</value>
+  </data>
+  <data name="CouldNotReadTheRegistryHive" xml:space="preserve">
+    <value>レジストリハイブを読み込めませんでした。</value>
+  </data>
+  <data name="CreateKey" xml:space="preserve">
+    <value>キーの作成</value>
+  </data>
+  <data name="CreateLink" xml:space="preserve">
+    <value>リンク作成</value>
+  </data>
+  <data name="CreateSubkey" xml:space="preserve">
+    <value>サブキーの作成</value>
+  </data>
+  <data name="CreateValue" xml:space="preserve">
+    <value>値の作成</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>データ</value>
+  </data>
+  <data name="DataChanged" xml:space="preserve">
+    <value>変更データ</value>
+  </data>
+  <data name="DefaultValueName" xml:space="preserve">
+    <value>(既定)</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="DeleteKey" xml:space="preserve">
+    <value>キーの削除</value>
+  </data>
+  <data name="DeleteValue" xml:space="preserve">
+    <value>値の削除</value>
+  </data>
+  <data name="EditValue" xml:space="preserve">
+    <value>値の編集</value>
+  </data>
+  <data name="Edited" xml:space="preserve">
+    <value>編集済み</value>
+  </data>
+  <data name="EditedAndInspected" xml:space="preserve">
+    <value>編集済み</value>
+  </data>
+  <data name="EmbeddedNULInKeyName" xml:space="preserve">
+    <value>キー名に埋め込まれた NUL が検出されました。</value>
+  </data>
+  <data name="EmbeddedNULInValueName" xml:space="preserve">
+    <value>値名に埋め込まれた NUL が検出されました。</value>
+  </data>
+  <data name="EmbeddedNulWithFinding" xml:space="preserve">
+    <value>{0} の値名に埋め込まれた NUL が検出されました</value>
+    <comment>{0} = finding.</comment>
+  </data>
+  <data name="EncodeInRegistryLinksAs23" xml:space="preserve">
+    <value>レジストリリンク内の # を %23 にエンコードします。</value>
+  </data>
+  <data name="EnumerateSubkeys" xml:space="preserve">
+    <value>サブキーのリスト表示</value>
+  </data>
+  <data name="ExpectedAQuotedValueNameOr" xml:space="preserve">
+    <value>値名をクエートまたは '@' で囲むことを期待しています。</value>
+  </data>
+  <data name="ExpectedAfterTheValueName" xml:space="preserve">
+    <value>値名後に '=' を期待しています。</value>
+  </data>
+  <data name="ExpectedEightBytes" xml:space="preserve">
+    <value>REG_QWORD は 8 バイトが必要です。{0:N0} が見つかりました。</value>
+    <comment>{0} = size.</comment>
+  </data>
+  <data name="ExpectedFourBytes" xml:space="preserve">
+    <value>{0} は 4 バイトが必要です。{1:N0} が見つかりました。</value>
+    <comment>{0} = registry type. {1} = byte count.</comment>
+  </data>
+  <data name="ExternalOperationNotReversible" xml:space="preserve">
+    <value>この外部 Windows 操作は活動として記録されます。以前のデータは自動復元のために利用できません。</value>
+  </data>
+  <data name="FileChangedExternally" xml:space="preserve">
+    <value>レジストリ エディターの外部でファイルが変更されました。再読み込みするか、変更を保持するには［名前を付けて保存］を使用してください。</value>
+  </data>
+  <data name="FileDiagnostic" xml:space="preserve">
+    <value>行 {0}: {1}</value>
+    <comment>{0} = Line. {1} = Message.</comment>
+  </data>
+  <data name="FinalJournalWriteFailed" xml:space="preserve">
+    <value>操作はレジストリに影響を与えたかもしれませんが、最終的な変更履歴状態を保存できませんでした。前の状態は維持されます。{0}{1}</value>
+    <comment>{0} = optional edit failure. {1} = error saving the journal.</comment>
+  </data>
+  <data name="FullControl" xml:space="preserve">
+    <value>完全な制御</value>
+  </data>
+  <data name="IncompleteKeyDeletion" xml:space="preserve">
+    <value>{0} のすべての変更を選択して、削除する前に選択してください。 .reg キーの削除は子樹を完全に削除します。</value>
+    <comment>{0} = deleted Location Address.</comment>
+  </data>
+  <data name="Inspected" xml:space="preserve">
+    <value>調査済み</value>
+  </data>
+  <data name="InspectionHistoryIsUnavailable" xml:space="preserve">
+    <value>検査履歴は利用できません。</value>
+  </data>
+  <data name="InvalidHexadecimalValueType" xml:space="preserve">
+    <value>無効な十六進数値タイプです。</value>
+  </data>
+  <data name="InvalidJournalArchiveMarker" xml:space="preserve">
+    <value>無効なジャーナルアーカイブマーカーです。</value>
+  </data>
+  <data name="InvalidJournalArchiveMarkerName" xml:space="preserve">
+    <value>無効なジャーナルアーカイブマーカー名です。</value>
+  </data>
+  <data name="InvalidJournalEntry" xml:space="preserve">
+    <value>変更履歴の不正なエントリ。</value>
+  </data>
+  <data name="InvalidJournalKeyRename" xml:space="preserve">
+    <value>無効なジャーナルキーリネームです。</value>
+  </data>
+  <data name="InvalidJournalScope" xml:space="preserve">
+    <value>変更履歴の不正な範囲。</value>
+  </data>
+  <data name="InvalidJournalSecurityDescriptor" xml:space="preserve">
+    <value>無効なジャーナルセキュリティデスクリプターです。</value>
+  </data>
+  <data name="InvalidKeyNameForExport" xml:space="preserve">
+    <value>.reg ファイルで表現できない行切れキー名です。ハイブバックアップを保存してください。</value>
+  </data>
+  <data name="InvalidKeySection" xml:space="preserve">
+    <value>キーセクションの不正。</value>
+  </data>
+  <data name="InvalidRegistryFileHeader" xml:space="preserve">
+    <value>ヘッダーに Windows Registry Editor Version 5.00 または REGEDIT4 が必要です。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="InvalidRegistryFileValue" xml:space="preserve">
+    <value>引用符で囲まれた文字列、dword:、hex:、hex(type):、または '-' が必要です。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="InvalidSavedRegistryLocation" xml:space="preserve">
+    <value>無効な保存されたレジストリ位置です。</value>
+  </data>
+  <data name="InvalidValueNameForExport" xml:space="preserve">
+    <value>.reg ファイルで表現できない行切れ値名です。ハイブバックアップを保存してください。</value>
+  </data>
+  <data name="JournalBusy" xml:space="preserve">
+    <value>別のレジストリエディタ操作がジャーナルを使用しています。完了までお待ちください。その後再度お試しください。もし依然として忙しくなると、他のレジストリエディタウィンドウを閉じて再度お試しください。</value>
+  </data>
+  <data name="JournalCaptureLimit" xml:space="preserve">
+    <value>このエディタは変更履歴のキャプチャ制限を超えています。より小さなキーまたは値を選択して、再度お試しください。</value>
+  </data>
+  <data name="JournalEntryFileLimit" xml:space="preserve">
+    <value>このエディタは変更履歴ファイルの制限を超えています。より小さなキーまたは値を選択して、再度お試しください。</value>
+  </data>
+  <data name="JournalEntryIncompleteInspectRegistryBeforeContinuing" xml:space="preserve">
+    <value>不完全です。続行する前にレジストリを確認してください</value>
+  </data>
+  <data name="JournalEntryIncompletePartiallyFailedOperationsRequire" xml:space="preserve">
+    <value>不完了または一部失敗した操作は手動で確認してください。</value>
+  </data>
+  <data name="JournalEntryJournalOperationUnknownInspectRecorded" xml:space="preserve">
+    <value>この変更履歴操作は不明です。続行する前に記録された変更を確認してください。</value>
+  </data>
+  <data name="JournalEntryRecordedActivityAutomaticRevertUnavailable" xml:space="preserve">
+    <value>記録された活動です。自動リバータは利用できません</value>
+  </data>
+  <data name="JournalFailure" xml:space="preserve">
+    <value>失敗または一部適用しました：{0}</value>
+    <comment>{0} = Error.</comment>
+  </data>
+  <data name="JournalImportRegistryFile" xml:space="preserve">
+    <value>レジストリファイルのインポート</value>
+  </data>
+  <data name="JournalLoadHive" xml:space="preserve">
+    <value>ハイブの読み込み</value>
+  </data>
+  <data name="JournalRevertOperation" xml:space="preserve">
+    <value>元に戻す: {0}</value>
+    <comment>{0} = original operation name.</comment>
+  </data>
+  <data name="JournalStorageUnavailable" xml:space="preserve">
+    <value>変更履歴のストレージにアクセスできません。変更履歴フォルダの権限を確認して、再度お試しください。</value>
+  </data>
+  <data name="JournalUnloadHive" xml:space="preserve">
+    <value>ハイブのアンロード</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>キー</value>
+  </data>
+  <data name="KeyAdded" xml:space="preserve">
+    <value>キー追加</value>
+  </data>
+  <data name="KeyAnomaly" xml:space="preserve">
+    <value>キー異常</value>
+  </data>
+  <data name="KeyExists" xml:space="preserve">
+    <value>キー存在</value>
+  </data>
+  <data name="KeyModifiedFilterChooseKeyLastModifiedPreset" xml:space="preserve">
+    <value>キーの最終更新日時には、1h、24h、7d、30d のいずれかを選択してください。</value>
+  </data>
+  <data name="KeyModifiedFilterEnterStartEndDateKey" xml:space="preserve">
+    <value>キーの「変更履歴」の開始日または終了日を指定してください。</value>
+  </data>
+  <data name="KeyModifiedFilterStartDateMustBeBefore" xml:space="preserve">
+    <value>開始日数は終了日数に遅れておけません。</value>
+  </data>
+  <data name="KeyModifiedFilterUseDates1601LaterKey" xml:space="preserve">
+    <value>キーの「変更履歴」の日付は 1601 年以降を使用してください。</value>
+  </data>
+  <data name="KeyName" xml:space="preserve">
+    <value>キー名</value>
+  </data>
+  <data name="KeyNameAndNote" xml:space="preserve">
+    <value>キー名と注釈</value>
+  </data>
+  <data name="KeyNoLongerExists" xml:space="preserve">
+    <value>キーが存在しなくなりました：{0}</value>
+    <comment>{0} = location Address.</comment>
+  </data>
+  <data name="KeyNote" xml:space="preserve">
+    <value>キーのメモ</value>
+  </data>
+  <data name="KeyNoteMatchingNoteRequiresValueName" xml:space="preserve">
+    <value>一致するメモには値名と非負のバイト長が必要です。</value>
+  </data>
+  <data name="KeyPlaceholder" xml:space="preserve">
+    <value>(キー)</value>
+  </data>
+  <data name="KeyRemoved" xml:space="preserve">
+    <value>キー削除</value>
+  </data>
+  <data name="LaterEditConflict" xml:space="preserve">
+    <value>{0} {1} at {2:G}: {3}. 後、この編集を確認するかリバータしてください。</value>
+    <comment>{0} = reason. {1} = later Operation. {2} = later Time. {3} = target.</comment>
+  </data>
+  <data name="LinkTargetMissing" xml:space="preserve">
+    <value>レジストリリンク先は、存在しないキーに指しています ({0})。</value>
+    <comment>{0} = link destination.</comment>
+  </data>
+  <data name="LinkTargetNotFound" xml:space="preserve">
+    <value>このビュー内のレジストリリンク先が見つかりませんでした ({0})。</value>
+    <comment>{0} = link destination.</comment>
+  </data>
+  <data name="LosslessBatchExportUnavailable" xml:space="preserve">
+    <value>この reg.exe バッチスクリプトでは、これらのバイト、名前、またはタイプを無損失で表現することができません。Copy PowerShell を使用してください。Copy PowerShell は原始バイトとすべての値タイプを保持します。</value>
+  </data>
+  <data name="MatchWithNote" xml:space="preserve">
+    <value>{0} とメモ</value>
+    <comment>{0} = fields.</comment>
+  </data>
+  <data name="MissingTerminatingNul" xml:space="preserve">
+    <value>{0} の終端 NUL が欠落しています。</value>
+    <comment>{0} = Type Name.</comment>
+  </data>
+  <data name="MovedAfterApply" xml:space="preserve">
+    <value>Apply が開始された後に {0} が移動しました。</value>
+    <comment>{0} = target Address.</comment>
+  </data>
+  <data name="MutationFailed" xml:space="preserve">
+    <value>変異が失敗しました：{0} </value>
+    <comment>{0} = error message.</comment>
+  </data>
+  <data name="NameContainsControlCharacters" xml:space="preserve">
+    <value>名前には制御文字が含まれています。</value>
+  </data>
+  <data name="NameHasLeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>名前には前後の空白が含まれています。</value>
+  </data>
+  <data name="NoValues" xml:space="preserve">
+    <value>(値なし)</value>
+  </data>
+  <data name="NotesAreUnavailable" xml:space="preserve">
+    <value>メモ表示不可。</value>
+  </data>
+  <data name="Notify" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="OddByteCount" xml:space="preserve">
+    <value>{0} のバイト数が奇数です ({1:N0})。</value>
+    <comment>{0} = registry type. {1} = byte count.</comment>
+  </data>
+  <data name="PermissionChangeDetails" xml:space="preserve">
+    <value>ネイティブ Windows の権限変更 (フラグ 0x{0:X})。自動リバータには以前のアクセスルールは維持されません。</value>
+    <comment>{0} = hexadecimal security information flags.</comment>
+  </data>
+  <data name="ProposalContainsLink" xml:space="preserve">
+    <value>{0} にレジストリリンクが含まれています。新しい提案を要求するために、関連するキーを開いてください。</value>
+    <comment>{0} = target Address.</comment>
+  </data>
+  <data name="ProposalEditLimit" xml:space="preserve">
+    <value>1 から {0} までの値エディット提案を提案してください。</value>
+    <comment>{0} = Maximum Edits.</comment>
+  </data>
+  <data name="QueryValue" xml:space="preserve">
+    <value>値のクエリ</value>
+  </data>
+  <data name="Read" xml:space="preserve">
+    <value>読み取り</value>
+  </data>
+  <data name="ReadPermissions" xml:space="preserve">
+    <value>読み込み権限</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateKey" xml:space="preserve">
+    <value>スナップショットには、欠落または重複したキーが含まれています。</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateValue" xml:space="preserve">
+    <value>スナップショットに欠失または重複した値があります。</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotExceeds256MiBFile" xml:space="preserve">
+    <value>このスナップショットは 256 MiB のファイル制限を超えています。</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotExceedsMaximumRegistryDepth" xml:space="preserve">
+    <value>このスナップショットはレジストリの最大深度を超えています。</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotFormatVersionNotSupported" xml:space="preserve">
+    <value>このスナップショットの形式バージョンはサポートされていません。</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotHasKeyWithoutIts" xml:space="preserve">
+    <value>キーには親キーがありません。</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotsAreLimited256MiB" xml:space="preserve">
+    <value>スナップショットは 256 MiB に制限されています。より小さなブランチをキャプチャしてください。</value>
+  </data>
+  <data name="RegistryComparisonCompareSnapshotsSameBranchComputer" xml:space="preserve">
+    <value>同じブランチ、コンピューター、レジストリビューのスナップショットを比較してください。</value>
+  </data>
+  <data name="RegistryComparisonSelectionBelongsAnotherComparison" xml:space="preserve">
+    <value>選択は別の比較に属します。</value>
+  </data>
+  <data name="RegistryFileBufferFileContainsNullCharactersUnsupported" xml:space="preserve">
+    <value>ファイルが null 文字またはサポートされていないエンコーディングを含みます。 UTF-16はバイトオーダーマーク、バイトオーダーマーク付きUTF-8、またはWindows ANSIを使用します。</value>
+  </data>
+  <data name="RegistryFileBufferRegistryFilePreviewSupportsFiles" xml:space="preserve">
+    <value>レジストリファイルプレビューは 10 MiB までのファイルをサポートしています。</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedCommaSeparatedHexadecimalBytes" xml:space="preserve">
+    <value>期待される区切り文字付きの十六進数バイト列。</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedFullLocalRegistryKey" xml:space="preserve">
+    <value>期待される完全なローカルレジストリキーパスです。</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedUpEightHexadecimalDWORD" xml:space="preserve">
+    <value>DWORD の値には 8 桁以内の 16 進数が必要です。</value>
+  </data>
+  <data name="RegistryFileDocumentOnlyEscapedQuotesBackslashesAre" xml:space="preserve">
+    <value>文字列にはエスケープされた引号とバックスラッシュのみがサポートされています。</value>
+  </data>
+  <data name="RegistryFileDocumentStringsNamesCannotContainNull" xml:space="preserve">
+    <value>文字列や名前には null 文字が含まれてはいけません。</value>
+  </data>
+  <data name="RegistryFileDocumentValuesRequirePrecedingKeySection" xml:space="preserve">
+    <value>値には、キー削除ではない前のキーセクションが必要です。</value>
+  </data>
+  <data name="RegistryJournalBeforeAfterStatesCoverDifferent" xml:space="preserve">
+    <value>前後の状態は異なるジャーナルターゲットをカバーしています。</value>
+  </data>
+  <data name="RegistryJournalBranchOperationCannotBeSafely" xml:space="preserve">
+    <value>このブランチ操作は自動的に安全に逆転できません。</value>
+  </data>
+  <data name="RegistryJournalConflictRegistryNoLongerMatches" xml:space="preserve">
+    <value>競合: 現在レジストリは、このエディットの後の状態と一致しません。リバータは行われませんでした。</value>
+  </data>
+  <data name="RegistryJournalEditMissingFromJournalInspect" xml:space="preserve">
+    <value>このエディットはジャーナルに欠落しています。続行する前に履歴を確認してください。</value>
+  </data>
+  <data name="RegistryJournalJournalEntryExceedsSizeLimit" xml:space="preserve">
+    <value>ジャーナルエントリがサイズ制限を超えています。</value>
+  </data>
+  <data name="RegistryJournalJournalEntryIDOccursMore" xml:space="preserve">
+    <value>ジャーナルエントリ ID が重複しています。</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryMayTouch" xml:space="preserve">
+    <value>後のジャーナルエントリは、このリモートキーまたは値にアクセスします。そのバックアップキーは検証できません。</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryRecordsExternal" xml:space="preserve">
+    <value>後のジャーナルエントリはこのコンピュータで外部操作を実行しました。</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryTouchesKey" xml:space="preserve">
+    <value>後のジャーナルエントリはこのキーまたは値にアクセスしました。</value>
+  </data>
+  <data name="RegistryJournalRestoredKeyDisappearedBeforeIts" xml:space="preserve">
+    <value>リストされたキーが、権限を復元する前に消失しました。</value>
+  </data>
+  <data name="RegistryJournalRevertDoesNotCoverIts" xml:space="preserve">
+    <value>このリバータは、元のキーネームをカバーしていません。変更はありません。</value>
+  </data>
+  <data name="RegistryJournalRevertsOriginalEditMissingCyclic" xml:space="preserve">
+    <value>元の編集が欠落しているか、循環している可能性があります。続行する前に変更履歴を確認してください。</value>
+  </data>
+  <data name="RegistryJournalSelectOneMoreDistinctJournal" xml:space="preserve">
+    <value>変更履歴から重複しない編集を 1 件以上選択してください。</value>
+  </data>
+  <data name="RegistryKeyIdentityRegistryKeyChangedWhileIts" xml:space="preserve">
+    <value>レジストリキーの変更が、バックアップパスを読み取る間に発生しました。</value>
+  </data>
+  <data name="RegistryLaunchLaunchArgumentsCannotContainNull" xml:space="preserve">
+    <value>ランチル引数には null 文字が含まれてはいけません。</value>
+  </data>
+  <data name="RegistryLaunchOnlySupportedRegistryLinkOptions" xml:space="preserve">
+    <value>レジストリ リンクで使用できるオプションは ?view=32 と ?view=64 のみです。キー名の ? は %3F としてエンコードしてください。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchRegistryLinkContainsInvalidPercent" xml:space="preserve">
+    <value>レジストリリンクに無効なパーセントエスケープが含まれています。文脈 % を %25 にエンコードします。</value>
+  </data>
+  <data name="RegistryLaunchRegistryLinksMustStartLocal" xml:space="preserve">
+    <value>レジストリリンクはローカルレジストリハイブまたは Computer から始まる必要があります。</value>
+  </data>
+  <data name="RegistryLaunchRegistryPathTooLongOpen" xml:space="preserve">
+    <value>標準アクセスウィンドウで開けるようこのレジストリパスは長すぎます。</value>
+  </data>
+  <data name="RegistryLaunchSpecifyOneRegistryPathRegedit2" xml:space="preserve">
+    <value>レジストリ パスまたは regedit2:// リンクを 1 つ指定してください。空白を含むパスは二重引用符で囲んでください。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchSpecifyRegistryPathRegedit2Link" xml:space="preserve">
+    <value>--32 として、レジストリパスまたは regedit2:// リンクを指定します。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchStandardAccessRequiresRunningWindows" xml:space="preserve">
+    <value>標準アクセスには実行中の Windows デスクトップシェルが必要です。</value>
+  </data>
+  <data name="RegistryLaunchUseRegistryLinkSuchAs" xml:space="preserve">
+    <value>regedit2://HKCU/Software などのレジストリリンクを使用します。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchWindowsDesktopShellElevatedStandard" xml:space="preserve">
+    <value>Windows デスクトップシェルはエラビゲートされています。標準アクセスは利用できません。</value>
+  </data>
+  <data name="RegistryLocationKeyNameMustContain1" xml:space="preserve">
+    <value>キー名は 1 文字から 255 文字まで含み、反斜線 (\) または null 文字を含むことはできません。</value>
+  </data>
+  <data name="RegistryLocationRegistryFileHeaderMustEnd" xml:space="preserve">
+    <value>レジストリファイルヘッダーは ] で終わらなければなりません。</value>
+  </data>
+  <data name="RegistryLocationRemoteConnectionsSupportHKEYLOCAL" xml:space="preserve">
+    <value>リモート接続は HKEY_LOCAL_MACHINE と HKEY_USERS をサポートします。</value>
+  </data>
+  <data name="RegistryLocationSelectRegistryHiveKeyFirst" xml:space="preserve">
+    <value>まずレジストリハイブまたはキーを選択します。</value>
+  </data>
+  <data name="RegistryLocationStartAddressRegistryHiveExample" xml:space="preserve">
+    <value>例：HKCU\Software などのレジストリハイブからアドレスを始めます。</value>
+  </data>
+  <data name="RegistryProposal" xml:space="preserve">
+    <value>レジストリ提案</value>
+  </data>
+  <data name="RegistryProposalApplyOutcomeDoesNotMatch" xml:space="preserve">
+    <value>適用結果は提案と一致しません。</value>
+  </data>
+  <data name="RegistryProposalCouldNotCheckKeyAfter" xml:space="preserve">
+    <value>キーの編集後にチェックできませんでした。</value>
+  </data>
+  <data name="RegistryProposalCouldNotCheckKeysLast" xml:space="preserve">
+    <value>キーの最後の書き込み時刻を確認できませんでした。</value>
+  </data>
+  <data name="RegistryProposalEachEditMustReferenceDifferent" xml:space="preserve">
+    <value>選択されたブランチとビューで、各編集は異なるサポートされた値を参照する必要があります。</value>
+  </data>
+  <data name="RegistryProposalEachEditMustReferenceSupported" xml:space="preserve">
+    <value>read_key によって返されるサポートされた値を、各編集で参照する必要があります。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryProposalKeyProposedNameAlreadyExists" xml:space="preserve">
+    <value>既に提案されたキーが存在します。</value>
+  </data>
+  <data name="RegistryProposalKeyRenameProposalsCannotBe" xml:space="preserve">
+    <value>キーのネームリネーム提案はレジストリファイルとしてエクスポートできません。</value>
+  </data>
+  <data name="RegistryProposalProposedValuesAlreadyMatchObserved" xml:space="preserve">
+    <value>提案された値は観測された値と一致しています。</value>
+  </data>
+  <data name="RegistryProposalSavedProposalContainsKeyOutside" xml:space="preserve">
+    <value>保存された提案は選択されたブランチ外にキーを含んでいます。</value>
+  </data>
+  <data name="RegistryProposalSavedProposalDoesNotMatch" xml:space="preserve">
+    <value>保存された提案はキャプチャされた値エディットと一致していません。</value>
+  </data>
+  <data name="RegistryProposalSavedProposalDoesNotMatchRestore" xml:space="preserve">
+    <value>保存された提案はキャプチャされたキーと値と一致していません。</value>
+  </data>
+  <data name="RegistryProposalSavedProposalHasInvalidNumber" xml:space="preserve">
+    <value>保存された提案の値エディットの数が無効です。</value>
+  </data>
+  <data name="RegistryProposalSavedRenameMissingItsSource" xml:space="preserve">
+    <value>保存されたネームリネームはソースキーのアイデンティティを欠いています。</value>
+  </data>
+  <data name="RegistryProposalSelectLocalKeyUnderHKEY" xml:space="preserve">
+    <value>HKEY_CURRENT_USER 下でローカルキーを選択してください。</value>
+  </data>
+  <data name="RegistryProposalSourceKeyChangedSinceProposal" xml:space="preserve">
+    <value>提案を作成された後にソースキーが変更されました。</value>
+  </data>
+  <data name="RegistryProposalSourceKeyChangedWhilePreparing" xml:space="preserve">
+    <value>変更前のキー名を変更したため、再試行してください。</value>
+  </data>
+  <data name="RegistryProposalSupplyDifferentKeyNameContaining" xml:space="preserve">
+    <value>表示可能な文字を含む別のキー名を入力してください。</value>
+  </data>
+  <data name="RegistryProposalSupplyShortReasonProposal" xml:space="preserve">
+    <value>提案の理由を短く入力してください。</value>
+  </data>
+  <data name="RegistryProposalTheseEditsCannotBeRepresented" xml:space="preserve">
+    <value>レジストリファイルプレビューでは、これらのエディタが表現できません。</value>
+  </data>
+  <data name="RegistryProposalValueEditsKeyRenameMust" xml:space="preserve">
+    <value>キーの値エディタとキーのネーム変更は、同じ選択されたキーとレジストリビューを使用する必要があります。</value>
+  </data>
+  <data name="RegistrySearchActivityFiltersMatchValuesOnly" xml:space="preserve">
+    <value>アクティビティフィルターは値のみを照合します。値名または値データを指定してください。</value>
+  </data>
+  <data name="RegistrySearchChooseValidActivityTimeWindow" xml:space="preserve">
+    <value>有効なアクティビティとタイムウィンドウを選択してください。</value>
+  </data>
+  <data name="RegistrySearchChooseValueNamesValueData" xml:space="preserve">
+    <value>アクティビティ検索のテキストと値名または値データを一致させるために、値名または値データを指定してください。</value>
+  </data>
+  <data name="RegistrySearchEnterSearchTextChooseFilter" xml:space="preserve">
+    <value>検索テキストを入力するか、フィルターを選択し、検索対象場所を選択してください。</value>
+  </data>
+  <data name="RegistrySearchFindAnomaliesUsesOnlySearch" xml:space="preserve">
+    <value>異常を検出するには、検索範囲のみを使用します。</value>
+  </data>
+  <data name="RegistrySearchNameHasLeadingTrailingWhitespace" xml:space="preserve">
+    <value>名前には先頭または末尾の空白文字と制御文字が含まれています。</value>
+  </data>
+  <data name="RegistrySearchSavedSearchNeedsNameOptions" xml:space="preserve">
+    <value>保存された検索には名前、オプション、および検索範囲が必要です。</value>
+  </data>
+  <data name="RegistryServiceActivityKeyLastModifiedKey" xml:space="preserve">
+    <value>アクティビティ、キーの最終変更日、キーのノートフィルターはすべての検索が必要です。</value>
+  </data>
+  <data name="RegistryServiceCopyKeysWithinSameComputer" xml:space="preserve">
+    <value>同じコンピューター接続とレジストリビュー内のキーをコピーします。データ転送にはエクスポートとインポートを使用します。</value>
+  </data>
+  <data name="RegistryServiceCouldNotOpenRegistryHive" xml:space="preserve">
+    <value>読み取り用のレジストリハイブを開けられませんでした。</value>
+  </data>
+  <data name="RegistryServiceCouldNotStartWindowsRegistry" xml:space="preserve">
+    <value>Windows レジストリユーティリティの起動に失敗しました。</value>
+  </data>
+  <data name="RegistryServiceDestinationKeyCouldNotBe" xml:space="preserve">
+    <value>デスタインキーを開けられませんでした。</value>
+  </data>
+  <data name="RegistryServiceEnterSearchTextChooseKeys" xml:space="preserve">
+    <value>検索テキストを入力し、キー、値、またはデータを選択してください。</value>
+  </data>
+  <data name="RegistryServiceFindAnomaliesRequiresFindAll" xml:space="preserve">
+    <value>異常を検出するには、すべての検索が必要です。</value>
+  </data>
+  <data name="RegistryServiceKeyCannotBeCopiedInto" xml:space="preserve">
+    <value>キーを自身にコピーすることはできません。</value>
+  </data>
+  <data name="RegistryServiceKeyNameAlreadyExists" xml:space="preserve">
+    <value>この名称のキーは既に存在します。</value>
+  </data>
+  <data name="RegistryServiceMaximumRegistryDepthWasExceeded" xml:space="preserve">
+    <value>最大レジストリ深度を超えました。レジストリリンクがループ形成する可能性があります。</value>
+  </data>
+  <data name="RegistryServiceRegistryReaderAllowsOnlyLocal" xml:space="preserve">
+    <value>このレジストリリーダーはローカル読みアクセスのみを許可します。</value>
+  </data>
+  <data name="RegistryServiceRegistryReaderAllowsOnlyLocalOpenAnomalyKey" xml:space="preserve">
+    <value>このレジストリリーダーは、次のリンクなしでローカル読み取りのみを許可します。</value>
+  </data>
+  <data name="RegistryServiceSelectBranchComputerFindKeys" xml:space="preserve">
+    <value>このコンピュータのブランチを選択して、埋め込まれた NUL キーを検索してください。</value>
+  </data>
+  <data name="RegistryServiceValueChangedRefreshBeforeDeleting" xml:space="preserve">
+    <value>値が変更されました。削除する前にリフレッシュしてください。</value>
+  </data>
+  <data name="RegistryServiceValueChangedRefreshTryAgain" xml:space="preserve">
+    <value>値が変更されました。再度リフレッシュして試してください。</value>
+  </data>
+  <data name="RegistryServiceValueKeepsChangingRefreshTry" xml:space="preserve">
+    <value>値が変更されています。リフレッシュして再度お試しください。</value>
+  </data>
+  <data name="RegistryServiceValueNameAlreadyExists" xml:space="preserve">
+    <value>この名称の値は既に存在します。</value>
+  </data>
+  <data name="RegistryServiceValueNameTooLongContains" xml:space="preserve">
+    <value>値名が長すぎますか、null 文字が含まれています。</value>
+  </data>
+  <data name="RegistryServiceValueWasChangedByAnother" xml:space="preserve">
+    <value>この値は別のプログラムによって変更されたか、すでに存在しています。編集する前にリフレッシュしてください。</value>
+  </data>
+  <data name="RegistryValueDataCannotContainEmbeddedNull" xml:space="preserve">
+    <value>データには埋め込まれた null 文字を含むことはできません。バイナリエディタを使用して原始データを処理してください。</value>
+  </data>
+  <data name="RegistryValueInspectorByteSelectionOutsideValue" xml:space="preserve">
+    <value>バイト選択範囲が値の範囲外です。</value>
+  </data>
+  <data name="RegistryValueInspectorInterpretAtMost65536" xml:space="preserve">
+    <value>一度に最大 65,536 バイトを解釈してください。</value>
+  </data>
+  <data name="RegistryValueInspectorTimestampFormatRequiresExactly8" xml:space="preserve">
+    <value>このタイムスタンプ形式は 8 バイトの完全な値が必要です。</value>
+  </data>
+  <data name="RegistryValueMultiStringDataCannotContain" xml:space="preserve">
+    <value>マルチストリングデータには空行を含むことはできません。</value>
+  </data>
+  <data name="RegistryValueREGMULTISZContainsData" xml:space="preserve">
+    <value>REG_MULTI_SZ は空行後のデータを含みます。</value>
+  </data>
+  <data name="RegistryValueREGMULTISZMissingIts" xml:space="preserve">
+    <value>REG_MULTI_SZ の最終的なダブル NUL が欠落しています。</value>
+  </data>
+  <data name="RegistryValueValueHasNonstandardSizeUse" xml:space="preserve">
+    <value>この値は標準的なサイズではありません。バイナリデータで編集して保持してください。</value>
+  </data>
+  <data name="RegistryViewComment" xml:space="preserve">
+    <value>レジストリビュー {0}-ビット</value>
+    <comment>Single-line comment in a generated registry proposal. {0} = 32 or 64.</comment>
+  </data>
+  <data name="RegistryWatcherLiveWatchSupportsLocalRegistry" xml:space="preserve">
+    <value>ライブ監視はローカルレジストリキーのみをサポートします。</value>
+  </data>
+  <data name="RegistryWatcherWatchedKeyWasDeletedWatch" xml:space="preserve">
+    <value>監視されたキーが削除されました。監視が停止しました。再作成された場合は新しい監視を開始してください。</value>
+  </data>
+  <data name="RegistryWorkspaceWorkspaceNeedsNameBetween1" xml:space="preserve">
+    <value>ワークスペースには名前が必要です。1 から 64 までのレジストリタブ、検索、または監視が必要です。</value>
+  </data>
+  <data name="RenameKey" xml:space="preserve">
+    <value>キー名の変更</value>
+  </data>
+  <data name="RenameValue" xml:space="preserve">
+    <value>値の名前の変更</value>
+  </data>
+  <data name="ReportUnavailable" xml:space="preserve">
+    <value>[不可用: {0}]</value>
+    <comment>{0} = error message.</comment>
+  </data>
+  <data name="ResolveTheFileErrorsBeforeImporting" xml:space="preserve">
+    <value>導入前にファイルエラーを解決してください。</value>
+  </data>
+  <data name="RestartWindows" xml:space="preserve">
+    <value>Windows を再起動</value>
+  </data>
+  <data name="RestartWindowsExplorer" xml:space="preserve">
+    <value>Windows エクスプローラーを再起動</value>
+  </data>
+  <data name="RootHivesCannotBeDeleted" xml:space="preserve">
+    <value>ロートハイブは削除できません。</value>
+  </data>
+  <data name="RootHivesCannotBeRenamed" xml:space="preserve">
+    <value>ロートハイブの名前を変更できません。</value>
+  </data>
+  <data name="SearchQueryTextActivityFilterChooseMatchNames" xml:space="preserve">
+    <value>アクティビティ フィルターを使用する場合は、match:names、match:data、match:names,data のいずれかを選択してください。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextChooseFieldsFromMatchKeys" xml:space="preserve">
+    <value>match:keys,names,data,notes からフィールドを選択します。スペースを入れずにコンマで区切ってください。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextEnterPositiveTimeWindowHours" xml:space="preserve">
+    <value>正の時間範囲（時間または日数）を入力してください。例：12h または 7d。</value>
+  </data>
+  <data name="SearchQueryTextUseActivityEditedActivityInspected" xml:space="preserve">
+    <value>activity:edited、activity:inspected、activity:either のいずれかを使用します。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseOneActivityTimeWindow" xml:space="preserve">
+    <value>1 回の検索に指定できるアクティビティの期間は 1 つだけです。</value>
+  </data>
+  <data name="SearchQueryTextUseOneKeyLastModified" xml:space="preserve">
+    <value>1 回の検索に指定できるキーの最終更新日時フィルターは 1 つだけです。</value>
+  </data>
+  <data name="SearchQueryTextUseOneMatchFieldList" xml:space="preserve">
+    <value>検索ごとに match: のフィールド一覧を 1 つだけ指定してください。</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseWithinActivityFilterExample" xml:space="preserve">
+    <value>within: はアクティビティ フィルターと組み合わせて使用します。例: activity:edited within:7d</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseYYYYMMDDDates" xml:space="preserve">
+    <value>日付は YYYY-MM-DD 形式で指定します。例: modified:2026-11-01..2026-11-22</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SelectAJournalEntryToArchive" xml:space="preserve">
+    <value>アーカイブする変更履歴の項目を選択します。</value>
+  </data>
+  <data name="SelectALocalRegistryKey" xml:space="preserve">
+    <value>ローカルレジストリキーを選択します。</value>
+  </data>
+  <data name="SelectChangesToCopy" xml:space="preserve">
+    <value>コピーする変更を選択します。</value>
+  </data>
+  <data name="SelectDifferencesToExport" xml:space="preserve">
+    <value>エクスポートする差異を選択します。</value>
+  </data>
+  <data name="SetValue" xml:space="preserve">
+    <value>値を設定</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>ログアウト</value>
+  </data>
+  <data name="SubkeysOnly" xml:space="preserve">
+    <value>子キーのみ</value>
+  </data>
+  <data name="TakeOwnership" xml:space="preserve">
+    <value>所有権を取得</value>
+  </data>
+  <data name="TheChangeJournalIsUnavailable" xml:space="preserve">
+    <value>変更履歴は利用できません。</value>
+  </data>
+  <data name="TheComputerNameIsNotValid" xml:space="preserve">
+    <value>計算機名は有効ではありません。</value>
+  </data>
+  <data name="TheDefaultValueCannotBeRenamed" xml:space="preserve">
+    <value>デフォルト値を名前を変更することはできません。</value>
+  </data>
+  <data name="TheProposedValueIsTooLarge" xml:space="preserve">
+    <value>提案された値が大きすぎます。</value>
+  </data>
+  <data name="TheRegistryFileIsEmpty" xml:space="preserve">
+    <value>レジストリファイルは空です。</value>
+  </data>
+  <data name="TheRegistryKeyNoLongerExists" xml:space="preserve">
+    <value>レジストリキーは存在しません。</value>
+  </data>
+  <data name="TheRegistryPathIsNotValid" xml:space="preserve">
+    <value>レジストリパスが無効です。</value>
+  </data>
+  <data name="TheSnapshotHasNoRootKey" xml:space="preserve">
+    <value>スナップショットにはルートキーがありません。</value>
+  </data>
+  <data name="TheSnapshotIsEmpty" xml:space="preserve">
+    <value>スナップショットは空です。</value>
+  </data>
+  <data name="TheSnapshotMetadataIsInvalid" xml:space="preserve">
+    <value>スナップショットメタデータが無効です。</value>
+  </data>
+  <data name="TheSourceContainsANullCharacter" xml:space="preserve">
+    <value>ソースに null 文字が含まれています。</value>
+  </data>
+  <data name="ThisEditWasAlreadyReverted" xml:space="preserve">
+    <value>この編集はすでにリバータされました。</value>
+  </data>
+  <data name="ThisKeyAndSubkeys" xml:space="preserve">
+    <value>このキーとサブキー</value>
+  </data>
+  <data name="ThisKeyOnly" xml:space="preserve">
+    <value>このキーのみ</value>
+  </data>
+  <data name="ThisRegistryReaderSkipsSymbolicLinks" xml:space="preserve">
+    <value>このレジストリリーダーはシンボリックリンクをスキップします。</value>
+  </data>
+  <data name="TypeChanged" xml:space="preserve">
+    <value>文字列が変更されました</value>
+  </data>
+  <data name="UnexpectedContentAfterTheString" xml:space="preserve">
+    <value>文字列の後に不審な内容があります。</value>
+  </data>
+  <data name="UnfinishedHexadecimalContinuation" xml:space="preserve">
+    <value>未完了な十六進数の続行。</value>
+  </data>
+  <data name="UnknownLaunchOption" xml:space="preserve">
+    <value>不明なオプション：{0}。レジストリパスまたは regedit2:// リンクを使用してください。オプションとして --32 を追加してください。</value>
+    <comment>{0} = argument. Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="UnknownSearchValueType" xml:space="preserve">
+    <value>不明な値タイプ：{0}。REG_SZ、REG_DWORD、または数値タイプコードを使用してください。タイプを区切るには、カンマを使用してください。</value>
+    <comment>{0} = part.</comment>
+  </data>
+  <data name="UnknownValueType" xml:space="preserve">
+    <value>不明なレジストリ値タイプ ({0})。</value>
+    <comment>{0} = numeric type code.</comment>
+  </data>
+  <data name="UnsafeJournalDirectory" xml:space="preserve">
+    <value>管理者のジャーナルに不安全な所有権、権限、またはリダイレクトされたパスがあります。レジストリエディタは安全なジャーナルを使用する必要があります。管理者アカウントを使用してジャーナルを修復または移動してください。ユーザープロファイルへのフォールバックはできません。</value>
+  </data>
+  <data name="UnterminatedQuotedString" xml:space="preserve">
+    <value>終端されたクォーテーション文字列。</value>
+  </data>
+  <data name="UseOneActivityFilterPerSearch" xml:space="preserve">
+    <value>1 回の検索に指定できるアクティビティ フィルターは 1 つだけです。</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>値</value>
+  </data>
+  <data name="ValueAdded" xml:space="preserve">
+    <value>値が追加されました</value>
+  </data>
+  <data name="ValueAnomaly" xml:space="preserve">
+    <value>値の異常</value>
+  </data>
+  <data name="ValueName" xml:space="preserve">
+    <value>値の名前</value>
+  </data>
+  <data name="ValueNameAndData" xml:space="preserve">
+    <value>値名とデータ</value>
+  </data>
+  <data name="ValueNameDataAndNote" xml:space="preserve">
+    <value>値名、データ、および注記</value>
+  </data>
+  <data name="ValueNote" xml:space="preserve">
+    <value>値メモ</value>
+  </data>
+  <data name="ValueRemoved" xml:space="preserve">
+    <value>値が削除されました</value>
+  </data>
+  <data name="VirtualStoreCopy" xml:space="preserve">
+    <value>VirtualStore のコピーは {0} です。</value>
+    <comment>{0} = source registry address.</comment>
+  </data>
+  <data name="WorkspacesSupportLocalWatchesOnly" xml:space="preserve">
+    <value>ワークスペースはローカル監視のみをサポートしています。</value>
+  </data>
+</root>

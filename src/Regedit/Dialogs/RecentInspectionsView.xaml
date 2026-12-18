@@ -11,6 +11,8 @@
                 x:Name="Recording"
                 AutomationProperties.AutomationId="RecordInspections"
                 Header="{loc:Localize Key=RecordInspections}"
+                OffContent="{loc:Localize Key=ToggleOff}"
+                OnContent="{loc:Localize Key=ToggleOn}"
                 Toggled="Recording_Toggled" />
             <Button
                 x:Name="ClearButton"
