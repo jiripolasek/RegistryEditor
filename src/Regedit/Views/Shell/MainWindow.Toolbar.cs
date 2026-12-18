@@ -285,7 +285,7 @@ public sealed partial class MainWindow
 
     internal void ShowListSpacing()
     {
-        this.ViewModel.ShowSettings(SettingsTarget.ListSpacing);
+        this.ViewModel.ShowSettings(SettingsTarget.RegistryListSpacing);
     }
 
     private void CustomizeToolbar()

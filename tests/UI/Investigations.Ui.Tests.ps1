@@ -7223,9 +7223,9 @@ try {
         Browser
         Open-Menu 'Settings'
         $sections = [ordered]@{
-            General = @('SettingsSearchBox', 'AppearanceHeading', 'AppThemeCard', 'AppLanguageCard', 'LanguageSelector', 'WindowsAndTabsHeading')
+            General = @('SettingsSearchBox', 'AppearanceHeading', 'AppThemeCard', 'AppLanguageCard', 'LanguageSelector', 'ListSpacingCard', 'ListSpacingSlider', 'WindowsAndTabsHeading')
             Toolbar = @('AddressAndSearchHeading', 'NavigationButtonsHeading', 'ForwardButtonCard', 'FavoritesHeading', 'FavoritesBarCard', 'ToolButtonsHeading')
-            RegistryView = @('DataColumnFontHeading', 'DataFontSizeCard', 'WebSearchHeading', 'WebSearchExpander')
+            RegistryView = @('RegistryListHeading', 'RegistryListSpacingCard', 'RegistryListSpacingSlider', 'DataColumnFontHeading', 'DataFontSizeCard', 'WebSearchHeading', 'WebSearchExpander')
             FileEditor = @('RegistryFileEditorHeading', 'EditorFontSizeCard')
             Terminal = @('PowerShellPathBox', 'TerminalAppearanceHeading', 'TerminalFontSizeCard')
             Help = @('LogsCard', 'AboutExpander')
@@ -7420,6 +7420,42 @@ try {
         Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
         if ($before.Theme -eq 'Light') { Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null }
         if ($before.Theme -eq 'Dark') { Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null }
+        Browser
+    }
+
+    Test-Ui 'Settings shares List spacing between General and Registry browser with one search result and reset' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ListSpacingSlider' }
+        $before = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding
+        Ui @('set-value', 'ListSpacingSlider', '6') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 6 }
+
+        Browser
+        View-Option 'List spacing…'
+        Wait-Ui { param($items) $items.automationId -contains 'RegistryListSpacingSlider' -and $items.automationId -notcontains 'ListSpacingSlider' }
+        Assert-FocusedPane 'List spacing'
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-registry-list-spacing.png')) | Out-Null
+        Ui @('send-keys', 'right', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 7 }
+
+        Ui @('set-value', 'SettingsSearchBox', 'list spacing') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'Search results (1)' -and
+            $items.automationId -contains 'SettingsResultAppearanceHeading' -and $items.automationId -contains 'SettingsResultListSpacingEditor' }
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ListSpacingSlider' -and $items.automationId -notcontains 'RegistryListSpacingSlider' }
+        Assert-FocusedPane 'List spacing'
+        Ui @('send-keys', 'left', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 6 }
+
+        Ui @('set-value', 'SettingsSearchBox', 'registry browser list spacing') | Out-Null
+        Select-SettingsScope 'Modified settings'
+        Wait-Ui { param($items) $items.name -contains 'Search results (1)' -and $items.automationId -contains 'SettingsResultListSpacingRestore' }
+        Ui @('invoke', 'SettingsResultListSpacingRestore', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'No matching settings' -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 3 }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        if ($before -ne 3) { Ui @('set-value', 'ListSpacingSlider', "$before") | Out-Null }
         Browser
     }
 

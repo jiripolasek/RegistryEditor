@@ -267,6 +267,8 @@ Try `Terminal` to open the page, `Terminal appearance` to jump to that group, or
 
 **Settings > General** contains the theme, app language, backdrop, list spacing, and window options. Under **Appearance**, choose **App language** to follow the Windows display language or select a specific language. The selection updates in every window immediately. Restart the app to use the new language. Regional formats stay the same.
 
+Adjust **List spacing** under **General > Appearance** or **Registry browser > Registry list**. Both sliders change the spacing in registry and tool lists across all windows. From a registry tab, choose **View > List spacing** to go straight to the slider in Registry browser.
+
 **Registry browser** contains the data column font, status bar, and list toolbar. Hiding the list toolbar keeps type-to-filter and Ctrl+Alt+F available. **Registry file editor** controls the default layout and font for `.reg` files.
 
 Right-click the toolbar and choose **Customize** to open **Toolbar**. The page groups address and search options, navigation buttons, favorites, and tool buttons. The Forward button defaults to **When available**. You can also hide an individual shortcut from its context menu.
