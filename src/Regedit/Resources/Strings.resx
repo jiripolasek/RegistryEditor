@@ -811,6 +811,9 @@
   <data name="BackToChat" xml:space="preserve">
     <value>Back to chat</value>
   </data>
+  <data name="BackToResults" xml:space="preserve">
+    <value>Back to results</value>
+  </data>
   <data name="BackToSettings" xml:space="preserve">
     <value>Back to settings</value>
   </data>
@@ -5383,8 +5386,12 @@
     <comment>{0} = section name. {1} = group name.</comment>
   </data>
   <data name="SettingsMatchesFormat" xml:space="preserve">
-    <value>Matching settings ({0})</value>
+    <value>Search results ({0})</value>
     <comment>{0} = number of matching settings.</comment>
+  </data>
+  <data name="SettingsMatchingOptionFormat" xml:space="preserve">
+    <value>Matches “{0}”</value>
+    <comment>{0} = dropdown option matching the search.</comment>
   </data>
   <data name="SettingsMustBeAJSONObject" xml:space="preserve">
     <value>Settings must be a JSON object.</value>
@@ -5516,6 +5523,12 @@
   </data>
   <data name="SettingsTerminalKeywords" xml:space="preserve">
     <value>PowerShell console shell</value>
+  </data>
+  <data name="SettingsTerminalOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SettingsTerminalOn" xml:space="preserve">
+    <value>On</value>
   </data>
   <data name="SettingsThemeKeywords" xml:space="preserve">
     <value>dark light night mode system Windows</value>

@@ -22,7 +22,10 @@ public sealed partial class SettingsPage
         List<Item> items)
     {
         var add = new Button { Content = AppStrings.AddAgent };
-        items.Add(new Item(SettingsTarget.CustomAgents, AppStrings.CustomAgents, add, AppStrings.AddCustomAgent));
+        items.Add(
+            new Item(
+                SettingsTarget.CustomAgents, AppStrings.CustomAgents, add, AppStrings.AddCustomAgent,
+                Description: AppStrings.SettingsConnectLocalAgentSupportsACP));
         AutomationProperties.SetAutomationId(add, "AddCustomAgent");
         AutomationProperties.SetName(add, AppStrings.AddCustomAgent);
         add.Click += async (_, _) => await ShowCustomAgentEditorAsync(store, workspace, dialogs, existing: null);

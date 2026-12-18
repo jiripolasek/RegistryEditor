@@ -14,12 +14,16 @@ namespace JPSoftworks.Regedit.Views.Pages;
 internal static class SettingsIcons
 {
     // Each host needs its own element, including when a result and its source card are both loaded.
-    public static IconElement Create(SettingsTarget target) => target switch
+    public static IconElement? Create(SettingsTarget target) => target switch
     {
         // Match the native Symbol.Setting glyph and size in the Customize toolbar menu.
         SettingsTarget.General => new FontIcon
         {
-            Glyph = "\uE713", Width = 20, Height = 20, FontSize = 16, IsTextScaleFactorEnabled = false
+            Glyph = "\uE713",
+            Width = 20,
+            Height = 20,
+            FontSize = 16,
+            IsTextScaleFactorEnabled = false
         },
         SettingsTarget.Toolbar => Section("\uEE74"),
         SettingsTarget.RegistryView => Section("\uE43B"),
@@ -58,8 +62,7 @@ internal static class SettingsIcons
         SettingsTarget.Logs => new SymbolIcon(Symbol.Folder),
         SettingsTarget.About => new ImageIcon { Source = new BitmapImage(new Uri("ms-appx:///Assets/Square44x44Logo.scale-200.png")) },
 
-        // Keep result labels aligned when the original setting or heading has no icon.
-        _ => new FontIcon { Width = 20, Height = 20 }
+        _ => null
     };
 
     // A square box keeps SettingsCard from shrinking the glyph to fit the font's line height.

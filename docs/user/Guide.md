@@ -253,9 +253,13 @@ Use **Tools** from the toolbar or application menu. Favorites and Notes open in 
 
 Resize a panel by dragging its inside edge, or focus the edge and use the arrow keys. **Open in tab** or **Open in main tab** expands the current tool or result set. **Show in panel** returns it with the same selection. Esc dismisses the active panel and returns focus. **Recent notifications** in the application menu reopens progress messages and follow-up actions.
 
-Press Ctrl+, to open **Settings**. Select a section on the left, or use the section list at the top in a narrow window. Each window keeps its own search and section selection.
+Press Ctrl+, to open **Settings** and start typing to search. Select a section on the left, or use the section list at the top in a narrow window. Choosing a section clears the search. Each window keeps its own search and section selection.
 
-Press Ctrl+F to search for a page, a heading, or an individual setting. Try `Terminal` to open the page, `Terminal appearance` to jump to that group, or `terminal font size` to go straight to the control. Press Enter to open the first match, or use the arrow keys to focus a result and press Enter. Esc clears the search.
+Press Ctrl+F to return to the search box. Pressing Ctrl+, in Settings also selects your current search text. Search looks at page names, headings, setting names, descriptions, and built-in choices. For example, `preview only` finds the default view for registry files. Matching words appear in bold.
+
+Results are grouped by heading. Change switches, dropdowns, and sliders directly in the results. If a setting is disabled, search also shows the switch needed to enable it. For example, `parent key` shows **Show keys in list** when keys are hidden. Select a heading to see the whole group, or select a card with an arrow to open its full editor. **Back to results** restores your search.
+
+Try `Terminal` to open the page, `Terminal appearance` to jump to that group, or `terminal font size` to go straight to the control. Press Enter in the search box to open the best match. Esc clears the search.
 
 **Settings > General** contains the theme, app language, backdrop, list spacing, and window options. Under **Appearance**, choose **App language** to follow the Windows display language or select a specific language. The selection updates in every window immediately. Restart the app to use the new language. Regional formats stay the same.
 

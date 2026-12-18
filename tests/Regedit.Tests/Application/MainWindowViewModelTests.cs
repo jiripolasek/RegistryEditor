@@ -41,6 +41,7 @@ internal static class MainWindowViewModelTests
         shell.SettingsRequested += settingsRequests.Add;
         shell.OpenSettingsCommand.Execute(null);
         var settingsTab = shell.ActiveTab;
+        shell.ShowSettings(SettingsTarget.General);
         shell.ShowSettings(SettingsTarget.Terminal);
         shell.ShowSettings(SettingsTarget.TerminalFontSize);
         shell.ShowSettings(SettingsTarget.TerminalFontSize);
@@ -48,9 +49,9 @@ internal static class MainWindowViewModelTests
         check(
             settingsRequests.SequenceEqual(
             [
-                SettingsTarget.General, SettingsTarget.Terminal, SettingsTarget.TerminalFontSize, SettingsTarget.TerminalFontSize,
-                SettingsTarget.KeyboardShortcuts
-            ]), "The same Settings tab accepts section, item and repeated navigation requests in order");
+                SettingsTarget.Search, SettingsTarget.General, SettingsTarget.Terminal, SettingsTarget.TerminalFontSize,
+                SettingsTarget.TerminalFontSize, SettingsTarget.KeyboardShortcuts
+            ]), "Settings opens at search and accepts section, item and repeated navigation requests in the same tab");
         check(
             shell.ActiveTab == settingsTab
             && shell.Tabs.Count == 3

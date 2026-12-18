@@ -40,9 +40,15 @@ public sealed partial class SettingsPage : Page
         this._searchTimer.Tick += (_, _) => this.RefreshSearch();
         this.InitializeComponent();
         this.InitializeNavigation(agentStore, dialogs);
-        this.Loaded += (_, _) => this.RefreshSearch();
+        this.Loaded += (_, _) =>
+        {
+            this.ViewModel.PropertyChanged += this.SearchPreferenceChanged;
+            this.RefreshSearch(preferencesChanged: this.SearchResults.Visibility == Visibility.Visible);
+            this.UpdatePreviews();
+        };
         this.Unloaded += (_, _) =>
         {
+            this.ViewModel.PropertyChanged -= this.SearchPreferenceChanged;
             this._searchTimer.Stop();
             this.CancelDeferredFocus();
         };
@@ -165,15 +171,10 @@ public sealed partial class SettingsPage : Page
         this.ShortcutGroups.Children.Add(group);
     }
 
-    private bool ToolbarButtonChecked(ToolbarButtons selected, ToolbarButtons button)
-    {
-        return (selected & button) != 0;
-    }
-
     private void ToolbarButton_Toggled(object sender, RoutedEventArgs args)
     {
         if (sender is ToggleSwitch { Tag: ToolbarButtons button } toggle
-            && toggle.IsOn != this.ToolbarButtonChecked(this.ViewModel.ToolbarButtons, button))
+            && toggle.IsOn != SettingsEditor.ToolbarButtonChecked(this.ViewModel.ToolbarButtons, button))
         {
             this.ViewModel.ToggleToolbarButtonCommand.Execute(button);
         }
@@ -182,11 +183,6 @@ public sealed partial class SettingsPage : Page
     private void KeyboardShortcuts_Click(object sender, RoutedEventArgs args)
     {
         this.NavigateTo(SettingsTarget.KeyboardShortcuts);
-    }
-
-    private void ShortcutsBack_Click(object sender, RoutedEventArgs args)
-    {
-        this.NavigateTo(SettingsTarget.ShortcutsButton);
     }
 
     private void FontFamily_Changed(object sender, SelectionChangedEventArgs args)
