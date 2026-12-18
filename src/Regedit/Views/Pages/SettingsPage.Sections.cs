@@ -46,7 +46,9 @@ public sealed partial class SettingsPage
             this.Editor(
                 SettingsTarget.WindowBackdrop, this.WindowBackdropCard, "BackdropSelector", AppStrings.SettingsBackdropKeywords,
                 options: [AppStrings.Mica, AppStrings.Acrylic]),
-            this.Editor(SettingsTarget.ListSpacing, this.ListSpacingCard, "ListSpacingSlider", AppStrings.SettingsSpacingKeywords));
+            this.Editor(
+                SettingsTarget.ListSpacing, this.ListSpacingCard, "ListSpacingSlider",
+                $"{AppStrings.SettingsSpacingKeywords} {AppStrings.SettingsRegistryBrowser} {AppStrings.RegistryList}"));
         general.AddGroup(
             SettingsTarget.WindowsAndTabsHeading, this.WindowsAndTabsHeading,
             this.Editor(
@@ -95,6 +97,8 @@ public sealed partial class SettingsPage
             this.Editor(SettingsTarget.ShowKeys, this.ShowKeysCard, "ShowKeysSwitch"),
             this.Editor(SettingsTarget.ShowParentKey, this.ShowParentKeyCard, "ParentKeySwitch", prerequisite: this.ShowKeysCard),
             this.Editor(SettingsTarget.ValuePreview, this.ValuePreviewCard, "ValuePreviewSwitch", AppStrings.SettingsPreviewKeywords));
+        // Register the second placement for navigation only. General owns the search result and Reset action.
+        registry.Items.Add(this.Editor(SettingsTarget.RegistryListSpacing, this.RegistryListSpacingCard, "RegistryListSpacingSlider"));
         registry.AddGroup(
             SettingsTarget.DataColumnFontHeading, this.DataColumnFontHeading,
             this.Editor(

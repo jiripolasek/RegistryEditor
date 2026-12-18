@@ -528,6 +528,14 @@ internal static class SettingsViewModelTests
         using var second = new SettingsViewModel(first.Model, new AppSettings());
         var targets = Enum.GetValues<SettingsTarget>();
         check(!targets.Any(first.IsModified), "A new profile has no modified settings");
+        first.ListRowPadding = 7;
+        check(
+            second.ListRowPadding == 7 && targets.Where(second.IsModified).SequenceEqual([SettingsTarget.ListSpacing]),
+            "Both List spacing placements share one modified preference across windows");
+        second.RestoreDefault(SettingsTarget.ListSpacing);
+        check(
+            first.ListRowPadding == 3 && !targets.Any(first.IsModified),
+            "Resetting List spacing restores the shared value and removes the single modified preference");
         first.ThemeIndex = 2;
         first.ForwardButtonModeIndex = (int)ForwardButtonMode.Never;
         first.ToggleToolbarButtonCommand.Execute(ToolbarButtons.Watches);

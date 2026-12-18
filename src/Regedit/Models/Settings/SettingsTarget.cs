@@ -41,6 +41,7 @@ internal enum SettingsTarget
     ShowKeys,
     ShowParentKey,
     ValuePreview,
+    RegistryListSpacing,
     CustomDataFont,
     DataFontFamily,
     DataFontSize,

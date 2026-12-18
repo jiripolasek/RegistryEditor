@@ -37,6 +37,24 @@
                     ToolTipService.ToolTip="{resources:Localize Key=SettingsRestoreDefault}" />
             </StackPanel>
         </DataTemplate>
+        <DataTemplate x:Key="ListSpacingEditorTemplate" x:DataType="local:SettingsEditor">
+            <StackPanel Width="220" Spacing="4">
+                <Slider
+                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                    AutomationProperties.Name="{resources:Localize Key=ListSpacing}"
+                    Maximum="10"
+                    Minimum="0"
+                    StepFrequency="1"
+                    Value="{x:Bind ViewModel.ListRowPadding, Mode=TwoWay}" />
+                <Grid>
+                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{resources:Localize Key=Compact}" />
+                    <TextBlock
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{resources:Localize Key=Comfortable}" />
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
     </Page.Resources>
     <Grid
         x:Name="Layout"
@@ -287,28 +305,7 @@
                                 Description="{resources:Localize Key=SettingsAdjustSpacingRegistryToolLists}"
                                 Header="{resources:Localize Key=ListSpacing}"
                                 HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.ListSpacing)}">
-                                <ContentPresenter>
-                                    <ContentPresenter.ContentTemplate>
-                                        <DataTemplate x:DataType="local:SettingsEditor">
-                                            <StackPanel Width="220" Spacing="4">
-                                                <Slider
-                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                                    AutomationProperties.Name="{resources:Localize Key=ListSpacing}"
-                                                    Maximum="10"
-                                                    Minimum="0"
-                                                    StepFrequency="1"
-                                                    Value="{x:Bind ViewModel.ListRowPadding, Mode=TwoWay}" />
-                                                <Grid>
-                                                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{resources:Localize Key=Compact}" />
-                                                    <TextBlock
-                                                        HorizontalAlignment="Right"
-                                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                                        Text="{resources:Localize Key=Comfortable}" />
-                                                </Grid>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ContentPresenter.ContentTemplate>
-                                </ContentPresenter>
+                                <ContentPresenter ContentTemplate="{StaticResource ListSpacingEditorTemplate}" />
                             </toolkit:SettingsCard>
                             <TextBlock
                                 x:Name="WindowsAndTabsHeading"
@@ -797,6 +794,13 @@
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="RegistryListSpacingCard"
+                                AutomationProperties.AutomationId="RegistryListSpacingCard"
+                                Description="{resources:Localize Key=SettingsAdjustSpacingRegistryToolLists}"
+                                Header="{resources:Localize Key=ListSpacing}">
+                                <ContentPresenter ContentTemplate="{StaticResource ListSpacingEditorTemplate}" />
                             </toolkit:SettingsCard>
                             <TextBlock
                                 x:Name="DataColumnFontHeading"
