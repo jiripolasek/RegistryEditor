@@ -4,6 +4,7 @@
 
 using CommunityToolkit.WinUI.Controls;
 using JPSoftworks.Regedit.Dialogs;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.UI.Xaml;
@@ -14,27 +15,24 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class SettingsPage
 {
-    private static StackPanel CreateCustomAgentSettings(AgentChatStore store, AgentWorkspace workspace, WindowDialogPresenter dialogs)
+    private static StackPanel CreateCustomAgentSettings(
+        AgentChatStore store,
+        AgentWorkspace workspace,
+        WindowDialogPresenter dialogs,
+        List<Item> items)
     {
         var add = new Button { Content = AppStrings.AddAgent };
+        items.Add(new Item(SettingsTarget.CustomAgents, AppStrings.CustomAgents, add, AppStrings.AddCustomAgent));
         AutomationProperties.SetAutomationId(add, "AddCustomAgent");
         AutomationProperties.SetName(add, AppStrings.AddCustomAgent);
         add.Click += async (_, _) => await ShowCustomAgentEditorAsync(store, workspace, dialogs, existing: null);
         var list = new StackPanel { Spacing = 4 };
-        var panel = new StackPanel
+        var card = new SettingsCard
         {
-            Spacing = 4,
-            Children =
-            {
-                new SettingsCard
-                {
-                    Header = AppStrings.CustomAgents,
-                    Description = AppStrings.SettingsConnectLocalAgentSupportsACP,
-                    Content = add
-                },
-                list
-            }
+            Header = AppStrings.CustomAgents, Description = AppStrings.SettingsConnectLocalAgentSupportsACP, Content = add
         };
+        AutomationProperties.SetAutomationId(card, "CustomAgentsCard");
+        var panel = new StackPanel { Spacing = 4, Children = { card, list } };
         panel.Loaded += (_, _) =>
         {
             workspace.ProvidersChanged += Refresh;
@@ -55,7 +53,9 @@ public sealed partial class SettingsPage
                 AutomationProperties.SetName(remove, string.Format(AppStrings.RemoveFormat, provider.Name));
                 remove.Click += async (_, _) => await ConfirmRemoveCustomAgentAsync(store, workspace, dialogs, provider);
                 var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { edit, remove } };
-                list.Children.Add(new SettingsCard { Header = provider.Name, Content = actions });
+                var providerCard = new SettingsCard { Header = provider.Name, Content = actions };
+                AutomationProperties.SetAutomationId(providerCard, $"CustomAgent{provider.CustomId:N}Card");
+                list.Children.Add(providerCard);
             }
         }
     }

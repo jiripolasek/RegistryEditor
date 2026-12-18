@@ -1249,11 +1249,11 @@ internal static class RegistryFilePreviewViewModelTests
             freshSettings, SettingsViewModelTests.CreateForWindow(freshSettings), new InvestigationStore(freshSettings, () => { }),
             registry, location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(freshSettings));
-        var editorRequests = 0;
-        navigationShell.RegistryFileEditorSettingsRequested += () => editorRequests++;
+        List<SettingsTarget> editorRequests = [];
+        navigationShell.SettingsRequested += editorRequests.Add;
         navigationShell.OpenRegistryFileEditorSettingsCommand.Execute(null);
         check(
-            navigationShell.ActiveTab is SettingsTab && editorRequests == 1,
+            navigationShell.ActiveTab is SettingsTab && editorRequests.SequenceEqual([SettingsTarget.EditorLayout]),
             "Registry file settings navigation is owned by the shell view model");
         navigationShell.WindowClosed();
     }

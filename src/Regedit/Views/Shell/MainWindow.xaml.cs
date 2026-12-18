@@ -212,18 +212,13 @@ public sealed partial class MainWindow : Window
         preferences.SaveFailed += ex =>
         {
             logger.LogFailure(LogLevel.Warning, "Save preference", ex);
-            if (this.ActiveTabContent.Content is SettingsPage page)
-            {
-                page.RevealSaveError();
-            }
-            else
+            if (this.ActiveTabContent.Content is not SettingsPage)
             {
                 this.ShowApplicationNotice(AppStrings.SettingsCouldNotBeSaved, ex.Message, NoticeKind.Error);
             }
         };
         this.ViewModel.PropertyChanged += this.ShellStateChanged;
-        this.ViewModel.SettingsSectionRequested += shortcuts => ((SettingsPage)this.ActiveTabContent.Content).ShowShortcuts(shortcuts);
-        this.ViewModel.RegistryFileEditorSettingsRequested += () => ((SettingsPage)this.ActiveTabContent.Content).ShowRegistryFileEditor();
+        this.ViewModel.SettingsRequested += target => ((SettingsPage)this.ActiveTabContent.Content).NavigateTo(target);
         this.ViewModel.TabClosed += this.ReleaseView;
         this.ViewModel.SearchFocusRequested += () => (this.SelectedTabContent as BrowserPage)?.FocusSearch();
         this.ViewModel.CloseRequested += this.RequestClose;

@@ -18,29 +18,22 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class SettingsPage
 {
-    private ComboBox? _registryAccessPicker;
-
-    internal void ShowAgentSettings()
-    {
-        if (this._registryAccessPicker is { } picker)
-        {
-            this.ShowShortcuts(false, picker, this.AgentSettingsHeading);
-        }
-    }
-
-    private void AddAgentSettings(AgentChatStore store, WindowDialogPresenter dialogs)
+    private void AddAgentSettings(AgentChatStore store, WindowDialogPresenter dialogs, Section section)
     {
         this.AgentChatShortcutButton.Click += async (_, _) => await this.ChangeAgentChatShortcutAsync(dialogs);
-        this.AgentSettingsSection.Children.Add(this.CreateRegistryAccessSettings(store));
-        this.AgentSettingsSection.Children.Add(CreateAgentInstructionsSettings(store));
+        List<Item> chat = [new(SettingsTarget.AgentEnterKey, AppStrings.EnterKey, this.AgentChatEnterBehavior)];
+        this.AgentChatOptions.Children.Add(CreateRegistryAccessSettings(store, chat));
+        this.AgentChatOptions.Children.Add(CreateAgentInstructionsSettings(store, chat));
+        section.AddGroup(SettingsTarget.ChatHeading, this.ChatHeading, [.. chat]);
+
+        List<Item> providers = [];
         foreach (var provider in AgentProviderInfo.All)
         {
-            this.AgentSettingsSection.Children.Add(CreateAgentSettings(provider, store));
+            section.Panel.Children.Add(CreateAgentSettings(provider, store, providers));
         }
 
-        this.AgentSettingsSection.Children.Add(CreateCustomAgentSettings(store, ((App)Application.Current).AgentChats, dialogs));
-        this.AgentSettingsSection.Visibility = Visibility.Visible;
-        this.SettingsScroll.RegisterAnchorCandidate(this.AgentSettingsHeading);
+        section.Panel.Children.Add(CreateCustomAgentSettings(store, ((App)Application.Current).AgentChats, dialogs, providers));
+        section.AddGroup(SettingsTarget.ProvidersHeading, this.ProvidersHeading, [.. providers]);
     }
 
     private async Task ChangeAgentChatShortcutAsync(WindowDialogPresenter dialogs)
@@ -97,17 +90,18 @@ public sealed partial class SettingsPage
         }
     }
 
-    private StackPanel CreateRegistryAccessSettings(AgentChatStore store)
+    private static StackPanel CreateRegistryAccessSettings(AgentChatStore store, List<Item> items)
     {
         var title = AppStrings.RegistryAccess;
         var picker = new ComboBox
         {
             ItemsSource = new[] { AppStrings.AskBeforeExpanding, AppStrings.StayWithinContext, AppStrings.AllowAllLocalRegistryReads }
         };
-        this._registryAccessPicker = picker;
+        items.Add(new Item(SettingsTarget.RegistryAccess, title, picker, AppStrings.SettingsAccessKeywords));
         AutomationProperties.SetName(picker, title);
         AutomationProperties.SetAutomationId(picker, "AgentRegistryAccessPolicy");
         var card = new SettingsCard { Header = title, Content = picker };
+        AutomationProperties.SetAutomationId(card, "RegistryAccessCard");
         var status = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
         var syncing = false;
         var saved = AgentRegistryAccess.AskBeforeExpanding;
@@ -168,10 +162,11 @@ public sealed partial class SettingsPage
         }
     }
 
-    private static SettingsCard CreateAgentInstructionsSettings(AgentChatStore store)
+    private static SettingsCard CreateAgentInstructionsSettings(AgentChatStore store, List<Item> items)
     {
         var title = AppStrings.CustomInstructions;
         var editor = CreateInstructionsEditor("AgentInstructions");
+        items.Add(new Item(SettingsTarget.AgentInstructions, title, editor, AppStrings.SettingsInstructionsKeywords));
         var save = new Button { Content = AppStrings.SaveInstructions, IsEnabled = false };
         var status = new InfoBar { IsClosable = false };
         AutomationProperties.SetName(editor, title);
@@ -185,6 +180,7 @@ public sealed partial class SettingsPage
             Content = new StackPanel { Spacing = 8, Children = { editor, save, status } }
         };
 
+        AutomationProperties.SetAutomationId(card, "AgentInstructionsCard");
         var saved = string.Empty;
         card.Loaded += (_, _) =>
         {
@@ -239,7 +235,7 @@ public sealed partial class SettingsPage
         }
     }
 
-    private static SettingsExpander CreateAgentSettings(AgentProviderInfo provider, AgentChatStore store)
+    private static SettingsExpander CreateAgentSettings(AgentProviderInfo provider, AgentChatStore store, List<Item> items)
     {
         var id = $"AgentSettings{provider.Id}";
         var expander = new SettingsExpander { Header = provider.Name };
@@ -327,7 +323,18 @@ public sealed partial class SettingsPage
                 }
             }
         };
+        AutomationProperties.SetAutomationId(card, id + "Card");
         expander.Items.Add(card);
+
+        var target = provider.Id switch
+        {
+            AgentProvider.Copilot => SettingsTarget.Copilot,
+            AgentProvider.Codex => SettingsTarget.Codex,
+            AgentProvider.Claude => SettingsTarget.Claude,
+            _ => throw new ArgumentOutOfRangeException(nameof(provider))
+        };
+        var keywords = $"{AppStrings.SettingsProviderKeywords} {executable.Header}";
+        items.Add(new Item(target, provider.Name, executable, keywords, Expander: expander));
 
         executable.TextChanged += Inputs_Changed;
         model.TextChanged += Inputs_Changed;

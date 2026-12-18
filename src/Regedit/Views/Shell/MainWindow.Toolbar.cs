@@ -285,13 +285,11 @@ public sealed partial class MainWindow
 
     internal void ShowListSpacing()
     {
-        this.ViewModel.OpenSettingsCommand.Execute(null);
-        ((SettingsPage)this.ActiveTabContent.Content).ShowListSpacing();
+        this.ViewModel.ShowSettings(SettingsTarget.ListSpacing);
     }
 
     private void CustomizeToolbar()
     {
-        this.ViewModel.OpenSettingsCommand.Execute(null);
-        ((SettingsPage)this.ActiveTabContent.Content).ShowToolbarButtons();
+        this.ViewModel.ShowSettings(SettingsTarget.BackButton);
     }
 }

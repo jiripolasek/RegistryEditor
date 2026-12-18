@@ -35,7 +35,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     public event EventHandler? ToolsChanged;
 
-    internal event Action<bool>? SettingsSectionRequested;
+    internal event Action<SettingsTarget>? SettingsRequested;
 
     private readonly Func<RegistryLocation, BrowserViewModel> _createBrowser;
     private readonly RegistryHistoryBroadcaster? _historyBroadcaster;
@@ -491,20 +491,20 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings()
     {
-        this.ShowSettings(false);
+        this.ShowSettings(SettingsTarget.General);
     }
 
     [RelayCommand]
     private void OpenShortcuts()
     {
-        this.ShowSettings(true);
+        this.ShowSettings(SettingsTarget.KeyboardShortcuts);
     }
 
-    private void ShowSettings(bool shortcuts)
+    internal void ShowSettings(SettingsTarget target)
     {
         this.SelectTab(this.Tabs.OfType<SettingsTab>().FirstOrDefault() ?? new SettingsTab());
         this.CloseUnpinnedPane();
-        this.SettingsSectionRequested?.Invoke(shortcuts);
+        this.SettingsRequested?.Invoke(target);
     }
 
     [RelayCommand]

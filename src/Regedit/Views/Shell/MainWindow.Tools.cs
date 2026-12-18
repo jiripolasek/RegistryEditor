@@ -8,6 +8,7 @@ using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Shell;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Views.Pages;
 using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.Extensions.Logging;
@@ -82,14 +83,12 @@ public sealed partial class MainWindow
 
     private void ShowHelpAndAbout()
     {
-        this.ViewModel.OpenSettingsCommand.Execute(null);
-        ((SettingsPage)this.ActiveTabContent.Content).ShowAbout();
+        this.ViewModel.ShowSettings(SettingsTarget.About);
     }
 
     internal void ShowAgentSettings()
     {
-        this.ViewModel.OpenSettingsCommand.Execute(null);
-        (this.ActiveTabContent.Content as SettingsPage)?.ShowAgentSettings();
+        this.ViewModel.ShowSettings(SettingsTarget.RegistryAccess);
     }
 
     private void FocusApplicationMenu_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

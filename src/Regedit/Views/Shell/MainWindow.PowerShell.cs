@@ -11,6 +11,7 @@ using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Shell;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Views.Pages;
 using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.Extensions.Logging;
@@ -129,12 +130,7 @@ public sealed partial class MainWindow
             var actions = new StackPanel { Spacing = 8, Orientation = Orientation.Horizontal };
             actions.Children.Add(CreateButton(AppStrings.Retry, () => Restart(false)));
             actions.Children.Add(
-                CreateButton(
-                    AppStrings.TerminalSettings, () =>
-                    {
-                        this.ViewModel.OpenSettingsCommand.Execute(null);
-                        (this.ActiveTabContent.Content as SettingsPage)?.ShowTerminalSettings();
-                    }));
+                CreateButton(AppStrings.TerminalSettings, () => { this.ViewModel.ShowSettings(SettingsTarget.PowerShellPath); }));
             if (!tab.UseWindowsPowerShell
                 && this.Settings.OfferWindowsPowerShellFallback
                 && PowerShellDiscovery.FindWindowsPowerShell(use32Bit) is not null)

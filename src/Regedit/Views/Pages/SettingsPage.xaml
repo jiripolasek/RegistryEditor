@@ -2,7 +2,7 @@
     x:Class="JPSoftworks.Regedit.Views.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:JPSoftworks.Regedit.Controls.Shared"
+    xmlns:local="using:JPSoftworks.Regedit.Views.Pages"
     xmlns:resources="using:JPSoftworks.Regedit.Resources"
     xmlns:services="using:JPSoftworks.Regedit.Services"
     xmlns:settings="using:JPSoftworks.Regedit.Models.Settings"
@@ -10,17 +10,29 @@
     <Grid
         x:Name="Layout"
         Padding="24"
-        RowSpacing="24"
         SizeChanged="Layout_SizeChanged"
         Style="{StaticResource ToolPageSurfaceStyle}">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator
+                Key="F"
+                Invoked="SearchSettings_Invoked"
+                Modifiers="Control" />
+        </Grid.KeyboardAccelerators>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid>
+        <Grid Margin="0,0,0,16" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button
                 x:Name="ShortcutsBackButton"
@@ -33,101 +45,279 @@
                 Visibility="Collapsed">
                 <SymbolIcon Symbol="Back" />
             </Button>
-            <local:ToolPageHeader
-                x:Name="PageHeader"
-                Title="{resources:Localize Key=Settings}"
-                Grid.Column="1" />
-        </Grid>
-        <ScrollViewer
-            x:Name="SettingsScroll"
-            Grid.Row="1"
-            HorizontalContentAlignment="Stretch"
-            HorizontalScrollBarVisibility="Disabled"
-            HorizontalScrollMode="Disabled"
-            VerticalScrollBarVisibility="Auto">
+            <TextBlock
+                x:Name="PageTitle"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="PageTitle"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource TitleTextBlockStyle}"
+                Text="{resources:Localize Key=Settings}"
+                TextWrapping="Wrap" />
             <Grid
-                MaxWidth="960"
-                Padding="0,0,0,24"
-                HorizontalAlignment="Center">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MaxWidth="960" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Spacing="4">
-                    <InfoBar
-                        x:Name="SaveError"
-                        Title="{resources:Localize Key=SettingsCouldNotBeSaved}"
-                        Margin="0,0,0,12"
-                        IsOpen="{x:Bind ViewModel.IsSaveErrorOpen, Mode=TwoWay}"
-                        Message="{x:Bind ViewModel.SaveError, Mode=OneWay}"
-                        Severity="Error" />
+                x:Name="SearchHost"
+                Grid.Column="2"
+                Width="340"
+                Margin="16,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center">
+                <TextBox
+                    x:Name="SettingsSearchBox"
+                    Padding="36,5,10,6"
+                    AutomationProperties.AcceleratorKey="Ctrl+F"
+                    AutomationProperties.AutomationId="SettingsSearchBox"
+                    AutomationProperties.Name="{resources:Localize Key=SettingsSearch}"
+                    PlaceholderText="{resources:Localize Key=SettingsSearch}"
+                    PreviewKeyDown="SearchBox_PreviewKeyDown"
+                    TextChanged="SearchBox_TextChanged"
+                    ToolTipService.ToolTip="{resources:Localize Key=SettingsSearchShortcut}" />
+                <FontIcon
+                    Margin="12,0,0,0"
+                    HorizontalAlignment="Left"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Glyph="&#xE721;"
+                    IsHitTestVisible="False" />
+            </Grid>
+            <Button
+                x:Name="GlobalMenuButton"
+                Grid.Column="3"
+                VerticalAlignment="Center"
+                AccessKey="F"
+                AutomationProperties.AcceleratorKey="Alt+F"
+                AutomationProperties.Name="{resources:Localize Key=ApplicationMenu}"
+                Style="{StaticResource NavigationButton}"
+                ToolTipService.ToolTip="{resources:Localize Key=ApplicationMenuAltF}">
+                <FontIcon FontSize="16" Glyph="&#xE700;" />
+            </Button>
+        </Grid>
+        <InfoBar
+            x:Name="SaveError"
+            Title="{resources:Localize Key=SettingsCouldNotBeSaved}"
+            Grid.Row="1"
+            Margin="0,0,0,12"
+            IsOpen="{x:Bind ViewModel.IsSaveErrorOpen, Mode=TwoWay}"
+            Message="{x:Bind ViewModel.SaveError, Mode=OneWay}"
+            Severity="Error"
+            Visibility="{x:Bind ViewModel.IsSaveErrorOpen, Mode=OneWay}" />
+        <Grid
+            x:Name="SettingsContent"
+            Grid.Row="2"
+            MaxWidth="1186">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ListView
+                x:Name="SectionList"
+                Grid.Row="1"
+                Width="206"
+                Margin="0,0,20,0"
+                AutomationProperties.Name="{resources:Localize Key=SettingsSection}"
+                SelectionChanged="Section_SelectionChanged"
+                SingleSelectionFollowsFocus="True" />
+            <ComboBox
+                x:Name="SectionPicker"
+                Grid.ColumnSpan="2"
+                Margin="0,0,0,12"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{resources:Localize Key=SettingsSection}"
+                SelectionChanged="Section_SelectionChanged"
+                Visibility="Collapsed" />
+            <ScrollViewer
+                x:Name="SettingsScroll"
+                Grid.Row="1"
+                Grid.Column="1"
+                HorizontalContentAlignment="Stretch"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel
+                    Width="{x:Bind SettingsScroll.ViewportWidth, Mode=OneWay}"
+                    MaxWidth="960"
+                    Padding="0,0,12,24"
+                    HorizontalAlignment="Center">
                     <TextBlock
-                        Margin="0,0,0,8"
+                        x:Name="SectionTitle"
+                        Margin="0,0,0,12"
                         AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{resources:Localize Key=Appearance}" />
-                    <toolkit:SettingsCard Description="{resources:Localize Key=ChooseAThemeOrFollowWindows}" Header="{resources:Localize Key=AppTheme}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE790;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ComboBox
-                            x:Name="ThemeSelector"
-                            Width="200"
-                            AutomationProperties.Name="{resources:Localize Key=AppTheme}"
-                            SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
-                            <ComboBoxItem Content="{resources:Localize Key=UseWindowsSetting}" />
-                            <ComboBoxItem Content="{resources:Localize Key=Light}" />
-                            <ComboBoxItem Content="{resources:Localize Key=Dark}" />
-                        </ComboBox>
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=AppLanguageDescription}" Header="{resources:Localize Key=AppLanguage}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE774;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ComboBox
-                            x:Name="LanguageSelector"
-                            Width="200"
-                            AutomationProperties.AutomationId="LanguageSelector"
-                            AutomationProperties.Name="{resources:Localize Key=AppLanguage}"
-                            ItemsSource="{x:Bind ViewModel.LanguageNames}"
-                            SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsChooseMaterialBehindTabsRegistry}" Header="{resources:Localize Key=WindowBackdrop}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <SymbolIcon Symbol="Pictures" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ComboBox
-                            x:Name="BackdropSelector"
-                            Width="200"
-                            AutomationProperties.AutomationId="BackdropSelector"
-                            AutomationProperties.Name="{resources:Localize Key=WindowBackdrop}"
-                            SelectedIndex="{x:Bind ViewModel.BackdropIndex, Mode=TwoWay}">
-                            <ComboBoxItem Content="{resources:Localize Key=Mica}" />
-                            <ComboBoxItem Content="{resources:Localize Key=Acrylic}" />
-                        </ComboBox>
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsExpander
-                        x:Name="ToolbarButtonsExpander"
-                        Description="{resources:Localize Key=SettingsChooseWhichButtonsAppearMain}"
-                        Header="{resources:Localize Key=ToolbarButtons}">
-                        <toolkit:SettingsExpander.HeaderIcon>
-                            <PathIcon Data="F0 M3,0 H11 A3,3 0 0 1 14,3 V11 A3,3 0 0 1 11,14 H3 A3,3 0 0 1 0,11 V3 A3,3 0 0 1 3,0 Z M3,1 A2,2 0 0 0 1,3 V11 A2,2 0 0 0 3,13 H11 A2,2 0 0 0 13,11 V3 A2,2 0 0 0 11,1 Z M3.5,3 H10.5 A0.5,0.5 0 0 1 10.5,4 H3.5 A0.5,0.5 0 0 1 3.5,3 Z" />
-                        </toolkit:SettingsExpander.HeaderIcon>
-                        <toolkit:SettingsExpander.Items>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Back}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE72B;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        TextWrapping="Wrap" />
+                    <Grid>
+                        <StackPanel
+                            x:Name="GeneralSection"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="AppearanceHeading"
+                                Margin="0,0,0,6"
+                                AutomationProperties.AutomationId="AppearanceHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=Appearance}" />
+                            <toolkit:SettingsCard
+                                x:Name="AppThemeCard"
+                                AutomationProperties.AutomationId="AppThemeCard"
+                                Description="{resources:Localize Key=ChooseAThemeOrFollowWindows}"
+                                Header="{resources:Localize Key=AppTheme}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.AppTheme)}">
+                                <ComboBox
+                                    x:Name="ThemeSelector"
+                                    Width="200"
+                                    AutomationProperties.Name="{resources:Localize Key=AppTheme}"
+                                    SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="{resources:Localize Key=UseWindowsSetting}" />
+                                    <ComboBoxItem Content="{resources:Localize Key=Light}" />
+                                    <ComboBoxItem Content="{resources:Localize Key=Dark}" />
+                                </ComboBox>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="AppLanguageCard"
+                                AutomationProperties.AutomationId="AppLanguageCard"
+                                Description="{resources:Localize Key=AppLanguageDescription}"
+                                Header="{resources:Localize Key=AppLanguage}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.AppLanguage)}">
+                                <ComboBox
+                                    x:Name="LanguageSelector"
+                                    Width="200"
+                                    AutomationProperties.AutomationId="LanguageSelector"
+                                    AutomationProperties.Name="{resources:Localize Key=AppLanguage}"
+                                    ItemsSource="{x:Bind ViewModel.LanguageNames}"
+                                    SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="WindowBackdropCard"
+                                AutomationProperties.AutomationId="WindowBackdropCard"
+                                Description="{resources:Localize Key=SettingsChooseMaterialBehindTabsRegistry}"
+                                Header="{resources:Localize Key=WindowBackdrop}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.WindowBackdrop)}">
+                                <ComboBox
+                                    x:Name="BackdropSelector"
+                                    Width="200"
+                                    AutomationProperties.AutomationId="BackdropSelector"
+                                    AutomationProperties.Name="{resources:Localize Key=WindowBackdrop}"
+                                    SelectedIndex="{x:Bind ViewModel.BackdropIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="{resources:Localize Key=Mica}" />
+                                    <ComboBoxItem Content="{resources:Localize Key=Acrylic}" />
+                                </ComboBox>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="ListSpacingCard"
+                                AutomationProperties.AutomationId="ListSpacingCard"
+                                Description="{resources:Localize Key=SettingsAdjustSpacingRegistryToolLists}"
+                                Header="{resources:Localize Key=ListSpacing}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.ListSpacing)}">
+                                <StackPanel Width="220" Spacing="4">
+                                    <Slider
+                                        x:Name="ListSpacingSlider"
+                                        AutomationProperties.AutomationId="ListSpacingSlider"
+                                        AutomationProperties.Name="{resources:Localize Key=ListSpacing}"
+                                        Maximum="10"
+                                        Minimum="0"
+                                        StepFrequency="1"
+                                        Value="{x:Bind ViewModel.ListRowPadding, Mode=TwoWay}" />
+                                    <Grid>
+                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{resources:Localize Key=Compact}" />
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{resources:Localize Key=Comfortable}" />
+                                    </Grid>
+                                </StackPanel>
+                            </toolkit:SettingsCard>
+                            <TextBlock
+                                x:Name="WindowsAndTabsHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="WindowsAndTabsHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsWindowsAndTabs}" />
+                            <toolkit:SettingsCard
+                                x:Name="ConfirmCloseMultipleTabsCard"
+                                AutomationProperties.AutomationId="ConfirmCloseMultipleTabsCard"
+                                Description="{resources:Localize Key=IncludesTabsInTheBottomPanel}"
+                                Header="{resources:Localize Key=SettingsAskBeforeClosingWindowMultiple}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.ConfirmCloseMultipleTabs)}">
+                                <ToggleSwitch
+                                    x:Name="ConfirmCloseMultipleTabsSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=SettingsAskBeforeClosingWindowMultiple}"
+                                    IsOn="{x:Bind ViewModel.ConfirmCloseMultipleTabs, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="PanelTabsAtBottomCard"
+                                AutomationProperties.AutomationId="PanelTabsAtBottomCard"
+                                Description="{resources:Localize Key=SettingsShowBottomPanelsTabsActions}"
+                                Header="{resources:Localize Key=PanelTabsAtBottom}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.PanelTabsAtBottom)}">
+                                <ToggleSwitch
+                                    x:Name="PanelTabsAtBottomSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=ShowPanelTabsAtBottom}"
+                                    IsOn="{x:Bind ViewModel.PanelTabsAtBottom, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="ToolbarSection"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="AddressAndSearchHeading"
+                                Margin="0,0,0,6"
+                                AutomationProperties.AutomationId="AddressAndSearchHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsAddressAndSearch}" />
+                            <toolkit:SettingsCard
+                                x:Name="AddressTextCard"
+                                AutomationProperties.AutomationId="AddressTextCard"
+                                Description="{resources:Localize Key=SettingsDisplayFullRegistryPathInstead}"
+                                Header="{resources:Localize Key=AlwaysShowAddressAsText}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.AddressText)}">
+                                <ToggleSwitch
+                                    x:Name="AddressTextSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=AlwaysShowAddressAsText}"
+                                    IsOn="{x:Bind ViewModel.AlwaysShowAddressAsText, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="SeparateSearchBoxCard"
+                                AutomationProperties.AutomationId="SeparateSearchBoxCard"
+                                Description="{resources:Localize Key=SettingsWhenHiddenCtrlFOpens}"
+                                Header="{resources:Localize Key=SeparateSearchBox}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.SeparateSearchBox)}">
+                                <ToggleSwitch
+                                    x:Name="ShowSearchBoxSwitch"
+                                    AutomationProperties.AutomationId="ShowSearchBoxSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=SeparateSearchBox}"
+                                    IsOn="{x:Bind ViewModel.ShowSearchBox, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <TextBlock
+                                x:Name="NavigationButtonsHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="NavigationButtonsHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsNavigationButtons}" />
+                            <toolkit:SettingsCard
+                                x:Name="BackButtonCard"
+                                AutomationProperties.AutomationId="BackButtonCard"
+                                Header="{resources:Localize Key=Back}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.BackButton)}">
                                 <ToggleSwitch
                                     x:Name="ToolbarBackOption"
                                     AutomationProperties.AutomationId="ToolbarBackOption"
                                     AutomationProperties.Name="{resources:Localize Key=BackToolbarButton}"
                                     IsOn="{x:Bind ViewModel.ShowBackButton, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Forward}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE72A;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="ForwardButtonCard"
+                                AutomationProperties.AutomationId="ForwardButtonCard"
+                                Header="{resources:Localize Key=Forward}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.ForwardButton)}">
                                 <ComboBox
+                                    x:Name="ToolbarForwardOption"
                                     Width="200"
                                     AutomationProperties.AutomationId="ToolbarForwardOption"
                                     AutomationProperties.Name="{resources:Localize Key=ForwardToolbarButton}"
@@ -137,28 +327,52 @@
                                     <ComboBoxItem Content="{resources:Localize Key=Never}" />
                                 </ComboBox>
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Up}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE74A;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="UpButtonCard"
+                                AutomationProperties.AutomationId="UpButtonCard"
+                                Header="{resources:Localize Key=Up}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.UpButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarUpOption"
                                     AutomationProperties.AutomationId="ToolbarUpOption"
                                     AutomationProperties.Name="{resources:Localize Key=UpToolbarButton}"
                                     IsOn="{x:Bind ViewModel.ShowUpButton, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Refresh}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE72C;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="RefreshButtonCard"
+                                AutomationProperties.AutomationId="RefreshButtonCard"
+                                Header="{resources:Localize Key=Refresh}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.RefreshButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarRefreshOption"
                                     AutomationProperties.AutomationId="ToolbarRefreshOption"
                                     AutomationProperties.Name="{resources:Localize Key=RefreshToolbarButton}"
                                     IsOn="{x:Bind ViewModel.ShowRefreshButton, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Favorites}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE728;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <TextBlock
+                                x:Name="FavoritesHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="FavoritesHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=Favorites}" />
+                            <toolkit:SettingsCard
+                                x:Name="FavoritesBarCard"
+                                AutomationProperties.AutomationId="FavoritesBarCard"
+                                Description="{resources:Localize Key=SettingsShowBookmarksFoldersUnderAddress}"
+                                Header="{resources:Localize Key=FavoritesBar}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.FavoritesBar)}">
+                                <ToggleSwitch
+                                    x:Name="FavoritesBarOption"
+                                    AutomationProperties.AutomationId="FavoritesBarOption"
+                                    AutomationProperties.Name="{resources:Localize Key=FavoritesBar}"
+                                    IsOn="{x:Bind ViewModel.ShowFavoritesBar, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="FavoritesButtonCard"
+                                AutomationProperties.AutomationId="FavoritesButtonCard"
+                                Header="{resources:Localize Key=SettingsFavoritesButton}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.FavoritesButton)}">
                                 <ToggleSwitch
                                     x:Name="ToolbarFavoritesOption"
                                     AutomationProperties.AutomationId="ToolbarFavoritesOption"
@@ -167,144 +381,233 @@
                                     Tag="{x:Bind settings:ToolbarButtons.Favorites}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsShowBookmarksFoldersUnderAddress}" Header="{resources:Localize Key=FavoritesBar}">
-                                <toolkit:SettingsCard.Resources>
-                                    <x:Double x:Key="SettingsCardLeftIndention">54</x:Double>
-                                </toolkit:SettingsCard.Resources>
+                            <toolkit:SettingsCard
+                                x:Name="FavoritesMenuCard"
+                                AutomationProperties.AutomationId="FavoritesMenuCard"
+                                Description="{resources:Localize Key=SettingsOpenDropdownFromFavoritesToolbar}"
+                                Header="{resources:Localize Key=FavoritesDropdownMenu}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.FavoritesMenu)}">
                                 <ToggleSwitch
-                                    AutomationProperties.AutomationId="FavoritesBarOption"
-                                    AutomationProperties.Name="{resources:Localize Key=FavoritesBar}"
-                                    IsOn="{x:Bind ViewModel.ShowFavoritesBar, Mode=TwoWay}" />
-                            </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsOpenDropdownFromFavoritesToolbar}" Header="{resources:Localize Key=FavoritesDropdownMenu}">
-                                <toolkit:SettingsCard.Resources>
-                                    <x:Double x:Key="SettingsCardLeftIndention">54</x:Double>
-                                </toolkit:SettingsCard.Resources>
-                                <ToggleSwitch
+                                    x:Name="FavoritesMenuOption"
                                     AutomationProperties.AutomationId="FavoritesMenuOption"
                                     AutomationProperties.Name="{resources:Localize Key=FavoritesDropdownMenu}"
                                     IsOn="{x:Bind ViewModel.OpenFavoritesMenu, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Notes}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular" Glyph="&#xF56B;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <TextBlock
+                                x:Name="ToolButtonsHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="ToolButtonsHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsToolButtons}" />
+                            <toolkit:SettingsCard
+                                x:Name="NotesButtonCard"
+                                AutomationProperties.AutomationId="NotesButtonCard"
+                                Header="{resources:Localize Key=Notes}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.NotesButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarNotesOption"
                                     AutomationProperties.AutomationId="ToolbarNotesOption"
                                     AutomationProperties.Name="{resources:Localize Key=NotesToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Notes), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.Notes}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Watches}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE7B3;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="WatchesButtonCard"
+                                AutomationProperties.AutomationId="WatchesButtonCard"
+                                Header="{resources:Localize Key=Watches}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.WatchesButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarWatchesOption"
                                     AutomationProperties.AutomationId="ToolbarWatchesOption"
                                     AutomationProperties.Name="{resources:Localize Key=WatchesToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Watches), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.Watches}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=ChangeJournal}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE81C;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="ChangeJournalButtonCard"
+                                AutomationProperties.AutomationId="ChangeJournalButtonCard"
+                                Header="{resources:Localize Key=ChangeJournal}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.ChangeJournalButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarJournalOption"
                                     AutomationProperties.AutomationId="ToolbarJournalOption"
                                     AutomationProperties.Name="{resources:Localize Key=ChangeJournalToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Journal), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.Journal}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=SavedSearches}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE721;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="SavedSearchesButtonCard"
+                                AutomationProperties.AutomationId="SavedSearchesButtonCard"
+                                Header="{resources:Localize Key=SavedSearches}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.SavedSearchesButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarSavedSearchesOption"
                                     AutomationProperties.AutomationId="ToolbarSavedSearchesOption"
                                     AutomationProperties.Name="{resources:Localize Key=SavedSearchesToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.SavedSearches), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.SavedSearches}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Workspaces}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE8B7;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="WorkspacesButtonCard"
+                                AutomationProperties.AutomationId="WorkspacesButtonCard"
+                                Header="{resources:Localize Key=Workspaces}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.WorkspacesButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarWorkspacesOption"
                                     AutomationProperties.AutomationId="ToolbarWorkspacesOption"
                                     AutomationProperties.Name="{resources:Localize Key=WorkspacesToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Workspaces), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.Workspaces}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=AgentChat}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <IconSourceElement IconSource="{x:Bind resources:ToolRowResources.AgentChatToolIcon}" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="AgentChatButtonCard"
+                                AutomationProperties.AutomationId="AgentChatButtonCard"
+                                Header="{resources:Localize Key=AgentChat}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.AgentChatButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarAgentChatOption"
                                     AutomationProperties.AutomationId="ToolbarAgentChatOption"
                                     AutomationProperties.Name="{resources:Localize Key=AgentChatToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.AgentChat), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.AgentChat}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=RightSidebar}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE90D;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="SidebarButtonCard"
+                                AutomationProperties.AutomationId="SidebarButtonCard"
+                                Header="{resources:Localize Key=RightSidebar}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.SidebarButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarSidebarOption"
                                     AutomationProperties.AutomationId="ToolbarSidebarOption"
                                     AutomationProperties.Name="{resources:Localize Key=RightSidebarToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Sidebar), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.Sidebar}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=BottomPanel}">
-                                <toolkit:SettingsCard.HeaderIcon>
-                                    <FontIcon Glyph="&#xE90E;" />
-                                </toolkit:SettingsCard.HeaderIcon>
+                            <toolkit:SettingsCard
+                                x:Name="BottomPanelButtonCard"
+                                AutomationProperties.AutomationId="BottomPanelButtonCard"
+                                Header="{resources:Localize Key=BottomPanel}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.BottomPanelButton)}">
                                 <ToggleSwitch
+                                    x:Name="ToolbarBottomPanelOption"
                                     AutomationProperties.AutomationId="ToolbarBottomPanelOption"
                                     AutomationProperties.Name="{resources:Localize Key=BottomPanelToolbarButton}"
                                     IsOn="{x:Bind ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.BottomPanel), Mode=OneWay}"
                                     Tag="{x:Bind settings:ToolbarButtons.BottomPanel}"
                                     Toggled="ToolbarButton_Toggled" />
                             </toolkit:SettingsCard>
-                        </toolkit:SettingsExpander.Items>
-                    </toolkit:SettingsExpander>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsWhenHiddenCtrlFOpens}" Header="{resources:Localize Key=SeparateSearchBox}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <SymbolIcon Symbol="Find" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch
-                            AutomationProperties.AutomationId="ShowSearchBoxSwitch"
-                            AutomationProperties.Name="{resources:Localize Key=SeparateSearchBox}"
-                            IsOn="{x:Bind ViewModel.ShowSearchBox, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <TextBlock
-                        Margin="0,24,0,8"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{resources:Localize Key=RegistryText}" />
-                    <toolkit:SettingsExpander
-                        x:Name="DataFontExpander"
-                        Description="{resources:Localize Key=SettingsChooseTypefaceSizeValueContents}"
-                        Expanded="FontExpander_Expanded"
-                        Header="{resources:Localize Key=DataColumnFont}">
-                        <toolkit:SettingsExpander.HeaderIcon>
-                            <FontIcon Glyph="&#xE8D2;" />
-                        </toolkit:SettingsExpander.HeaderIcon>
-                        <toolkit:SettingsExpander.Items>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsOverrideAutomaticMonospaceFontValue}" Header="{resources:Localize Key=UseACustomFont}">
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="RegistrySection"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="NavigationHeading"
+                                Margin="0,0,0,6"
+                                AutomationProperties.AutomationId="NavigationHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsNavigation}" />
+                            <toolkit:SettingsCard
+                                x:Name="AutoSyncTreeCard"
+                                AutomationProperties.AutomationId="AutoSyncTreeCard"
+                                Description="{resources:Localize Key=SettingsExpandSelectCurrentKeyNavigation}"
+                                Header="{resources:Localize Key=AutomaticallySyncTree}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.AutoSyncTree)}">
+                                <ToggleSwitch
+                                    x:Name="AutoSyncTreeSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=AutomaticallySyncTree}"
+                                    IsOn="{x:Bind ViewModel.AutoSyncTree, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="StatusBarCard"
+                                AutomationProperties.AutomationId="StatusBarCard"
+                                Description="{resources:Localize Key=SettingsShowKeyValueCountsAt}"
+                                Header="{resources:Localize Key=StatusBar}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.StatusBar)}">
+                                <ToggleSwitch
+                                    x:Name="StatusBarSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=ShowStatusBar}"
+                                    IsOn="{x:Bind ViewModel.ShowStatusBar, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <TextBlock
+                                x:Name="RegistryListHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="RegistryListHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=RegistryList}" />
+                            <toolkit:SettingsCard
+                                x:Name="ListToolbarCard"
+                                AutomationProperties.AutomationId="ListToolbarCard"
+                                Description="{resources:Localize Key=SettingsShowCommandsAboveColumnHeaders}"
+                                Header="{resources:Localize Key=ListToolbar}">
+                                <ToggleSwitch
+                                    x:Name="ListToolbarSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=ShowListToolbar}"
+                                    IsOn="{x:Bind ViewModel.ShowListToolbar, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="ShowKeysCard"
+                                AutomationProperties.AutomationId="ShowKeysCard"
+                                Description="{resources:Localize Key=SettingsIncludeSubkeysAlongsideValuesHives}"
+                                Header="{resources:Localize Key=ShowKeysInList}">
+                                <ToggleSwitch
+                                    x:Name="ShowKeysSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=ShowKeysInList}"
+                                    IsOn="{x:Bind ViewModel.ShowKeysInList, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="ShowParentKeyCard"
+                                AutomationProperties.AutomationId="ShowParentKeyCard"
+                                Description="{resources:Localize Key=SettingsAddFirstRowGoesUp}"
+                                Header="{resources:Localize Key=ShowParentKey}">
+                                <ToggleSwitch
+                                    x:Name="ParentKeySwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=ShowParentKey}"
+                                    IsEnabled="{x:Bind ViewModel.ShowKeysInList, Mode=OneWay}"
+                                    IsOn="{x:Bind ViewModel.ShowParentKeyInList, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="ValuePreviewCard"
+                                AutomationProperties.AutomationId="ValuePreviewCard"
+                                Description="{resources:Localize Key=SettingsShowDetailsSelectedValueBelow}"
+                                Header="{resources:Localize Key=BrowserValuePreview}">
+                                <ToggleSwitch
+                                    x:Name="ValuePreviewSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=ShowValuePreview}"
+                                    IsOn="{x:Bind ViewModel.ShowValuePreview, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <TextBlock
+                                x:Name="DataColumnFontHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="DataColumnFontHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=DataColumnFont}" />
+                            <toolkit:SettingsCard
+                                x:Name="CustomDataFontCard"
+                                AutomationProperties.AutomationId="CustomDataFontCard"
+                                Description="{resources:Localize Key=SettingsOverrideAutomaticMonospaceFontValue}"
+                                Header="{resources:Localize Key=UseACustomFont}">
                                 <ToggleSwitch
                                     x:Name="CustomDataFontSwitch"
                                     AutomationProperties.Name="{resources:Localize Key=UseACustomDataColumnFont}"
                                     IsOn="{x:Bind ViewModel.UseCustomDataFont, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{x:Bind ViewModel.FontFamiliesError, Mode=OneWay}" Header="{resources:Localize Key=FontFamily}">
+                            <toolkit:SettingsCard
+                                x:Name="DataFontFamilyCard"
+                                AutomationProperties.AutomationId="DataFontFamilyCard"
+                                Description="{x:Bind ViewModel.FontFamiliesError, Mode=OneWay}"
+                                Header="{resources:Localize Key=FontFamily}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <ProgressRing
                                         Width="16"
@@ -327,7 +630,10 @@
                                         TextSubmitted="FontFamily_Submitted" />
                                 </StackPanel>
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=FontSize}">
+                            <toolkit:SettingsCard
+                                x:Name="DataFontSizeCard"
+                                AutomationProperties.AutomationId="DataFontSizeCard"
+                                Header="{resources:Localize Key=FontSize}">
                                 <NumberBox
                                     x:Name="DataFontSizeBox"
                                     Width="160"
@@ -340,164 +646,71 @@
                                     SpinButtonPlacementMode="Inline"
                                     Value="{x:Bind ViewModel.DataFontSize, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                        </toolkit:SettingsExpander.Items>
-                    </toolkit:SettingsExpander>
-                    <TextBlock
-                        Margin="0,24,0,8"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{resources:Localize Key=RegistryView}" />
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsAdjustSpacingRegistryToolLists}" Header="{resources:Localize Key=ListSpacing}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE8FD;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <StackPanel Width="220" Spacing="4">
-                            <Slider
-                                x:Name="ListSpacingSlider"
-                                AutomationProperties.AutomationId="ListSpacingSlider"
-                                AutomationProperties.Name="{resources:Localize Key=ListSpacing}"
-                                Maximum="10"
-                                Minimum="0"
-                                StepFrequency="1"
-                                Value="{x:Bind ViewModel.ListRowPadding, Mode=TwoWay}" />
-                            <Grid>
-                                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{resources:Localize Key=Compact}" />
-                                <TextBlock
-                                    HorizontalAlignment="Right"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{resources:Localize Key=Comfortable}" />
-                            </Grid>
+                            <TextBlock
+                                x:Name="WebSearchHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="WebSearchHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=WebSearch}" />
+                            <toolkit:SettingsExpander
+                                x:Name="WebSearchExpander"
+                                AutomationProperties.AutomationId="WebSearchExpander"
+                                Description="{resources:Localize Key=SettingsOpenSelectedKeyValuePaths}"
+                                Header="{resources:Localize Key=SettingsSearchProvider}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.WebSearch)}">
+                                <DropDownButton Content="{resources:Localize Key=UsePreset}">
+                                    <DropDownButton.Flyout>
+                                        <MenuFlyout x:Name="WebSearchPresets" Placement="BottomEdgeAlignedLeft">
+                                            <MenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
+                                                CommandParameter="{x:Bind services:RegistryWebSearch.Bing}"
+                                                Text="{resources:Localize Key=BingDefault}" />
+                                            <MenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
+                                                CommandParameter="{x:Bind services:RegistryWebSearch.Google}"
+                                                Text="{resources:Localize Key=Google}" />
+                                            <MenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
+                                                CommandParameter="{x:Bind services:RegistryWebSearch.DuckDuckGo}"
+                                                Text="{resources:Localize Key=DuckDuckGo}" />
+                                        </MenuFlyout>
+                                    </DropDownButton.Flyout>
+                                </DropDownButton>
+                                <toolkit:SettingsExpander.Items>
+                                    <toolkit:SettingsCard
+                                        x:Name="WebSearchUrlCard"
+                                        AutomationProperties.AutomationId="WebSearchUrlCard"
+                                        Description="{resources:Localize Key=SettingsUseQuerySelectedPathPress}"
+                                        Header="{resources:Localize Key=SearchURL}">
+                                        <TextBox
+                                            x:Name="WebSearchUrlBox"
+                                            Width="240"
+                                            AutomationProperties.AutomationId="WebSearchUrlBox"
+                                            AutomationProperties.Name="{resources:Localize Key=WebSearchURL}"
+                                            KeyDown="WebSearchUrl_KeyDown"
+                                            LostFocus="WebSearchUrl_LostFocus"
+                                            Text="{x:Bind ViewModel.WebSearchUrl, Mode=OneWay}" />
+                                    </toolkit:SettingsCard>
+                                </toolkit:SettingsExpander.Items>
+                            </toolkit:SettingsExpander>
                         </StackPanel>
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsExpandSelectCurrentKeyNavigation}" Header="{resources:Localize Key=AutomaticallySyncTree}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE8B7;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch
-                            x:Name="AutoSyncTreeSwitch"
-                            AutomationProperties.Name="{resources:Localize Key=AutomaticallySyncTree}"
-                            IsOn="{x:Bind ViewModel.AutoSyncTree, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsDisplayFullRegistryPathInstead}" Header="{resources:Localize Key=AlwaysShowAddressAsText}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE70F;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch
-                            x:Name="AddressTextSwitch"
-                            AutomationProperties.Name="{resources:Localize Key=AlwaysShowAddressAsText}"
-                            IsOn="{x:Bind ViewModel.AlwaysShowAddressAsText, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsShowKeyValueCountsAt}" Header="{resources:Localize Key=StatusBar}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE9D9;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch
-                            x:Name="StatusBarSwitch"
-                            AutomationProperties.Name="{resources:Localize Key=ShowStatusBar}"
-                            IsOn="{x:Bind ViewModel.ShowStatusBar, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsShowBottomPanelsTabsActions}" Header="{resources:Localize Key=PanelTabsAtBottom}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE90E;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch
-                            x:Name="PanelTabsAtBottomSwitch"
-                            AutomationProperties.Name="{resources:Localize Key=ShowPanelTabsAtBottom}"
-                            IsOn="{x:Bind ViewModel.PanelTabsAtBottom, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=IncludesTabsInTheBottomPanel}" Header="{resources:Localize Key=SettingsAskBeforeClosingWindowMultiple}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <SymbolIcon Symbol="ClosePane" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch
-                            x:Name="ConfirmCloseMultipleTabsSwitch"
-                            AutomationProperties.Name="{resources:Localize Key=SettingsAskBeforeClosingWindowMultiple}"
-                            IsOn="{x:Bind ViewModel.ConfirmCloseMultipleTabs, Mode=TwoWay}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsExpander
-                        Description="{resources:Localize Key=SettingsChooseWhichEntriesDetailsAppear}"
-                        Header="{resources:Localize Key=RegistryList}"
-                        IsExpanded="True">
-                        <toolkit:SettingsExpander.HeaderIcon>
-                            <FontIcon Glyph="&#xE8FD;" />
-                        </toolkit:SettingsExpander.HeaderIcon>
-                        <toolkit:SettingsExpander.Items>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsShowCommandsAboveColumnHeaders}" Header="{resources:Localize Key=ListToolbar}">
-                                <ToggleSwitch
-                                    x:Name="ListToolbarSwitch"
-                                    AutomationProperties.Name="{resources:Localize Key=ShowListToolbar}"
-                                    IsOn="{x:Bind ViewModel.ShowListToolbar, Mode=TwoWay}" />
-                            </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsIncludeSubkeysAlongsideValuesHives}" Header="{resources:Localize Key=ShowKeysInList}">
-                                <ToggleSwitch
-                                    x:Name="ShowKeysSwitch"
-                                    AutomationProperties.Name="{resources:Localize Key=ShowKeysInList}"
-                                    IsOn="{x:Bind ViewModel.ShowKeysInList, Mode=TwoWay}" />
-                            </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsAddFirstRowGoesUp}" Header="{resources:Localize Key=ShowParentKey}">
-                                <ToggleSwitch
-                                    x:Name="ParentKeySwitch"
-                                    AutomationProperties.Name="{resources:Localize Key=ShowParentKey}"
-                                    IsEnabled="{x:Bind ViewModel.ShowKeysInList, Mode=OneWay}"
-                                    IsOn="{x:Bind ViewModel.ShowParentKeyInList, Mode=TwoWay}" />
-                            </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsShowDetailsSelectedValueBelow}" Header="{resources:Localize Key=BrowserValuePreview}">
-                                <ToggleSwitch
-                                    x:Name="ValuePreviewSwitch"
-                                    AutomationProperties.Name="{resources:Localize Key=ShowValuePreview}"
-                                    IsOn="{x:Bind ViewModel.ShowValuePreview, Mode=TwoWay}" />
-                            </toolkit:SettingsCard>
-                        </toolkit:SettingsExpander.Items>
-                    </toolkit:SettingsExpander>
-                    <toolkit:SettingsExpander Description="{resources:Localize Key=SettingsOpenSelectedKeyValuePaths}" Header="{resources:Localize Key=WebSearch}">
-                        <toolkit:SettingsExpander.HeaderIcon>
-                            <FontIcon Glyph="&#xE774;" />
-                        </toolkit:SettingsExpander.HeaderIcon>
-                        <DropDownButton Content="{resources:Localize Key=UsePreset}">
-                            <DropDownButton.Flyout>
-                                <MenuFlyout x:Name="WebSearchPresets" Placement="BottomEdgeAlignedLeft">
-                                    <MenuFlyoutItem
-                                        Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
-                                        CommandParameter="{x:Bind services:RegistryWebSearch.Bing}"
-                                        Text="{resources:Localize Key=BingDefault}" />
-                                    <MenuFlyoutItem
-                                        Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
-                                        CommandParameter="{x:Bind services:RegistryWebSearch.Google}"
-                                        Text="{resources:Localize Key=Google}" />
-                                    <MenuFlyoutItem
-                                        Command="{x:Bind ViewModel.SetWebSearchUrlCommand}"
-                                        CommandParameter="{x:Bind services:RegistryWebSearch.DuckDuckGo}"
-                                        Text="{resources:Localize Key=DuckDuckGo}" />
-                                </MenuFlyout>
-                            </DropDownButton.Flyout>
-                        </DropDownButton>
-                        <toolkit:SettingsExpander.Items>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsUseQuerySelectedPathPress}" Header="{resources:Localize Key=SearchURL}">
-                                <TextBox
-                                    Width="360"
-                                    AutomationProperties.AutomationId="WebSearchUrlBox"
-                                    AutomationProperties.Name="{resources:Localize Key=WebSearchURL}"
-                                    KeyDown="WebSearchUrl_KeyDown"
-                                    LostFocus="WebSearchUrl_LostFocus"
-                                    Text="{x:Bind ViewModel.WebSearchUrl, Mode=OneWay}" />
-                            </toolkit:SettingsCard>
-                        </toolkit:SettingsExpander.Items>
-                    </toolkit:SettingsExpander>
-                    <TextBlock
-                        Margin="0,24,0,8"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{resources:Localize Key=RegistryFileEditor}" />
-                    <toolkit:SettingsExpander
-                        x:Name="RegistryFileEditorExpander"
-                        Description="{resources:Localize Key=SettingsConfigureSourceEditorInitialView}"
-                        Expanded="FontExpander_Expanded"
-                        Header="{resources:Localize Key=RegistryFileEditor}">
-                        <toolkit:SettingsExpander.HeaderIcon>
-                            <FontIcon Glyph="&#xE70F;" />
-                        </toolkit:SettingsExpander.HeaderIcon>
-                        <toolkit:SettingsExpander.Items>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsUsedWhenOpeningNewRegistry}" Header="{resources:Localize Key=DefaultView}">
+                        <StackPanel
+                            x:Name="EditorSection"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="RegistryFileEditorHeading"
+                                Margin="0,0,0,6"
+                                AutomationProperties.AutomationId="RegistryFileEditorHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsEditorLayoutAndFont}" />
+                            <toolkit:SettingsCard
+                                x:Name="EditorLayoutCard"
+                                AutomationProperties.AutomationId="EditorLayoutCard"
+                                Description="{resources:Localize Key=SettingsUsedWhenOpeningNewRegistry}"
+                                Header="{resources:Localize Key=DefaultView}">
                                 <ComboBox
                                     x:Name="EditorLayoutSelector"
                                     Width="240"
@@ -510,7 +723,11 @@
                                     <ComboBoxItem Content="{resources:Localize Key=AllChanges}" />
                                 </ComboBox>
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{x:Bind ViewModel.FontFamiliesError, Mode=OneWay}" Header="{resources:Localize Key=FontFamily}">
+                            <toolkit:SettingsCard
+                                x:Name="EditorFontFamilyCard"
+                                AutomationProperties.AutomationId="EditorFontFamilyCard"
+                                Description="{x:Bind ViewModel.FontFamiliesError, Mode=OneWay}"
+                                Header="{resources:Localize Key=FontFamily}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <ProgressRing
                                         Width="16"
@@ -533,7 +750,11 @@
                                         TextSubmitted="FontFamily_Submitted" />
                                 </StackPanel>
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Description="{resources:Localize Key=SettingsSizePointsFontChangesApply}" Header="{resources:Localize Key=FontSize}">
+                            <toolkit:SettingsCard
+                                x:Name="EditorFontSizeCard"
+                                AutomationProperties.AutomationId="EditorFontSizeCard"
+                                Description="{resources:Localize Key=SettingsSizePointsFontChangesApply}"
+                                Header="{resources:Localize Key=FontSize}">
                                 <NumberBox
                                     x:Name="EditorFontSizeBox"
                                     Width="160"
@@ -546,164 +767,279 @@
                                     SpinButtonPlacementMode="Inline"
                                     Value="{x:Bind ViewModel.EditorFontSize, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                        </toolkit:SettingsExpander.Items>
-                    </toolkit:SettingsExpander>
-                    <TextBlock
-                        Margin="0,12,0,0"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="{resources:Localize Key=SettingsChangesAreSavedAutomaticallyApply}"
-                        TextWrapping="Wrap" />
-                    <StackPanel
-                        x:Name="AgentSettingsSection"
-                        Spacing="4"
-                        Visibility="Collapsed">
-                        <TextBlock
-                            x:Name="AgentSettingsHeading"
-                            Margin="0,24,0,4"
-                            AutomationProperties.HeadingLevel="Level2"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="{resources:Localize Key=Agents}" />
-                        <toolkit:SettingsCard Description="{resources:Localize Key=SettingsCtrlEnterSendsShiftEnter}" Header="{resources:Localize Key=EnterKey}">
-                            <ComboBox
-                                AutomationProperties.AutomationId="AgentChatEnterBehavior"
-                                AutomationProperties.Name="{resources:Localize Key=EnterKeyInAgentChat}"
-                                SelectedIndex="{x:Bind ViewModel.AgentChatEnterBehaviorIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="{resources:Localize Key=NewLine}" />
-                                <ComboBoxItem Content="{resources:Localize Key=SendMessage}" />
-                            </ComboBox>
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard
-                            Description="{resources:Localize Key=SettingsShowAgentChatFocusMessage}"
-                            Header="{resources:Localize Key=OpenAgentChatShortcut}"
+                            <TextBlock
+                                Margin="0,12,0,0"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{resources:Localize Key=SettingsChangesAreSavedAutomaticallyApply}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="TerminalSection"
+                            Spacing="4"
                             Visibility="Collapsed">
-                            <Button
-                                x:Name="AgentChatShortcutButton"
-                                AutomationProperties.AutomationId="AgentChatShortcutButton"
-                                Content="{x:Bind ViewModel.AgentChatShortcutLabel, Mode=OneWay}"
-                                ToolTipService.ToolTip="{resources:Localize Key=ChangeTheAgentChatShortcut}" />
-                        </toolkit:SettingsCard>
-                    </StackPanel>
-                    <StackPanel Spacing="4" Visibility="{x:Bind TerminalSettingsVisibility}">
-                        <TextBlock
-                            Margin="0,24,0,4"
-                            AutomationProperties.HeadingLevel="Level2"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Text="{resources:Localize Key=Terminal}" />
-                        <toolkit:SettingsCard Description="{resources:Localize Key=SettingsIntegratedTerminalExperimentalRequiresConfirmation}" Header="{resources:Localize Key=EnableExperimentalTerminal}">
-                            <ToggleSwitch
-                                AutomationProperties.AutomationId="ExperimentalTerminalSwitch"
-                                AutomationProperties.Name="{resources:Localize Key=EnableExperimentalTerminal}"
-                                IsOn="{x:Bind ViewModel.ExperimentalTerminalEnabled, Mode=OneWay}"
-                                Toggled="ExperimentalTerminal_Toggled" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard Description="{resources:Localize Key=SettingsLeaveBlankDetectPowerShell7}" Header="{resources:Localize Key=PowerShell7Executable}">
-                            <TextBox
-                                x:Name="PowerShellPathBox"
-                                Width="240"
-                                AutomationProperties.Name="{resources:Localize Key=PowerShell7Executable}"
-                                PlaceholderText="{resources:Localize Key=Automatic}"
-                                Text="{x:Bind ViewModel.PowerShellPath, Mode=TwoWay}" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard Description="{resources:Localize Key=SettingsOffer51BottomPanel}" Header="{resources:Localize Key=OfferWindowsPowerShell51}">
-                            <ToggleSwitch
-                                x:Name="PowerShellFallbackSwitch"
-                                AutomationProperties.Name="{resources:Localize Key=OfferWindowsPowerShell51}"
-                                IsOn="{x:Bind ViewModel.OfferWindowsPowerShellFallback, Mode=TwoWay}" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsExpander
-                            AutomationProperties.AutomationId="TerminalAppearanceExpander"
-                            Description="{resources:Localize Key=SettingsFontChangesApplyNewPowerShell}"
-                            Expanded="FontExpander_Expanded"
-                            Header="{resources:Localize Key=TerminalAppearance}">
-                            <toolkit:SettingsExpander.Items>
-                                <toolkit:SettingsCard Description="{x:Bind ViewModel.FontFamiliesError, Mode=OneWay}" Header="{resources:Localize Key=FontFamily}">
-                                    <ComboBox
-                                        x:Name="TerminalFontSelector"
-                                        Width="240"
-                                        AutomationProperties.AutomationId="TerminalFontSelector"
-                                        AutomationProperties.Name="{resources:Localize Key=TerminalFontFamily}"
-                                        IsEditable="True"
-                                        ItemsSource="{x:Bind ViewModel.FontFamilies, Mode=OneWay}"
-                                        LostFocus="FontFamily_LostFocus"
-                                        SelectionChanged="FontFamily_Changed"
-                                        Text="{x:Bind ViewModel.TerminalFontFamily, Mode=OneWay}"
-                                        TextSubmitted="FontFamily_Submitted" />
-                                </toolkit:SettingsCard>
-                                <toolkit:SettingsCard Description="{resources:Localize Key=SizeInPoints}" Header="{resources:Localize Key=FontSize}">
-                                    <NumberBox
-                                        Width="160"
-                                        AutomationProperties.AutomationId="TerminalFontSizeBox"
-                                        AutomationProperties.Name="{resources:Localize Key=TerminalFontSize}"
-                                        LargeChange="2"
-                                        Maximum="32"
-                                        Minimum="8"
-                                        SmallChange="1"
-                                        SpinButtonPlacementMode="Inline"
-                                        Value="{x:Bind ViewModel.TerminalFontSize, Mode=TwoWay}" />
-                                </toolkit:SettingsCard>
-                            </toolkit:SettingsExpander.Items>
-                        </toolkit:SettingsExpander>
-                    </StackPanel>
-                    <TextBlock
-                        Margin="0,24,0,8"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{resources:Localize Key=Help}" />
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsNavigationEditingToolPanelsMouse}" Header="{resources:Localize Key=KeyboardShortcuts}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <SymbolIcon Symbol="Keyboard" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <Button
-                            x:Name="KeyboardShortcutsButton"
-                            AutomationProperties.Name="{resources:Localize Key=KeyboardShortcuts}"
-                            Click="KeyboardShortcuts_Click"
-                            Content="{resources:Localize Key=ViewShortcuts}" />
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsOpenFolderContainingApplicationDiagnostic}" Header="{resources:Localize Key=Logs}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <SymbolIcon Symbol="Folder" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                        <Button
-                            x:Name="OpenLogsFolderButton"
-                            AutomationProperties.Name="{resources:Localize Key=OpenLogsFolder}"
-                            Command="{x:Bind ViewModel.OpenLogsFolderCommand}"
-                            Content="{resources:Localize Key=OpenLogsFolder}" />
-                    </toolkit:SettingsCard>
-                    <InfoBar
-                        Title="{resources:Localize Key=CouldNotOpenLogsFolder}"
-                        IsOpen="{x:Bind ViewModel.IsLogsErrorOpen, Mode=TwoWay}"
-                        Message="{x:Bind ViewModel.LogsError, Mode=OneWay}"
-                        Severity="Error" />
-                    <toolkit:SettingsCard Description="{resources:Localize Key=SettingsEachEditCanCaptureUp}" Header="{resources:Localize Key=JournalRecovery}">
-                        <toolkit:SettingsCard.HeaderIcon>
-                            <FontIcon Glyph="&#xE81C;" />
-                        </toolkit:SettingsCard.HeaderIcon>
-                    </toolkit:SettingsCard>
-                    <toolkit:SettingsExpander
-                        x:Name="AboutExpander"
-                        Margin="0,24,0,0"
-                        Description="{resources:Localize Key=SettingsCopyrightJiPolEkAll}"
-                        Header="{resources:Localize Key=ModernRegistryEditor}"
-                        IsExpanded="True">
-                        <toolkit:SettingsExpander.HeaderIcon>
-                            <ImageIcon Source="ms-appx:///Assets/Square44x44Logo.scale-200.png" />
-                        </toolkit:SettingsExpander.HeaderIcon>
-                        <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind AppVersion}" />
-                        <toolkit:SettingsExpander.Items>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=GitHub}">
-                                <HyperlinkButton Content="github.com/jiripolasek/RegistryEditor" NavigateUri="https://github.com/jiripolasek/RegistryEditor" />
+                            <TextBlock
+                                x:Name="PowerShellHeading"
+                                Margin="0,0,0,6"
+                                AutomationProperties.AutomationId="PowerShellHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsPowerShell}" />
+                            <toolkit:SettingsCard
+                                x:Name="EnableTerminalCard"
+                                AutomationProperties.AutomationId="EnableTerminalCard"
+                                Description="{resources:Localize Key=SettingsIntegratedTerminalExperimentalRequiresConfirmation}"
+                                Header="{resources:Localize Key=EnableExperimentalTerminal}">
+                                <ToggleSwitch
+                                    x:Name="ExperimentalTerminalSwitch"
+                                    AutomationProperties.AutomationId="ExperimentalTerminalSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=EnableExperimentalTerminal}"
+                                    IsOn="{x:Bind ViewModel.ExperimentalTerminalEnabled, Mode=OneWay}"
+                                    Toggled="ExperimentalTerminal_Toggled" />
                             </toolkit:SettingsCard>
-                            <toolkit:SettingsCard Header="{resources:Localize Key=Homepage}">
-                                <HyperlinkButton Content="jiripolasek.com" NavigateUri="https://jiripolasek.com" />
+                            <toolkit:SettingsCard
+                                x:Name="PowerShellPathCard"
+                                AutomationProperties.AutomationId="PowerShellPathCard"
+                                Description="{resources:Localize Key=SettingsLeaveBlankDetectPowerShell7}"
+                                Header="{resources:Localize Key=PowerShell7Executable}">
+                                <TextBox
+                                    x:Name="PowerShellPathBox"
+                                    Width="240"
+                                    AutomationProperties.AutomationId="PowerShellPathBox"
+                                    AutomationProperties.Name="{resources:Localize Key=PowerShell7Executable}"
+                                    PlaceholderText="{resources:Localize Key=Automatic}"
+                                    Text="{x:Bind ViewModel.PowerShellPath, Mode=TwoWay}" />
                             </toolkit:SettingsCard>
-                        </toolkit:SettingsExpander.Items>
-                    </toolkit:SettingsExpander>
+                            <toolkit:SettingsCard
+                                x:Name="PowerShellFallbackCard"
+                                AutomationProperties.AutomationId="PowerShellFallbackCard"
+                                Description="{resources:Localize Key=SettingsOffer51BottomPanel}"
+                                Header="{resources:Localize Key=OfferWindowsPowerShell51}">
+                                <ToggleSwitch
+                                    x:Name="PowerShellFallbackSwitch"
+                                    AutomationProperties.Name="{resources:Localize Key=OfferWindowsPowerShell51}"
+                                    IsOn="{x:Bind ViewModel.OfferWindowsPowerShellFallback, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                            <TextBlock
+                                x:Name="TerminalAppearanceHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="TerminalAppearanceHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=TerminalAppearance}" />
+                            <TextBlock
+                                Margin="0,0,0,8"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{resources:Localize Key=SettingsFontChangesApplyNewPowerShell}"
+                                TextWrapping="Wrap" />
+                            <toolkit:SettingsCard
+                                x:Name="TerminalFontFamilyCard"
+                                AutomationProperties.AutomationId="TerminalFontFamilyCard"
+                                Description="{x:Bind ViewModel.FontFamiliesError, Mode=OneWay}"
+                                Header="{resources:Localize Key=FontFamily}">
+                                <ComboBox
+                                    x:Name="TerminalFontSelector"
+                                    Width="240"
+                                    AutomationProperties.AutomationId="TerminalFontSelector"
+                                    AutomationProperties.Name="{resources:Localize Key=TerminalFontFamily}"
+                                    IsEditable="True"
+                                    ItemsSource="{x:Bind ViewModel.FontFamilies, Mode=OneWay}"
+                                    LostFocus="FontFamily_LostFocus"
+                                    SelectionChanged="FontFamily_Changed"
+                                    Text="{x:Bind ViewModel.TerminalFontFamily, Mode=OneWay}"
+                                    TextSubmitted="FontFamily_Submitted" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="TerminalFontSizeCard"
+                                AutomationProperties.AutomationId="TerminalFontSizeCard"
+                                Description="{resources:Localize Key=SizeInPoints}"
+                                Header="{resources:Localize Key=FontSize}">
+                                <NumberBox
+                                    x:Name="TerminalFontSizeBox"
+                                    Width="160"
+                                    AutomationProperties.AutomationId="TerminalFontSizeBox"
+                                    AutomationProperties.Name="{resources:Localize Key=TerminalFontSize}"
+                                    LargeChange="2"
+                                    Maximum="32"
+                                    Minimum="8"
+                                    SmallChange="1"
+                                    SpinButtonPlacementMode="Inline"
+                                    Value="{x:Bind ViewModel.TerminalFontSize, Mode=TwoWay}" />
+                            </toolkit:SettingsCard>
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="AgentSettingsSection"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="ChatHeading"
+                                Margin="0,0,0,6"
+                                AutomationProperties.AutomationId="ChatHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsChat}" />
+                            <toolkit:SettingsCard
+                                x:Name="AgentEnterKeyCard"
+                                AutomationProperties.AutomationId="AgentEnterKeyCard"
+                                Description="{resources:Localize Key=SettingsCtrlEnterSendsShiftEnter}"
+                                Header="{resources:Localize Key=EnterKey}">
+                                <ComboBox
+                                    x:Name="AgentChatEnterBehavior"
+                                    AutomationProperties.AutomationId="AgentChatEnterBehavior"
+                                    AutomationProperties.Name="{resources:Localize Key=EnterKeyInAgentChat}"
+                                    SelectedIndex="{x:Bind ViewModel.AgentChatEnterBehaviorIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="{resources:Localize Key=NewLine}" />
+                                    <ComboBoxItem Content="{resources:Localize Key=SendMessage}" />
+                                </ComboBox>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="AgentChatShortcutCard"
+                                AutomationProperties.AutomationId="AgentChatShortcutCard"
+                                Description="{resources:Localize Key=SettingsShowAgentChatFocusMessage}"
+                                Header="{resources:Localize Key=OpenAgentChatShortcut}"
+                                Visibility="Collapsed">
+                                <Button
+                                    x:Name="AgentChatShortcutButton"
+                                    AutomationProperties.AutomationId="AgentChatShortcutButton"
+                                    Content="{x:Bind ViewModel.AgentChatShortcutLabel, Mode=OneWay}"
+                                    ToolTipService.ToolTip="{resources:Localize Key=ChangeTheAgentChatShortcut}" />
+                            </toolkit:SettingsCard>
+                            <StackPanel x:Name="AgentChatOptions" Spacing="4" />
+                            <TextBlock
+                                x:Name="ProvidersHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="ProvidersHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=SettingsProviders}" />
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="HelpSection"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                            <toolkit:SettingsCard
+                                x:Name="ShortcutsButtonCard"
+                                AutomationProperties.AutomationId="ShortcutsButtonCard"
+                                Description="{resources:Localize Key=SettingsNavigationEditingToolPanelsMouse}"
+                                Header="{resources:Localize Key=KeyboardShortcuts}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.ShortcutsButton)}">
+                                <Button
+                                    x:Name="KeyboardShortcutsButton"
+                                    AutomationProperties.Name="{resources:Localize Key=KeyboardShortcuts}"
+                                    Click="KeyboardShortcuts_Click"
+                                    Content="{resources:Localize Key=ViewShortcuts}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="LogsCard"
+                                AutomationProperties.AutomationId="LogsCard"
+                                Description="{resources:Localize Key=SettingsOpenFolderContainingApplicationDiagnostic}"
+                                Header="{resources:Localize Key=Logs}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.Logs)}">
+                                <Button
+                                    x:Name="OpenLogsFolderButton"
+                                    AutomationProperties.Name="{resources:Localize Key=OpenLogsFolder}"
+                                    Command="{x:Bind ViewModel.OpenLogsFolderCommand}"
+                                    Content="{resources:Localize Key=OpenLogsFolder}" />
+                            </toolkit:SettingsCard>
+                            <InfoBar
+                                Title="{resources:Localize Key=CouldNotOpenLogsFolder}"
+                                IsOpen="{x:Bind ViewModel.IsLogsErrorOpen, Mode=TwoWay}"
+                                Message="{x:Bind ViewModel.LogsError, Mode=OneWay}"
+                                Severity="Error" />
+                            <toolkit:SettingsCard
+                                x:Name="JournalRecoveryCard"
+                                AutomationProperties.AutomationId="JournalRecoveryCard"
+                                Description="{resources:Localize Key=SettingsEachEditCanCaptureUp}"
+                                Header="{resources:Localize Key=JournalRecovery}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.JournalRecovery)}" />
+                            <toolkit:SettingsExpander
+                                x:Name="AboutExpander"
+                                Margin="0,24,0,0"
+                                AutomationProperties.AutomationId="AboutExpander"
+                                Description="{resources:Localize Key=SettingsCopyrightJiPolEkAll}"
+                                Header="{resources:Localize Key=ModernRegistryEditor}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.About)}"
+                                IsExpanded="True">
+                                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind AppVersion}" />
+                                <toolkit:SettingsExpander.Items>
+                                    <toolkit:SettingsCard
+                                        x:Name="GitHubCard"
+                                        AutomationProperties.AutomationId="GitHubCard"
+                                        Header="{resources:Localize Key=GitHub}">
+                                        <HyperlinkButton
+                                            x:Name="GitHubLink"
+                                            Content="github.com/jiripolasek/RegistryEditor"
+                                            NavigateUri="https://github.com/jiripolasek/RegistryEditor" />
+                                    </toolkit:SettingsCard>
+                                    <toolkit:SettingsCard
+                                        x:Name="HomepageCard"
+                                        AutomationProperties.AutomationId="HomepageCard"
+                                        Header="{resources:Localize Key=Homepage}">
+                                        <HyperlinkButton
+                                            x:Name="HomepageLink"
+                                            Content="jiripolasek.com"
+                                            NavigateUri="https://jiripolasek.com" />
+                                    </toolkit:SettingsCard>
+                                </toolkit:SettingsExpander.Items>
+                            </toolkit:SettingsExpander>
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
-            </Grid>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
+        <Grid
+            x:Name="SearchResults"
+            Grid.Row="2"
+            MaxWidth="960"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock
+                x:Name="ResultCount"
+                Margin="0,0,0,8"
+                AutomationProperties.AutomationId="SettingsSearchResultsHeading"
+                AutomationProperties.LiveSetting="Polite"
+                Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock
+                x:Name="NoMatchesHint"
+                Grid.Row="1"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{resources:Localize Key=SettingsNoMatchesHint}"
+                TextWrapping="Wrap" />
+            <ScrollViewer
+                x:Name="ResultScroll"
+                Grid.Row="1"
+                Padding="4,4,12,4"
+                AutomationProperties.AutomationId="SettingsResultsScroll"
+                AutomationProperties.Name="{resources:Localize Key=SearchResults}"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                IsTabStop="False"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsRepeater x:Name="ResultRepeater">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Spacing="4" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="settings:SettingsSearchItem">
+                            <local:SettingsResultCard
+                                x:Name="ResultCard"
+                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                Description="{x:Bind Location}"
+                                Header="{x:Bind Title}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(Target)}"
+                                Invoked="ResultCard_Invoked"
+                                PreviewKeyDown="ResultCard_PreviewKeyDown" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
+        </Grid>
         <ScrollViewer
             x:Name="ShortcutsScroll"
-            Grid.Row="1"
+            Grid.Row="2"
             HorizontalContentAlignment="Stretch"
             AutomationProperties.Name="{resources:Localize Key=KeyboardShortcutReference}"
             HorizontalScrollBarVisibility="Disabled"
