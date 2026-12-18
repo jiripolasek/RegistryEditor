@@ -20,7 +20,7 @@ internal sealed record SettingsEditor(SettingsViewModel ViewModel, string Automa
     public static bool ToolbarButtonChecked(ToolbarButtons selected, ToolbarButtons button) => (selected & button) != 0;
 }
 
-internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? source, string[] terms) : ObservableObject
+internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? source, string[] terms, bool canRestore) : ObservableObject
 {
     public SettingsSearchItem Item { get; } = item;
 
@@ -29,6 +29,14 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
     public SettingsEditor? Editor { get; } = source?.Content is ContentPresenter { Content: SettingsEditor editor }
         ? editor with { AutomationId = $"SettingsResult{item.Target}Editor" }
         : null;
+
+    public bool CanRestore { get; } = canRestore;
+
+    public Visibility RestoreVisibility => this.CanRestore ? Visibility.Visible : Visibility.Collapsed;
+
+    public string RestoreId => $"SettingsResult{this.Item.Target}Restore";
+
+    public string RestoreLabel => string.Format(AppStrings.SettingsRestoreFormat, this.Item.AccessibleName);
 
     public object Header => this.Highlight(this.Item.Title);
 

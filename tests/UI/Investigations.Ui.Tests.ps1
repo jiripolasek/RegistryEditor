@@ -431,6 +431,16 @@ function Select-SettingsSection([string] $Section) {
     Wait-Ui { param($items) $items.automationId -contains $item }
     Ui @('invoke', $item, '--action', 'select') | Out-Null
 }
+function Select-SettingsScope([string] $Scope) {
+    Ui @('click', 'SettingsSearchScope') | Out-Null
+    $menu = Read-ContextMenu $Scope
+    if ($Scope -eq 'All settings') {
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-search-scope.png')) | Out-Null
+    }
+    $item = $menu.Items | Where-Object name -eq $Scope
+    Ui @('invoke', $item.selector) -Window $menu.Window | Out-Null
+    Wait-Ui { param($items) $items.name -contains "Search scope: $Scope" }
+}
 function Select-Row([string] $Text) {
     $pattern = '*' + [Management.Automation.WildcardPattern]::Escape($Text) + '*'
     $rows = @(Read-Ui | Where-Object { $_.type -in @('ListItem','TreeItem') -and ($_.name -like $pattern -or $_.type -eq 'ListItem' -and @((Elements $_.children) | Where-Object { $_.name -like $pattern }).Count) })
@@ -7348,6 +7358,153 @@ try {
         Browser
     }
 
+    Test-Ui 'Settings modified filter restores individual defaults and survives navigation' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        $before = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Theme -eq 'Dark' }
+        Ui @('invoke', 'PanelTabsAtBottomSwitch', '--action', 'toggle-on') | Out-Null
+        Ui @('invoke', 'ConfirmCloseMultipleTabsSwitch', '--action', 'toggle-on') | Out-Null
+        Select-SettingsScope 'Modified settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeRestore' -and
+            $items.automationId -contains 'SettingsResultPanelTabsAtBottomRestore' -and
+            $items.automationId -contains 'SettingsResultConfirmCloseMultipleTabsRestore' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-modified.png')) | Out-Null
+        if (-not $before.PanelTabsAtBottom) {
+            Ui @('click', 'SettingsResultPanelTabsAtBottomRestore') | Out-Null
+            Wait-Ui { param($items) $items.automationId -notcontains 'SettingsResultPanelTabsAtBottomRestore' -and
+                $items.automationId -contains 'SettingsResultConfirmCloseMultipleTabsRestore' }
+        }
+        if (-not $before.ConfirmCloseMultipleTabs) {
+            Ui @('invoke', 'SettingsResultConfirmCloseMultipleTabsRestore', '--action', 'invoke') | Out-Null
+            Wait-Ui { param($items) $items.automationId -notcontains 'SettingsResultConfirmCloseMultipleTabsRestore' }
+        }
+        Ui @('set-value', 'SettingsSearchBox', 'app theme') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'Search results (1)' -and $items.automationId -contains 'SettingsResultAppThemeRestore' }
+        Ui @('invoke', 'SettingsResultAppearanceHeading', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ResultsBackButton' }
+        Ui @('invoke', 'ResultsBackButton', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeRestore' -and $items.name -contains 'Search results (1)' }
+        Ui @('invoke', 'SettingsResultAppThemeRestore', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'No matching settings' -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Theme -eq 'Default' }
+        Select-SettingsScope 'All settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' -and $items.automationId -notcontains 'SettingsResultAppThemeRestore' }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        if ($before.Theme -eq 'Light') { Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null }
+        if ($before.Theme -eq 'Dark') { Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null }
+        Browser
+    }
+
+    Test-Ui 'Settings modified filter keeps keyboard focus through the default List spacing' {
+        Browser
+        Open-Menu 'Settings'
+        Select-SettingsSection 'General'
+        $before = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding
+        Ui @('set-value', 'ListSpacingSlider', '2') | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'list spacing') | Out-Null
+        Select-SettingsScope 'Modified settings'
+        $id = 'SettingsResultListSpacingEditor'
+        Wait-Ui { param($items) $items.automationId -contains $id }
+        Ui @('send-keys', 'right', '--via', 'send-input', '--target', $id) | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains $id -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 3 }
+        Ui @('send-keys', 'right', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 4 }
+        Ui @('send-keys', 'left', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains $id -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 3 }
+        Ui @('focus', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -notcontains $id -and $items.name -contains 'No matching settings' }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        if ($before -ne 3) { Ui @('set-value', 'ListSpacingSlider', "$before") | Out-Null }
+        Browser
+    }
+
+    Test-Ui 'Settings modified filter keeps the Forward dropdown while arrowing past When available' {
+        Browser
+        Open-Menu 'Settings'
+        Select-SettingsSection 'Toolbar'
+        $always, $whenAvailable, $never = 0, 1, 2
+        $before = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ForwardButtonMode
+        Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'ToolbarForwardOption') | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'forward') | Out-Null
+        Select-SettingsScope 'Modified settings'
+        $id = 'SettingsResultForwardButtonEditor'
+        Wait-Ui { param($items) $items.automationId -contains $id -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ForwardButtonMode -eq $always }
+        Ui @('send-keys', 'down', '--via', 'send-input', '--target', $id) | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains $id -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ForwardButtonMode -eq $whenAvailable }
+        Ui @('send-keys', 'down', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains $id -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ForwardButtonMode -eq $never }
+        Ui @('invoke', 'SettingsResultForwardButtonRestore', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -notcontains $id -and $items.name -contains 'No matching settings' }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        if ($before -eq $always) { Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'ToolbarForwardOption') | Out-Null }
+        if ($before -eq $never) { Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'ToolbarForwardOption') | Out-Null }
+        Browser
+    }
+
+    Test-Ui 'Settings modified filter finds the web search URL by its provider label' {
+        Browser
+        Open-Menu 'Settings'
+        $before = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).WebSearchUrl
+        Ui @('set-value', 'SettingsSearchBox', 'web search url') | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'WebSearchUrlBox' }
+        Ui @('set-value', 'WebSearchUrlBox', 'https://www.google.com/search?q={query}') | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'WebSearchUrlBox') | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'search provider') | Out-Null
+        Select-SettingsScope 'Modified settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultWebSearchUrlRestore' -and
+            $items.name -contains 'Search results (1)' }
+        Ui @('invoke', 'SettingsResultWebSearchUrlRestore', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'No matching settings' -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).WebSearchUrl -eq 'https://www.bing.com/search?q={query}' }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        if ($before -and $before -ne 'https://www.bing.com/search?q={query}') {
+            Ui @('set-value', 'WebSearchUrlBox', $before) | Out-Null
+            Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'WebSearchUrlBox') | Out-Null
+        }
+        Browser
+    }
+
+    Test-Ui 'Settings modified filter keeps List spacing through a drag across its default' {
+        Browser
+        Open-Menu 'Settings'
+        Select-SettingsSection 'General'
+        $before = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding
+        Ui @('set-value', 'ListSpacingSlider', '1') | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'list spacing') | Out-Null
+        Select-SettingsScope 'Modified settings'
+        $id = 'SettingsResultListSpacingEditor'
+        Wait-Ui { param($items) $items.automationId -contains $id }
+        $slider = Read-Ui | Where-Object automationId -eq $id
+        $y = [int]($slider.y + $slider.height / 2)
+        $startX = [int]($slider.x + $slider.width * 0.14)
+        $endX = [int]($slider.x + $slider.width / 2)
+        $defaultX = [int](($startX + $endX) / 2)
+        Set-TestWindowForeground
+        # Pause on 3 while dragging from 1 to 5. The value should update without removing the active slider.
+        [UxTestWindow]::DragAt($startX, $y, $endX, $y, $mainWindow, $false, $false, {
+            Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 3 }
+            if ((Read-Ui).automationId -notcontains $id) { throw 'List spacing disappeared during the drag.' }
+        })
+        Wait-Ui { param($items) $items.automationId -contains $id -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 5 }
+        [UxTestWindow]::DragAt($endX, $y, $defaultX, $y, $mainWindow, $false)
+        Wait-Ui { param($items) $items.automationId -notcontains $id -and $items.name -contains 'No matching settings' -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ListRowPadding -eq 3 }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        if ($before -ne 3) { Ui @('set-value', 'ListSpacingSlider', "$before") | Out-Null }
+        Browser
+    }
+
     if (-not $ExpectAdministrator) {
         Test-Ui 'Settings search finds agent providers by their field labels' {
             Browser
@@ -8167,6 +8324,58 @@ try {
     function Use-TestEditorWindow([long] $Window) {
         $script:mainWindow = $Window
         [UxTestWindow]::TargetWindow = [IntPtr]$Window
+    }
+
+    if (-not $ExpectAdministrator) {
+        Test-Ui 'Settings modified filter synchronizes the agent registry policy between windows' {
+            $source = $mainWindow
+            $other = 0
+            try {
+                Browser
+                Open-Menu 'New tab'
+                Go-ToKey "$address\Child"
+                Move-Tab (Pick 'TabItem' 'Child' -All).selector
+                $other = Wait-TestEditorWindow @($source)
+                Wait-Ui { param($items) $items.name -contains 'Registry keys and values' } -Window $other
+
+                Open-Menu 'Settings'
+                Select-SettingsSection 'Agents'
+                Ui @('wait-for', 'AgentRegistryAccessPolicy', '--value', 'Ask before expanding', '-t', '5000') | Out-Null
+                Select-SettingsScope 'Modified settings'
+                Use-TestEditorWindow $other
+                Open-Menu 'Settings'
+                Select-SettingsSection 'Agents'
+                Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'AgentRegistryAccessPolicy') | Out-Null
+                Ui @('wait-for', 'AgentRegistryAccessPolicy', '--value', 'Stay within context', '-t', '5000') | Out-Null
+                Wait-Ui { param($items) $items.automationId -contains 'SettingsResultRegistryAccessRestore' } -Window $source
+
+                Select-SettingsScope 'Modified settings'
+                Wait-Ui { param($items) $items.automationId -contains 'SettingsResultRegistryAccessRestore' }
+                Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-modified-link.png')) | Out-Null
+
+                # Block replacement of the policy file. A failed reset must leave both windows on the saved policy.
+                $policy = [IO.File]::Open((Join-Path $dataFolder 'CopilotChats/RegistryAccess.settings'), 'Open', 'Read', 'Read')
+                try {
+                    Ui @('invoke', 'SettingsResultRegistryAccessRestore', '--action', 'invoke') -Window $source | Out-Null
+                    Ui @('wait-for', 'AgentRegistryAccessPolicy', '--value', 'Stay within context', '-t', '5000') -Window $source | Out-Null
+                    Wait-Ui { param($items) $items.automationId -contains 'SettingsResultRegistryAccessRestore' }
+                } finally { $policy.Dispose() }
+                Ui @('invoke', 'ResultsBackButton', '--action', 'invoke') -Window $source | Out-Null
+                Wait-Ui { param($items) $items.automationId -contains 'SettingsResultRegistryAccessRestore' } -Window $source
+                Ui @('invoke', 'SettingsResultRegistryAccessRestore', '--action', 'invoke') | Out-Null
+                foreach ($window in @($other, $source)) {
+                    Wait-Ui { param($items) $items.automationId -notcontains 'SettingsResultRegistryAccessRestore' } -Window $window
+                    Use-TestEditorWindow $window
+                    Set-TestWindowForeground
+                    Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+                    Ui @('wait-for', 'AgentRegistryAccessPolicy', '--value', 'Ask before expanding', '-t', '5000') | Out-Null
+                }
+                Browser
+            } finally {
+                Use-TestEditorWindow $source
+                if ($other) { [UxTestWindow]::CloseWindow($other) }
+            }
+        }
     }
 
     Test-Ui 'Settings synchronize between open windows and separate instances' {

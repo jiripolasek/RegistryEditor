@@ -39,6 +39,10 @@ public sealed partial class SettingsPage : Page
         this._searchTimer.IsRepeating = false;
         this._searchTimer.Tick += (_, _) => this.RefreshSearch();
         this.InitializeComponent();
+        this.TrackResultSliderDrag();
+        // Radio menu groups must stay independent when multiple windows have Settings open.
+        this.AllSettingsFilter.GroupName = this.ModifiedFilter.GroupName = Guid.NewGuid().ToString("N");
+        this.SetSearchScope(modified: false);
         this.InitializeNavigation(agentStore, dialogs);
         this.Loaded += (_, _) =>
         {
@@ -50,6 +54,8 @@ public sealed partial class SettingsPage : Page
         {
             this.ViewModel.PropertyChanged -= this.SearchPreferenceChanged;
             this._searchTimer.Stop();
+            this._sliderPointerId = null;
+            this._keyboardEdit = null;
             this.CancelDeferredFocus();
         };
         this.AddShortcutGroup(

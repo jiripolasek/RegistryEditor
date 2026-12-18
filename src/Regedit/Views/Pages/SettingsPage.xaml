@@ -15,6 +15,28 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         </Style>
+        <DataTemplate x:Key="ResetSettingAction" x:DataType="local:SettingsSearchRow">
+            <StackPanel
+                Margin="0,0,8,0"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Border
+                    Width="1"
+                    Height="20"
+                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Button
+                    Padding="8,4"
+                    AutomationProperties.AutomationId="{x:Bind RestoreId}"
+                    AutomationProperties.Name="{x:Bind RestoreLabel}"
+                    Click="RestoreDefault_Click"
+                    Content="{resources:Localize Key=SettingsReset}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    PreviewKeyDown="ResultCard_PreviewKeyDown"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{resources:Localize Key=SettingsRestoreDefault}" />
+            </StackPanel>
+        </DataTemplate>
     </Page.Resources>
     <Grid
         x:Name="Layout"
@@ -70,7 +92,7 @@
                 VerticalAlignment="Center">
                 <TextBox
                     x:Name="SettingsSearchBox"
-                    Padding="36,5,10,6"
+                    Padding="56,5,10,6"
                     AutomationProperties.AcceleratorKey="Ctrl+F"
                     AutomationProperties.AutomationId="SettingsSearchBox"
                     AutomationProperties.Name="{resources:Localize Key=SettingsSearch}"
@@ -78,13 +100,49 @@
                     PreviewKeyDown="SearchBox_PreviewKeyDown"
                     TextChanged="SearchBox_TextChanged"
                     ToolTipService.ToolTip="{resources:Localize Key=SettingsSearchShortcut}" />
-                <FontIcon
-                    Margin="12,0,0,0"
+                <StackPanel
                     HorizontalAlignment="Left"
-                    FontSize="14"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Glyph="&#xE721;"
-                    IsHitTestVisible="False" />
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    SizeChanged="SearchScope_SizeChanged">
+                    <Button
+                        x:Name="SearchScopeButton"
+                        MinHeight="0"
+                        Margin="3,0"
+                        Padding="7,3"
+                        AutomationProperties.AutomationId="SettingsSearchScope"
+                        Style="{StaticResource SubtleButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="14" Glyph="&#xE721;" />
+                            <TextBlock
+                                x:Name="ModifiedScopeLabel"
+                                MaxWidth="120"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Text="{resources:Localize Key=SettingsModified}"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="Collapsed" />
+                            <FontIcon FontSize="10" Glyph="&#xE70D;" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                <RadioMenuFlyoutItem
+                                    x:Name="AllSettingsFilter"
+                                    AutomationProperties.AutomationId="SettingsAllFilter"
+                                    Click="SearchScope_Click"
+                                    Text="{resources:Localize Key=SettingsAll}" />
+                                <RadioMenuFlyoutItem
+                                    x:Name="ModifiedFilter"
+                                    AutomationProperties.AutomationId="SettingsModifiedFilter"
+                                    Click="SearchScope_Click"
+                                    Text="{resources:Localize Key=SettingsModifiedOnly}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Border
+                        Width="1"
+                        Height="16"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                </StackPanel>
             </Grid>
             <Button
                 x:Name="GlobalMenuButton"
@@ -1217,6 +1275,10 @@
                                 <local:SettingsSearchTemplates.Editable>
                                     <DataTemplate x:DataType="local:SettingsSearchRow">
                                         <Grid Style="{StaticResource SearchResultSurface}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
                                             <toolkit:SettingsCard
                                                 x:Name="ResultEditorCard"
                                                 AutomationProperties.AutomationId="{x:Bind Item.AutomationId}"
@@ -1226,15 +1288,26 @@
                                                 Description="{x:Bind Description}"
                                                 Header="{x:Bind Header}"
                                                 HeaderIcon="{x:Bind local:SettingsIcons.Create(Item.Target)}"
-                                                KeyDown="ResultEditor_KeyDown">
+                                                KeyDown="ResultEditor_KeyDown"
+                                                LostFocus="ResultEditor_LostFocus"
+                                                PreviewKeyDown="ResultEditor_PreviewKeyDown">
                                                 <ContentPresenter Content="{x:Bind Editor}" ContentTemplate="{x:Bind Template}" />
                                             </toolkit:SettingsCard>
+                                            <ContentPresenter
+                                                Grid.Column="1"
+                                                Content="{x:Bind}"
+                                                ContentTemplate="{StaticResource ResetSettingAction}"
+                                                Visibility="{x:Bind RestoreVisibility}" />
                                         </Grid>
                                     </DataTemplate>
                                 </local:SettingsSearchTemplates.Editable>
                                 <local:SettingsSearchTemplates.Link>
                                     <DataTemplate x:DataType="local:SettingsSearchRow">
                                         <Grid Style="{StaticResource SearchResultSurface}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
                                             <local:SettingsResultCard
                                                 x:Name="ResultCard"
                                                 AutomationProperties.AutomationId="{x:Bind Item.AutomationId}"
@@ -1252,6 +1325,11 @@
                                                     Text="{x:Bind Preview, Mode=OneWay}"
                                                     TextTrimming="CharacterEllipsis" />
                                             </local:SettingsResultCard>
+                                            <ContentPresenter
+                                                Grid.Column="1"
+                                                Content="{x:Bind}"
+                                                ContentTemplate="{StaticResource ResetSettingAction}"
+                                                Visibility="{x:Bind RestoreVisibility}" />
                                         </Grid>
                                     </DataTemplate>
                                 </local:SettingsSearchTemplates.Link>
