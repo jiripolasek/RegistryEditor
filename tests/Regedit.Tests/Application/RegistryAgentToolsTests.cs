@@ -151,7 +151,8 @@ internal static class RegistryAgentToolsTests
         var local = await ReadAsync(readOnlyTools, "read_key", new JsonObject());
         check(
             local["path"]?.GetValue<string>() == readOnly.Path
-            && local["sharedAcrossViews"] is null && local["proposalView"] is null
+            && local["sharedAcrossViews"] is null
+            && local["proposalView"] is null
             && local["values"]?[0]?["canPropose"]?.GetValue<bool>() == false
             && RegistryProposal.SupportsReadTarget(RegistryLocation.Parse("HKCU"))
             && !RegistryProposal.SupportsReadTarget(readOnly with { Machine = "remote" }),
@@ -508,7 +509,7 @@ internal static class RegistryAgentToolsTests
         var settings = new AppSettings();
         settings.Notes.Add(valueNote);
         var saved = 0;
-        using var store = new NotesStore(settings, _ => saved++, token => Task.Delay(Timeout.Infinite, token));
+        using var store = NotesStoreTests.CreateStore(settings, _ => saved++);
         var reviewedText = draft.ReviewText(valueNote.Text);
         check(
             draft.Note.ValueName == string.Empty
@@ -609,8 +610,10 @@ internal static class RegistryAgentToolsTests
                 var alternate = await ReadAsync(tools, "read_key", new JsonObject { ["key"] = Key(other) });
                 var current = await ReadAsync(tools, "read_key", new JsonObject { ["key"] = Key(selected) });
                 check(
-                    alternate["sharedAcrossViews"]?.GetValue<bool>() == true && current["sharedAcrossViews"]?.GetValue<bool>() == true
-                    && alternate["proposalView"]?.GetValue<int>() == view && current["proposalView"]?.GetValue<int>() == view
+                    alternate["sharedAcrossViews"]?.GetValue<bool>() == true
+                    && current["sharedAcrossViews"]?.GetValue<bool>() == true
+                    && alternate["proposalView"]?.GetValue<int>() == view
+                    && current["proposalView"]?.GetValue<int>() == view
                     && alternate["values"]?.AsArray() is { Count: 2 } otherValues
                     && otherValues.All(v => v?["canPropose"]?.GetValue<bool>() == false)
                     && current["values"]?.AsArray() is { Count: 2 } selectedValues

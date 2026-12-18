@@ -9,6 +9,7 @@ using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
+using JPSoftworks.Regedit.ViewModels;
 using JPSoftworks.Regedit.ViewModels.Browser;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -18,15 +19,17 @@ namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class MainWindowViewModelTests
 {
-    private static Task<bool> UnexpectedTabPrompt(int tabCount) => throw new InvalidOperationException($"Unexpected prompt for {tabCount} tabs.");
+    private static Task<bool> UnexpectedTabPrompt(int tabCount) =>
+        throw new InvalidOperationException($"Unexpected prompt for {tabCount} tabs.");
 
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckCloseConfirmationAsync(check);
         var settings = new AppSettings { Tabs = [new SavedTab("HKCU"), new SavedTab("InvalidHive"), new SavedTab("HKLM", true)] };
         var registry = new RegistryService();
         var shell = new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance,
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings, _ => throw new IOException("Test note save failure")));
         shell.Initialize(null);
         var first = (BrowserTab)shell.Tabs[0];
@@ -120,28 +123,30 @@ internal static class MainWindowViewModelTests
         var beginPrompt = new TaskCompletionSource();
         var promptShown = new TaskCompletionSource();
         var dismiss = new TaskCompletionSource();
-        var coordinatedClose = shell.TryCloseAsync(UnexpectedTabPrompt, async _ =>
-        {
-            await beginPrompt.Task;
-            check(shell.TryBeginDialog(true), "The closing window can present its own confirmation");
-            promptShown.SetResult();
-            try
+        var coordinatedClose = shell.TryCloseAsync(
+            UnexpectedTabPrompt, async _ =>
             {
-                await dismiss.Task;
-                return NoteCloseChoice.Cancel;
-            }
-            finally
-            {
-                shell.EndDialog();
-            }
-        });
+                await beginPrompt.Task;
+                check(shell.TryBeginDialog(true), "The closing window can present its own confirmation");
+                promptShown.SetResult();
+                try
+                {
+                    await dismiss.Task;
+                    return NoteCloseChoice.Cancel;
+                }
+                finally
+                {
+                    shell.EndDialog();
+                }
+            });
         check(
             shell.IsClosing && !shell.IsDialogOpen && !shell.TryBeginDialog(),
             "An unrelated prompt is rejected while close is pending before any dialog opens");
         var otherSettings = new AppSettings();
         var otherWindow = new MainWindowViewModel(
-            otherSettings, new InvestigationStore(otherSettings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(otherSettings));
+            otherSettings, SettingsViewModelTests.CreateForWindow(otherSettings), new InvestigationStore(otherSettings, () => { }),
+            registry, location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(otherSettings));
         check(
             otherWindow.TryBeginDialog() && otherWindow.IsDialogOpen && !shell.IsDialogOpen,
             "A second window owns an independent dialog gate while the first window closes");
@@ -159,10 +164,10 @@ internal static class MainWindowViewModelTests
         shell.OpenSettingsCommand.Execute(null);
         check(ReferenceEquals(shell.GetNote(favorite), note), "A draft survives switching away from its browser");
 
-        var tabSettings = new AppSettings();
+        var tabSettings = new AppSettings { ConfirmCloseMultipleTabs = true };
         var tabShell = new MainWindowViewModel(
-            tabSettings, new InvestigationStore(tabSettings, () => { }), registry, location => new BrowserViewModel(registry, location),
-            NullLogger<MainWindowViewModel>.Instance,
+            tabSettings, SettingsViewModelTests.CreateForWindow(tabSettings), new InvestigationStore(tabSettings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(tabSettings, _ => throw new IOException("Test note save failure")));
         var source = tabShell.OpenBrowser(RegistryLocation.Parse(@"\\server\HKLM\Software", RegistryView.Registry32));
         tabShell.OpenSettingsCommand.Execute(null);
@@ -201,22 +206,28 @@ internal static class MainWindowViewModelTests
             tabShell.Tabs.SequenceEqual(new[] { tail, source }) && tabCloses.Count == toRight.Length,
             "Tab actions ignore a removed target and closing to the right of the last tab does nothing");
 
-        tabSettings.ConfirmCloseMultipleTabs = true;
         var confirmTabs = new TaskCompletionSource<bool>();
         var promptCount = 0;
-        var cancelClose = tabShell.TryCloseAsync(count =>
-        {
-            promptCount++;
-            check(count == 3, "Window close counts both main tabs and the docked tool");
-            return confirmTabs.Task;
-        }, _ => throw new InvalidOperationException("Notes prompted before tabs were confirmed"));
+        var cancelClose = tabShell.TryCloseAsync(
+            count =>
+            {
+                promptCount++;
+                check(count == 3, "Window close counts both main tabs and the docked tool");
+                return confirmTabs.Task;
+            }, _ => throw new InvalidOperationException("Notes prompted before tabs were confirmed"));
         tabShell.NewTabCommand.Execute(null);
-        check(!await tabShell.TryCloseAsync(UnexpectedTabPrompt, _ => throw new InvalidOperationException("Duplicate notes prompt")),
+        check(
+            !await tabShell.TryCloseAsync(UnexpectedTabPrompt, _ => throw new InvalidOperationException("Duplicate notes prompt")),
             "Another close cannot open a second prompt");
         confirmTabs.SetResult(false);
-        check(!await cancelClose && promptCount == 1 && !tabShell.IsClosing && !tabShell.NoteStore.IsPaused
-            && tabShell.Tabs.Count == 2 && tabShell.ActiveBottomTab == panelTab && draft.IsDirty,
-            "New tab is ignored while closing and Cancel leaves all tabs and unsaved work available");
+        check(
+            !await cancelClose
+            && promptCount == 1
+            && !tabShell.IsClosing
+            && !tabShell.NoteStore.IsPaused
+            && tabShell.Tabs.Count == 2
+            && tabShell.ActiveBottomTab == panelTab
+            && draft.IsDirty, "New tab is ignored while closing and Cancel leaves all tabs and unsaved work available");
 
         var tabReply = new TaskCompletionSource<NoteCloseChoice>();
         var closingTabs = tabShell.TryCloseAsync(_ => Task.FromResult(true), _ => tabReply.Task);
@@ -239,7 +250,8 @@ internal static class MainWindowViewModelTests
             && tabShell.ActiveBottomTab == panelTab,
             "Close other tabs retains its background target, dirty note drafts and panel tabs without requesting window close");
         tabShell.CloseBottomTab(panelTab!);
-        check(!await tabShell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Cancel)),
+        check(
+            !await tabShell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Cancel)),
             "A single tab skips tab confirmation and still checks the unsaved draft");
         tabShell.OpenSettingsCommand.Execute(null);
         confirmTabs = new TaskCompletionSource<bool>();
@@ -253,7 +265,8 @@ internal static class MainWindowViewModelTests
         }
         catch (InvalidOperationException error) when (error.Message.StartsWith("Another tab opened", StringComparison.Ordinal))
         {
-            check(!tabShell.CanCloseWindow && !tabShell.IsClosing && tabShell.OpenTabCount == 3 && draft.IsDirty,
+            check(
+                !tabShell.CanCloseWindow && !tabShell.IsClosing && tabShell.OpenTabCount == 3 && draft.IsDirty,
                 "A tab opened from a preview invalidates the close decision and preserves the unsaved draft");
         }
 
@@ -261,7 +274,8 @@ internal static class MainWindowViewModelTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        check(!closedBrowser.IsAlive && closedHeader.Title == "HKEY_CLASSES_ROOT" && closedHeader.Tooltip == "HKEY_CLASSES_ROOT",
+        check(
+            !closedBrowser.IsAlive && closedHeader.Title == "HKEY_CLASSES_ROOT" && closedHeader.Tooltip == "HKEY_CLASSES_ROOT",
             "A retained HKCR tab header keeps its labels and releases its closed browser");
         tabShell.WindowClosed();
 
@@ -297,7 +311,7 @@ internal static class MainWindowViewModelTests
         var settings = new AppSettings();
         var registry = new RegistryService();
         var shell = new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry,
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
             location => new BrowserViewModel(registry, location, new RegistryEntryClipboard(), readSnapshot: readSnapshot),
             NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
         var origin = new RegistryLocation(View: RegistryView.Registry64);
@@ -321,10 +335,13 @@ internal static class MainWindowViewModelTests
             resume.SetResult();
             await pending.WaitAsync(timeout);
             check(
-                observedCancellation && browser.Error is null
-                && (closeTab ? !shell.Tabs.Contains(tab) && browser.Location == origin
+                observedCancellation
+                && browser.Error is null
+                && (closeTab
+                    ? !shell.Tabs.Contains(tab) && browser.Location == origin
                     : browser.Location == destination && !browser.IsLoading),
-                closeTab ? "Closing the tab cancels its active registry read without publishing the key"
+                closeTab
+                    ? "Closing the tab cancels its active registry read without publishing the key"
                     : "Navigating away cancels the active registry read and keeps the new location");
         }
         finally
@@ -340,8 +357,9 @@ internal static class MainWindowViewModelTests
         {
             var settings = new AppSettings();
             return new MainWindowViewModel(
-                settings, new InvestigationStore(settings, () => { }), registry, location => new BrowserViewModel(registry, location),
-                NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+                settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+                NotesStoreTests.CreateStore(settings));
         }
 
         var sourceRegistry = new RegistryService();
@@ -369,36 +387,54 @@ internal static class MainWindowViewModelTests
         }
         catch (InvalidOperationException error) when (error == failure)
         {
-            check(source.ActiveTab == tab && tab.Browser == oldBrowser && destination.Tabs.Count == 0 && oldBrowser.CanMoveTab,
+            check(
+                source.ActiveTab == tab && tab.Browser == oldBrowser && destination.Tabs.Count == 0 && oldBrowser.CanMoveTab,
                 "A failed tab move leaves the original browser attached and usable");
         }
 
         var closedTabs = 0;
         source.TabClosed += _ => closedTabs++;
-        check(source.TryMoveBrowserTabTo(tab, destination, _ => { })
-              && destination.Tabs.SequenceEqual(new[] { tab }) && destination.ActiveTab == tab
-              && source.ActiveTab is null && source.Tabs.Count == 0
-              && closedTabs == 0 && !source.ReopenClosedTabCommand.CanExecute(null),
+        check(
+            source.TryMoveBrowserTabTo(tab, destination, _ => { })
+            && destination.Tabs.SequenceEqual(new[] { tab })
+            && destination.ActiveTab == tab
+            && source.ActiveTab is null
+            && source.Tabs.Count == 0
+            && closedTabs == 0
+            && !source.ReopenClosedTabCommand.CanExecute(null),
             "Moving the only tab transfers its identity and leaves the source ready to close with no close history");
 
         var moved = tab.Browser;
-        check(moved != oldBrowser && moved.Registry == registry && moved.Location == computer32
-              && moved.HasSnapshot && moved.Filter == "KEY" && moved.Layout.TreeHidden && moved.Layout.TreeWidth == 340
-              && selection.Length == 2 && moved.SelectedEntries.Select(row => row.Name).SequenceEqual(selection)
-              && moved.CanGoBack && moved.CanGoForward,
+        check(
+            moved != oldBrowser
+            && moved.Registry == registry
+            && moved.Location == computer32
+            && moved.HasSnapshot
+            && moved.Filter == "KEY"
+            && moved.Layout.TreeHidden
+            && moved.Layout.TreeWidth == 340
+            && selection.Length == 2
+            && moved.SelectedEntries.Select(row => row.Name).SequenceEqual(selection)
+            && moved.CanGoBack
+            && moved.CanGoForward,
             "The destination owns the moved browser and retains its registry view, visible state, and navigation history");
         var existingBrowser = source.OpenBrowser(computer);
-        check(source.TryBeginDialog() && !destination.TryMoveBrowserTabTo(tab, source, _ => { }) && destination.ActiveTab == tab,
+        check(
+            source.TryBeginDialog() && !destination.TryMoveBrowserTabTo(tab, source, _ => { }) && destination.ActiveTab == tab,
             "A window with an open dialog cannot receive a tab");
         source.EndDialog();
-        check(destination.TryMoveBrowserTabTo(tab, source, _ => { }, destinationIndex: 0)
-              && source.Tabs.SequenceEqual(new[] { tab, existingBrowser }) && source.ActiveTab == tab
-              && tab.Browser.Registry == sourceRegistry && tab.Browser.SelectedEntries.Select(row => row.Name).SequenceEqual(selection),
+        check(
+            destination.TryMoveBrowserTabTo(tab, source, _ => { }, destinationIndex: 0)
+            && source.Tabs.SequenceEqual(new[] { tab, existingBrowser })
+            && source.ActiveTab == tab
+            && tab.Browser.Registry == sourceRegistry
+            && tab.Browser.SelectedEntries.Select(row => row.Name).SequenceEqual(selection),
             "Returning to the original window activates the moved tab at the drop index and keeps the other tab");
         destination.WindowClosed();
         var browser = tab.Browser;
         await browser.ForwardCommand.ExecuteAsync(null);
-        check(browser.Location == computer && browser.CanGoBack && !browser.CanGoForward,
+        check(
+            browser.Location == computer && browser.CanGoBack && !browser.CanGoForward,
             "A moved browser still navigates after its source window closes");
         source.WindowClosed();
 
@@ -408,11 +444,62 @@ internal static class MainWindowViewModelTests
         right.OpenWorkspacesCommand.Execute(null);
         var outgoing = left.ActiveTab!;
         var existing = right.ActiveTab!;
-        check(left.TryMoveToolTabTo(outgoing, right, _ => { })
-              && right.Tabs.SequenceEqual(new[] { existing }) && right.ActiveTab == existing
-              && left.Tabs.Count == 0 && left.ActiveTab is null,
-            "Moving Workspaces into a window with Workspaces reuses the existing singleton tab");
+        check(
+            left.TryMoveToolTabTo(outgoing, right, _ => { })
+            && right.Tabs.SequenceEqual(new[] { existing })
+            && right.ActiveTab == existing
+            && left.Tabs.Count == 0
+            && left.ActiveTab is null, "Moving Workspaces into a window with Workspaces reuses the existing singleton tab");
         left.WindowClosed();
         right.WindowClosed();
+    }
+
+    private static async Task CheckCloseConfirmationAsync(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditClose.");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            var settings = new AppSettings();
+            settings.Save(path);
+            using var monitor = new SharedSettingsMonitor(AppSettings.Load(path), path);
+            var model = new AppPreferences(monitor.Writer, known => AppSettings.ReadCloseConfirmation(path, known));
+            using var preferences = new SettingsViewModel(model, settings);
+            using var notes = NotesStoreTests.CreateStore(settings, _ => throw new IOException("Keep the draft unsaved"));
+            var registry = new RegistryService();
+            var shell = new MainWindowViewModel(
+                settings, preferences, new InvestigationStore(settings, () => { }), registry,
+                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance, notes);
+            shell.OpenSettingsCommand.Execute(null);
+            shell.OpenSavedSearchesCommand.Execute(null);
+            shell.GetNote(RegistryLocation.Parse("HKCU")).Text = "Draft";
+            shell.FlushAgentChats = () => throw new InvalidOperationException("Unexpected session save");
+
+            var other = AppSettings.Load(path);
+            other.ConfirmCloseMultipleTabs = true;
+            other.Save(path);
+            var prompted = 0;
+            await shell.TryCloseAsync(
+                count =>
+                {
+                    prompted = count;
+                    return Task.FromResult(false);
+                }, _ => throw new InvalidOperationException("Expected tab confirmation first"));
+            check(
+                prompted == 2 && !preferences.ConfirmCloseMultipleTabs,
+                "Closing checks the latest confirmation setting without a watcher or changing live preferences");
+
+            await monitor.ReloadAsync();
+            other.ConfirmCloseMultipleTabs = false;
+            other.Save(path);
+            check(
+                preferences.ConfirmCloseMultipleTabs
+                && !await shell.TryCloseAsync(UnexpectedTabPrompt, _ => Task.FromResult(NoteCloseChoice.Cancel)),
+                "Closing skips a prompt disabled in another instance before the watcher runs");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
     }
 }

@@ -14,7 +14,7 @@ namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class WebSearchTests
 {
-    internal static void Run(Action<bool, string> check)
+    internal static async Task RunAsync(Action<bool, string> check)
     {
         var key = new RegistryLocation(RegistryHive.CurrentUser, @"Software\Example & #+%\Příliš ");
         foreach (var template in new[] { RegistryWebSearch.Bing, RegistryWebSearch.Google, RegistryWebSearch.DuckDuckGo })
@@ -42,7 +42,7 @@ internal static class WebSearchTests
             "Custom engines can place the encoded path in the URL path and retain other parameters");
 
         CheckPrivacy(check);
-        CheckCommand(check);
+        await CheckCommandAsync(check);
 
         var directory = Directory.CreateTempSubdirectory("RegeditWebSearch.");
         try
@@ -51,13 +51,15 @@ internal static class WebSearchTests
             var settings = AppSettings.Load(path);
             var writes = 0;
             var saved = new List<string>();
-            var model = new SettingsViewModel(
-                settings, change =>
+            using var writer = new PreferenceWriter(
+                settings, (current, snapshot) =>
                 {
+                    var result = current.SavePreferences(snapshot, path);
                     writes++;
-                    settings.UpdatePreferences(change, path);
+                    return result;
                 });
-            model.PreferenceSaved += saved.Add;
+            using var model = new SettingsViewModel(new AppPreferences(writer), settings);
+            model.PreferencesChanged += saved.AddRange;
             model.WebSearchUrl = model.WebSearchUrl;
             check(
                 model.WebSearchUrl == RegistryWebSearch.Bing && writes == 0 && !File.Exists(path),
@@ -65,6 +67,7 @@ internal static class WebSearchTests
             foreach (var template in new[] { RegistryWebSearch.Google, RegistryWebSearch.DuckDuckGo, RegistryWebSearch.Bing })
             {
                 model.SetWebSearchUrlCommand.Execute(template);
+                await model.Model.FlushAsync();
                 check(
                     model.WebSearchUrl == template
                     && AppSettings.Load(path).WebSearchUrl == template
@@ -73,6 +76,7 @@ internal static class WebSearchTests
 
             const string custom = "https://search.example/?source=regedit&q={query}";
             model.WebSearchUrl = "  " + custom + "  ";
+            await model.Model.FlushAsync();
             check(
                 model.WebSearchUrl == custom && AppSettings.Load(path).WebSearchUrl == custom, "Custom search URLs are trimmed and saved");
             var original = File.ReadAllText(path);
@@ -103,6 +107,7 @@ internal static class WebSearchTests
             using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 model.SetWebSearchUrlCommand.Execute(RegistryWebSearch.Google);
+                await model.Model.FlushAsync();
                 check(
                     model.WebSearchUrl == custom && model.IsSaveErrorOpen && File.ReadAllText(path) == original,
                     "Failed search engine saves restore the accepted URL and preserve settings on disk");
@@ -110,7 +115,8 @@ internal static class WebSearchTests
 
             var other = AppSettings.Load(path);
             model.SetWebSearchUrlCommand.Execute(RegistryWebSearch.Google);
-            other.UpdatePreferences(s => s.Theme = "Dark", path);
+            await model.Model.FlushAsync();
+            other.SavePreferences(other.CapturePreferences() with { Theme = "Dark" }, path);
             check(
                 AppSettings.Load(path) is { WebSearchUrl: RegistryWebSearch.Google, Theme: "Dark" } && !model.IsSaveErrorOpen,
                 "Retrying clears the error and another window's independent preference save retains the search engine");
@@ -176,15 +182,16 @@ internal static class WebSearchTests
         }
     }
 
-    private static void CheckCommand(Action<bool, string> check)
+    private static async Task CheckCommandAsync(Action<bool, string> check)
     {
         var settings = new AppSettings { WebSearchUrl = RegistryWebSearch.Google };
-        var preferences = new SettingsViewModel(settings, change => change(settings));
+        using var writer = new PreferenceWriter(settings, PreferenceWriterTests.SaveInMemory);
+        using var preferences = new SettingsViewModel(new AppPreferences(writer), settings);
         var launched = new List<Uri>();
         Exception? launchFailure = null;
         var browser = new BrowserViewModel(
-            new RegistryService(), RegistryLocation.Parse(@"HKCU\Software\Other"), new RegistryEntryClipboard(), preferences: preferences,
-            launchWebSearch: uri =>
+            new RegistryService(), RegistryLocation.Parse(@"HKCU\Software\Other"), new RegistryEntryClipboard(),
+            preferences: preferences.Model, launchWebSearch: uri =>
             {
                 if (launchFailure is not null)
                 {
@@ -236,14 +243,27 @@ internal static class WebSearchTests
                 "Launcher failures reach the existing VM error surface and failure event without escaping the command");
 
             launchFailure = null;
-            preferences.WebSearchUrl = "file:///C:/test?q={query}";
-            browser.SearchWebCommand.Execute((target, null));
+            const string invalidTemplate = "file:///C:/test?q={query}";
+            preferences.WebSearchUrl = invalidTemplate;
             check(
-                reported is ArgumentException && browser.Error == reported.Message && launched.Count == 5,
+                preferences.IsSaveErrorOpen && preferences.WebSearchUrl == "https://search.example/{query}?source=regedit",
+                "Validation rejects unsafe templates before the live preference changes");
+
+            using var invalidWriter = new PreferenceWriter(
+                new AppSettings { WebSearchUrl = invalidTemplate }, PreferenceWriterTests.SaveInMemory);
+            var invalid = new AppPreferences(invalidWriter);
+            var invalidBrowser = new BrowserViewModel(
+                new RegistryService(), target, new RegistryEntryClipboard(), preferences: invalid, launchWebSearch: launched.Add);
+            invalidBrowser.WebSearchFailed += exception => reported = exception;
+            invalidBrowser.SearchWebCommand.Execute((target, null));
+            check(
+                reported is ArgumentException && invalidBrowser.Error == reported.Message && launched.Count == 5,
                 "Unsafe templates are rejected inside the VM command before calling the launcher");
+            invalidBrowser.CancelPending();
         }
         finally
         {
+            await preferences.Model.FlushAsync();
             browser.CancelPending();
         }
     }

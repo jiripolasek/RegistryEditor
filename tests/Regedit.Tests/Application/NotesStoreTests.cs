@@ -14,9 +14,9 @@ namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class NotesStoreTests
 {
-    internal static NotesStore CreateStore(AppSettings settings, Action<NoteScopeMove?>? save = null)
+    internal static NotesStore CreateStore(AppSettings settings, Action<NoteScopeMove?>? save = null, Func<AppSettings>? load = null)
     {
-        return new NotesStore(settings, save ?? (_ => { }), token => Task.Delay(Timeout.Infinite, token));
+        return new NotesStore(settings, load ?? (() => settings), save ?? (_ => { }), token => Task.Delay(Timeout.Infinite, token));
     }
 
     internal static async Task RunAsync(Action<bool, string> check)
@@ -30,7 +30,7 @@ internal static class NotesStoreTests
             var saves = 0;
             var failSave = false;
             using var notes = new NotesStore(
-                settings, move =>
+                settings, () => AppSettings.Load(path), move =>
                 {
                     if (failSave)
                     {
@@ -170,9 +170,10 @@ internal static class NotesStoreTests
         var unnamed = concurrent.Get(valueTarget with { ValueName = "" });
         unnamed.Text = "Unnamed value note.";
         concurrent.Save(unnamed);
-        check(AppSettings.Load(path).Notes.Count == 3 &&
-              ReferenceEquals(first, store.Get(valueTarget with { ValueName = "BATCHSIZE" })) &&
-              store.Get(root).Text == key.Text,
+        check(
+            AppSettings.Load(path).Notes.Count == 3
+            && ReferenceEquals(first, store.Get(valueTarget with { ValueName = "BATCHSIZE" }))
+            && store.Get(root).Text == key.Text,
             "Concurrent notes for a key, a named value and the unnamed value keep distinct identities");
 
         var rule = valueTarget with { MatchRule = new ValueNoteRule(RegistryValueType.DWord, 4) };
@@ -181,20 +182,22 @@ internal static class NotesStoreTests
         specific.Text = "Local profile exception.";
         store.Save(specific);
         var saved = AppSettings.Load(path).Notes;
-        check(saved.Count == 4 && saved.Any(note => note.HasSameTarget(rule)) &&
-              saved.All(note => !note.HasSameTarget(valueTarget)),
+        check(
+            saved.Count == 4 && saved.Any(note => note.HasSameTarget(rule)) && saved.All(note => !note.HasSameTarget(valueTarget)),
             "Saving a scope change atomically replaces the direct note and preserves unrelated notes");
-        check(store.ForValue(child, value.Name, value).SequenceEqual([specific, first]) &&
-              store.ForValue(root, value.Name, value).Single() == first &&
-              store.SavedAt(child).ForValue(value)?.HasSameTarget(specific.Target) == true &&
-              store.SavedAt(root).ForValue(value)?.HasSameTarget(first.Target) == true,
+        check(
+            store.ForValue(child, value.Name, value).SequenceEqual([specific, first])
+            && store.ForValue(root, value.Name, value).Single() == first
+            && store.SavedAt(child).ForValue(value)?.HasSameTarget(specific.Target) == true
+            && store.SavedAt(root).ForValue(value)?.HasSameTarget(first.Target) == true,
             "Saved notes and drafts rank exact matches ahead of branch rules");
-        check(!rule.MatchesValue(root with { SubKey = root.SubKey + "Extra" }, value.Name, value) &&
-              !rule.MatchesValue(child with { Machine = "SERVER" }, value.Name, value) &&
-              !rule.MatchesValue(child with { View = RegistryView.Registry32 }, value.Name, value) &&
-              !rule.MatchesValue(child, value.Name, value with { Type = RegistryValueType.Binary }) &&
-              !rule.MatchesValue(child, value.Name, value with { Data = new byte[8] }) &&
-              !rule.MatchesValue(child, value.Name, null),
+        check(
+            !rule.MatchesValue(root with { SubKey = root.SubKey + "Extra" }, value.Name, value)
+            && !rule.MatchesValue(child with { Machine = "SERVER" }, value.Name, value)
+            && !rule.MatchesValue(child with { View = RegistryView.Registry32 }, value.Name, value)
+            && !rule.MatchesValue(child, value.Name, value with { Type = RegistryValueType.Binary })
+            && !rule.MatchesValue(child, value.Name, value with { Data = new byte[8] })
+            && !rule.MatchesValue(child, value.Name, null),
             "Branch rules require the same source and view, a full path segment, type and byte length");
 
         using var failing = CreateStore(AppSettings.Load(path), _ => throw new IOException("Test scope failure"));
@@ -206,16 +209,18 @@ internal static class NotesStoreTests
         }
         catch (IOException)
         {
-            check(original.Target.HasSameTarget(rule) && original.HasContent && original.SaveError is null &&
-                  AppSettings.Load(path).Notes.Any(note => note.HasSameTarget(rule)),
+            check(
+                original.Target.HasSameTarget(rule)
+                && original.HasContent
+                && original.SaveError is null
+                && AppSettings.Load(path).Notes.Any(note => note.HasSameTarget(rule)),
                 "A scope save failure keeps the original rule and text without setting the draft save error");
         }
 
         foreach (var target in new[]
                  {
                      rule with { Location = root with { Machine = "SERVER" } },
-                     rule with { Location = root with { View = RegistryView.Registry32 } },
-                     rule with { ValueName = "DifferentValue" }
+                     rule with { Location = root with { View = RegistryView.Registry32 } }, rule with { ValueName = "DifferentValue" }
                  })
         {
             try
@@ -225,8 +230,8 @@ internal static class NotesStoreTests
             }
             catch (ArgumentException)
             {
-                check(first.Target.HasSameTarget(rule) &&
-                      AppSettings.Load(path).Notes.Any(note => note.HasSameTarget(rule)),
+                check(
+                    first.Target.HasSameTarget(rule) && AppSettings.Load(path).Notes.Any(note => note.HasSameTarget(rule)),
                     "Scope changes preserve the original computer, registry view, and value name");
             }
         }
@@ -239,23 +244,29 @@ internal static class NotesStoreTests
         }
         catch (InvalidOperationException error) when (error.Message.Contains("Undo Delete is available", StringComparison.Ordinal))
         {
-            check(specific.CanUndoDelete && specific.Current == specific && first.Target.HasSameTarget(rule),
+            check(
+                specific.CanUndoDelete && specific.Current == specific && first.Target.HasSameTarget(rule),
                 "A scope move leaves the source and the destination's pending undo intact");
         }
 
         store.UndoDelete(specific);
         saved = AppSettings.Load(path).Notes;
-        check(saved.Single(note => note.HasSameTarget(specific.Target)).Text == "Local profile exception." &&
-              saved.Single(note => note.HasSameTarget(rule)).Text == first.Text,
+        check(
+            saved.Single(note => note.HasSameTarget(specific.Target)).Text == "Local profile exception."
+            && saved.Single(note => note.HasSameTarget(rule)).Text == first.Text,
             "Undo restores the destination note after a rejected scope move without touching the source");
 
         var blank = store.Get(valueTarget);
         var moved = store.ChangeScope(first, valueTarget);
         saved = AppSettings.Load(path).Notes;
-        check(moved == first && blank.Current == first && store.Find(valueTarget) == first &&
-              !store.Notes.Contains(blank) && first.Text == "Use 1024 when testing." &&
-              saved.Single(note => note.HasSameTarget(valueTarget)).Text == first.Text &&
-              saved.All(note => !note.HasSameTarget(rule)),
+        check(
+            moved == first
+            && blank.Current == first
+            && store.Find(valueTarget) == first
+            && !store.Notes.Contains(blank)
+            && first.Text == "Use 1024 when testing."
+            && saved.Single(note => note.HasSameTarget(valueTarget)).Text == first.Text
+            && saved.All(note => !note.HasSameTarget(rule)),
             "Moving into a blank target keeps the original draft and persists only its new scope");
     }
 
@@ -267,12 +278,13 @@ internal static class NotesStoreTests
 
         VerifyConflict("move", (store, note) => store.ChangeScope(note, destination with { Location = root.Child("Other") }));
         VerifyConflict("delete", (store, note) => store.Delete(note));
-        VerifyConflict("occupied destination", (store, _) =>
-        {
-            var other = store.Get(destination);
-            other.Text = "Local edit";
-            store.Save(other);
-        });
+        VerifyConflict(
+            "occupied destination", (store, _) =>
+            {
+                var other = store.Get(destination);
+                other.Text = "Local edit";
+                store.Save(other);
+            });
 
         void VerifyConflict(string operation, Action<NotesStore, NoteDraft> change)
         {
@@ -293,7 +305,8 @@ internal static class NotesStoreTests
             }
             catch (IOException error) when (error.Message.Contains("Another window changed Notes", StringComparison.Ordinal))
             {
-                check(File.ReadAllText(path) == saved && draft.Target.HasSameTarget(source) && draft.Text == "Local edit" && draft.IsDirty,
+                check(
+                    File.ReadAllText(path) == saved && draft.Target.HasSameTarget(source) && draft.Text == "Local edit" && draft.IsDirty,
                     $"A concurrent {operation} keeps the saved notes and the unsaved draft at its original scope");
             }
         }
@@ -305,8 +318,9 @@ internal static class NotesStoreTests
         var target = new KeyNote(RegistryLocation.Parse(@"HKCU\Software\ArrivingNote"), "Old text");
         var other = new KeyNote(target.Location.Child("Other"), "Original draft baseline");
         new AppSettings { Notes = [target, other] }.Save(path);
-        var destination = AppSettings.Load(path);
-        using var notes = CreateStore(destination, move => destination.Save(path, move));
+        var loader = new AppSettings.ProfileLoader(path);
+        var destination = loader.Load();
+        using var notes = CreateStore(destination, move => destination.Save(path, move), loader.Load);
         var arriving = notes.Get(target);
         var dirty = notes.Get(other);
         dirty.Text = "Unsaved local text";
@@ -314,14 +328,20 @@ internal static class NotesStoreTests
         var writer = AppSettings.Load(path);
         writer.Notes = [target with { Text = "Saved in another window" }, other with { Text = "Another window edited this" }];
         writer.Save(path);
-        notes.ReloadSavedNotes(AppSettings.Load(path));
-        check(arriving.Text == "Saved in another window" && !arriving.IsDirty
-              && ReferenceEquals(notes.Get(target), arriving) && dirty.Text == "Unsaved local text" && dirty.IsDirty,
-            "Opening a moved Notes tab refreshes saved text without losing another draft");
+        notes.ReloadSavedNotes();
+        check(
+            arriving.Text == "Saved in another window"
+            && !arriving.IsDirty
+            && ReferenceEquals(notes.Get(target), arriving)
+            && dirty.Text == "Unsaved local text"
+            && dirty.IsDirty, "Opening a moved Notes tab refreshes saved text without losing another draft");
         arriving.Text = "Continued in destination";
-        check(notes.TrySave(arriving) && !notes.TrySave(dirty) && dirty.IsDirty
-              && AppSettings.Load(path).Notes.Select(note => note.Text).Order()
-                  .SequenceEqual(new[] { "Another window edited this", "Continued in destination" }),
+        check(
+            notes.TrySave(arriving)
+            && !notes.TrySave(dirty)
+            && dirty.IsDirty
+            && AppSettings.Load(path).Notes.Select(note => note.Text).Order()
+                .SequenceEqual(new[] { "Another window edited this", "Continued in destination" }),
             "Refresh preserves both the current save baseline and the original conflict check for dirty notes");
     }
 

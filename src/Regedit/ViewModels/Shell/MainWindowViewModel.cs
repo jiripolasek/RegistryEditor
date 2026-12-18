@@ -50,6 +50,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     private readonly Dictionary<SearchResultsViewModel, (BrowserTab Tab, int Navigation)> _searchDestinations = [];
     private readonly SearchHistoryStore? _searchHistory;
     private readonly AppSettings _settings;
+    private readonly SettingsViewModel _preferences;
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
@@ -125,6 +126,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     internal MainWindowViewModel(
         AppSettings settings,
+        SettingsViewModel preferences,
         InvestigationStore investigations,
         RegistryService registry,
         Func<RegistryLocation, BrowserViewModel> createBrowser,
@@ -137,6 +139,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     {
         this._logger = logger;
         this._settings = settings;
+        this._preferences = preferences;
         this._searchHistory = searchHistory;
         this.InspectionHistory = inspectionHistory;
         this._investigations = investigations;
@@ -1105,7 +1108,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.IsClosing = true;
         try
         {
-            var tabLimit = this._settings.ConfirmCloseMultipleTabs ? Math.Max(1, this.OpenTabCount) : (int?)null;
+            var confirm = this.OpenTabCount > 1
+                ? await this._preferences.Model.ShouldConfirmCloseAsync()
+                : this._preferences.ConfirmCloseMultipleTabs;
+            var tabLimit = confirm ? Math.Max(1, this.OpenTabCount) : (int?)null;
             if (tabLimit is > 1 && !await confirmCloseTabs(tabLimit.Value))
             {
                 return false;
@@ -1166,6 +1172,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 {
                     throw new InvalidOperationException(AppStrings.MainWindowNotesChangedWhileClosingReview);
                 }
+            }
+
+            if (!await this._preferences.FlushForCloseAsync())
+            {
+                return false;
             }
 
             CheckDrafts();

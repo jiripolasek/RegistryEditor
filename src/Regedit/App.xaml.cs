@@ -38,8 +38,6 @@ public partial class App : Application
     private readonly JumpListService _jumpList;
     private readonly FavoritesStore _favorites;
     private AgentWorkspace? _agentChats;
-    private FileSystemWatcher? _settingsWatcher;
-    private int _settingsReloadPending;
     private int _servicesStopped;
 
     internal IEnumerable<MainWindow> MainWindows => this._windows.OfType<MainWindow>();
@@ -53,9 +51,8 @@ public partial class App : Application
 
     public App()
     {
-        var settings = AppSettings.Load();
-        AppLanguages.ApplyOverride(settings.Language);
-        this._services = AppServices.Configure(new WindowsJumpListBackend(), settings).BuildServiceProvider(true);
+        this._services = AppServices.Configure(new WindowsJumpListBackend()).BuildServiceProvider(true);
+        AppLanguages.ApplyOverride(this._services.GetRequiredService<AppPreferences>().Language);
         this._logger = this._services.GetRequiredService<ILogger<App>>();
         this._jumpList = this._services.GetRequiredService<JumpListService>();
         this._favorites = this._services.GetRequiredService<FavoritesStore>();
@@ -161,7 +158,9 @@ public partial class App : Application
 #endif
 
             this.CreateMainWindow(location, startupError).Activate();
-            this.WatchSharedSettings();
+            var dispatcher = DispatcherQueue.GetForCurrentThread();
+            this._services.GetRequiredService<SharedSettingsMonitor>()
+                .Start(reload => dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => reload()));
 #if !REGEDIT_UI_TESTS
             _ = this._jumpList.UpdateAsync();
 #endif
@@ -189,10 +188,10 @@ public partial class App : Application
         {
             var services = scope.ServiceProvider;
             window = new MainWindow(
-                services.GetRequiredService<ILogger<MainWindow>>(), services.GetRequiredService<AppSettings>(),
-                services.GetRequiredService<RegistryService>(), services.GetRequiredService<JournalViewModel>(), this._favorites,
-                services.GetRequiredService<SettingsViewModel>(), services.GetRequiredService<MainWindowViewModel>(),
-                services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location, startupError, empty, placement, position);
+                services.GetRequiredService<ILogger<MainWindow>>(), services.GetRequiredService<RegistryService>(),
+                services.GetRequiredService<JournalViewModel>(), this._favorites, services.GetRequiredService<SettingsViewModel>(),
+                services.GetRequiredService<MainWindowViewModel>(), services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location,
+                startupError, empty, placement, position);
             this._windows.Add(window);
             window.ViewModel.Tabs.CollectionChanged += this.BrowserTabs_Changed;
             window.ViewModel.FlushAgentChats = () =>
@@ -296,58 +295,6 @@ public partial class App : Application
         return true;
     }
 
-    private void WatchSharedSettings()
-    {
-        var dispatcher = DispatcherQueue.GetForCurrentThread();
-        try
-        {
-            this._settingsWatcher = new FileSystemWatcher(AppSettings.Folder, Path.GetFileName(AppSettings.FilePath))
-            {
-                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite
-            };
-            this._settingsWatcher.Changed += QueueReload;
-            this._settingsWatcher.Created += QueueReload;
-            this._settingsWatcher.Renamed += QueueReload;
-            this._settingsWatcher.Error += QueueReload;
-            this._settingsWatcher.EnableRaisingEvents = true;
-            this.ReloadSharedSettings();
-        }
-        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
-        {
-            this._settingsWatcher?.Dispose();
-            this._settingsWatcher = null;
-            this._logger.LogFailure(LogLevel.Warning, "Watch shared settings", ex);
-        }
-
-        void QueueReload(object? sender, EventArgs args)
-        {
-            if (Interlocked.Exchange(ref this._settingsReloadPending, 1) == 0)
-            {
-                dispatcher.TryEnqueue(
-                    DispatcherQueuePriority.Low, () =>
-                    {
-                        Interlocked.Exchange(ref this._settingsReloadPending, 0);
-                        this.ReloadSharedSettings();
-                    });
-            }
-        }
-    }
-
-    private void ReloadSharedSettings()
-    {
-        if (Volatile.Read(ref this._servicesStopped) == 0 && File.Exists(AppSettings.FilePath))
-        {
-            var settings = AppSettings.Load();
-            this._favorites.Reload(settings);
-            foreach (var window in this.MainWindows)
-            {
-                window.Preferences.ReloadLanguage(settings);
-                window.Preferences.ReloadCloseConfirmation(settings);
-                window.Preferences.ReloadAgentChatControls(settings);
-            }
-        }
-    }
-
 #if !REGEDIT_UI_TESTS
     private void UpdateJumpListFavorites(object? sender, EventArgs args) => _ = this._jumpList.UpdateAsync();
 #endif
@@ -360,7 +307,6 @@ public partial class App : Application
         }
 
         this._logger.LogInformation("Registry Editor stopped");
-        this._settingsWatcher?.Dispose();
         this.AgentSources?.Dispose();
         this._agentChats?.Dispose();
 #if !REGEDIT_UI_TESTS

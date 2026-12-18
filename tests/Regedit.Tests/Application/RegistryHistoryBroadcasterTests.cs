@@ -159,7 +159,7 @@ internal static class RegistryHistoryBroadcasterTests
     {
         var settings = new AppSettings();
         return new MainWindowViewModel(
-            settings, new InvestigationStore(settings, () => { }), registry,
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
             location => new BrowserViewModel(registry, location, new RegistryEntryClipboard(), historyBroadcaster: history),
             NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings), history);
     }

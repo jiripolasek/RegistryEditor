@@ -65,8 +65,8 @@ internal static class SearchResultNavigationTests
         check(first.SelectNext() is null, "A closed result set cannot advance its selection");
 
         var shell = new MainWindowViewModel(
-            settings, store, registry, target => new BrowserViewModel(registry, target), NullLogger<MainWindowViewModel>.Instance,
-            NotesStoreTests.CreateStore(settings));
+            settings, SettingsViewModelTests.CreateForWindow(settings), store, registry, target => new BrowserViewModel(registry, target),
+            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
         try
         {
             var browser = shell.OpenBrowser(root);
@@ -103,16 +103,15 @@ internal static class SearchResultNavigationTests
             await shell.FindNextResultCommand.ExecuteAsync(null);
             check(focusRequests == 2, "Closing the final result set makes F3 request search focus");
 
-            var malformed = RegistrySearchMatch.ForEmbeddedNulKey(root,
-                new EmbeddedNulKey(@"Sibling\0Tail", root.Address + @"\Sibling\0Tail"));
+            var malformed = RegistrySearchMatch.ForEmbeddedNulKey(
+                root, new EmbeddedNulKey(@"Sibling\0Tail", root.Address + @"\Sibling\0Tail"));
             var opened = 0;
             var anomalies = new SearchResultsViewModel(
                 new SavedSearch("Anomalies", [root], new SearchOptions(string.Empty) { FindAnomalies = true }), store,
                 (_, _) => throw new InvalidOperationException("F3 must not restart the scan"), (_, _) => opened++);
             var findings = new[]
             {
-                new InvestigationRow(malformed),
-                new InvestigationRow(RegistrySearch.FindValueNameAnomaly(root, "Sibling\0Tail")!)
+                new InvestigationRow(malformed), new InvestigationRow(RegistrySearch.FindValueNameAnomaly(root, "Sibling\0Tail")!)
             };
             anomalies.Rows.ReplaceAll(findings);
             shell.SelectBottomTab(anomalies);
@@ -124,8 +123,13 @@ internal static class SearchResultNavigationTests
                 await anomalies.OpenCommand.ExecuteAsync(null);
                 anomalies.OpenNewTabCommand.Execute(null);
                 anomalies.OpenInBackgroundCommand.Execute(finding);
-                check(anomalies.Selected is [var row] && row == finding && cannotOpen && opened == 0
-                      && browser.Browser.NavigationVersion == navigation && browser.Browser.Status.Contains(finding.Subtitle),
+                check(
+                    anomalies.Selected is [var row]
+                    && row == finding
+                    && cannotOpen
+                    && opened == 0
+                    && browser.Browser.NavigationVersion == navigation
+                    && browser.Browser.Status.Contains(finding.Subtitle),
                     "F3 reveals " + finding.Subtitle + " and Open commands cannot navigate through a truncated name");
             }
         }
@@ -150,8 +154,8 @@ internal static class SearchResultNavigationTests
         var settings = new AppSettings();
         var store = new InvestigationStore(settings, () => { });
         var shell = new MainWindowViewModel(
-            settings, store, registry, target => new BrowserViewModel(registry, target), NullLogger<MainWindowViewModel>.Instance,
-            NotesStoreTests.CreateStore(settings));
+            settings, SettingsViewModelTests.CreateForWindow(settings), store, registry, target => new BrowserViewModel(registry, target),
+            NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
         try
         {
             var original = shell.OpenBrowser(root.Parent!);

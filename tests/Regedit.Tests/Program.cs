@@ -146,7 +146,7 @@ AddAsync("network-registry-native", () => NetworkRegistryNativeTests.RunAsync(Ch
 Add("layout-state", () => LayoutStateTests.Run(Check));
 Add("caption-layout", () => CaptionLayoutTests.Run(Check));
 Add("column-layout", () => ColumnLayoutTests.Run(Check));
-Add("column-layout-settings", () => ColumnLayoutSettingsTests.Run(Check));
+AddAsync("column-layout-settings", () => ColumnLayoutSettingsTests.RunAsync(Check));
 Add("range-observable-collection", () => RangeObservableCollectionTests.Run(Check, Throws<InvalidOperationException>));
 Add("registry-print-pagination", () => RegistryPrintPaginationTests.Run(Check));
 
@@ -233,8 +233,10 @@ Add(
 Add("favorite-folder", () => FavoriteFolderTests.Run(Check, Throws<ArgumentException>));
 Add("tool-presentation", () => ToolPresentationTests.Run(Check, Throws<ArgumentException>));
 AddAsync("settings-view-model", () => SettingsViewModelTests.RunAsync(Check));
+AddAsync("preference-writer", () => PreferenceWriterTests.RunAsync(Check));
+AddAsync("shared-settings-monitor", () => SharedSettingsMonitorTests.RunAsync(Check));
 Add("monospace-font", () => MonospaceFontTests.Run(Check));
-Add("web-search", () => WebSearchTests.Run(Check));
+AddAsync("web-search", () => WebSearchTests.RunAsync(Check));
 Add("journal-persistence", () => JournalPersistenceTests.Run(Check, args.Contains("--registry")));
 AddAsync("journal-lock", () => JournalLockTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("journal-history", () => JournalHistoryTests.RunAsync(Check, args.Contains("--registry")));
@@ -245,7 +247,7 @@ if (args.Contains("--registry"))
 }
 
 Add("settings", () => SettingsTests.Run(Check));
-Add("registry-file-editor-settings", () => RegistryFileEditorSettingsTests.Run(Check));
+AddAsync("registry-file-editor-settings", () => RegistryFileEditorSettingsTests.RunAsync(Check));
 AddAsync("settings-concurrency", () => SettingsConcurrencyTests.RunAsync(Check));
 Add("journal-security", () => JournalSecurityTests.Run(Check));
 Add(

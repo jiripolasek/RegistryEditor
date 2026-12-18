@@ -4,13 +4,14 @@
 
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Persistence;
+using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class RegistryFileEditorSettingsTests
 {
-    internal static void Run(Action<bool, string> check)
+    internal static async Task RunAsync(Action<bool, string> check)
     {
         var directory = Directory.CreateTempSubdirectory("RegeditEditorSettings.");
         try
@@ -24,13 +25,15 @@ internal static class RegistryFileEditorSettingsTests
 
             var savedProperties = new List<string>();
             var writes = 0;
-            var model = new SettingsViewModel(
-                settings, change =>
+            using var writer = new PreferenceWriter(
+                settings, (current, snapshot) =>
                 {
+                    var result = current.SavePreferences(snapshot, path);
                     writes++;
-                    settings.UpdatePreferences(change, path);
+                    return result;
                 });
-            model.PreferenceSaved += savedProperties.Add;
+            using var model = new SettingsViewModel(new AppPreferences(writer), settings);
+            model.PreferencesChanged += savedProperties.AddRange;
             model.EditorLayoutIndex = model.EditorLayoutIndex;
             model.EditorFontFamily = model.EditorFontFamily;
             model.EditorFontSize = model.EditorFontSize;
@@ -41,28 +44,24 @@ internal static class RegistryFileEditorSettingsTests
             model.EditorLayoutIndex = 3;
             model.EditorFontFamily = "  Courier New  ";
             model.EditorFontSize = 17.5;
+            await model.Model.FlushAsync();
             var loaded = AppSettings.Load(path);
             check(
                 loaded.RegistryFileLayout == RegistryFileLayout.AllChanges && loaded.EditorFont == new RegistryFont("Courier New", 17.5),
                 "Editor view, trimmed family, and fractional point size round-trip through settings");
             check(
                 savedProperties.SequenceEqual(
-                    new[] { nameof(model.EditorLayoutIndex), nameof(model.EditorFontFamily), nameof(model.EditorFontSize) }),
-                "Editor preference changes notify the host once per saved change");
+                    [nameof(AppPreferences.RegistryFileLayout), nameof(AppPreferences.EditorFont), nameof(AppPreferences.EditorFont)]),
+                "Editor preference changes notify the host once per edit");
 
             var saved = File.ReadAllBytes(path);
 
-            void Reject(Action<AppSettings> change, string label)
+            void Reject(PreferenceSnapshot change, string label)
             {
                 var rejected = false;
                 try
                 {
-                    settings.UpdatePreferences(
-                        value =>
-                        {
-                            value.Theme = "Light";
-                            change(value);
-                        }, path);
+                    settings.SavePreferences(change with { Theme = "Light" }, path);
                 }
                 catch (ArgumentException)
                 {
@@ -78,16 +77,16 @@ internal static class RegistryFileEditorSettingsTests
             }
 
             Reject(
-                value => value.RegistryFileLayout = (RegistryFileLayout)99,
+                settings.CapturePreferences() with { RegistryFileLayout = (RegistryFileLayout)99 },
                 "An invalid editor view restores all preferences and leaves the saved file intact");
             Reject(
-                value => value.EditorFont = new RegistryFont(" ", 11),
+                settings.CapturePreferences() with { EditorFont = new RegistryFont(" ", 11) },
                 "A blank editor font restores all preferences and leaves the saved file intact");
-            Reject(value => value.EditorFont = null!, "A missing editor font cannot be saved");
+            Reject(settings.CapturePreferences() with { EditorFont = null! }, "A missing editor font cannot be saved");
             foreach (var size in new[] { double.NaN, double.PositiveInfinity, 7, 33 })
             {
                 Reject(
-                    value => value.EditorFont = new RegistryFont("Consolas", size),
+                    settings.CapturePreferences() with { EditorFont = new RegistryFont("Consolas", size) },
                     $"Invalid editor size {size} does not change accepted preferences");
             }
 
@@ -98,8 +97,8 @@ internal static class RegistryFileEditorSettingsTests
 
             var first = AppSettings.Load(path);
             var second = AppSettings.Load(path);
-            first.UpdatePreferences(value => value.EditorFont = new RegistryFont("Consolas", 19), path);
-            second.UpdatePreferences(value => value.RegistryFileLayout = RegistryFileLayout.Editor, path);
+            first.SavePreferences(first.CapturePreferences() with { EditorFont = new RegistryFont("Consolas", 19) }, path);
+            second.SavePreferences(second.CapturePreferences() with { RegistryFileLayout = RegistryFileLayout.Editor }, path);
             loaded = AppSettings.Load(path);
             check(
                 loaded.EditorFont == new RegistryFont("Consolas", 19) && loaded.RegistryFileLayout == RegistryFileLayout.Editor,
@@ -111,11 +110,10 @@ internal static class RegistryFileEditorSettingsTests
             {
                 try
                 {
-                    loaded.UpdatePreferences(
-                        value =>
+                    loaded.SavePreferences(
+                        loaded.CapturePreferences() with
                         {
-                            value.RegistryFileLayout = RegistryFileLayout.Split;
-                            value.EditorFont = new RegistryFont("Arial", 22);
+                            RegistryFileLayout = RegistryFileLayout.Split, EditorFont = new RegistryFont("Arial", 22)
                         }, path);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -719,7 +719,7 @@ function Activate-Editor {
     [UxTestWindow]::RequireForeground()
 }
 function Restart-Editor {
-    if (-not $appProcess.HasExited) {
+    if ($appProcess -and -not $appProcess.HasExited) {
         $appProcess.CloseMainWindow() | Out-Null
         if (-not $appProcess.WaitForExit(15000)) { throw 'The editor did not save its layout and close.' }
     }
@@ -793,6 +793,67 @@ try {
         } finally {
             if (-not $cleanProcess.HasExited) { $cleanProcess.Kill(); $cleanProcess.WaitForExit() }
             $cleanProcess.Dispose()
+        }
+    }
+
+    Test-Ui 'Recovering unreadable settings with a theme change still saves the session on close' {
+        [IO.File]::WriteAllText($settingsFile, '{')
+        Restart-Editor
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
+        Wait-Ui {
+            $content = [IO.File]::ReadAllText($settingsFile)
+            $content -ne '{' -and ($content | ConvertFrom-Json).Theme -eq 'Dark'
+        }
+        if (-not $appProcess.CloseMainWindow() -or -not $appProcess.WaitForExit(15000)) {
+            throw 'The editor could not close after repairing the settings file.'
+        }
+        $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        $backups = @(Get-ChildItem -LiteralPath $dataFolder -Filter 'settings.json.unreadable.*')
+        if ($saved.Theme -ne 'Dark' -or -not $saved.WindowSessions[0].Tabs.Count -or
+            $backups.Count -ne 1 -or [IO.File]::ReadAllText($backups[0].FullName) -ne '{') {
+            throw 'Recovery must keep the original file, selected theme and saved tabs.'
+        }
+    }
+
+    Test-Ui 'Closing a single tab after a locked startup preserves the existing session' {
+        [IO.File]::WriteAllText($settingsFile, '{"Theme":"Dark","Tabs":[{"Address":"HKLM"}]}')
+        $backups = @(Get-ChildItem -LiteralPath $dataFolder -Filter 'settings.json.unreadable.*').Count
+        $locked = [IO.File]::Open($settingsFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+        try {
+            Restart-Editor
+        } finally {
+            $locked.Dispose()
+        }
+
+        if (-not $appProcess.CloseMainWindow() -or -not $appProcess.WaitForExit(15000)) {
+            throw 'The window could not close after the settings lock was released.'
+        }
+        $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        $addresses = @($saved.Tabs | ForEach-Object { $_.Address })
+        if ($saved.Theme -ne 'Dark' -or $addresses.Count -ne 2 -or $addresses -notcontains 'HKLM' -or
+            $addresses -notcontains 'HKEY_CURRENT_USER' -or
+            @(Get-ChildItem -LiteralPath $dataFolder -Filter 'settings.json.unreadable.*').Count -ne $backups) {
+            throw "Unexpected profile after unlock. Theme $($saved.Theme), tabs $($addresses -join ', '), previous backup count $backups."
+        }
+    }
+
+    Test-Ui 'An external settings repair lets the original window close' {
+        [IO.File]::WriteAllText($settingsFile, '{')
+        Restart-Editor
+        $backups = @(Get-ChildItem -LiteralPath $dataFolder -Filter 'settings.json.unreadable.*').Count
+        Wait-Ui { param($items) $items.name -contains 'Search registry' }
+        [IO.File]::WriteAllText("$settingsFile.external", '{"Theme":"Light","ShowSearchBox":false}')
+        [IO.File]::Move("$settingsFile.external", $settingsFile, $true)
+        Wait-Ui { param($items) $items.name -contains 'Registry keys and values' -and $items.name -notcontains 'Search registry' }
+        if (-not $appProcess.CloseMainWindow() -or -not $appProcess.WaitForExit(15000)) {
+            throw 'The window could not close after an external repair.'
+        }
+        $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        if ($saved.Theme -ne 'Light' -or $saved.ShowSearchBox -or $saved.Tabs.Count -ne 1 -or
+            @(Get-ChildItem -LiteralPath $dataFolder -Filter 'settings.json.unreadable.*').Count -ne $backups) {
+            throw 'Closing must keep the external repair and save the current session without a new backup.'
         }
     }
 
@@ -7782,6 +7843,72 @@ try {
         [UxTestWindow]::TargetWindow = [IntPtr]$Window
     }
 
+    Test-Ui 'Settings synchronize between open windows and separate instances' {
+        function Assert-SearchBoxSwitch([string] $Expected, [long] $Window) {
+            $state = Ui @('get-property', 'ShowSearchBoxSwitch', '--property', 'ToggleState', '--json') -Window $Window | ConvertFrom-Json
+            if (($state.properties.ToggleState -replace '^ToggleState_', '') -ne $Expected) {
+                throw "Expected the separate search box switch to be $Expected, got $($state.properties.ToggleState)."
+            }
+        }
+
+        $source = $mainWindow
+        $other = 0
+        $instance = $null
+        try {
+            Browser
+            Open-Menu 'New tab'
+            Go-ToKey "$address\Child"
+            Move-Tab (Pick 'TabItem' 'Child' -All).selector
+            $other = Wait-TestEditorWindow @($source)
+            Wait-Ui { param($items) $items.name -contains 'Search registry' } -Window $other
+
+            Open-Menu 'Settings'
+            Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-off') | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'Registry keys and values' -and $items.name -notcontains 'Search registry' } -Window $other
+
+            Use-TestEditorWindow $other
+            Open-Menu 'Settings'
+            Assert-SearchBoxSwitch 'Off' $other
+            Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-on') | Out-Null
+            Assert-SearchBoxSwitch 'On' $source
+            Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowSearchBox -eq $true }
+
+            Use-TestEditorWindow $source
+            Browser
+            Wait-Ui { param($items) $items.name -contains 'Search registry' }
+
+            # Use the same explicit address and isolated profile as the first process.
+            $instance = [Diagnostics.Process]::Start($start)
+            Invoke-WinAppChecked @('ui', 'wait-for', 'ToolsButton', '-a', "$($instance.Id)", '-t', '30000') | Out-Null
+            Assert-UiTestProcess $instance.Id -SandboxRun $SandboxRun
+            Assert-AppSid $instance.Id
+            $instance.Refresh()
+            $external = [long]$instance.MainWindowHandle
+            if (-not $external) { throw 'The separate instance has no main window.' }
+            Wait-Ui { param($items) $items.name -contains 'Search registry' } -Window $external
+            Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-off') -Window $other | Out-Null
+            Use-TestEditorWindow $external
+            Wait-Ui { param($items) $items.name -contains 'Registry keys and values' -and $items.name -notcontains 'Search registry' }
+            Set-TestWindowForeground
+            Ui @('send-keys', 'ctrl+,', '--via', 'send-input') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+            Assert-SearchBoxSwitch 'Off' $external
+            Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-on') | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'Search registry' } -Window $source
+            Assert-SearchBoxSwitch 'On' $other
+        } finally {
+            Use-TestEditorWindow $source
+            if ($other) { [UxTestWindow]::CloseWindow($other) }
+            if ($instance) {
+                if (-not $instance.HasExited) {
+                    $null = $instance.CloseMainWindow()
+                    if (-not $instance.WaitForExit(15000)) { $instance.Kill(); $instance.WaitForExit() }
+                }
+                $instance.Dispose()
+            }
+        }
+    }
+
     Test-Ui 'Favorites pops out into the full shell and shares live bookmarks' {
         function Invoke-FavoritesTestMenu([string] $Name) {
             $menu = Read-ContextMenu $Name
@@ -7882,6 +8009,32 @@ try {
         } finally {
             Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
             Use-TestEditorWindow $source
+        }
+    }
+
+    Test-Ui 'Moving Notes into an existing window reloads the saved text' {
+        $destination = 0
+        try {
+            Browser
+            Open-Menu 'New tab'
+            Go-ToKey "$address\Child"
+            Move-Tab (Pick 'TabItem' 'Child' -All).selector
+            $destination = Wait-TestEditorWindow @($mainWindow)
+            Wait-Ui { param($items) $items.name -contains 'Registry keys and values' } -Window $destination
+
+            Browser
+            Press 'Notes for this key'
+            Wait-Ui { param($items) $items.automationId -contains 'NoteEditor' }
+            Fill 'Local note' 'Edited after the destination opened'
+            Ui @('invoke', 'ExpandToolButton', '--action', 'invoke') | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'Notes' -and $items.automationId -contains 'NoteEditor' }
+            Move-Tab (Pick 'TabItem' 'Notes' -All).selector 'Child (Window 2)'
+            Wait-Ui { param($items) $items.automationId -contains 'NoteEditor' } -Window $destination
+            if ((Pick 'Edit' 'Local note' -Window $destination).value -ne 'Edited after the destination opened') {
+                throw 'The destination kept its earlier copy of the note.'
+            }
+        } finally {
+            if ($destination) { [UxTestWindow]::CloseWindow($destination) }
         }
     }
 

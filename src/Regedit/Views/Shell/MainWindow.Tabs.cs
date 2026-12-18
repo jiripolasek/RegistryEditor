@@ -6,7 +6,6 @@ using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
-using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.ViewModels.Tools;
 using JPSoftworks.Regedit.Views.Pages;
@@ -206,7 +205,7 @@ public sealed partial class MainWindow
                     return;
                 }
 
-                destination?.ViewModel.NoteStore.ReloadSavedNotes(AppSettings.Load());
+                destination?.ViewModel.NoteStore.ReloadSavedNotes();
             }
 
             destination ??= this.CreateTabWindow(newWindowPosition);

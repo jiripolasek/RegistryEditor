@@ -13,7 +13,6 @@ using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Infrastructure.Collections;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
-using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 
 namespace JPSoftworks.Regedit.ViewModels.Browser;
@@ -51,7 +50,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     private readonly RegistryEntryClipboard _clipboard;
     private readonly FavoritesStore? _favorites;
     private readonly NotesStore? _notes;
-    private readonly SettingsViewModel? _preferences;
+    private readonly AppPreferences? _preferences;
     private readonly Action<Uri> _launchWebSearch;
     private readonly Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot> _readSnapshot;
     private readonly RegistryHistoryBroadcaster? _historyBroadcaster;
@@ -251,8 +250,7 @@ public sealed partial class BrowserViewModel : ObservableObject
         RegistryLocation initial,
         RegistryEntryClipboard clipboard,
         FavoritesStore? favorites = null,
-        AppSettings? settings = null,
-        SettingsViewModel? preferences = null,
+        AppPreferences? preferences = null,
         Action<Uri>? launchWebSearch = null,
         RegistryHistoryBroadcaster? historyBroadcaster = null,
         InspectionHistoryStore? inspectionHistory = null,
@@ -267,9 +265,9 @@ public sealed partial class BrowserViewModel : ObservableObject
         this._historyBroadcaster = historyBroadcaster;
         this._inspectionHistory = inspectionHistory;
         this._launchWebSearch = launchWebSearch ?? (uri => Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }));
-        if (settings is not null)
+        if (preferences is not null)
         {
-            this._columns = settings.ListColumns;
+            this._columns = preferences.ListColumns;
             if (!this._columns.Contains(this.SortColumn))
             {
                 this.SortColumn = this._columns[0];

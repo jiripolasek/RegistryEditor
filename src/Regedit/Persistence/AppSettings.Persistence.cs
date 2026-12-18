@@ -18,6 +18,16 @@ namespace JPSoftworks.Regedit.Persistence;
 
 internal sealed record NoteScopeMove(KeyNote Source, KeyNote? SavedSource, KeyNote Destination);
 
+internal sealed record PreferenceSaveResult(
+    PreferenceSnapshot Saved,
+    IReadOnlyDictionary<string, Exception> Errors,
+    bool PreviousContentMatched = false);
+
+internal sealed class SettingsConflictException(string key) : IOException(string.Format(AppStrings.SettingsConflict, key))
+{
+    internal string Key { get; } = key;
+}
+
 public sealed partial class AppSettings
 {
     private const int RecentSearchLimit = 20;
@@ -29,32 +39,13 @@ public sealed partial class AppSettings
     private SavedWindowSession[] _sessions = [];
     private WindowLayout? _windowLayout;
 
+    // A failed read can retain damaged text for the backup check, never for the read cache.
+    internal string? LoadedContent => this._failure is null ? this._loadedContent : null;
+
     internal void UpdateNotesBaseline(List<KeyNote> notes)
     {
         this.Notes = notes;
         this._baseline[nameof(this.Notes)] = JsonSerializer.SerializeToNode(notes, SettingsJsonContext.Default.ListKeyNote);
-    }
-
-    internal void ReloadLanguage(string? language)
-    {
-        this.Language = language;
-        this._baseline[nameof(this.Language)] = language;
-    }
-
-    internal void ReloadCloseConfirmation(bool enabled)
-    {
-        this.ConfirmCloseMultipleTabs = enabled;
-        this._baseline[nameof(this.ConfirmCloseMultipleTabs)] = enabled;
-    }
-
-    internal void ReloadAgentChatControls(bool sendOnEnter, AgentChatShortcut? shortcut)
-    {
-        this.AgentChatSendOnEnter = sendOnEnter;
-        this.AgentChatShortcut = shortcut;
-        this._baseline[nameof(this.AgentChatSendOnEnter)] = sendOnEnter;
-        this._baseline[nameof(this.AgentChatShortcut)] = shortcut is { } binding
-            ? JsonSerializer.SerializeToNode(binding, SettingsJsonContext.Default.AgentChatShortcut)
-            : null;
     }
 
     private JsonObject Capture()
@@ -80,6 +71,41 @@ public sealed partial class AppSettings
         using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    // A close decision needs only this flag. It cannot certify recovery of the rest of the profile.
+    internal static bool? ReadCloseConfirmation(string filePath, string? knownContent)
+    {
+        try
+        {
+            var content = ReadSettingsFile(filePath);
+            if (content == knownContent)
+            {
+                return null;
+            }
+
+            using var document = JsonDocument.Parse(content);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            if (!document.RootElement.TryGetProperty(nameof(ConfirmCloseMultipleTabs), out var value))
+            {
+                return false;
+            }
+
+            return value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => null
+            };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
     }
 
     private static SavedSettings? ReadSavedSettings(string text)
@@ -152,12 +178,13 @@ public sealed partial class AppSettings
         return queries.Where(query => !string.IsNullOrWhiteSpace(query)).Distinct(StringComparer.Ordinal).Take(RecentSearchLimit).ToArray();
     }
 
-    private void SaveCore(
+    private (SavedSettings Document, bool PreviousContentMatched) SaveCore(
         string filePath,
         bool captureSession = false,
         bool replaceRestored = true,
         string? recentSearch = null,
-        NoteScopeMove? noteMove = null)
+        NoteScopeMove? noteMove = null,
+        Dictionary<string, Exception>? preferenceConflicts = null)
     {
         var local = this.Capture();
         var sessions = this._sessions;
@@ -175,19 +202,27 @@ public sealed partial class AppSettings
         ValidateSaved(local.Deserialize(SettingsJsonContext.Default.SavedSettings)!);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(filePath))!);
         using var lease = ProfileFileLock.Acquire(filePath + ".lock", AppStrings.AppSettingsAnotherWindowSavingSettingsTry);
-        if (this._loadedContent is not null && !File.Exists(filePath))
+        var loader = this._failure?.Loader;
+        var failuresAtStart = loader?.BeginRead() ?? 0;
+        var current = Load(filePath);
+        if ((this._loadedContent is not null || this._failure is not null) && current._loadedContent is null && current.LoadError is null)
         {
             throw Conflict(AppStrings.SettingsFileWasRemoved);
         }
 
-        var current = Load(filePath);
-        if (this._preserveUnreadableFile && current._loadedContent != this._loadedContent)
+        var unchanged = current._loadedContent == this._loadedContent;
+        if (this.LoadError is not null && current.LoadError is null && (captureSession || this._loadedContent is null))
+        {
+            // Unlocking a file need not trigger the watcher. The validated read under the
+            // file lock lets the window merge its session without resetting the profile.
+            loader?.Resolve(failuresAtStart);
+        }
+        else if (this.LoadError is not null && (!unchanged || this._loadedContent is null))
         {
             throw Conflict(AppStrings.UnreadableSettingsFileChanged);
         }
 
-        if (current.LoadError is not null
-            && !(this._preserveUnreadableFile && this._loadedContent is not null && current._loadedContent == this._loadedContent))
+        if (current.LoadError is not null && this.LoadError is null)
         {
             throw new IOException(string.Format(AppStrings.AppSettingsCurrentSettingsFileCannotBeFormat, current.LoadError));
         }
@@ -201,6 +236,7 @@ public sealed partial class AppSettings
 
         var latest = current.LoadError is null ? current.Capture() : this._baseline;
         var merged = new JsonObject();
+        var hasChanges = false;
         foreach (var (name, value) in local)
         {
             if (name == "Tabs")
@@ -208,7 +244,20 @@ public sealed partial class AppSettings
                 continue;
             }
 
-            merged[name] = MergeValue(name, this._baseline[name], value, latest[name])?.DeepClone();
+            JsonNode? result;
+            try
+            {
+                result = MergeValue(name, this._baseline[name], value, latest[name]);
+            }
+            catch (SettingsConflictException ex) when (preferenceConflicts is not null && Preference.IsShared(ex.Key))
+            {
+                // Preserve the winning value and commit independent preferences under this same file lock.
+                preferenceConflicts.Add(name, ex);
+                result = latest[name];
+            }
+
+            hasChanges |= preferenceConflicts is not null && !JsonNode.DeepEquals(result, latest[name]);
+            merged[name] = result?.DeepClone();
         }
 
         if (recentSearch is not null)
@@ -228,12 +277,19 @@ public sealed partial class AppSettings
             throw new IOException(string.Format(AppStrings.AppSettingsCombinedSettingsWouldBeInvalidFormat, ex.Message), ex);
         }
 
+        if (preferenceConflicts is { Count: > 0 } && !hasChanges)
+        {
+            this._loadedContent = current._loadedContent;
+            this._failure = null;
+            return (saved, unchanged);
+        }
+
         var text = JsonSerializer.Serialize(saved, SettingsJsonContext.Default.SavedSettings);
         var temporary = filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             File.WriteAllText(temporary, text);
-            if (this._preserveUnreadableFile && File.Exists(filePath))
+            if (current.LoadError is not null)
             {
                 File.Copy(filePath, filePath + ".unreadable." + Guid.NewGuid().ToString("N"));
             }
@@ -264,7 +320,9 @@ public sealed partial class AppSettings
             this._baseline = local;
             this._sessions = sessions;
             this._loadedContent = text;
-            this._preserveUnreadableFile = false;
+            loader?.Resolve(failuresAtStart);
+            this._failure = null;
+            return (saved, unchanged);
         }
         finally
         {
@@ -308,7 +366,7 @@ public sealed partial class AppSettings
             return MergeItems(name, original, changed, latest);
         }
 
-        throw Conflict(name);
+        throw new SettingsConflictException(name);
     }
 
     private static JsonArray MergeItems(string name, JsonArray before, JsonArray local, JsonArray current)
@@ -333,7 +391,7 @@ public sealed partial class AppSettings
                         item["Location"]!["SubKey"]!.GetValue<string>().ToUpperInvariant(),
                         item["ValueName"]?.GetValue<string>().ToUpperInvariant(), item["MatchRule"] is null ? null : "Rule"
                     }, SettingsJsonContext.Default.StringArray),
-                _ => throw Conflict(name)
+                _ => throw new SettingsConflictException(name)
             };
         }
 
@@ -458,7 +516,6 @@ public sealed partial class AppSettings
 
     [JsonSourceGenerationOptions(WriteIndented = true, IgnoreReadOnlyProperties = true)]
     [JsonSerializable(typeof(SavedSettings))]
-    [JsonSerializable(typeof(AgentChatShortcut))]
     [JsonSerializable(typeof(string[]))]
     private sealed partial class SettingsJsonContext : JsonSerializerContext;
 }

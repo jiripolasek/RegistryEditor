@@ -115,8 +115,10 @@ public sealed partial class AppSettings
 
     internal AgentChatShortcut? AgentChatShortcut { get; set; }
 
-    internal AgentChatShortcut EffectiveAgentChatShortcut =>
-        this.AgentChatShortcut ?? new AgentChatShortcut(ConsoleKey.J, ConsoleModifiers.Control | ConsoleModifiers.Shift);
+    internal static AgentChatShortcut DefaultAgentChatShortcut { get; } = new(
+        ConsoleKey.J, ConsoleModifiers.Control | ConsoleModifiers.Shift);
+
+    internal AgentChatShortcut EffectiveAgentChatShortcut => this.AgentChatShortcut ?? DefaultAgentChatShortcut;
 
     public bool ShowBackButton { get; set; } = true;
 
@@ -138,10 +140,7 @@ public sealed partial class AppSettings
 
     internal RegistrySortColumn[] ListColumns { get; set; } = RegistryColumns.Defaults();
 
-    /// <summary>
-    ///     Saved column layouts keyed by list id. Replace the dictionary instead of mutating it so a failed save can roll
-    ///     back to the previous instance.
-    /// </summary>
+    /// <summary>Saved column layouts keyed by list id.</summary>
     internal IReadOnlyDictionary<string, ColumnLayout> ColumnLayouts { get; set; }
         = new Dictionary<string, ColumnLayout>(StringComparer.Ordinal);
 
@@ -164,9 +163,65 @@ public sealed partial class AppSettings
 
     public string SelectedTool { get; set; } = "Favorites";
 
-    public string? LoadError { get; private set; }
+    public string? LoadError => this._failure is { IsResolved: false } failure ? failure.Message : null;
 
-    private bool _preserveUnreadableFile;
+    private LoadFailure? _failure;
+
+    private sealed record LoadFailure(string Message, ProfileLoader? Loader, long Number)
+    {
+        internal bool IsResolved => this.Loader?.HasRecovered(this.Number) == true;
+    }
+
+    // A read can recover only failures already recorded when it started. Reads may finish
+    // out of order, so the last recovered failure can only move forward.
+    internal sealed class ProfileLoader(string filePath)
+    {
+        private readonly Lock _gate = new();
+        private long _lastFailure;
+        private long _recoveredThrough;
+
+        internal AppSettings Load()
+        {
+            return this.LoadIfChanged(null) ?? new AppSettings();
+        }
+
+        internal AppSettings? LoadIfChanged(string? knownContent)
+        {
+            return AppSettings.LoadIfChanged(filePath, knownContent, this);
+        }
+
+        internal long BeginRead()
+        {
+            lock (this._gate)
+            {
+                return this._lastFailure;
+            }
+        }
+
+        internal long RecordFailure()
+        {
+            lock (this._gate)
+            {
+                return ++this._lastFailure;
+            }
+        }
+
+        internal void Resolve(long through)
+        {
+            lock (this._gate)
+            {
+                this._recoveredThrough = Math.Max(this._recoveredThrough, through);
+            }
+        }
+
+        internal bool HasRecovered(long failure)
+        {
+            lock (this._gate)
+            {
+                return failure <= this._recoveredThrough;
+            }
+        }
+    }
 
     public AppSettings()
     {
@@ -180,18 +235,38 @@ public sealed partial class AppSettings
 
     internal static AppSettings Load(string filePath)
     {
-        var settings = new AppSettings();
+        return LoadIfChanged(filePath, null) ?? new AppSettings();
+    }
+
+    internal static AppSettings? LoadIfChanged(string filePath, string? knownContent)
+    {
+        return LoadIfChanged(filePath, knownContent, null);
+    }
+
+    private static AppSettings? LoadIfChanged(string filePath, string? knownContent, ProfileLoader? loader)
+    {
+        var failuresAtStart = loader?.BeginRead() ?? 0;
         if (!File.Exists(filePath))
         {
-            return settings;
+            return null;
         }
 
+        AppSettings? settings = null;
         try
         {
-            settings._loadedContent = ReadSettingsFile(filePath);
-            var saved = ReadSavedSettings(settings._loadedContent);
+            var content = ReadSettingsFile(filePath);
+            if (content == knownContent)
+            {
+                // The caller already validated these exact bytes.
+                loader?.Resolve(failuresAtStart);
+                return null;
+            }
+
+            settings = new AppSettings { _loadedContent = content };
+            var saved = ReadSavedSettings(content);
             if (saved is null)
             {
+                loader?.Resolve(failuresAtStart);
                 return settings;
             }
 
@@ -214,57 +289,9 @@ public sealed partial class AppSettings
             settings.Tabs = settings._sessions.SelectMany(session => session.Tabs)
                 .Select(tab => tab with { Layout = tab.Layout?.Normalize() }).ToList();
             settings._restoredSessionIds = settings._sessions.Select(session => session.Id).ToHashSet(StringComparer.Ordinal);
-            settings.Theme = saved.Theme is "Light" or "Dark" ? saved.Theme : "Default";
-            settings.Language = AppLanguages.Find(saved.Language)?.Name;
-            settings.Backdrop = saved.Backdrop == "Acrylic" ? "Acrylic" : "Mica";
-            settings.WebSearchUrl = RegistryWebSearch.IsValidTemplate(saved.WebSearchUrl)
-                ? saved.WebSearchUrl!.Trim()
-                : RegistryWebSearch.Bing;
+            settings.ApplySavedPreferences(saved);
             settings.HiddenJumpListFavorites = (saved.HiddenJumpListFavorites ?? []).Where(id => !string.IsNullOrWhiteSpace(id))
                 .ToHashSet(StringComparer.Ordinal);
-            settings.FontFamily = string.IsNullOrWhiteSpace(saved.FontFamily) ? "Segoe UI Variable" : saved.FontFamily;
-            settings.FontSize = double.IsFinite(saved.FontSize) ? Math.Clamp(saved.FontSize, 8, 32) : 14;
-            settings.ListRowPadding = double.IsFinite(saved.ListRowPadding) ? Math.Clamp(saved.ListRowPadding, 0, 10) : 3;
-            settings.DataFont
-                = saved.DataFont is { Family: { Length: > 0 }, Size: >= 8 and <= 32 } font && !string.IsNullOrWhiteSpace(font.Family)
-                    ? font with { Family = font.Family.Trim() }
-                    : null;
-            settings.EditorFont
-                = saved.EditorFont is { Family: { Length: > 0 }, Size: >= 8 and <= 32 } editorFont
-                  && !string.IsNullOrWhiteSpace(editorFont.Family)
-                    ? editorFont with { Family = editorFont.Family.Trim() }
-                    : DefaultEditorFont;
-            settings.RegistryFileLayout = Enum.IsDefined(saved.RegistryFileLayout) ? saved.RegistryFileLayout : RegistryFileLayout.Split;
-            settings.PowerShellPath = saved.PowerShellPath?.Trim() ?? string.Empty;
-            settings.OfferWindowsPowerShellFallback = saved.OfferWindowsPowerShellFallback;
-            settings.ExperimentalTerminalEnabled = saved.ExperimentalTerminalEnabled;
-            settings.TerminalFontFamily = string.IsNullOrWhiteSpace(saved.TerminalFontFamily)
-                ? DefaultTerminalFontFamily
-                : saved.TerminalFontFamily.Trim();
-            settings.TerminalFontSize = Math.Clamp(saved.TerminalFontSize, 8, 32);
-            settings.ShowListToolbar = saved.ShowListToolbar;
-            settings.PanelTabsAtBottom = saved.PanelTabsAtBottom;
-            settings.ConfirmCloseMultipleTabs = saved.ConfirmCloseMultipleTabs;
-            settings.AgentChatSendOnEnter = saved.AgentChatSendOnEnter;
-            settings.AgentChatShortcut = saved.AgentChatShortcut is { } shortcut && shortcut.ValidationError() is null ? shortcut : null;
-            settings.ToolbarButtons = saved.ToolbarButtons & ToolbarButtons.All;
-            settings.ShowFavoritesBar = saved.ShowFavoritesBar;
-            settings.OpenFavoritesMenu = saved.OpenFavoritesMenu;
-            settings.ShowBackButton = saved.ShowBackButton;
-            settings.ForwardButtonMode = Enum.IsDefined(saved.ForwardButtonMode) ? saved.ForwardButtonMode : DefaultForwardButtonMode;
-            settings.ShowUpButton = saved.ShowUpButton;
-            settings.ShowRefreshButton = saved.ShowRefreshButton;
-            settings.ShowSearchBox = saved.ShowSearchBox;
-            settings.ListColumns = RegistryColumns.FromNames(saved.ListColumns);
-            settings.ColumnLayouts = (saved.ColumnLayouts ?? [])
-                .Where(pair => !string.IsNullOrEmpty(pair.Key) && pair.Value?.Columns is not null).ToDictionary(
-                    pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-            settings.ShowStatusBar = saved.ShowStatusBar;
-            settings.AlwaysShowAddressAsText = saved.AlwaysShowAddressAsText;
-            settings.ShowKeysInList = saved.ShowKeysInList;
-            settings.ShowParentKeyInList = saved.ShowParentKeyInList;
-            settings.AutoSyncTree = saved.AutoSyncTree;
-            settings.ShowValuePreview = saved.ShowValuePreview;
             settings.ToolPanePinned = saved.ToolPanePinned;
             settings.ToolPaneWidth = double.IsFinite(saved.ToolPaneWidth) ? Math.Clamp(saved.ToolPaneWidth, 300, 680) : 360;
             settings.SelectedTool = WindowLayout.NormalizeSelectedTool(saved.SelectedTool);
@@ -298,11 +325,18 @@ public sealed partial class AppSettings
             }
 
             settings._baseline = settings.Capture();
+            loader?.Resolve(failuresAtStart);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
-            settings.LoadError = string.Format(AppStrings.SettingsReadError, ex.Message);
-            settings._preserveUnreadableFile = true;
+            // A validation failure can leave partially populated collections that cannot be saved.
+            var content = settings?._loadedContent;
+            settings = new AppSettings
+            {
+                _loadedContent = content,
+                _failure = new LoadFailure(
+                    string.Format(AppStrings.SettingsReadError, ex.Message), loader, loader?.RecordFailure() ?? 0)
+            };
         }
 
         return settings;
@@ -313,104 +347,85 @@ public sealed partial class AppSettings
         this.Save(FilePath);
     }
 
-    internal void UpdatePreferences(Action<AppSettings> change, string? filePath = null)
+    internal PreferenceSnapshot CapturePreferences()
     {
-        var previous = (this.Theme, this.FontFamily, this.FontSize, this.ShowStatusBar, this.ShowKeysInList, this.ShowParentKeyInList,
-            this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
-            this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode, this.ShowUpButton,
-            this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl, this.RegistryFileLayout,
-            this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
-            this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily, this.TerminalFontSize,
-            this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language);
+        return new PreferenceSnapshot(this);
+    }
+
+    // Favorites retain the loaded profile. The writer owns only the preference baseline and its own mutable collections.
+    internal AppSettings CreatePreferenceProfile(PreferenceSnapshot snapshot)
+    {
+        var profile = new AppSettings { _loadedContent = this._loadedContent, _failure = this._failure };
+        snapshot.CopyTo(profile);
+        profile._baseline = profile.Capture();
+        return profile;
+    }
+
+    private void ApplySavedPreferences(SavedSettings saved)
+    {
+        this.Theme = saved.Theme is "Light" or "Dark" ? saved.Theme : "Default";
+        this.Language = AppLanguages.Find(saved.Language)?.Name;
+        this.Backdrop = saved.Backdrop == "Acrylic" ? "Acrylic" : "Mica";
+        this.WebSearchUrl = RegistryWebSearch.IsValidTemplate(saved.WebSearchUrl) ? saved.WebSearchUrl!.Trim() : RegistryWebSearch.Bing;
+        this.FontFamily = string.IsNullOrWhiteSpace(saved.FontFamily) ? "Segoe UI Variable" : saved.FontFamily;
+        this.FontSize = double.IsFinite(saved.FontSize) ? Math.Clamp(saved.FontSize, 8, 32) : 14;
+        this.ListRowPadding = double.IsFinite(saved.ListRowPadding) ? Math.Clamp(saved.ListRowPadding, 0, 10) : 3;
+        this.DataFont = saved.DataFont is { Family: { Length: > 0 }, Size: >= 8 and <= 32 } font && !string.IsNullOrWhiteSpace(font.Family)
+            ? font with { Family = font.Family.Trim() }
+            : null;
+        this.EditorFont
+            = saved.EditorFont is { Family: { Length: > 0 }, Size: >= 8 and <= 32 } editorFont
+              && !string.IsNullOrWhiteSpace(editorFont.Family)
+                ? editorFont with { Family = editorFont.Family.Trim() }
+                : DefaultEditorFont;
+        this.RegistryFileLayout = Enum.IsDefined(saved.RegistryFileLayout) ? saved.RegistryFileLayout : RegistryFileLayout.Split;
+        this.PowerShellPath = saved.PowerShellPath?.Trim() ?? string.Empty;
+        this.OfferWindowsPowerShellFallback = saved.OfferWindowsPowerShellFallback;
+        this.ExperimentalTerminalEnabled = saved.ExperimentalTerminalEnabled;
+        this.TerminalFontFamily = string.IsNullOrWhiteSpace(saved.TerminalFontFamily)
+            ? DefaultTerminalFontFamily
+            : saved.TerminalFontFamily.Trim();
+        this.TerminalFontSize = Math.Clamp(saved.TerminalFontSize, 8, 32);
+        this.ShowListToolbar = saved.ShowListToolbar;
+        this.PanelTabsAtBottom = saved.PanelTabsAtBottom;
+        this.ConfirmCloseMultipleTabs = saved.ConfirmCloseMultipleTabs;
+        this.AgentChatSendOnEnter = saved.AgentChatSendOnEnter;
+        this.AgentChatShortcut = saved.AgentChatShortcut is { } shortcut && shortcut.ValidationError() is null ? shortcut : null;
+        this.ToolbarButtons = saved.ToolbarButtons & ToolbarButtons.All;
+        this.ShowFavoritesBar = saved.ShowFavoritesBar;
+        this.OpenFavoritesMenu = saved.OpenFavoritesMenu;
+        this.ShowBackButton = saved.ShowBackButton;
+        this.ForwardButtonMode = Enum.IsDefined(saved.ForwardButtonMode) ? saved.ForwardButtonMode : DefaultForwardButtonMode;
+        this.ShowUpButton = saved.ShowUpButton;
+        this.ShowRefreshButton = saved.ShowRefreshButton;
+        this.ShowSearchBox = saved.ShowSearchBox;
+        this.ListColumns = RegistryColumns.FromNames(saved.ListColumns);
+        this.ColumnLayouts = (saved.ColumnLayouts ?? []).Where(pair => !string.IsNullOrEmpty(pair.Key) && pair.Value?.Columns is not null)
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        this.ShowStatusBar = saved.ShowStatusBar;
+        this.AlwaysShowAddressAsText = saved.AlwaysShowAddressAsText;
+        this.ShowKeysInList = saved.ShowKeysInList;
+        this.ShowParentKeyInList = saved.ShowParentKeyInList;
+        this.AutoSyncTree = saved.AutoSyncTree;
+        this.ShowValuePreview = saved.ShowValuePreview;
+    }
+
+    internal PreferenceSaveResult SavePreferences(PreferenceSnapshot values, string filePath)
+    {
+        var validated = values.Validate();
+        var previous = this.CapturePreferences();
+        Dictionary<string, Exception> conflicts = new(StringComparer.Ordinal);
         try
         {
-            change(this);
-            if (this.Theme is not ("Default" or "Light" or "Dark"))
-            {
-                throw new ArgumentException(AppStrings.ChooseAnAppTheme);
-            }
-
-            if (this.Language is not null && AppLanguages.Find(this.Language)?.Name != this.Language)
-            {
-                throw new ArgumentException(AppStrings.ChooseAnAppLanguage);
-            }
-
-            if (this.Backdrop is not ("Mica" or "Acrylic"))
-            {
-                throw new ArgumentException(AppStrings.ChooseAWindowBackdrop);
-            }
-
-            if (string.IsNullOrWhiteSpace(this.FontFamily) || !double.IsFinite(this.FontSize) || this.FontSize is < 8 or > 32)
-            {
-                throw new ArgumentException(AppStrings.AppSettingsEnterFontFamilySizeBetween);
-            }
-
-            if (this.DataFont is { } dataFont)
-            {
-                if (string.IsNullOrWhiteSpace(dataFont.Family) || !double.IsFinite(dataFont.Size) || dataFont.Size is < 8 or > 32)
-                {
-                    throw new ArgumentException(AppStrings.AppSettingsEnterDataColumnFontFamily);
-                }
-
-                this.DataFont = dataFont with { Family = dataFont.Family.Trim() };
-            }
-
-            if (!Enum.IsDefined(this.RegistryFileLayout))
-            {
-                throw new ArgumentException(AppStrings.ChooseAnEditorLayout);
-            }
-
-            if (this.EditorFont is not { } editorFont
-                || string.IsNullOrWhiteSpace(editorFont.Family)
-                || !double.IsFinite(editorFont.Size)
-                || editorFont.Size is < 8 or > 32)
-            {
-                throw new ArgumentException(AppStrings.AppSettingsEnterEditorFontFamilySize);
-            }
-
-            this.EditorFont = editorFont with { Family = editorFont.Family.Trim() };
-
-            if (string.IsNullOrWhiteSpace(this.TerminalFontFamily) || this.TerminalFontSize is < 8 or > 32)
-            {
-                throw new ArgumentException(AppStrings.AppSettingsEnterTerminalFontFamilySize);
-            }
-
-            this.TerminalFontFamily = this.TerminalFontFamily.Trim();
-
-            if (!double.IsFinite(this.ListRowPadding) || this.ListRowPadding is < 0 or > 10)
-            {
-                throw new ArgumentException(AppStrings.AppSettingsChooseListSpacingBetween0);
-            }
-
-            if ((this.ToolbarButtons & ~ToolbarButtons.All) != 0)
-            {
-                throw new ArgumentException(AppStrings.ChooseSupportedToolbarButtons);
-            }
-
-            if (!Enum.IsDefined(this.ForwardButtonMode))
-            {
-                throw new ArgumentException(AppStrings.AppSettingsChooseWhenShowForwardButton);
-            }
-
-            if (this.AgentChatShortcut?.ValidationError() is { } error)
-            {
-                throw new ArgumentException(error);
-            }
-
-            this.FontFamily = this.FontFamily.Trim();
-            this.WebSearchUrl = RegistryWebSearch.ValidateTemplate(this.WebSearchUrl);
-            this.Save(filePath ?? FilePath);
+            validated.CopyTo(this);
+            var (committed, unchanged) = this.SaveCore(filePath, preferenceConflicts: conflicts);
+            this.ApplySavedPreferences(committed);
+            this._baseline = this.Capture();
+            return new PreferenceSaveResult(this.CapturePreferences(), conflicts, unchanged);
         }
         catch
         {
-            (this.Theme, this.FontFamily, this.FontSize, this.ShowStatusBar, this.ShowKeysInList, this.ShowParentKeyInList,
-                    this.ShowValuePreview, this.AutoSyncTree, this.DataFont, this.ShowListToolbar, this.ListColumns, this.ListRowPadding,
-                    this.ToolbarButtons, this.PanelTabsAtBottom, this.ColumnLayouts, this.ShowBackButton, this.ForwardButtonMode,
-                    this.ShowUpButton, this.ShowRefreshButton, this.AlwaysShowAddressAsText, this.Backdrop, this.WebSearchUrl,
-                    this.RegistryFileLayout, this.EditorFont, this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu,
-                    this.PowerShellPath, this.OfferWindowsPowerShellFallback, this.ExperimentalTerminalEnabled, this.TerminalFontFamily,
-                    this.TerminalFontSize, this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language)
-                = previous;
+            previous.CopyTo(this);
             throw;
         }
     }

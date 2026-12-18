@@ -43,7 +43,8 @@ internal static class RegistryListColumnsTests
             var path = Path.Combine(directory.FullName, "settings.json");
             File.WriteAllText(path, """{"FontFamily":"Segoe UI","FontSize":15}""");
             var settings = AppSettings.Load(path);
-            var preferences = new SettingsViewModel(settings, change => settings.UpdatePreferences(change, path));
+            using var writer = new PreferenceWriter(settings, path);
+            using var preferences = new SettingsViewModel(new AppPreferences(writer), settings);
             check(
                 preferences.ListColumns.SequenceEqual(RegistryColumns.Defaults())
                 && preferences.ShowListToolbar
@@ -59,6 +60,7 @@ internal static class RegistryListColumnsTests
             preferences.DataFontFamily = " Consolas ";
             preferences.DataFontSize = 21;
             preferences.ShowListToolbar = false;
+            await preferences.Model.FlushAsync();
             var saved = AppSettings.Load(path);
             check(
                 saved.ListColumns.SequenceEqual([RegistrySortColumn.Data, RegistrySortColumn.Name, RegistrySortColumn.Children])
@@ -72,6 +74,7 @@ internal static class RegistryListColumnsTests
                 preferences.IsSaveErrorOpen && preferences.DataFontSize == 21 && AppSettings.Load(path).DataFont == saved.DataFont,
                 "An invalid Data font size rolls back without changing the accepted font");
             preferences.UseCustomDataFont = false;
+            await preferences.Model.FlushAsync();
             check(
                 preferences.DataFontFamily == MonospaceFonts.FallbackFamily
                 && preferences.DataFontSize == 15
@@ -80,9 +83,10 @@ internal static class RegistryListColumnsTests
             preferences.ToggleColumnCommand.Execute(RegistrySortColumn.Children);
             preferences.ToggleColumnCommand.Execute(RegistrySortColumn.Name);
             preferences.ToggleColumnCommand.Execute(RegistrySortColumn.Data);
+            await preferences.Model.FlushAsync();
             check(AppSettings.Load(path).ListColumns.SequenceEqual([RegistrySortColumn.Data]), "The last visible column remains available");
             var onlyData = new BrowserViewModel(
-                new RegistryService(), RegistryLocation.Parse("HKCU"), new RegistryEntryClipboard(), settings: settings);
+                new RegistryService(), RegistryLocation.Parse("HKCU"), new RegistryEntryClipboard(), preferences: preferences.Model);
             check(onlyData.SortColumn == RegistrySortColumn.Data, "A new tab sorts by the first visible column when Name is hidden");
             onlyData.RestoreLayout(new BrowserLayout(SortColumn: "Name", SortDescending: true));
             check(onlyData.SortColumn == RegistrySortColumn.Data && !onlyData.SortDescending, "An old tab falls back from a hidden sort");
@@ -100,7 +104,7 @@ internal static class RegistryListColumnsTests
                 "The optional column width and sort persist in the tab layout");
             if (registryTests)
             {
-                await CheckRegistryAsync(settings, path, check);
+                await CheckRegistryAsync(settings, preferences.Model, path, check);
             }
         }
         finally
@@ -109,14 +113,14 @@ internal static class RegistryListColumnsTests
         }
     }
 
-    private static async Task CheckRegistryAsync(AppSettings settings, string path, Action<bool, string> check)
+    private static async Task CheckRegistryAsync(AppSettings settings, AppPreferences preferences, string path, Action<bool, string> check)
     {
         var service = new RegistryService();
         var software = RegistryLocation.Parse(@"HKCU\Software");
         var root = software.Child("RegeditColumns." + Guid.NewGuid().ToString("N"));
         service.CreateKey(software, root.Name);
         using var notes = NotesStoreTests.CreateStore(settings, move => settings.Save(path, move));
-        var browser = new BrowserViewModel(service, root, new RegistryEntryClipboard(), settings: settings, notes: notes)
+        var browser = new BrowserViewModel(service, root, new RegistryEntryClipboard(), preferences: preferences, notes: notes)
         {
             ShowKeysInList = true, ShowParentKeyInList = true
         };
@@ -183,10 +187,12 @@ internal static class RegistryListColumnsTests
             notes.Save(sharedDraft);
             var exactDraft = notes.Get(exactTarget);
             exactDraft.Text = "Unsaved exact draft";
-            check(alpha.NotePeek == "Saved shared note" && alpha.SavedNote is { } shown && notes.Get(shown) == sharedDraft,
+            check(
+                alpha.NotePeek == "Saved shared note" && alpha.SavedNote is { } shown && notes.Get(shown) == sharedDraft,
                 "The browser marker retains the identity of the displayed note even when an unsaved exact draft matches");
             notes.Save(exactDraft);
-            check(alpha.NotePeek == "Unsaved exact draft" && alpha.SavedNote is { } saved && notes.Get(saved) == exactDraft,
+            check(
+                alpha.NotePeek == "Unsaved exact draft" && alpha.SavedNote is { } saved && notes.Get(saved) == exactDraft,
                 "Saving an exact note updates the browser marker text and target together");
             browser.SetSelection([alpha, zulu]);
             foreach (var column in RegistryColumns.All)
@@ -252,8 +258,13 @@ internal static class RegistryListColumnsTests
                 return Task.FromResult(true);
             };
             await browser.EditBinaryCommand.ExecuteAsync(null);
-            check(alpha.Value?.Data.Length == 1 && !alpha.HasNote && untouched is not null && zulu.SavedNote == untouched &&
-                  browser.Entries.Contains(alpha) && browser.Entries.Contains(zulu),
+            check(
+                alpha.Value?.Data.Length == 1
+                && !alpha.HasNote
+                && untouched is not null
+                && zulu.SavedNote == untouched
+                && browser.Entries.Contains(alpha)
+                && browser.Entries.Contains(zulu),
                 "An in-place edit reevaluates its rule note when byte length changes and retains neighboring rows and notes");
         }
         finally

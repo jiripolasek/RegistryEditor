@@ -15,7 +15,6 @@ using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
-using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
 using JPSoftworks.Regedit.ViewModels.Browser;
@@ -48,7 +47,7 @@ public sealed partial class MainWindow : Window
     private string? _startupError;
     private NotificationHandle? _preferenceNotice;
 
-    public AppSettings Settings { get; }
+    internal AppPreferences Settings => this.Preferences.Model;
 
     // Reuse the windowed popup's native composition target across browser tabs.
     internal Popup AddressEditorPopup { get; } = new()
@@ -92,7 +91,6 @@ public sealed partial class MainWindow : Window
 
     internal MainWindow(
         ILogger<MainWindow> logger,
-        AppSettings settings,
         RegistryService registry,
         JournalViewModel journal,
         FavoritesStore favorites,
@@ -106,7 +104,6 @@ public sealed partial class MainWindow : Window
         PointInt32? initialPosition)
     {
         this.Logger = logger;
-        this.Settings = settings;
         this.Registry = registry;
         this.JournalHistory = journal;
         this.Favorites = favorites;
@@ -162,7 +159,7 @@ public sealed partial class MainWindow : Window
             }
         };
         this._startupError = startupError;
-        if (this.Settings.LoadError is not null)
+        if (preferences.LoadError is not null)
         {
             this.Logger.LogWarning("Could not load saved settings");
         }
@@ -211,53 +208,7 @@ public sealed partial class MainWindow : Window
         this.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         this.ApplyTheme(this.Settings.Theme);
         this.ApplyBackdrop();
-        preferences.PreferenceSaved += property =>
-        {
-            if (property == nameof(SettingsViewModel.OfferWindowsPowerShellFallback))
-            {
-                foreach (var terminal in this._views.Values.OfType<PowerShellView>())
-                {
-                    terminal.RefreshRecoveryActions();
-                }
-            }
-
-            if (property == nameof(SettingsViewModel.ThemeIndex))
-            {
-                this.ApplyTheme(this.Settings.Theme);
-            }
-            else if (property == nameof(SettingsViewModel.BackdropIndex))
-            {
-                this.ApplyBackdrop();
-            }
-            else if (property is nameof(SettingsViewModel.EditorFontFamily) or nameof(SettingsViewModel.EditorFontSize))
-            {
-                foreach (var preview in this._registryFileWindows)
-                {
-                    preview.ApplyEditorFont(this.Settings.EditorFont);
-                }
-            }
-            else if (property is not (nameof(SettingsViewModel.LanguageIndex) or nameof(SettingsViewModel.ColumnLayout)
-                     or nameof(SettingsViewModel.EditorLayoutIndex) or nameof(SettingsViewModel.AgentChatEnterBehaviorIndex)
-                     or nameof(SettingsViewModel.AgentChatShortcutLabel)))
-            {
-                this.ApplyViewSettings();
-            }
-        };
-        preferences.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(SettingsViewModel.DataFont))
-            {
-                this.ApplyViewSettings();
-            }
-            else if (args.PropertyName == nameof(SettingsViewModel.AgentChatEnterBehaviorIndex))
-            {
-                (this._toolPanels.GetValueOrDefault(ToolKind.Agent) as AgentChatView)?.ApplyComposerSettings();
-            }
-            else if (args.PropertyName == nameof(SettingsViewModel.AgentChatShortcutLabel))
-            {
-                this.UpdateToolbarCommands();
-            }
-        };
+        preferences.PreferencesChanged += this.ApplyPreferences;
         preferences.SaveFailed += ex =>
         {
             logger.LogFailure(LogLevel.Warning, "Save preference", ex);
@@ -460,13 +411,68 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public void ApplyViewSettings()
+    private void ApplyPreferences(IReadOnlyList<string> properties)
     {
-        this.ApplyListDensity();
-        this.ApplyPanelTabPosition();
-        foreach (var page in this._views.Values.OfType<BrowserPage>())
+        var refreshBrowsers = false;
+        var refreshEditorFont = false;
+        foreach (var property in properties)
         {
-            page.ApplyViewSettings();
+            switch (property)
+            {
+                case nameof(AppPreferences.Theme):
+                    this.ApplyTheme(this.Settings.Theme);
+                    break;
+                case nameof(AppPreferences.Backdrop):
+                    this.ApplyBackdrop();
+                    break;
+                case nameof(AppPreferences.EditorFont):
+                    refreshEditorFont = true;
+                    break;
+                case nameof(AppPreferences.OfferWindowsPowerShellFallback):
+                    foreach (var terminal in this._views.Values.OfType<PowerShellView>())
+                    {
+                        terminal.RefreshRecoveryActions();
+                    }
+
+                    break;
+                case nameof(AppPreferences.AgentChatSendOnEnter):
+                    (this._toolPanels.GetValueOrDefault(ToolKind.Agent) as AgentChatView)?.ApplyComposerSettings();
+                    break;
+                case nameof(AppPreferences.AgentChatShortcut):
+                    this.UpdateToolbarCommands();
+                    break;
+                case nameof(AppPreferences.PanelTabsAtBottom):
+                    this.ApplyPanelTabPosition();
+                    break;
+                case nameof(AppPreferences.ListRowPadding):
+                    this.ApplyListDensity();
+                    refreshBrowsers = true;
+                    break;
+                case nameof(AppPreferences.Language) or nameof(AppPreferences.RegistryFileLayout)
+                    or nameof(AppPreferences.ConfirmCloseMultipleTabs) or nameof(AppPreferences.WebSearchUrl)
+                    or nameof(AppPreferences.PowerShellPath) or nameof(AppPreferences.ExperimentalTerminalEnabled)
+                    or nameof(AppPreferences.TerminalFontFamily) or nameof(AppPreferences.TerminalFontSize):
+                    break;
+                default:
+                    refreshBrowsers = true;
+                    break;
+            }
+        }
+
+        if (refreshEditorFont)
+        {
+            foreach (var preview in this._registryFileWindows)
+            {
+                preview.ApplyEditorFont(this.Settings.EditorFont);
+            }
+        }
+
+        if (refreshBrowsers)
+        {
+            foreach (var page in this._views.Values.OfType<BrowserPage>())
+            {
+                page.ApplyViewSettings();
+            }
         }
     }
 
