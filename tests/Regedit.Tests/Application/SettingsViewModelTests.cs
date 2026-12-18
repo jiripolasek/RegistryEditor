@@ -24,6 +24,7 @@ internal static class SettingsViewModelTests
 
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await CheckRestoreDefaultsAsync(check);
         await CheckDefaultDataFontAsync(check);
         await CheckFontFamiliesAsync(check);
         await CheckLanguageAsync(check);
@@ -519,6 +520,50 @@ internal static class SettingsViewModelTests
         {
             directory.Delete(true);
         }
+    }
+
+    private static async Task CheckRestoreDefaultsAsync(Action<bool, string> check)
+    {
+        using var first = CreateForWindow(new AppSettings());
+        using var second = new SettingsViewModel(first.Model, new AppSettings());
+        var targets = Enum.GetValues<SettingsTarget>();
+        check(!targets.Any(first.IsModified), "A new profile has no modified settings");
+        first.ThemeIndex = 2;
+        first.ForwardButtonModeIndex = (int)ForwardButtonMode.Never;
+        first.ToggleToolbarButtonCommand.Execute(ToolbarButtons.Watches);
+        first.ToggleToolbarButtonCommand.Execute(ToolbarButtons.Notes);
+        first.EditorFontFamily = "Courier New";
+        first.EditorFontSize = 17;
+        first.UseCustomDataFont = true;
+        first.DataFontSize = 19;
+        first.ShowParentKeyInList = true;
+        check(
+            second.IsModified(SettingsTarget.AppTheme)
+            && second.IsModified(SettingsTarget.ShowParentKey)
+            && second.IsModified(SettingsTarget.NotesButton)
+            && !second.IsModified(SettingsTarget.FavoritesButton),
+            "Both windows see individual edits, including a disabled setting and individual toolbar flags");
+        second.RestoreDefault(SettingsTarget.NotesButton);
+        second.RestoreDefault(SettingsTarget.EditorFontFamily);
+        second.RestoreDefault(SettingsTarget.DataFontSize);
+        second.RestoreDefault(SettingsTarget.ForwardButton);
+        check(
+            first.ToolbarButtons == ToolbarButtons.Watches
+            && first.EditorFontSize == 17
+            && first.EditorFontFamily == AppSettings.DefaultEditorFont.Family
+            && first.UseCustomDataFont
+            && first.DataFontSize == first.Model.FontSize
+            && first.Model.ForwardButtonMode == ForwardButtonMode.WhenAvailable,
+            "Restoring one preference uses its actual default without resetting sibling fields or buttons");
+        foreach (var target in targets.Where(first.IsModified))
+        {
+            first.RestoreDefault(target);
+        }
+
+        await first.Model.FlushAsync();
+        check(
+            !targets.Any(second.IsModified) && !second.UseCustomDataFont && second.ThemeIndex == 0 && !second.ShowParentKeyInList,
+            "Restoring the remaining changes clears the filter in both windows");
     }
 
     private static async Task CheckDefaultDataFontAsync(Action<bool, string> check)

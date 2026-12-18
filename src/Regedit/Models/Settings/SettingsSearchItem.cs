@@ -74,8 +74,22 @@ internal sealed class SettingsSearchItem(
         }
     }
 
-    internal static SettingsSearchResults Find(IReadOnlyCollection<SettingsSearchItem> items, string query)
+    internal static SettingsSearchResults Find(
+        IReadOnlyCollection<SettingsSearchItem> items,
+        string query,
+        Func<SettingsTarget, bool>? filter = null)
     {
+        if (filter is not null)
+        {
+            var filtered = items.Where(item => !item.IsHeading && filter(item.Target)).ToArray();
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return new(filtered, []);
+            }
+
+            items = filtered;
+        }
+
         var terms = Terms(query);
         if (terms.Length == 0 || items.Count == 0)
         {

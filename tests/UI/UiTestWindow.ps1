@@ -330,7 +330,8 @@ public static class UxTestWindow {
         finally { ReleaseDC(0, dc); }
     }
 
-    public static void DragAt(int fromX, int fromY, int toX, int toY, nint destination, bool cancel, bool checkPreview = false) {
+    public static void DragAt(int fromX, int fromY, int toX, int toY, nint destination, bool cancel,
+        bool checkPreview = false, System.Action halfway = null) {
         MoveToTestPoint(fromX, fromY, inject: true);
         var initialDestination = GetRootWindowAt(toX, toY);
         var scale = GetDpiForWindow(TargetWindow) / 96d;
@@ -344,6 +345,7 @@ public static class UxTestWindow {
             for (var step = 1; step <= 12; step++) {
                 MoveCursor(fromX + (toX - fromX) * step / 12, fromY + (toY - fromY) * step / 12, inject: true);
                 System.Threading.Thread.Sleep(20);
+                if (step == 6) halfway?.Invoke();
             }
             var hit = GetRootWindowAt(toX, toY);
             if (hit != destination)

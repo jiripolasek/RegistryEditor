@@ -134,6 +134,10 @@ internal static class SettingsSearchTests
         check(
             SettingsSearchItem.Highlights("Toolbar bar", SettingsSearchItem.Terms("bar")).SequenceEqual([(8, 3)]),
             "Highlights follow the word prefixes used for ranking");
+        check(
+            SettingsSearchItem.Find([chat, otherChat], "", t => t == chat.Target).Items.Single() == chat
+            && SettingsSearchItem.Find([chat, otherChat], "prompt", t => t == chat.Target).Items.Length == 0,
+            "The modified filter works independently and intersects with a typed query");
 
         var terminal = new SettingsSearchItem(SettingsTarget.Terminal, "Terminal", "Settings", "");
         var shell = new SettingsSearchItem(SettingsTarget.PowerShellHeading, "PowerShell", "Terminal", "") { IsHeading = true };

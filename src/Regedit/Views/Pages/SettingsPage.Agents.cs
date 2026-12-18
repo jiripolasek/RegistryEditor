@@ -20,6 +20,7 @@ namespace JPSoftworks.Regedit.Views.Pages;
 public sealed partial class SettingsPage
 {
     private AgentWorkspace? _agentWorkspace;
+    private Func<bool>? _restoreRegistryAccess;
 
     private void AddAgentSettings(AgentChatStore store, WindowDialogPresenter dialogs, Section section)
     {
@@ -114,6 +115,7 @@ public sealed partial class SettingsPage
         var card = new SettingsCard { Header = title, Content = picker };
         AutomationProperties.SetAutomationId(card, "RegistryAccessCard");
         var status = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
+        this._restoreRegistryAccess = () => TrySave(AgentRegistryAccess.AskBeforeExpanding);
         this.Loaded += (_, _) =>
         {
             workspace.RefreshRegistryAccess();
@@ -146,7 +148,14 @@ public sealed partial class SettingsPage
             }
         }
 
-        void RegistryAccessChanged(object? sender, EventArgs args) => ShowChoice();
+        void RegistryAccessChanged(object? sender, EventArgs args)
+        {
+            ShowChoice();
+            if (this.ModifiedOnly)
+            {
+                this.QueueSearchRefresh();
+            }
+        }
 
         void ShowChoice()
         {

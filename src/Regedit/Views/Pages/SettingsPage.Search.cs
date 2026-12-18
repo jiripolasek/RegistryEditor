@@ -4,8 +4,10 @@
 
 using System.ComponentModel;
 using JPSoftworks.Regedit.Models.Settings;
+using JPSoftworks.Regedit.Services;
 using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -17,11 +19,57 @@ public sealed partial class SettingsPage
 {
     private readonly DispatcherQueueTimer _searchTimer;
     private string _displayedQuery = string.Empty;
+    private bool _displayedModified;
     private bool _refreshPending;
+    private uint? _sliderPointerId;
+    private SettingsTarget? _keyboardEdit;
     private SettingsSearchRow[] _results = [];
     private SettingsSearchItem? _firstMatch;
 
-    private bool IsCurrentSearch => this._displayedQuery == this.SettingsSearchBox.Text;
+    private bool ModifiedOnly => this.ModifiedFilter.IsChecked;
+
+    private bool IsCurrentSearch => this._displayedQuery == this.SettingsSearchBox.Text && this._displayedModified == this.ModifiedOnly;
+
+    private void TrackResultSliderDrag()
+    {
+        // The slider thumb handles these events before they reach the repeater.
+        this.ResultRepeater.AddHandler(PointerPressedEvent, new PointerEventHandler(this.Result_PointerPressed), true);
+        var endDrag = new PointerEventHandler(this.Result_PointerEnded);
+        this.ResultRepeater.AddHandler(PointerReleasedEvent, endDrag, true);
+        this.ResultRepeater.AddHandler(PointerCanceledEvent, endDrag, true);
+        this.ResultRepeater.AddHandler(PointerCaptureLostEvent, endDrag, true);
+    }
+
+    private void Result_PointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (!this.ModifiedOnly
+            || this._sliderPointerId is not null
+            || !args.GetCurrentPoint(this.ResultRepeater).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        for (var element = args.OriginalSource as DependencyObject;
+             element is not null && element != this.ResultRepeater;
+             element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is Slider)
+            {
+                this._keyboardEdit = null;
+                this._sliderPointerId = args.Pointer.PointerId;
+                break;
+            }
+        }
+    }
+
+    private void Result_PointerEnded(object sender, PointerRoutedEventArgs args)
+    {
+        if (this._sliderPointerId == args.Pointer.PointerId)
+        {
+            this._sliderPointerId = null;
+            this.QueueSearchRefresh();
+        }
+    }
 
     private void SearchSettings_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
@@ -60,8 +108,38 @@ public sealed partial class SettingsPage
         this._searchTimer.Start();
     }
 
+    private bool IsModified(SettingsTarget target) => target == SettingsTarget.RegistryAccess
+        ? this._agentWorkspace is { RegistryAccessError: null, RegistryAccess: not AgentRegistryAccess.AskBeforeExpanding }
+        : this.ViewModel.IsModified(target);
+
+    private void SearchScope_SizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        // Reserve the measured width of the localized scope without covering the native clear button.
+        this.SettingsSearchBox.Padding = new Thickness(args.NewSize.Width + 10, 5, 10, 6);
+    }
+
+    private void SetSearchScope(bool modified)
+    {
+        this.AllSettingsFilter.IsChecked = !modified;
+        this.ModifiedFilter.IsChecked = modified;
+        this.ModifiedScopeLabel.Visibility = modified ? Visibility.Visible : Visibility.Collapsed;
+        var label = string.Format(AppStrings.SettingsSearchScopeFormat, modified ? this.ModifiedFilter.Text : this.AllSettingsFilter.Text);
+        AutomationProperties.SetName(this.SearchScopeButton, label);
+        ToolTipService.SetToolTip(this.SearchScopeButton, label);
+    }
+
+    private void SearchScope_Click(object sender, RoutedEventArgs args)
+    {
+        this.CancelDeferredFocus();
+        this.ClearSearchReturn();
+        this.SetSearchScope(ReferenceEquals(sender, this.ModifiedFilter));
+        this.RefreshSearch();
+        this.SettingsSearchBox.Focus(FocusState.Programmatic);
+    }
+
     private void ClearSearch()
     {
+        this.SetSearchScope(modified: false);
         this.SettingsSearchBox.Text = string.Empty;
         this.RefreshSearch();
     }
@@ -83,8 +161,16 @@ public sealed partial class SettingsPage
         }
 
         var query = this.SettingsSearchBox.Text;
+        var modified = this.ModifiedOnly;
+        if (!sameQuery)
+        {
+            this._sliderPointerId = null;
+            this._keyboardEdit = null;
+        }
+
         this._displayedQuery = query;
-        if (string.IsNullOrWhiteSpace(query))
+        this._displayedModified = modified;
+        if (string.IsNullOrWhiteSpace(query) && !modified)
         {
             this.SearchResults.Visibility = Visibility.Collapsed;
             this.SettingsScroll.Visibility = Visibility.Visible;
@@ -95,24 +181,32 @@ public sealed partial class SettingsPage
             return;
         }
 
-        var search = SettingsSearchItem.Find(this._searchIndex, query);
+        // Keep the focused editor and its reset button in place while arrowing through the default.
+        bool Include(SettingsTarget target) => target == this._keyboardEdit || this.IsModified(target);
+        var search = SettingsSearchItem.Find(this._searchIndex, query, modified ? Include : null);
         var matches = search.Items;
         this._firstMatch = matches.FirstOrDefault();
         var items = SettingsSearchItem.GroupMatches(matches, this.NeedsPrerequisite).ToArray();
         var count = matches.Count(item => !item.IsHeading);
+        var emptyQuery = string.IsNullOrWhiteSpace(query);
         this.ResultCount.Text = items.Length == 0
-            ? AppStrings.SettingsNoMatches
-            : string.Format(AppStrings.SettingsMatchesFormat, count == 0 ? matches.Length : count);
+            ? emptyQuery ? AppStrings.SettingsNoModified : AppStrings.SettingsNoMatches
+            : string.Format(
+                emptyQuery ? AppStrings.SettingsModifiedFormat : AppStrings.SettingsMatchesFormat, count == 0 ? matches.Length : count);
 
         // A live edit should not recreate a slider or combo box while it's in use.
-        if (sameQuery && items.SequenceEqual(this._results.Select(row => row.Item)))
+        bool CanRestore(SettingsSearchItem item) => modified && !item.IsHeading && Include(item.Target);
+        if (sameQuery
+            && items.Length == this._results.Length
+            && items.Select((item, index) => this._results[index].Item == item && this._results[index].CanRestore == CanRestore(item))
+                .All(same => same))
         {
             return;
         }
 
         var offset = sameQuery ? this.ResultScroll.VerticalOffset : 0;
         this._results = items.Select(item => new SettingsSearchRow(
-            item, this._editors.GetValueOrDefault(item.Target), search.Terms)).ToArray();
+            item, this._editors.GetValueOrDefault(item.Target), search.Terms, CanRestore(item))).ToArray();
         this.UpdatePreviews();
         if (this.SearchResults.Visibility != Visibility.Visible)
         {
@@ -123,7 +217,7 @@ public sealed partial class SettingsPage
         }
 
         this.NoMatchesHint.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        this.NoMatchesHint.Text = AppStrings.SettingsNoMatchesHint;
+        this.NoMatchesHint.Text = modified ? AppStrings.SettingsModifiedHint : AppStrings.SettingsNoMatchesHint;
         this.ResultRepeater.ItemsSource = this._results;
         this.ResultScroll.ChangeView(null, offset, null, true);
     }
@@ -147,7 +241,8 @@ public sealed partial class SettingsPage
         }
 
         this.UpdatePreviews();
-        if (args.PropertyName is not (nameof(this.ViewModel.ShowKeysInList) or nameof(this.ViewModel.UseCustomDataFont)))
+        if (!this.ModifiedOnly
+            && args.PropertyName is not (nameof(this.ViewModel.ShowKeysInList) or nameof(this.ViewModel.UseCustomDataFont)))
         {
             return;
         }
@@ -157,7 +252,7 @@ public sealed partial class SettingsPage
 
     private void QueueSearchRefresh()
     {
-        if (this._refreshPending)
+        if (this._refreshPending || this._sliderPointerId is not null)
         {
             return;
         }
@@ -168,6 +263,7 @@ public sealed partial class SettingsPage
             this._refreshPending = false;
             if (this.IsLoaded
                 && this.IsCurrentSearch
+                && this._sliderPointerId is null
                 && this.SearchResults.Visibility == Visibility.Visible)
             {
                 this.UpdatePreviews();
@@ -176,9 +272,28 @@ public sealed partial class SettingsPage
         });
     }
 
+    private void RestoreDefault_Click(object sender, RoutedEventArgs args)
+    {
+        if (this.CurrentResult((UIElement)sender) is { CanRestore: true } row)
+        {
+            this.SettingsSearchBox.Focus(FocusState.Keyboard);
+            if (row.Item.Target == SettingsTarget.RegistryAccess && this._restoreRegistryAccess is { } restore)
+            {
+                if (!restore())
+                {
+                    this.NavigateTo(row.Item.Target, fromSearch: true);
+                }
+
+                return;
+            }
+
+            this.ViewModel.RestoreDefault(row.Item.Target);
+        }
+    }
+
     private void SearchBox_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key == VirtualKey.Escape && this.SettingsSearchBox.Text.Length > 0)
+        if (args.Key == VirtualKey.Escape && (this.SettingsSearchBox.Text.Length > 0 || this.ModifiedOnly))
         {
             args.Handled = true;
             this.ClearSearch();
@@ -215,7 +330,7 @@ public sealed partial class SettingsPage
 
     private int ResultIndex(UIElement element)
     {
-        // The repeater indexes the template root.
+        // The repeater indexes the template root, which also contains the restore button for settings.
         while (VisualTreeHelper.GetParent(element) is UIElement parent && parent != this.ResultRepeater)
         {
             element = parent;
@@ -240,6 +355,26 @@ public sealed partial class SettingsPage
         if (this.CurrentResult(element) is { } row)
         {
             this.NavigateTo(row.Item.Target, fromSearch: true);
+        }
+    }
+
+    private void ResultEditor_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        if (this.ModifiedOnly
+            && args.OriginalSource is Slider or ComboBox
+            && args.Key is VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Down or VirtualKey.Home or VirtualKey.End
+                or VirtualKey.PageUp or VirtualKey.PageDown)
+        {
+            this._keyboardEdit = this.CurrentResult((UIElement)sender)?.Item.Target;
+        }
+    }
+
+    private void ResultEditor_LostFocus(object sender, RoutedEventArgs args)
+    {
+        if (this._keyboardEdit is not null)
+        {
+            this._keyboardEdit = null;
+            this.QueueSearchRefresh();
         }
     }
 

@@ -15,7 +15,7 @@ namespace JPSoftworks.Regedit.Views.Pages;
 public sealed partial class SettingsPage
 {
     private Section? _currentSection;
-    private (string Query, double Offset)? _previousSearch;
+    private (string Query, bool Modified, double Offset)? _previousSearch;
     private int _navigationVersion;
     private (Control Target, RoutedEventHandler Loaded)? _pendingFocus;
 
@@ -24,13 +24,13 @@ public sealed partial class SettingsPage
         this.CancelDeferredFocus();
         if (target == SettingsTarget.Search
             && this.SearchHost.Visibility == Visibility.Visible
-            && this.SettingsSearchBox.Text.Length > 0)
+            && (this.SettingsSearchBox.Text.Length > 0 || this.ModifiedOnly))
         {
             this.FocusWhenReady(this.SettingsSearchBox, this.ResultScroll, this.ResultScroll.VerticalOffset);
             return;
         }
 
-        this._previousSearch = fromSearch ? (this._displayedQuery, this.ResultScroll.VerticalOffset) : null;
+        this._previousSearch = fromSearch ? (this._displayedQuery, this._displayedModified, this.ResultScroll.VerticalOffset) : null;
         this.ClearSearch();
         var shortcuts = target == SettingsTarget.KeyboardShortcuts;
         this.ShowSettingsPage(shortcuts);
@@ -102,6 +102,7 @@ public sealed partial class SettingsPage
         this.CancelDeferredFocus();
         this._previousSearch = null;
         this.ShowSettingsPage(shortcuts: false);
+        this.SetSearchScope(previous.Modified);
         this.SettingsSearchBox.Text = previous.Query;
         this.RefreshSearch();
         this.ResultScroll.UpdateLayout();

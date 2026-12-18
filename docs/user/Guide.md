@@ -257,7 +257,9 @@ Press Ctrl+, to open **Settings** and start typing to search. Select a section o
 
 Press Ctrl+F to return to the search box. Pressing Ctrl+, in Settings also selects your current search text. Search looks at page names, headings, setting names, descriptions, and built-in choices. For example, `preview only` finds the default view for registry files. Matching words appear in bold.
 
-Results are grouped by heading. Change switches, dropdowns, and sliders directly in the results. If a setting is disabled, search also shows the switch needed to enable it. For example, `parent key` shows **Show keys in list** when keys are hidden. Select a heading to see the whole group, or select a card with an arrow to open its full editor. **Back to results** restores your search.
+Results are grouped by heading. Change switches, dropdowns, and sliders directly in the results. If a setting is disabled, search also shows the switch needed to enable it. For example, `parent key` shows **Show keys in list** when keys are hidden. Select a heading to see the whole group, or select a card with an arrow to open its full editor. **Back to results** restores your search and filter.
+
+Open the dropdown beside the magnifying glass in the search box and choose **Modified settings** to see preferences that differ from their defaults. Type to narrow the list. Select **Reset** on a card to restore that preference in every window. Choose **All settings** to keep your search and remove the filter. The filter leaves saved content such as favorites, agent instructions, and provider connections alone.
 
 Try `Terminal` to open the page, `Terminal appearance` to jump to that group, or `terminal font size` to go straight to the control. Press Enter in the search box to open the best match. Esc clears the search.
 

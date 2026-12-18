@@ -110,6 +110,8 @@ internal sealed class AppPreferences : INotifyPropertyChanged
         this.Notifications.Invoke(this.PropertyChanged, handler => handler(this, args));
     }
 
+    internal bool IsCurrent(PreferenceChange change) => change.IsCurrent(this._values);
+
     internal (Task<bool>? Save, bool Refresh) Update(PreferenceChange change, Action<Exception?> completed)
     {
         if (this._notifying || change.IsCurrent(this._values))

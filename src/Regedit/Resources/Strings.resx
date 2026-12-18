@@ -5245,6 +5245,9 @@
   <data name="SettingsAdjustSpacingRegistryToolLists" xml:space="preserve">
     <value>Adjust spacing in registry and tool lists without changing text size.</value>
   </data>
+  <data name="SettingsAll" xml:space="preserve">
+    <value>All settings</value>
+  </data>
   <data name="SettingsAllAgentsCanReadAccessible" xml:space="preserve">
     <value>All agents can read accessible local keys in both registry views. Only you can apply proposed changes after review.</value>
   </data>
@@ -5393,6 +5396,19 @@
     <value>Matches “{0}”</value>
     <comment>{0} = dropdown option matching the search.</comment>
   </data>
+  <data name="SettingsModified" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="SettingsModifiedFormat" xml:space="preserve">
+    <value>Modified settings ({0})</value>
+    <comment>{0} = number of settings with non-default values.</comment>
+  </data>
+  <data name="SettingsModifiedHint" xml:space="preserve">
+    <value>Choose All settings in the search box to clear the filter.</value>
+  </data>
+  <data name="SettingsModifiedOnly" xml:space="preserve">
+    <value>Modified settings</value>
+  </data>
   <data name="SettingsMustBeAJSONObject" xml:space="preserve">
     <value>Settings must be a JSON object.</value>
   </data>
@@ -5410,6 +5426,9 @@
   </data>
   <data name="SettingsNoMatchesHint" xml:space="preserve">
     <value>Try a shorter term or clear your search.</value>
+  </data>
+  <data name="SettingsNoModified" xml:space="preserve">
+    <value>No modified settings</value>
   </data>
   <data name="SettingsOffer51BottomPanel" xml:space="preserve">
     <value>Offer 5.1 in the bottom panel when PowerShell 7 cannot start.</value>
@@ -5463,6 +5482,16 @@
   <data name="SettingsRenameSelectedRegistryItemFavorite" xml:space="preserve">
     <value>Rename the selected registry item or favorite</value>
   </data>
+  <data name="SettingsReset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="SettingsRestoreDefault" xml:space="preserve">
+    <value>Restore default</value>
+  </data>
+  <data name="SettingsRestoreFormat" xml:space="preserve">
+    <value>Restore the default for {0}</value>
+    <comment>{0} = setting name.</comment>
+  </data>
   <data name="SettingsRunTerminalThenTestAgainFormat" xml:space="preserve">
     <value>Run {0} in a terminal, then test again.</value>
     <comment>{0} = login.</comment>
@@ -5481,6 +5510,10 @@
   </data>
   <data name="SettingsSearchProvider" xml:space="preserve">
     <value>Search provider</value>
+  </data>
+  <data name="SettingsSearchScopeFormat" xml:space="preserve">
+    <value>Search scope: {0}</value>
+    <comment>{0} = All settings or Modified settings.</comment>
   </data>
   <data name="SettingsSearchShortcut" xml:space="preserve">
     <value>Search settings (Ctrl+F)</value>
