@@ -180,16 +180,16 @@ public sealed partial class SettingsPage
         var section = new Section(target, title, panel, this._searchIndex);
         this._searchIndex.Add(new SettingsSearchItem(target, title, AppStrings.Settings, ""));
         this._sections.Add(section);
+        var label = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(label, 1);
         var item = new ListViewItem
         {
-            Content = new StackPanel
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new Grid
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = 8,
-                Children =
-                {
-                    SettingsIcons.Create(target), new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center }
-                }
+                ColumnSpacing = 8,
+                ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() },
+                Children = { SettingsIcons.Create(target), label }
             }
         };
         AutomationProperties.SetName(item, title);

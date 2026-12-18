@@ -1,0 +1,883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AGUIDRequiresExactly16Bytes" xml:space="preserve">
+    <value>GUID vyžaduje přesně 16 bytů.</value>
+  </data>
+  <data name="AJournalEntryIsEmpty" xml:space="preserve">
+    <value>Záznam deníku je prázdný.</value>
+  </data>
+  <data name="ARegistryHiveCannotBeDeleted" xml:space="preserve">
+    <value>Uložená hlava registr nemůže být odstraněna.</value>
+  </data>
+  <data name="ARootHiveCannotBeDeleted" xml:space="preserve">
+    <value>Hlava registru s kořenem nemůže být odstraněna.</value>
+  </data>
+  <data name="ASavedWatchIsMissing" xml:space="preserve">
+    <value>Sledované hodnota je chybějící.</value>
+  </data>
+  <data name="Absent" xml:space="preserve">
+    <value>Chybí</value>
+  </data>
+  <data name="Anomalies" xml:space="preserve">
+    <value>Anomálie</value>
+  </data>
+  <data name="ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0} byteů</value>
+    <comment>{0} = length.</comment>
+  </data>
+  <data name="CannotIdentifyKey" xml:space="preserve">
+    <value>Nelze identifikovat klíč registru (NTSTATUS 0x{0:X8}).</value>
+    <comment>{0} = status.</comment>
+  </data>
+  <data name="CannotRenameARootHive" xml:space="preserve">
+    <value>Nelze přejmenovat kořenovou hlavu registru.</value>
+  </data>
+  <data name="CannotRestoreARootHive" xml:space="preserve">
+    <value>Není možné obnovit kořenový podregistr.</value>
+  </data>
+  <data name="CannotSecureJournalDirectory" xml:space="preserve">
+    <value>Administrativní deník adresáře nemohl být zabezpečen.</value>
+  </data>
+  <data name="CannotVerifyKeyType" xml:space="preserve">
+    <value>Není možné ověřit typ klíče registru (NTSTATUS 0x{0:X8}).</value>
+    <comment>{0} = status.</comment>
+  </data>
+  <data name="CannotVerifyProposal" xml:space="preserve">
+    <value>Editor registru nemůže ověřit, zda se klíč změnil od téhož návrhu.</value>
+  </data>
+  <data name="ChangePermissions" xml:space="preserve">
+    <value>Změnit oprávnění</value>
+  </data>
+  <data name="ChangedBeforeRename" xml:space="preserve">
+    <value>{0} v {1} změnilo se předtím, než klíč mohl být přejmenován.</value>
+    <comment>{0} = after Display Name. {1} = target Address.</comment>
+  </data>
+  <data name="ChangedSinceAgentRead" xml:space="preserve">
+    <value>{0} v {1} změnilo se od čtení agentem.</value>
+    <comment>{0} = before Display Name. {1} = target Address.</comment>
+  </data>
+  <data name="ChooseADifferentValueName" xml:space="preserve">
+    <value>Vyberte jiný název hodnoty.</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Dokončeno</value>
+  </data>
+  <data name="Computer" xml:space="preserve">
+    <value>Počítač</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
+  <data name="CopyKey" xml:space="preserve">
+    <value>Kopírovat klíč</value>
+  </data>
+  <data name="CouldNotReadTheRegistryHive" xml:space="preserve">
+    <value>Není možné číst podregistr registru.</value>
+  </data>
+  <data name="CreateKey" xml:space="preserve">
+    <value>Vytvořit klíč</value>
+  </data>
+  <data name="CreateLink" xml:space="preserve">
+    <value>Vytvořit odkaz</value>
+  </data>
+  <data name="CreateSubkey" xml:space="preserve">
+    <value>Vytvořit podklíč</value>
+  </data>
+  <data name="CreateValue" xml:space="preserve">
+    <value>Vytvořit hodnotu</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="DataChanged" xml:space="preserve">
+    <value>Změna dat</value>
+  </data>
+  <data name="DefaultValueName" xml:space="preserve">
+    <value>(Výchozí)</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Odstranit</value>
+  </data>
+  <data name="DeleteKey" xml:space="preserve">
+    <value>Odstranit klíč</value>
+  </data>
+  <data name="DeleteValue" xml:space="preserve">
+    <value>Odstranit hodnotu</value>
+  </data>
+  <data name="EditValue" xml:space="preserve">
+    <value>Upravit hodnotu</value>
+  </data>
+  <data name="Edited" xml:space="preserve">
+    <value>Upraveno</value>
+  </data>
+  <data name="EditedAndInspected" xml:space="preserve">
+    <value>Upraveno a vyšetřeno</value>
+  </data>
+  <data name="EmbeddedNULInKeyName" xml:space="preserve">
+    <value>V klíči je uloženo NUL.</value>
+  </data>
+  <data name="EmbeddedNULInValueName" xml:space="preserve">
+    <value>V názvu hodnoty je uloženo NUL.</value>
+  </data>
+  <data name="EmbeddedNulWithFinding" xml:space="preserve">
+    <value>V názvu hodnoty je uloženo NUL. {0}</value>
+    <comment>{0} = finding.</comment>
+  </data>
+  <data name="EncodeInRegistryLinksAs23" xml:space="preserve">
+    <value>Prohlásit # v odkazích registru jako %23.</value>
+  </data>
+  <data name="EnumerateSubkeys" xml:space="preserve">
+    <value>Vyhlédnout podklíče</value>
+  </data>
+  <data name="ExpectedAQuotedValueNameOr" xml:space="preserve">
+    <value>Očekává se uvázaný název hodnoty nebo '@'.</value>
+  </data>
+  <data name="ExpectedAfterTheValueName" xml:space="preserve">
+    <value>Požadovaný '=' po názvu hodnoty.</value>
+  </data>
+  <data name="ExpectedEightBytes" xml:space="preserve">
+    <value>REG_QWORD vyžaduje 8 byte. Nalezeno {0:N0}.</value>
+    <comment>{0} = size.</comment>
+  </data>
+  <data name="ExpectedFourBytes" xml:space="preserve">
+    <value>{0} Vyžaduje 4 bajty. Nalezeno {1:N0}.</value>
+    <comment>{0} = registry type. {1} = byte count.</comment>
+  </data>
+  <data name="ExternalOperationNotReversible" xml:space="preserve">
+    <value>Tato vnější operace Windows je zaznamenána jako činnost. Jeho předchozí data nejsou k dispozici pro automatický zpětný chod.</value>
+  </data>
+  <data name="FileChangedExternally" xml:space="preserve">
+    <value>Soubor byl změněn mimo Editor registru. Znovu načtěte ho nebo použijte Uložit jako, abyste zachránili své změny.</value>
+  </data>
+  <data name="FileDiagnostic" xml:space="preserve">
+    <value>Řádek {0}: {1}</value>
+    <comment>{0} = Line. {1} = Message.</comment>
+  </data>
+  <data name="FinalJournalWriteFailed" xml:space="preserve">
+    <value>Operace mohla změnit registr, ale jeho finální stav deníku změn nebyl uložen. Předchozí stav je zachován. {0}{1}</value>
+    <comment>{0} = optional edit failure. {1} = error saving the journal.</comment>
+  </data>
+  <data name="FullControl" xml:space="preserve">
+    <value>Plná kontrola</value>
+  </data>
+  <data name="IncompleteKeyDeletion" xml:space="preserve">
+    <value>Vyberte všechny změny pod {0} před exportem jejich odebrání. Odstranění klíče.reg odebere celý podskupinu.</value>
+    <comment>{0} = deleted Location Address.</comment>
+  </data>
+  <data name="Inspected" xml:space="preserve">
+    <value>Prozkoumáno</value>
+  </data>
+  <data name="InspectionHistoryIsUnavailable" xml:space="preserve">
+    <value>Historie inspekce je nedostupná.</value>
+  </data>
+  <data name="InvalidHexadecimalValueType" xml:space="preserve">
+    <value>Neplatný typ hexadecimální hodnoty.</value>
+  </data>
+  <data name="InvalidJournalArchiveMarker" xml:space="preserve">
+    <value>Neplatný označovač archivu deníku změn.</value>
+  </data>
+  <data name="InvalidJournalArchiveMarkerName" xml:space="preserve">
+    <value>Neplatný název archivu deníku změn.</value>
+  </data>
+  <data name="InvalidJournalEntry" xml:space="preserve">
+    <value>Neplatný zápis deníku změn.</value>
+  </data>
+  <data name="InvalidJournalKeyRename" xml:space="preserve">
+    <value>Neplatná změna klíče deníku změn.</value>
+  </data>
+  <data name="InvalidJournalScope" xml:space="preserve">
+    <value>Neplatný rozsah deníku změn.</value>
+  </data>
+  <data name="InvalidJournalSecurityDescriptor" xml:space="preserve">
+    <value>Chybná bezpečnostní descriptor pro deník změn.</value>
+  </data>
+  <data name="InvalidKeyNameForExport" xml:space="preserve">
+    <value>Název klíče obsahuje řádek, který nelze zapsat do souboru.reg. Uložte zálohu podregistru.</value>
+  </data>
+  <data name="InvalidKeySection" xml:space="preserve">
+    <value>Neplatná sekce klíče.</value>
+  </data>
+  <data name="InvalidRegistryFileHeader" xml:space="preserve">
+    <value>Očekává se hlavička Windows Registry Editor Version 5.00 nebo REGEDIT4.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="InvalidRegistryFileValue" xml:space="preserve">
+    <value>Očekává se uváděná string, dword:, hex:, hex(type): nebo '-'.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="InvalidSavedRegistryLocation" xml:space="preserve">
+    <value>Chybná uložena adresa registru.</value>
+  </data>
+  <data name="InvalidValueNameForExport" xml:space="preserve">
+    <value>Název hodnoty obsahuje řádek, který nelze zapsat do souboru.reg. Uložte zálohu podregistru.</value>
+  </data>
+  <data name="JournalBusy" xml:space="preserve">
+    <value>V jiném editoru registru se používá deník změn. Počkejte, až se ukončí, a pak zkuste znovu. Pokud je stále obsazen, zavřete okna jiného editoru registru a zkuste znovu.</value>
+  </data>
+  <data name="JournalCaptureLimit" xml:space="preserve">
+    <value>Tato úprava překročí limit uložení záznamů do deníku změn. Vyberte menší klíč nebo méně hodnot a zkuste znovu.</value>
+  </data>
+  <data name="JournalEntryFileLimit" xml:space="preserve">
+    <value>Toto úprání překročí limit pro soubor zápisu změn. Vyberte menší klíč nebo méně hodnot a zkuste to znovu.</value>
+  </data>
+  <data name="JournalEntryIncompleteInspectRegistryBeforeContinuing" xml:space="preserve">
+    <value>Neúplné; zkontrolujte registr před pokračováním</value>
+  </data>
+  <data name="JournalEntryIncompletePartiallyFailedOperationsRequire" xml:space="preserve">
+    <value>Neúplné nebo částečně neúspěšné operace vyžadují ruční kontrolu.</value>
+  </data>
+  <data name="JournalEntryJournalOperationUnknownInspectRecorded" xml:space="preserve">
+    <value>Tato operace s deníkem změn je neznámá. Zkontrolujte změnu zaznamenanou před pokračováním.</value>
+  </data>
+  <data name="JournalEntryRecordedActivityAutomaticRevertUnavailable" xml:space="preserve">
+    <value>Zaznamenaná aktivita; automatický zpětný chod nedostupný</value>
+  </data>
+  <data name="JournalFailure" xml:space="preserve">
+    <value>Ztratil nebo neúspěšně aplikován: {0}</value>
+    <comment>{0} = Error.</comment>
+  </data>
+  <data name="JournalImportRegistryFile" xml:space="preserve">
+    <value>Importovat soubor registru</value>
+  </data>
+  <data name="JournalLoadHive" xml:space="preserve">
+    <value>Načíst podregistr</value>
+  </data>
+  <data name="JournalRevertOperation" xml:space="preserve">
+    <value>Odvolat: {0}</value>
+    <comment>{0} = original operation name.</comment>
+  </data>
+  <data name="JournalStorageUnavailable" xml:space="preserve">
+    <value>Deník změn není přístupný. Zkuste ověřit oprávnění složky deníku změn a zkuste to znovu.</value>
+  </data>
+  <data name="JournalUnloadHive" xml:space="preserve">
+    <value>Uvolnit podregistr</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Klíč</value>
+  </data>
+  <data name="KeyAdded" xml:space="preserve">
+    <value>Klíč přidán</value>
+  </data>
+  <data name="KeyAnomaly" xml:space="preserve">
+    <value>Anomálie klíče</value>
+  </data>
+  <data name="KeyExists" xml:space="preserve">
+    <value>Klíč existuje</value>
+  </data>
+  <data name="KeyModifiedFilterChooseKeyLastModifiedPreset" xml:space="preserve">
+    <value>Vyberte přednastavený čas poslední změny klíče: 1h, 24h, 7d nebo 30d.</value>
+  </data>
+  <data name="KeyModifiedFilterEnterStartEndDateKey" xml:space="preserve">
+    <value>Vložte datum pro klíč posledně upravený.</value>
+  </data>
+  <data name="KeyModifiedFilterStartDateMustBeBefore" xml:space="preserve">
+    <value>Datum zahájení musí být datum nebo před datem ukončení.</value>
+  </data>
+  <data name="KeyModifiedFilterUseDates1601LaterKey" xml:space="preserve">
+    <value>Používejte data od roku 1601 nebo později pro klíč posledně upravený.</value>
+  </data>
+  <data name="KeyName" xml:space="preserve">
+    <value>Název klíče</value>
+  </data>
+  <data name="KeyNameAndNote" xml:space="preserve">
+    <value>Název klíče a poznámka</value>
+  </data>
+  <data name="KeyNoLongerExists" xml:space="preserve">
+    <value>Klíč již neexistuje: {0}</value>
+    <comment>{0} = location Address.</comment>
+  </data>
+  <data name="KeyNote" xml:space="preserve">
+    <value>Poznámka k klíči</value>
+  </data>
+  <data name="KeyNoteMatchingNoteRequiresValueName" xml:space="preserve">
+    <value>Potřebuje název hodnoty a nezáporné délku byteů.</value>
+  </data>
+  <data name="KeyPlaceholder" xml:space="preserve">
+    <value>(Klíč)</value>
+  </data>
+  <data name="KeyRemoved" xml:space="preserve">
+    <value>Klíč odstraněn</value>
+  </data>
+  <data name="LaterEditConflict" xml:space="preserve">
+    <value>{0} {1} v {2:G}: {3}. Revert nebo recenzi tohoto později upravit jako první.</value>
+    <comment>{0} = reason. {1} = later Operation. {2} = later Time. {3} = target.</comment>
+  </data>
+  <data name="LinkTargetMissing" xml:space="preserve">
+    <value>Odkaz na registr obsahuje chybějící klíč ({0}).</value>
+    <comment>{0} = link destination.</comment>
+  </data>
+  <data name="LinkTargetNotFound" xml:space="preserve">
+    <value>Cíl odkazu na registr nebyl nalezen v tomto pohledu ({0}).</value>
+    <comment>{0} = link destination.</comment>
+  </data>
+  <data name="LosslessBatchExportUnavailable" xml:space="preserve">
+    <value>Tyto bajty, názvy nebo typy nelze v dávkovém skriptu reg.exe zachovat beze ztrát. Použijte příkaz Kopírovat PowerShell, který zachová původní bajty i všechny typy hodnot.</value>
+  </data>
+  <data name="MatchWithNote" xml:space="preserve">
+    <value>{0} a poznámka</value>
+    <comment>{0} = fields.</comment>
+  </data>
+  <data name="MissingTerminatingNul" xml:space="preserve">
+    <value>{0} chybí jeho ukončení NUL.</value>
+    <comment>{0} = Type Name.</comment>
+  </data>
+  <data name="MovedAfterApply" xml:space="preserve">
+    <value>{0} se nachází po aplikaci.</value>
+    <comment>{0} = target Address.</comment>
+  </data>
+  <data name="MutationFailed" xml:space="preserve">
+    <value>Mutace selhala: {0} </value>
+    <comment>{0} = error message.</comment>
+  </data>
+  <data name="NameContainsControlCharacters" xml:space="preserve">
+    <value>Název obsahuje kontrolní znaky.</value>
+  </data>
+  <data name="NameHasLeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>Jméno má vedoucí nebo sledovací mezery.</value>
+  </data>
+  <data name="NoValues" xml:space="preserve">
+    <value>(Žádné hodnoty)</value>
+  </data>
+  <data name="NotesAreUnavailable" xml:space="preserve">
+    <value>Poznámky nejsou dostupné.</value>
+  </data>
+  <data name="Notify" xml:space="preserve">
+    <value>Oznámit</value>
+  </data>
+  <data name="OddByteCount" xml:space="preserve">
+    <value>{0} má lichý počet bajtů ({1:N0}).</value>
+    <comment>{0} = registry type. {1} = byte count.</comment>
+  </data>
+  <data name="PermissionChangeDetails" xml:space="preserve">
+    <value>Původní změna oprávnění Windows (vlajky 0x{0:X}). Předchozí pravidla přístupu nejsou zachována pro automatické vrácení.</value>
+    <comment>{0} = hexadecimal security information flags.</comment>
+  </data>
+  <data name="ProposalContainsLink" xml:space="preserve">
+    <value>{0} obsahuje odkaz na registr. Otevřete klíč cílového klíče, abyste požadovali nový návrh.</value>
+    <comment>{0} = target Address.</comment>
+  </data>
+  <data name="ProposalEditLimit" xml:space="preserve">
+    <value>Odborník navrhněte mezi 1 a {0} úpravami hodnot.</value>
+    <comment>{0} = Maximum Edits.</comment>
+  </data>
+  <data name="QueryValue" xml:space="preserve">
+    <value>Získejte hodnotu</value>
+  </data>
+  <data name="Read" xml:space="preserve">
+    <value>Číst</value>
+  </data>
+  <data name="ReadPermissions" xml:space="preserve">
+    <value>Práva na čtení</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateKey" xml:space="preserve">
+    <value>Záznam obsahuje chybějící nebo duplikovaný klíč.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateValue" xml:space="preserve">
+    <value>Záznam obsahuje chybějící nebo duplikovanou hodnotu.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotExceeds256MiBFile" xml:space="preserve">
+    <value>Tento snímek překračuje limit 256 MiB souboru.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotExceedsMaximumRegistryDepth" xml:space="preserve">
+    <value>Tento záznam překračuje maximální hloubku registrace.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotFormatVersionNotSupported" xml:space="preserve">
+    <value>Tato verze formátu snímku není podporována.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotHasKeyWithoutIts" xml:space="preserve">
+    <value>Klíč v záznamu nemá svůj rodičovský klíč.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotsAreLimited256MiB" xml:space="preserve">
+    <value>Snímky jsou omezeny na 256 MiB. Zachyťte menší větev.</value>
+  </data>
+  <data name="RegistryComparisonCompareSnapshotsSameBranchComputer" xml:space="preserve">
+    <value>Porovnejte snímky stejného rami, počítače a zobrazení registru.</value>
+  </data>
+  <data name="RegistryComparisonSelectionBelongsAnotherComparison" xml:space="preserve">
+    <value>Výběr patří k jinému srovnání.</value>
+  </data>
+  <data name="RegistryFileBufferFileContainsNullCharactersUnsupported" xml:space="preserve">
+    <value>Soubor obsahuje nulové znaky nebo nepodporované kódování. Použít UTF-16 s bajtovou značkou, UTF-8 s bajtou, nebo Windows ANSI.</value>
+  </data>
+  <data name="RegistryFileBufferRegistryFilePreviewSupportsFiles" xml:space="preserve">
+    <value>Zobrazení souboru registru podporuje soubory až do 10 MiB.</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedCommaSeparatedHexadecimalBytes" xml:space="preserve">
+    <value>Očekávané comma- oddělené hexadecimální byty.</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedFullLocalRegistryKey" xml:space="preserve">
+    <value>Očekává se úplná cesta klíčového registru.</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedUpEightHexadecimalDWORD" xml:space="preserve">
+    <value>Očekává se až osm hexadecimálních DWORD číslic.</value>
+  </data>
+  <data name="RegistryFileDocumentOnlyEscapedQuotesBackslashesAre" xml:space="preserve">
+    <value>Pouze uniklé citace a backslashs jsou podporovány v strunách.</value>
+  </data>
+  <data name="RegistryFileDocumentStringsNamesCannotContainNull" xml:space="preserve">
+    <value>Struny a jména nemohou obsahovat nulovou postavu.</value>
+  </data>
+  <data name="RegistryFileDocumentValuesRequirePrecedingKeySection" xml:space="preserve">
+    <value>Hodnoty vyžadují předchozí sekci klíče, která není klíčová smazaná.</value>
+  </data>
+  <data name="RegistryJournalBeforeAfterStatesCoverDifferent" xml:space="preserve">
+    <value>Předchozí a pozdější stavy pokrývají různé cíle deníku změn.</value>
+  </data>
+  <data name="RegistryJournalBranchOperationCannotBeSafely" xml:space="preserve">
+    <value>Tento provoz větve nelze bezpečně automaticky otočit.</value>
+  </data>
+  <data name="RegistryJournalConflictRegistryNoLongerMatches" xml:space="preserve">
+    <value>Konflikt: registru již nevyhovuje tento edit. Žádné vrácení.</value>
+  </data>
+  <data name="RegistryJournalEditMissingFromJournalInspect" xml:space="preserve">
+    <value>Toto edit je chybějící z deníku změn. Zkontrolujte historii před pokračováním.</value>
+  </data>
+  <data name="RegistryJournalJournalEntryExceedsSizeLimit" xml:space="preserve">
+    <value>Deník změn obsahuje položku, která překročí velikost limitu.</value>
+  </data>
+  <data name="RegistryJournalJournalEntryIDOccursMore" xml:space="preserve">
+    <value>ID položky v deníku změn se vyskytuje vícekrát.</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryMayTouch" xml:space="preserve">
+    <value>Pozdější položka v deníku změn může dotknout se stejného klíče nebo hodnoty. Podklíč této pozdější položky nelze ověřit.</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryRecordsExternal" xml:space="preserve">
+    <value>Pozdější položka v deníku změn zaznamená externí operaci na tomto počítači.</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryTouchesKey" xml:space="preserve">
+    <value>Pozdější položka v deníku změn dotkne se tohoto klíče nebo hodnoty.</value>
+  </data>
+  <data name="RegistryJournalRestoredKeyDisappearedBeforeIts" xml:space="preserve">
+    <value>Klíč byl obnověn, ale jeho oprávnění nebylo možné obnovit.</value>
+  </data>
+  <data name="RegistryJournalRevertDoesNotCoverIts" xml:space="preserve">
+    <value>Tato obnova nezahledňuje původní změnu názvu klíče. Žádné změny nebyly provedeny.</value>
+  </data>
+  <data name="RegistryJournalRevertsOriginalEditMissingCyclic" xml:space="preserve">
+    <value>Toto zpětné změnění je chybějící nebo cyklické. Zkontrolujte deník změn před pokračováním.</value>
+  </data>
+  <data name="RegistryJournalSelectOneMoreDistinctJournal" xml:space="preserve">
+    <value>Vyberte jeden nebo více odlišných editů deníku změn.</value>
+  </data>
+  <data name="RegistryKeyIdentityRegistryKeyChangedWhileIts" xml:space="preserve">
+    <value>Klíč registru se změnil, zatímco se čítalo jeho podcestu.</value>
+  </data>
+  <data name="RegistryLaunchLaunchArgumentsCannotContainNull" xml:space="preserve">
+    <value>Argumenty o spuštění nemohou obsahovat nulový znak.</value>
+  </data>
+  <data name="RegistryLaunchOnlySupportedRegistryLinkOptions" xml:space="preserve">
+    <value>Pro podporované možnosti odkazu na registru jsou pouze ?view=32 a ?view=64. Zkódování ? v názvech klíčů jako %3F.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchRegistryLinkContainsInvalidPercent" xml:space="preserve">
+    <value>Odkaz na registru obsahuje neplatné procentové escape. Zkódování literární % jako %25.</value>
+  </data>
+  <data name="RegistryLaunchRegistryLinksMustStartLocal" xml:space="preserve">
+    <value>Odkazy na registru musí začínat lokálním registrem hive nebo Computerem.</value>
+  </data>
+  <data name="RegistryLaunchRegistryPathTooLongOpen" xml:space="preserve">
+    <value>Tato cesta registru je příliš dlouhá pro otevření v standardním okně.</value>
+  </data>
+  <data name="RegistryLaunchSpecifyOneRegistryPathRegedit2" xml:space="preserve">
+    <value>Uveďte jednu cestu registru nebo odkaz regedit2://. Cesty obsahující mezery uváděte v dvojkomáčkách.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchSpecifyRegistryPathRegedit2Link" xml:space="preserve">
+    <value>Specifikujte cestu k registru nebo odkaz regedit2:// s --32.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchStandardAccessRequiresRunningWindows" xml:space="preserve">
+    <value>Standardní přístup vyžaduje běžící shell Windows desktop.</value>
+  </data>
+  <data name="RegistryLaunchUseRegistryLinkSuchAs" xml:space="preserve">
+    <value>Použijte odkaz na registru, jako je regedit2://HKCU/Software.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchWindowsDesktopShellElevatedStandard" xml:space="preserve">
+    <value>Desktop Windows shell je zvýšen. Standardní přístup není k dispozici.</value>
+  </data>
+  <data name="RegistryLocationKeyNameMustContain1" xml:space="preserve">
+    <value>Název klíče musí obsahovat od 1 do 255 znaků a nesmí obsahovat zátek nebo nulový znak.</value>
+  </data>
+  <data name="RegistryLocationRegistryFileHeaderMustEnd" xml:space="preserve">
+    <value>Základní hlavička registrového souboru musí končit bodkem ].</value>
+  </data>
+  <data name="RegistryLocationRemoteConnectionsSupportHKEYLOCAL" xml:space="preserve">
+    <value>Vzdálená spojení podporujíHKEY_LOCAL_MACHINE aHKEY_USERS.</value>
+  </data>
+  <data name="RegistryLocationSelectRegistryHiveKeyFirst" xml:space="preserve">
+    <value>Nejprve vyberte podregistr nebo klíč.</value>
+  </data>
+  <data name="RegistryLocationStartAddressRegistryHiveExample" xml:space="preserve">
+    <value>Začněte adrese registrním podregistrem, například HKCU\Software.</value>
+  </data>
+  <data name="RegistryProposal" xml:space="preserve">
+    <value>Návrh registru</value>
+  </data>
+  <data name="RegistryProposalApplyOutcomeDoesNotMatch" xml:space="preserve">
+    <value>Použitelný výsledek se neshoduje s návrhem.</value>
+  </data>
+  <data name="RegistryProposalCouldNotCheckKeyAfter" xml:space="preserve">
+    <value>Nelze ověřit klíč po úpravě jeho hodnoty.</value>
+  </data>
+  <data name="RegistryProposalCouldNotCheckKeysLast" xml:space="preserve">
+    <value>Nelze ověřit poslední čas, kdy byl klíč aktualizován.</value>
+  </data>
+  <data name="RegistryProposalEachEditMustReferenceDifferent" xml:space="preserve">
+    <value>Každá úprava musí odkazovat na jinou podporovanou hodnotu v vybraném podvětví a zobrazení.</value>
+  </data>
+  <data name="RegistryProposalEachEditMustReferenceSupported" xml:space="preserve">
+    <value>Každá editace musí odkazovat na podporovanou hodnotu vrácenouread_key.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryProposalKeyProposedNameAlreadyExists" xml:space="preserve">
+    <value>Klíč s návrhovým názvem již existuje.</value>
+  </data>
+  <data name="RegistryProposalKeyRenameProposalsCannotBe" xml:space="preserve">
+    <value>Návratné návrhy klíčů se neexportují jako soubory registru.</value>
+  </data>
+  <data name="RegistryProposalProposedValuesAlreadyMatchObserved" xml:space="preserve">
+    <value>Návratné hodnoty již odpovídají pozorovaným hodnotám.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalContainsKeyOutside" xml:space="preserve">
+    <value>Návratný návrh obsahuje klíč mimo vybraný strom.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalDoesNotMatch" xml:space="preserve">
+    <value>Návratný návrh nesouhlasí s editovanými hodnotami.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalDoesNotMatchRestore" xml:space="preserve">
+    <value>Návratný návrh nesouhlasí s zachycenými klíči a hodnotami.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalHasInvalidNumber" xml:space="preserve">
+    <value>Návratný návrh má neplatný počet editů hodnot.</value>
+  </data>
+  <data name="RegistryProposalSavedRenameMissingItsSource" xml:space="preserve">
+    <value>Návratné přejmenování chybí identifikaci zdroje klíče.</value>
+  </data>
+  <data name="RegistryProposalSelectLocalKeyUnderHKEY" xml:space="preserve">
+    <value>Vyberte lokální klíč pod HKEY_CURRENT_USER.</value>
+  </data>
+  <data name="RegistryProposalSourceKeyChangedSinceProposal" xml:space="preserve">
+    <value>Zdrojový klíč se změnil od připravení návrhu.</value>
+  </data>
+  <data name="RegistryProposalSourceKeyChangedWhilePreparing" xml:space="preserve">
+    <value>Klíč byl změněn při přípravě na přejmenování. Zkuste to znovu.</value>
+  </data>
+  <data name="RegistryProposalSupplyDifferentKeyNameContaining" xml:space="preserve">
+    <value>Zadajte iný název klíče obsahující viditelné znaky.</value>
+  </data>
+  <data name="RegistryProposalSupplyShortReasonProposal" xml:space="preserve">
+    <value>Poskytněte krátký důvod k návrhu.</value>
+  </data>
+  <data name="RegistryProposalTheseEditsCannotBeRepresented" xml:space="preserve">
+    <value>Tieto úpravy nemôžu byť predstavené v prehľade súboru registru.</value>
+  </data>
+  <data name="RegistryProposalValueEditsKeyRenameMust" xml:space="preserve">
+    <value>Upravy hodnôt a zmena názvu klíča musia používať rovnaký vybraný klíč a zobrazenie registru.</value>
+  </data>
+  <data name="RegistrySearchActivityFiltersMatchValuesOnly" xml:space="preserve">
+    <value>Aktivita sa zhoduje len s hodnotami. Vyberte názvy hodnôt alebo hodnotové údaje.</value>
+  </data>
+  <data name="RegistrySearchChooseValidActivityTimeWindow" xml:space="preserve">
+    <value>Zvolte platnou činnost a časové okno.</value>
+  </data>
+  <data name="RegistrySearchChooseValueNamesValueData" xml:space="preserve">
+    <value>Vyberte názvy hodnôt alebo hodnotové údaje, ktoré súhlasia s textom v hľadaní aktivity.</value>
+  </data>
+  <data name="RegistrySearchEnterSearchTextChooseFilter" xml:space="preserve">
+    <value>Zadejte text hledání nebo vyberte filtr, pak vyberte, kde hledat zápasy.</value>
+  </data>
+  <data name="RegistrySearchFindAnomaliesUsesOnlySearch" xml:space="preserve">
+    <value>Najít anomálie používá pouze vyhledávací rozsah.</value>
+  </data>
+  <data name="RegistrySearchNameHasLeadingTrailingWhitespace" xml:space="preserve">
+    <value>Jméno má přední nebo koncové světlice a obsahuje kontrolní znaky.</value>
+  </data>
+  <data name="RegistrySearchSavedSearchNeedsNameOptions" xml:space="preserve">
+    <value>Uložené vyhledávání potřebuje jméno, možnosti a rozsah.</value>
+  </data>
+  <data name="RegistryServiceActivityKeyLastModifiedKey" xml:space="preserve">
+    <value>Aktivita, posledná úprava klíča a poznámka k klíču vyžadujú hľadanie všetkých.</value>
+  </data>
+  <data name="RegistryServiceCopyKeysWithinSameComputer" xml:space="preserve">
+    <value>Kopujte klíče v rámci rovnakého pripojenia k počítaču a zobrazeniu registru. Použite výport a import pre prenos dát medzi nimi.</value>
+  </data>
+  <data name="RegistryServiceCouldNotOpenRegistryHive" xml:space="preserve">
+    <value>Hledat registraci podregistrace pro čtení neúspěšně.</value>
+  </data>
+  <data name="RegistryServiceCouldNotStartWindowsRegistry" xml:space="preserve">
+    <value>Nebyl možné spustit utility pro registraci Windows.</value>
+  </data>
+  <data name="RegistryServiceDestinationKeyCouldNotBe" xml:space="preserve">
+    <value>Klíč cílové registrie nebyl otevřen.</value>
+  </data>
+  <data name="RegistryServiceEnterSearchTextChooseKeys" xml:space="preserve">
+    <value>Vložte text pro hledání a vyberte klíče, hodnoty nebo data.</value>
+  </data>
+  <data name="RegistryServiceFindAnomaliesRequiresFindAll" xml:space="preserve">
+    <value>Najít anomálie vyžaduje najít všechny vyhledávání.</value>
+  </data>
+  <data name="RegistryServiceKeyCannotBeCopiedInto" xml:space="preserve">
+    <value>Klíč nebyl možné kopírovat do sebe.</value>
+  </data>
+  <data name="RegistryServiceKeyNameAlreadyExists" xml:space="preserve">
+    <value>Klíč s tímto názvem již existuje.</value>
+  </data>
+  <data name="RegistryServiceMaximumRegistryDepthWasExceeded" xml:space="preserve">
+    <value>Dosah hloubky registrie byl překročen. Přesný odkaz může vytvořit cyklus.</value>
+  </data>
+  <data name="RegistryServiceRegistryReaderAllowsOnlyLocal" xml:space="preserve">
+    <value>Tento čtenář registrace umožňuje pouze lokální přístup pro čtení.</value>
+  </data>
+  <data name="RegistryServiceRegistryReaderAllowsOnlyLocalOpenAnomalyKey" xml:space="preserve">
+    <value>Tento čtenář registrace umožňuje pouze lokální čtení bez sledování odkazů.</value>
+  </data>
+  <data name="RegistryServiceSelectBranchComputerFindKeys" xml:space="preserve">
+    <value>Vyberte větev na tomto počítači pro nalezení klíčů s uloženími NUL.</value>
+  </data>
+  <data name="RegistryServiceValueChangedRefreshBeforeDeleting" xml:space="preserve">
+    <value>Hodnota se změnila. Znovu načtěte ji před tím, než ji smazáte.</value>
+  </data>
+  <data name="RegistryServiceValueChangedRefreshTryAgain" xml:space="preserve">
+    <value>Hodnota se změnila. Znovu načtěte a zkuste to znovu.</value>
+  </data>
+  <data name="RegistryServiceValueKeepsChangingRefreshTry" xml:space="preserve">
+    <value>Hodnota se mění. Zkuste znovu.</value>
+  </data>
+  <data name="RegistryServiceValueNameAlreadyExists" xml:space="preserve">
+    <value>Hodnota s tímto názvem již existuje.</value>
+  </data>
+  <data name="RegistryServiceValueNameTooLongContains" xml:space="preserve">
+    <value>Název hodnoty je příliš dlouhý nebo obsahuje nula.</value>
+  </data>
+  <data name="RegistryServiceValueWasChangedByAnother" xml:space="preserve">
+    <value>Tato hodnota byla změněna jiným programem nebo již existuje. Zkuste znovu před editací.</value>
+  </data>
+  <data name="RegistryValueDataCannotContainEmbeddedNull" xml:space="preserve">
+    <value>Data nemohou obsahovat vložené nulové znaky. Použijte binární editor pro hrubá data.</value>
+  </data>
+  <data name="RegistryValueInspectorByteSelectionOutsideValue" xml:space="preserve">
+    <value>Vybrané buťky jsou mimo hodnotu.</value>
+  </data>
+  <data name="RegistryValueInspectorInterpretAtMost65536" xml:space="preserve">
+    <value>Interpret maximálně 65,536 bytů najednou.</value>
+  </data>
+  <data name="RegistryValueInspectorTimestampFormatRequiresExactly8" xml:space="preserve">
+    <value>Tento formát časového razítka vyžaduje přesně 8 bajtů.</value>
+  </data>
+  <data name="RegistryValueMultiStringDataCannotContain" xml:space="preserve">
+    <value>Víceřetězcová data nemohou obsahovat prázdné řádky.</value>
+  </data>
+  <data name="RegistryValueREGMULTISZContainsData" xml:space="preserve">
+    <value>REG_MULTI_SZ obsahuje data po prázdné položce.</value>
+  </data>
+  <data name="RegistryValueREGMULTISZMissingIts" xml:space="preserve">
+    <value>REG_MULTI_SZ chybí poslední dvojkaNUL.</value>
+  </data>
+  <data name="RegistryValueValueHasNonstandardSizeUse" xml:space="preserve">
+    <value>Tato hodnota má nezávaznou velikost. Použijte Modifikovat binární data pro zachování.</value>
+  </data>
+  <data name="RegistryViewComment" xml:space="preserve">
+    <value>Zobrazení registru {0}-bit</value>
+    <comment>Single-line comment in a generated registry proposal. {0} = 32 or 64.</comment>
+  </data>
+  <data name="RegistryWatcherLiveWatchSupportsLocalRegistry" xml:space="preserve">
+    <value>Živý sledování podporuje pouze lokální klíče registru.</value>
+  </data>
+  <data name="RegistryWatcherWatchedKeyWasDeletedWatch" xml:space="preserve">
+    <value>Změněna byla sledovaná klíčová. Sledování je ukončeno; pokud je klíčová znovu vytvořena, začněte nový sled.</value>
+  </data>
+  <data name="RegistryWorkspaceWorkspaceNeedsNameBetween1" xml:space="preserve">
+    <value>Pro pracovní prostor je nutné zadat název a mezi 1 až 64 kartami, hledat nebo sledovat.</value>
+  </data>
+  <data name="RenameKey" xml:space="preserve">
+    <value>Přejmenovat klíč</value>
+  </data>
+  <data name="RenameValue" xml:space="preserve">
+    <value>Přejmenovat hodnotu</value>
+  </data>
+  <data name="ReportUnavailable" xml:space="preserve">
+    <value>[Nesprávné: {0}]</value>
+    <comment>{0} = error message.</comment>
+  </data>
+  <data name="ResolveTheFileErrorsBeforeImporting" xml:space="preserve">
+    <value>Před importem vyřešte chyby souboru.</value>
+  </data>
+  <data name="RestartWindows" xml:space="preserve">
+    <value>Restartujte Windows</value>
+  </data>
+  <data name="RestartWindowsExplorer" xml:space="preserve">
+    <value>Restartujte Windows Explorer</value>
+  </data>
+  <data name="RootHivesCannotBeDeleted" xml:space="preserve">
+    <value>Zásadní podregistry se neumožňuje smazat.</value>
+  </data>
+  <data name="RootHivesCannotBeRenamed" xml:space="preserve">
+    <value>Zásadní podregistry se neumožňuje měnit.</value>
+  </data>
+  <data name="SearchQueryTextActivityFilterChooseMatchNames" xml:space="preserve">
+    <value>S filtrem aktivity vyberte match:names, match:data nebo match:names,data.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextChooseFieldsFromMatchKeys" xml:space="preserve">
+    <value>Vyberte pole ze seznamu match:keys,names,data,notes. Oddělte je čárkami bez mezer.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextEnterPositiveTimeWindowHours" xml:space="preserve">
+    <value>Zadejte kladné časové okno v hodinách nebo dnech, jako je 12h nebo 7d.</value>
+  </data>
+  <data name="SearchQueryTextUseActivityEditedActivityInspected" xml:space="preserve">
+    <value>Použijte activity:edited, activity:inspected nebo activity:either.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseOneActivityTimeWindow" xml:space="preserve">
+    <value>Použijte jedno časové okno aktivity na vyhledávání.</value>
+  </data>
+  <data name="SearchQueryTextUseOneKeyLastModified" xml:space="preserve">
+    <value>Použijte jeden filtr podle posledního úpravy klíče pro každou hledání.</value>
+  </data>
+  <data name="SearchQueryTextUseOneMatchFieldList" xml:space="preserve">
+    <value>V každém hledání použijte jen jeden seznam polí match:.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseWithinActivityFilterExample" xml:space="preserve">
+    <value>Filtr within: použijte spolu s filtrem aktivity, například activity:edited within:7d.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseYYYYMMDDDates" xml:space="preserve">
+    <value>Použijte datum ve formátu YYYY-MM-DD, například modified:2026-11-01..2026-11-22.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SelectAJournalEntryToArchive" xml:space="preserve">
+    <value>Vyberte záznam z deníku změn pro archivaci.</value>
+  </data>
+  <data name="SelectALocalRegistryKey" xml:space="preserve">
+    <value>Vyberte lokální klíč registře.</value>
+  </data>
+  <data name="SelectChangesToCopy" xml:space="preserve">
+    <value>Zvolte změny pro kopírování.</value>
+  </data>
+  <data name="SelectDifferencesToExport" xml:space="preserve">
+    <value>Vyberte rozdíly pro export.</value>
+  </data>
+  <data name="SetValue" xml:space="preserve">
+    <value>Nastavte hodnotu</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Zdejsi</value>
+  </data>
+  <data name="SubkeysOnly" xml:space="preserve">
+    <value>Pouze podklíče</value>
+  </data>
+  <data name="TakeOwnership" xml:space="preserve">
+    <value>Přijměte vlastní správu</value>
+  </data>
+  <data name="TheChangeJournalIsUnavailable" xml:space="preserve">
+    <value>Deník změn není k dispozici.</value>
+  </data>
+  <data name="TheComputerNameIsNotValid" xml:space="preserve">
+    <value>Název počítače není platný.</value>
+  </data>
+  <data name="TheDefaultValueCannotBeRenamed" xml:space="preserve">
+    <value>Změna předem nastavené hodnoty nelze změnit.</value>
+  </data>
+  <data name="TheProposedValueIsTooLarge" xml:space="preserve">
+    <value>Předložená hodnota je příliš velká.</value>
+  </data>
+  <data name="TheRegistryFileIsEmpty" xml:space="preserve">
+    <value>Soubor registře je prázdný.</value>
+  </data>
+  <data name="TheRegistryKeyNoLongerExists" xml:space="preserve">
+    <value>Klíč registře již neexistuje.</value>
+  </data>
+  <data name="TheRegistryPathIsNotValid" xml:space="preserve">
+    <value>Cesta v registře je neplatná.</value>
+  </data>
+  <data name="TheSnapshotHasNoRootKey" xml:space="preserve">
+    <value>Snímek nemá žádný kořenový klíč.</value>
+  </data>
+  <data name="TheSnapshotIsEmpty" xml:space="preserve">
+    <value>Snímek je prázdný.</value>
+  </data>
+  <data name="TheSnapshotMetadataIsInvalid" xml:space="preserve">
+    <value>Metadata snímku je neplatná.</value>
+  </data>
+  <data name="TheSourceContainsANullCharacter" xml:space="preserve">
+    <value>Zdroj obsahuje nulovou postavu.</value>
+  </data>
+  <data name="ThisEditWasAlreadyReverted" xml:space="preserve">
+    <value>Tato úprava byla již vrácena.</value>
+  </data>
+  <data name="ThisKeyAndSubkeys" xml:space="preserve">
+    <value>Tento klíč a podklíče</value>
+  </data>
+  <data name="ThisKeyOnly" xml:space="preserve">
+    <value>Toto klíč je pouze pro vás</value>
+  </data>
+  <data name="ThisRegistryReaderSkipsSymbolicLinks" xml:space="preserve">
+    <value>Tento čtenář registře ignoruje symbolické odkazy.</value>
+  </data>
+  <data name="TypeChanged" xml:space="preserve">
+    <value>Změnilo se typ</value>
+  </data>
+  <data name="UnexpectedContentAfterTheString" xml:space="preserve">
+    <value>Neočekávaný obsah po řetězci.</value>
+  </data>
+  <data name="UnfinishedHexadecimalContinuation" xml:space="preserve">
+    <value>Neúplné pokračování hexadecimálního čísla.</value>
+  </data>
+  <data name="UnknownLaunchOption" xml:space="preserve">
+    <value>Neznámá volba: {0}. Použijte cestu k registru nebo odkaz regedit2://, volitelně následovaný --32.</value>
+    <comment>{0} = argument. Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="UnknownSearchValueType" xml:space="preserve">
+    <value>Neznámý typ hodnoty: {0}. Použijte REG_SZ, REG_DWORD nebo kód typu číselného; rozdělte typy komami.</value>
+    <comment>{0} = part.</comment>
+  </data>
+  <data name="UnknownValueType" xml:space="preserve">
+    <value>Neznámý typ hodnoty registru ({0}).</value>
+    <comment>{0} = numeric type code.</comment>
+  </data>
+  <data name="UnsafeJournalDirectory" xml:space="preserve">
+    <value>Administrativní deník změn má nebezpečnou vlastnictví, oprávnění nebo přímý cestu. Registrické úpravy vyžadují bezpečný deník změn. Opravte nebo přemístěte deník změn pomocí administrativního účtu; nemůže se vrátit k profilu uživatele.</value>
+  </data>
+  <data name="UnterminatedQuotedString" xml:space="preserve">
+    <value>Neúzelý omezený řetězec.</value>
+  </data>
+  <data name="UseOneActivityFilterPerSearch" xml:space="preserve">
+    <value>Použít jeden filtr aktivity na vyhledávání.</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Hodnota</value>
+  </data>
+  <data name="ValueAdded" xml:space="preserve">
+    <value>Hodnota přidána</value>
+  </data>
+  <data name="ValueAnomaly" xml:space="preserve">
+    <value>Hodnota anomálie</value>
+  </data>
+  <data name="ValueName" xml:space="preserve">
+    <value>Název hodnoty</value>
+  </data>
+  <data name="ValueNameAndData" xml:space="preserve">
+    <value>Název hodnoty a data</value>
+  </data>
+  <data name="ValueNameDataAndNote" xml:space="preserve">
+    <value>Název hodnoty, data a poznámka</value>
+  </data>
+  <data name="ValueNote" xml:space="preserve">
+    <value>Poznámka k hodnotě</value>
+  </data>
+  <data name="ValueRemoved" xml:space="preserve">
+    <value>Hodnota odstraněna</value>
+  </data>
+  <data name="VirtualStoreCopy" xml:space="preserve">
+    <value>Kopie VirtualStore pro {0}.</value>
+    <comment>{0} = source registry address.</comment>
+  </data>
+  <data name="WorkspacesSupportLocalWatchesOnly" xml:space="preserve">
+    <value>Pracovní prostory podporují pouze lokální sledování.</value>
+  </data>
+</root>

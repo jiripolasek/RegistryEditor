@@ -7714,7 +7714,8 @@ try {
         Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowFavoritesBar -eq $original }
         Ui @('set-value', 'SettingsSearchBox', 'app language') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' }
-        Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
+        Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
+        Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' -and
             (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
         Ui @('set-value', 'SettingsSearchBox', 'appearance') | Out-Null
@@ -8477,7 +8478,8 @@ try {
             Wait-Ui { param($items) $items.automationId -notcontains 'SettingsResultsScroll' }
             Select-SettingsSection 'General'
             Set-TestWindowForeground
-            Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+            Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+            Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
             Ui @('wait-for', 'LanguageSelector', '--value', 'English (United States)', '-t', '5000') -Window $other | Out-Null
             Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
             Use-TestEditorWindow $other

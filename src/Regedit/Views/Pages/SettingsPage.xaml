@@ -252,7 +252,7 @@
                                     <ContentPresenter.ContentTemplate>
                                         <DataTemplate x:DataType="local:SettingsEditor">
                                             <ComboBox
-                                                Width="200"
+                                                Width="272"
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=AppTheme}"
                                                 ItemsSource="{x:Bind Options}"
@@ -271,7 +271,7 @@
                                     <ContentPresenter.ContentTemplate>
                                         <DataTemplate x:DataType="local:SettingsEditor">
                                             <ComboBox
-                                                Width="200"
+                                                Width="272"
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=AppLanguage}"
                                                 ItemsSource="{x:Bind Options}"
@@ -290,7 +290,7 @@
                                     <ContentPresenter.ContentTemplate>
                                         <DataTemplate x:DataType="local:SettingsEditor">
                                             <ComboBox
-                                                Width="200"
+                                                Width="272"
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=WindowBackdrop}"
                                                 ItemsSource="{x:Bind Options}"
@@ -326,7 +326,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=SettingsAskBeforeClosingWindowMultiple}"
-                                                IsOn="{x:Bind ViewModel.ConfirmCloseMultipleTabs, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ConfirmCloseMultipleTabs, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -343,7 +345,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ShowPanelTabsAtBottom}"
-                                                IsOn="{x:Bind ViewModel.PanelTabsAtBottom, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.PanelTabsAtBottom, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -372,7 +376,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=AlwaysShowAddressAsText}"
-                                                IsOn="{x:Bind ViewModel.AlwaysShowAddressAsText, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.AlwaysShowAddressAsText, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -389,7 +395,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=SeparateSearchBox}"
-                                                IsOn="{x:Bind ViewModel.ShowSearchBox, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowSearchBox, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -412,7 +420,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=BackToolbarButton}"
-                                                IsOn="{x:Bind ViewModel.ShowBackButton, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowBackButton, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -446,7 +456,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=UpToolbarButton}"
-                                                IsOn="{x:Bind ViewModel.ShowUpButton, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowUpButton, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -462,7 +474,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=RefreshToolbarButton}"
-                                                IsOn="{x:Bind ViewModel.ShowRefreshButton, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowRefreshButton, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -486,7 +500,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=FavoritesBar}"
-                                                IsOn="{x:Bind ViewModel.ShowFavoritesBar, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowFavoritesBar, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -503,6 +519,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=FavoritesToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Favorites), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.Favorites}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -521,7 +539,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=FavoritesDropdownMenu}"
-                                                IsOn="{x:Bind ViewModel.OpenFavoritesMenu, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.OpenFavoritesMenu, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -545,6 +565,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=NotesToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Notes), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.Notes}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -563,6 +585,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=WatchesToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Watches), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.Watches}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -581,6 +605,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ChangeJournalToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Journal), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.Journal}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -599,6 +625,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=SavedSearchesToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.SavedSearches), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.SavedSearches}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -617,6 +645,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=WorkspacesToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Workspaces), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.Workspaces}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -635,6 +665,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=AgentChatToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.AgentChat), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.AgentChat}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -653,6 +685,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=RightSidebarToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.Sidebar), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.Sidebar}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -671,6 +705,8 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=BottomPanelToolbarButton}"
                                                 IsOn="{x:Bind local:SettingsEditor.ToolbarButtonChecked(ViewModel.ToolbarButtons, settings:ToolbarButtons.BottomPanel), Mode=OneWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}"
                                                 Tag="{x:Bind settings:ToolbarButtons.BottomPanel}"
                                                 Toggled="ToolbarButton_Toggled" />
                                         </DataTemplate>
@@ -701,7 +737,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=AutomaticallySyncTree}"
-                                                IsOn="{x:Bind ViewModel.AutoSyncTree, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.AutoSyncTree, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -718,7 +756,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ShowStatusBar}"
-                                                IsOn="{x:Bind ViewModel.ShowStatusBar, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowStatusBar, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -741,7 +781,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ShowListToolbar}"
-                                                IsOn="{x:Bind ViewModel.ShowListToolbar, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowListToolbar, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -757,7 +799,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ShowKeysInList}"
-                                                IsOn="{x:Bind ViewModel.ShowKeysInList, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowKeysInList, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -774,7 +818,9 @@
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ShowParentKey}"
                                                 IsEnabled="{x:Bind ViewModel.ShowKeysInList, Mode=OneWay}"
-                                                IsOn="{x:Bind ViewModel.ShowParentKeyInList, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowParentKeyInList, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -790,7 +836,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=ShowValuePreview}"
-                                                IsOn="{x:Bind ViewModel.ShowValuePreview, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.ShowValuePreview, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -820,7 +868,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=UseACustomDataColumnFont}"
-                                                IsOn="{x:Bind ViewModel.UseCustomDataFont, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.UseCustomDataFont, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
@@ -1017,6 +1067,8 @@
                                     AutomationProperties.AutomationId="ExperimentalTerminalSwitch"
                                     AutomationProperties.Name="{resources:Localize Key=EnableExperimentalTerminal}"
                                     IsOn="{x:Bind ViewModel.ExperimentalTerminalEnabled, Mode=OneWay}"
+                                    OffContent="{resources:Localize Key=ToggleOff}"
+                                    OnContent="{resources:Localize Key=ToggleOn}"
                                     Toggled="ExperimentalTerminal_Toggled" />
                             </toolkit:SettingsCard>
                             <toolkit:SettingsCard
@@ -1043,7 +1095,9 @@
                                             <ToggleSwitch
                                                 AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                                 AutomationProperties.Name="{resources:Localize Key=OfferWindowsPowerShell51}"
-                                                IsOn="{x:Bind ViewModel.OfferWindowsPowerShellFallback, Mode=TwoWay}" />
+                                                IsOn="{x:Bind ViewModel.OfferWindowsPowerShellFallback, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleOff}"
+                                                OnContent="{resources:Localize Key=ToggleOn}" />
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>

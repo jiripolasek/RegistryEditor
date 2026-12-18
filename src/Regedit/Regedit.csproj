@@ -11,7 +11,7 @@
     <EnableMsixTooling>false</EnableMsixTooling>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <DefaultLanguage>en-US</DefaultLanguage>
-    <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en-US;cs-CZ;de-DE;es-ES;fr;it-IT;ja-JP;ko-KR;nl-NL;pl-PL;pt-BR;pt-PT;zh-CN;zh-TW</SatelliteResourceLanguages>
     <CopyOutputSymbolsToPublishDirectory Condition="'$(Configuration)' == 'Release'">false</CopyOutputSymbolsToPublishDirectory>
   </PropertyGroup>
 

@@ -1,0 +1,883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AGUIDRequiresExactly16Bytes" xml:space="preserve">
+    <value>Een GUID heeft precies 16 bytes nodig.</value>
+  </data>
+  <data name="AJournalEntryIsEmpty" xml:space="preserve">
+    <value>Een wijzigingslogboek is leeg.</value>
+  </data>
+  <data name="ARegistryHiveCannotBeDeleted" xml:space="preserve">
+    <value>Een registerhive kan niet worden verwijderd.</value>
+  </data>
+  <data name="ARootHiveCannotBeDeleted" xml:space="preserve">
+    <value>Een root hive kan niet worden verwijderd.</value>
+  </data>
+  <data name="ASavedWatchIsMissing" xml:space="preserve">
+    <value>Een opgeslagen waatch is ontbrekend.</value>
+  </data>
+  <data name="Absent" xml:space="preserve">
+    <value>Afwezig</value>
+  </data>
+  <data name="Anomalies" xml:space="preserve">
+    <value>Afwijkingen</value>
+  </data>
+  <data name="ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0} bytes</value>
+    <comment>{0} = length.</comment>
+  </data>
+  <data name="CannotIdentifyKey" xml:space="preserve">
+    <value>Kon de registerkey niet worden geïdentificeerd (NTSTATUS 0x{0:X8}).</value>
+    <comment>{0} = status.</comment>
+  </data>
+  <data name="CannotRenameARootHive" xml:space="preserve">
+    <value>Een root hive kan niet worden herbenoemd.</value>
+  </data>
+  <data name="CannotRestoreARootHive" xml:space="preserve">
+    <value>Het herstellen van een root-hive is niet mogelijk.</value>
+  </data>
+  <data name="CannotSecureJournalDirectory" xml:space="preserve">
+    <value>De administrator-journalmappe kon niet beveiligd worden.</value>
+  </data>
+  <data name="CannotVerifyKeyType" xml:space="preserve">
+    <value>Het type van het register-sleutel kon niet worden geïdentificeerd (NTSTATUS 0x{0:X8}).</value>
+    <comment>{0} = status.</comment>
+  </data>
+  <data name="CannotVerifyProposal" xml:space="preserve">
+    <value>Het Register-editor kan niet bepalen of de sleutel alsnog is veranderd sinds het opslaan van deze voorstel.</value>
+  </data>
+  <data name="ChangePermissions" xml:space="preserve">
+    <value>Machtigingen wijzigen</value>
+  </data>
+  <data name="ChangedBeforeRename" xml:space="preserve">
+    <value>{0} in {1} is veranderd voordat de sleutel kon worden omgedragen.</value>
+    <comment>{0} = after Display Name. {1} = target Address.</comment>
+  </data>
+  <data name="ChangedSinceAgentRead" xml:space="preserve">
+    <value>{0} in {1} is veranderd sinds de agent het leest.</value>
+    <comment>{0} = before Display Name. {1} = target Address.</comment>
+  </data>
+  <data name="ChooseADifferentValueName" xml:space="preserve">
+    <value>Kies een andere waarde-naam.</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Voltooid</value>
+  </data>
+  <data name="Computer" xml:space="preserve">
+    <value>Computer</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
+  <data name="CopyKey" xml:space="preserve">
+    <value>Sleutel kopiëren</value>
+  </data>
+  <data name="CouldNotReadTheRegistryHive" xml:space="preserve">
+    <value>Het register-hive kon niet worden gelezen.</value>
+  </data>
+  <data name="CreateKey" xml:space="preserve">
+    <value>Sleutel maken</value>
+  </data>
+  <data name="CreateLink" xml:space="preserve">
+    <value>Link maken</value>
+  </data>
+  <data name="CreateSubkey" xml:space="preserve">
+    <value>Subsleutel maken</value>
+  </data>
+  <data name="CreateValue" xml:space="preserve">
+    <value>Waarde maken</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Gegevens</value>
+  </data>
+  <data name="DataChanged" xml:space="preserve">
+    <value>Data gewijzigd</value>
+  </data>
+  <data name="DefaultValueName" xml:space="preserve">
+    <value>(Standaard)</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="DeleteKey" xml:space="preserve">
+    <value>Sleutel verwijderen</value>
+  </data>
+  <data name="DeleteValue" xml:space="preserve">
+    <value>Waarde verwijderen</value>
+  </data>
+  <data name="EditValue" xml:space="preserve">
+    <value>Waarde bewerken</value>
+  </data>
+  <data name="Edited" xml:space="preserve">
+    <value>Bewerkt</value>
+  </data>
+  <data name="EditedAndInspected" xml:space="preserve">
+    <value>Gekopieerd en gecontroleerd</value>
+  </data>
+  <data name="EmbeddedNULInKeyName" xml:space="preserve">
+    <value>NUL-embedding in sleutel-naam.</value>
+  </data>
+  <data name="EmbeddedNULInValueName" xml:space="preserve">
+    <value>NUL-embedding in waarde-naam.</value>
+  </data>
+  <data name="EmbeddedNulWithFinding" xml:space="preserve">
+    <value>NUL-embedding in waarde-naam. {0}</value>
+    <comment>{0} = finding.</comment>
+  </data>
+  <data name="EncodeInRegistryLinksAs23" xml:space="preserve">
+    <value>Encoder # in register-links als %23.</value>
+  </data>
+  <data name="EnumerateSubkeys" xml:space="preserve">
+    <value>Subkeys enumereren</value>
+  </data>
+  <data name="ExpectedAQuotedValueNameOr" xml:space="preserve">
+    <value>Een gekwaded waarde-naam of '@' is verwacht.</value>
+  </data>
+  <data name="ExpectedAfterTheValueName" xml:space="preserve">
+    <value>Er moet '=' na de waarnamenamen worden aangevoegd.</value>
+  </data>
+  <data name="ExpectedEightBytes" xml:space="preserve">
+    <value>REG_QWORD vereist 8 bytes, gevonden {0:N0}.</value>
+    <comment>{0} = size.</comment>
+  </data>
+  <data name="ExpectedFourBytes" xml:space="preserve">
+    <value>{0} heeft 4 bytes nodig, gevonden {1:N0}.</value>
+    <comment>{0} = registry type. {1} = byte count.</comment>
+  </data>
+  <data name="ExternalOperationNotReversible" xml:space="preserve">
+    <value>Deze externe Windows-operatie wordt geregistreerd als activiteit. De eerdere gegevens zijn niet beschikbaar voor automatische terugschakeling.</value>
+  </data>
+  <data name="FileChangedExternally" xml:space="preserve">
+    <value>Het bestand is veranderd buiten het Register-editor. Herlaad het of gebruik 'Opslaan als' om uw veranderingen te behouden.</value>
+  </data>
+  <data name="FileDiagnostic" xml:space="preserve">
+    <value>Linie {0}: {1}</value>
+    <comment>{0} = Line. {1} = Message.</comment>
+  </data>
+  <data name="FinalJournalWriteFailed" xml:space="preserve">
+    <value>De bewerking heeft het register veranderd, maar het eindtoestand van het wijzigingslogboek kon niet worden opgeslagen. Het voor-toestand wordt behouden. {0}{1}</value>
+    <comment>{0} = optional edit failure. {1} = error saving the journal.</comment>
+  </data>
+  <data name="FullControl" xml:space="preserve">
+    <value>Volledige controle</value>
+  </data>
+  <data name="IncompleteKeyDeletion" xml:space="preserve">
+    <value>Selecteer alle veranderingen onder {0} voordat u exportatie uitvoert. Een.reg sleutelverwijzing verwijst de hele subboom.</value>
+    <comment>{0} = deleted Location Address.</comment>
+  </data>
+  <data name="Inspected" xml:space="preserve">
+    <value>Geïnspecteerd</value>
+  </data>
+  <data name="InspectionHistoryIsUnavailable" xml:space="preserve">
+    <value>De inspectiegeschiedenis is niet beschikbaar.</value>
+  </data>
+  <data name="InvalidHexadecimalValueType" xml:space="preserve">
+    <value>On geldig hexadecimaal waarden type.</value>
+  </data>
+  <data name="InvalidJournalArchiveMarker" xml:space="preserve">
+    <value>On geldig wijzigingslogboek markering.</value>
+  </data>
+  <data name="InvalidJournalArchiveMarkerName" xml:space="preserve">
+    <value>On geldig wijzigingslogboek markering naam.</value>
+  </data>
+  <data name="InvalidJournalEntry" xml:space="preserve">
+    <value>Ongeldig wijzigingslogboek-item.</value>
+  </data>
+  <data name="InvalidJournalKeyRename" xml:space="preserve">
+    <value>Ongeldige naamswijziging van een sleutel in het wijzigingslogboek.</value>
+  </data>
+  <data name="InvalidJournalScope" xml:space="preserve">
+    <value>Ongeldig wijzigingslogboek-scope.</value>
+  </data>
+  <data name="InvalidJournalSecurityDescriptor" xml:space="preserve">
+    <value>Onveiligheidsscherm voor wijzigingslogboek is ongeldig.</value>
+  </data>
+  <data name="InvalidKeyNameForExport" xml:space="preserve">
+    <value>De naam van een sleutel bevat een regelafbreking die niet in een.reg-bestand kan worden weergegeven. Opslaan een back-up van de component op plaats.</value>
+  </data>
+  <data name="InvalidKeySection" xml:space="preserve">
+    <value>Ongeldige sleutelsectie.</value>
+  </data>
+  <data name="InvalidRegistryFileHeader" xml:space="preserve">
+    <value>De koptekst Windows Registry Editor Version 5.00 of REGEDIT4 wordt verwacht.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="InvalidRegistryFileValue" xml:space="preserve">
+    <value>Een ingevoerde string, dword:, hex:, hex(type): of '-' is verwacht.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="InvalidSavedRegistryLocation" xml:space="preserve">
+    <value>Een opgeslagen registerlocatie is ongeldig.</value>
+  </data>
+  <data name="InvalidValueNameForExport" xml:space="preserve">
+    <value>De naam van een waarde bevat een regelafbreking die niet in een.reg-bestand kan worden weergegeven. Opslaan een back-up van de component op plaats.</value>
+  </data>
+  <data name="JournalBusy" xml:space="preserve">
+    <value>Een andere registrareditor-actie gebruikt het wijzigingslogboek. Wacht tot deze voltooid is, en probeer het opnieuw. Als het nog steeds actief is, sluit de andere registrareditor-vinnen en probeer het opnieuw.</value>
+  </data>
+  <data name="JournalCaptureLimit" xml:space="preserve">
+    <value>Deze bewerking overschrijdt de limiet voor het opslaan van het wijzigingslogboek. Kies een kleinere sleutel of minder waarden en probeer het opnieuw.</value>
+  </data>
+  <data name="JournalEntryFileLimit" xml:space="preserve">
+    <value>Dit wijzigingsaanvraag overschrijdt het limiet voor het wijzigingslogboekbestand. Selecteer een kleinere sleutel of minder waarden en probeer opnieuw.</value>
+  </data>
+  <data name="JournalEntryIncompleteInspectRegistryBeforeContinuing" xml:space="preserve">
+    <value>Onvolledig; inspecteer het register voordat je doorgaat</value>
+  </data>
+  <data name="JournalEntryIncompletePartiallyFailedOperationsRequire" xml:space="preserve">
+    <value>Onvolledige of gedeeltelijk mislukte bewerkingen vereisen handmatige toetsing.</value>
+  </data>
+  <data name="JournalEntryJournalOperationUnknownInspectRecorded" xml:space="preserve">
+    <value>Dit wijzigingsaanvraag is onbekend. Inspecteer de opgeslagen wijziging voordat je doorgaat.</value>
+  </data>
+  <data name="JournalEntryRecordedActivityAutomaticRevertUnavailable" xml:space="preserve">
+    <value>Opgenomen activiteit; automatisch terugzetten is niet beschikbaar</value>
+  </data>
+  <data name="JournalFailure" xml:space="preserve">
+    <value>Mislukt of gedeeltelijk toegepast: {0}</value>
+    <comment>{0} = Error.</comment>
+  </data>
+  <data name="JournalImportRegistryFile" xml:space="preserve">
+    <value>Registerbestand importeren</value>
+  </data>
+  <data name="JournalLoadHive" xml:space="preserve">
+    <value>Component laden</value>
+  </data>
+  <data name="JournalRevertOperation" xml:space="preserve">
+    <value>Terugzetten: {0}</value>
+    <comment>{0} = original operation name.</comment>
+  </data>
+  <data name="JournalStorageUnavailable" xml:space="preserve">
+    <value>Het wijzigingslogboekbestand kan niet worden toegankelijk gemaakt. Controleer de toegangsrechten van het wijzigingslogboekmapje en probeer opnieuw.</value>
+  </data>
+  <data name="JournalUnloadHive" xml:space="preserve">
+    <value>Component verwijderen</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Sleutel</value>
+  </data>
+  <data name="KeyAdded" xml:space="preserve">
+    <value>Sleutel toegevoegd</value>
+  </data>
+  <data name="KeyAnomaly" xml:space="preserve">
+    <value>Sleutel anomalie</value>
+  </data>
+  <data name="KeyExists" xml:space="preserve">
+    <value>Sleutel bestaat</value>
+  </data>
+  <data name="KeyModifiedFilterChooseKeyLastModifiedPreset" xml:space="preserve">
+    <value>Kies voor de laatste wijziging van de sleutel een van de perioden 1h, 24h, 7d of 30d.</value>
+  </data>
+  <data name="KeyModifiedFilterEnterStartEndDateKey" xml:space="preserve">
+    <value>Voer een start- of einddatum in voor de sleutel die het laatst gewijzigd is.</value>
+  </data>
+  <data name="KeyModifiedFilterStartDateMustBeBefore" xml:space="preserve">
+    <value>De startdatum moet op of vóór de einddatum zijn.</value>
+  </data>
+  <data name="KeyModifiedFilterUseDates1601LaterKey" xml:space="preserve">
+    <value>Gebruik datums van 1601 of later voor de sleutel die het laatst gewijzigd is.</value>
+  </data>
+  <data name="KeyName" xml:space="preserve">
+    <value>Sleutelnaam</value>
+  </data>
+  <data name="KeyNameAndNote" xml:space="preserve">
+    <value>Naam en notitie van de sleutel</value>
+  </data>
+  <data name="KeyNoLongerExists" xml:space="preserve">
+    <value>De sleutel bestaat niet meer: {0}</value>
+    <comment>{0} = location Address.</comment>
+  </data>
+  <data name="KeyNote" xml:space="preserve">
+    <value>Sleutelopmerking</value>
+  </data>
+  <data name="KeyNoteMatchingNoteRequiresValueName" xml:space="preserve">
+    <value>Een matchende notitie vereist een waarde naam en een niet-negatief byte lengte.</value>
+  </data>
+  <data name="KeyPlaceholder" xml:space="preserve">
+    <value>(Sleutel)</value>
+  </data>
+  <data name="KeyRemoved" xml:space="preserve">
+    <value>Sleutel verwijderd</value>
+  </data>
+  <data name="LaterEditConflict" xml:space="preserve">
+    <value>{0} {1} op {2:G}: {3}. Rever of bekijk dit later eerst edit.</value>
+    <comment>{0} = reason. {1} = later Operation. {2} = later Time. {3} = target.</comment>
+  </data>
+  <data name="LinkTargetMissing" xml:space="preserve">
+    <value>De registerlink verwijst naar een sleutel die ontbreekt ({0}).</value>
+    <comment>{0} = link destination.</comment>
+  </data>
+  <data name="LinkTargetNotFound" xml:space="preserve">
+    <value>De doel van de registerlink kon niet worden gevonden in deze weergave ({0}).</value>
+    <comment>{0} = link destination.</comment>
+  </data>
+  <data name="LosslessBatchExportUnavailable" xml:space="preserve">
+    <value>Deze bytes, namen of types kunnen niet ongewijzigd worden weergegeven door deze reg.exe batch script. Gebruik Copy PowerShell, die raw bytes en alle waarde types behoudt.</value>
+  </data>
+  <data name="MatchWithNote" xml:space="preserve">
+    <value>{0} en opmerking</value>
+    <comment>{0} = fields.</comment>
+  </data>
+  <data name="MissingTerminatingNul" xml:space="preserve">
+    <value>{0} mist zijn eindeloze NUL.</value>
+    <comment>{0} = Type Name.</comment>
+  </data>
+  <data name="MovedAfterApply" xml:space="preserve">
+    <value>{0} is na Apply verschoven.</value>
+    <comment>{0} = target Address.</comment>
+  </data>
+  <data name="MutationFailed" xml:space="preserve">
+    <value>De mutatie is mislukt: {0} </value>
+    <comment>{0} = error message.</comment>
+  </data>
+  <data name="NameContainsControlCharacters" xml:space="preserve">
+    <value>Naam bevat controletekens.</value>
+  </data>
+  <data name="NameHasLeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>Naam heeft leidend of achtervolgend witruimte.</value>
+  </data>
+  <data name="NoValues" xml:space="preserve">
+    <value>(Geen waarden)</value>
+  </data>
+  <data name="NotesAreUnavailable" xml:space="preserve">
+    <value>Opmerkingen zijn niet beschikbaar.</value>
+  </data>
+  <data name="Notify" xml:space="preserve">
+    <value>Melden</value>
+  </data>
+  <data name="OddByteCount" xml:space="preserve">
+    <value>{0} heeft een oneven bytetelling ({1:N0}).</value>
+    <comment>{0} = registry type. {1} = byte count.</comment>
+  </data>
+  <data name="PermissionChangeDetails" xml:space="preserve">
+    <value>Inheemse Windows-permissies wijzigen (vlaggen 0x{0:X}). Vorige toegangsregels worden niet behouden voor automatische terugkoppeling.</value>
+    <comment>{0} = hexadecimal security information flags.</comment>
+  </data>
+  <data name="ProposalContainsLink" xml:space="preserve">
+    <value>{0} bevat een registerlink. Open de bestaande sleutel om een nieuwe voorstel te vragen.</value>
+    <comment>{0} = target Address.</comment>
+  </data>
+  <data name="ProposalEditLimit" xml:space="preserve">
+    <value>Voorschrijven tussen 1 en {0} waarde-edities.</value>
+    <comment>{0} = Maximum Edits.</comment>
+  </data>
+  <data name="QueryValue" xml:space="preserve">
+    <value>Waarde ophalen</value>
+  </data>
+  <data name="Read" xml:space="preserve">
+    <value>Lezen</value>
+  </data>
+  <data name="ReadPermissions" xml:space="preserve">
+    <value>Toegangsbewijzen</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateKey" xml:space="preserve">
+    <value>De opname bevat een ontbrekende of dubbele sleutel.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateValue" xml:space="preserve">
+    <value>De opname bevat een ontbrekende of dubbele waarde.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotExceeds256MiBFile" xml:space="preserve">
+    <value>Deze snapshot overschrijdt de 256 MiB-bestandslimiet.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotExceedsMaximumRegistryDepth" xml:space="preserve">
+    <value>Deze opname overschrijdt de maximale registerdiepte.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotFormatVersionNotSupported" xml:space="preserve">
+    <value>Deze snapshot-formaatversie wordt niet ondersteund.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotHasKeyWithoutIts" xml:space="preserve">
+    <value>De opname bevat een sleutel zonder zijn ouder.</value>
+  </data>
+  <data name="RegistryBranchSnapshotSnapshotsAreLimited256MiB" xml:space="preserve">
+    <value>Snapshots zijn beperkt tot 256 MiB. Neem een kleinere tak.</value>
+  </data>
+  <data name="RegistryComparisonCompareSnapshotsSameBranchComputer" xml:space="preserve">
+    <value>Vergelijk opnames van dezelfde tak, computer en registerweergave.</value>
+  </data>
+  <data name="RegistryComparisonSelectionBelongsAnotherComparison" xml:space="preserve">
+    <value>De selectie behoort tot een andere vergelijking.</value>
+  </data>
+  <data name="RegistryFileBufferFileContainsNullCharactersUnsupported" xml:space="preserve">
+    <value>Het bestand bevat nul tekens of een niet-ondersteunde codering. Gebruik UTF-16 met een bytevolgteken, UTF-8 met een bytesvolgteken, of Windows ANSI.</value>
+  </data>
+  <data name="RegistryFileBufferRegistryFilePreviewSupportsFiles" xml:space="preserve">
+    <value>De preview van het registerbestand ondersteunt bestanden tot 10 MiB.</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedCommaSeparatedHexadecimalBytes" xml:space="preserve">
+    <value>Verwachtte komma gescheiden hexadecimale bytes.</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedFullLocalRegistryKey" xml:space="preserve">
+    <value>Een volwaardige lokale sleutelpad wordt verwacht.</value>
+  </data>
+  <data name="RegistryFileDocumentExpectedUpEightHexadecimalDWORD" xml:space="preserve">
+    <value>Verwacht tot acht hexadecimale DWORD cijfers.</value>
+  </data>
+  <data name="RegistryFileDocumentOnlyEscapedQuotesBackslashesAre" xml:space="preserve">
+    <value>Alleen ontsnapte citaten en backslashes worden ondersteund in strings.</value>
+  </data>
+  <data name="RegistryFileDocumentStringsNamesCannotContainNull" xml:space="preserve">
+    <value>Tekenreeksen en namen kunnen geen nulteken bevatten.</value>
+  </data>
+  <data name="RegistryFileDocumentValuesRequirePrecedingKeySection" xml:space="preserve">
+    <value>Waarden vereisen een voorafgaande sleutelsectie die geen sleutelverwijzing is.</value>
+  </data>
+  <data name="RegistryJournalBeforeAfterStatesCoverDifferent" xml:space="preserve">
+    <value>De voor- en na-staandekingen betreffen verschillende wijzigingslogboekdoeleinden.</value>
+  </data>
+  <data name="RegistryJournalBranchOperationCannotBeSafely" xml:space="preserve">
+    <value>Deze takbewerking kan niet automatisch veilig worden omgedraaid.</value>
+  </data>
+  <data name="RegistryJournalConflictRegistryNoLongerMatches" xml:space="preserve">
+    <value>Conflict: het register past niet langer overeen met de na-staat van deze bewerking. Geen terugkeer uitgevoerd.</value>
+  </data>
+  <data name="RegistryJournalEditMissingFromJournalInspect" xml:space="preserve">
+    <value>Dit wijzigingslogboek is niet aanwezig. Controleer de geschiedenis voordat u doorgaat.</value>
+  </data>
+  <data name="RegistryJournalJournalEntryExceedsSizeLimit" xml:space="preserve">
+    <value>Een wijzigingslogboekentry overschrijdt de groottegrens.</value>
+  </data>
+  <data name="RegistryJournalJournalEntryIDOccursMore" xml:space="preserve">
+    <value>Een wijzigingslogboekentry-ID voorkomt meer dan één keer.</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryMayTouch" xml:space="preserve">
+    <value>Een later wijzigingslogboekentry kan dezelfde externe sleutel of waarde raken. De onderliggende sleutel kan niet worden gecontroleerd.</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryRecordsExternal" xml:space="preserve">
+    <value>Een later wijzigingslogboekentry registreert een externe bewerking op deze computer.</value>
+  </data>
+  <data name="RegistryJournalLaterJournalEntryTouchesKey" xml:space="preserve">
+    <value>Een later wijzigingslogboekentry raakt deze sleutel of waarde.</value>
+  </data>
+  <data name="RegistryJournalRestoredKeyDisappearedBeforeIts" xml:space="preserve">
+    <value>De herstelde sleutel verdween voordat de rechten konden worden hersteld.</value>
+  </data>
+  <data name="RegistryJournalRevertDoesNotCoverIts" xml:space="preserve">
+    <value>De oorspronkelijke naamswijziging van de sleutel wordt hiermee niet ongedaan gemaakt. Er is niets gewijzigd.</value>
+  </data>
+  <data name="RegistryJournalRevertsOriginalEditMissingCyclic" xml:space="preserve">
+    <value>De oorspronkelijke wijziging van deze revert is ontbrekend of cirkelvormig. Controleer het wijzigingslogboek voordat u doorgaat.</value>
+  </data>
+  <data name="RegistryJournalSelectOneMoreDistinctJournal" xml:space="preserve">
+    <value>Selecteer één of meer apart wijzigingen uit het wijzigingslogboek.</value>
+  </data>
+  <data name="RegistryKeyIdentityRegistryKeyChangedWhileIts" xml:space="preserve">
+    <value>Het registerkey is gewijzigd terwijl de achterliggende pad wordt gelezen.</value>
+  </data>
+  <data name="RegistryLaunchLaunchArgumentsCannotContainNull" xml:space="preserve">
+    <value>Startargumenten kunnen geen nulteken bevatten.</value>
+  </data>
+  <data name="RegistryLaunchOnlySupportedRegistryLinkOptions" xml:space="preserve">
+    <value>De enige ondersteunde opties voor registerlinks zijn ?view=32 en ?view=64. Voeg ? in de naam van de sleutel om %3F in te coderen.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchRegistryLinkContainsInvalidPercent" xml:space="preserve">
+    <value>De registerlink bevat een ongeldig percent-escape. Voeg een lokaal % om %25 in te coderen.</value>
+  </data>
+  <data name="RegistryLaunchRegistryLinksMustStartLocal" xml:space="preserve">
+    <value>Registerlinks moeten beginnen met een lokale registerhive of Computer.</value>
+  </data>
+  <data name="RegistryLaunchRegistryPathTooLongOpen" xml:space="preserve">
+    <value>Dit registerpad is te lang om in een standaard-access venster te openen.</value>
+  </data>
+  <data name="RegistryLaunchSpecifyOneRegistryPathRegedit2" xml:space="preserve">
+    <value>Specificeer één registerpad of een regedit2:// link. Plaats pades met spaces in dubbele quotes.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchSpecifyRegistryPathRegedit2Link" xml:space="preserve">
+    <value>Specificeer een registerpad of regedit2://-link met --32.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchStandardAccessRequiresRunningWindows" xml:space="preserve">
+    <value>Standaard toegang vereist een draaiende Windows-desktop shell.</value>
+  </data>
+  <data name="RegistryLaunchUseRegistryLinkSuchAs" xml:space="preserve">
+    <value>Gebruik een registerlink zoals regedit2://HKCU/Software.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryLaunchWindowsDesktopShellElevatedStandard" xml:space="preserve">
+    <value>De Windows desktop shell is verhoogd. Standaard toegang is niet beschikbaar.</value>
+  </data>
+  <data name="RegistryLocationKeyNameMustContain1" xml:space="preserve">
+    <value>Een sleutelnaam moet 1 tot 255 tekens bevatten en mag geen backslash of een nullteken bevatten.</value>
+  </data>
+  <data name="RegistryLocationRegistryFileHeaderMustEnd" xml:space="preserve">
+    <value>Een header van een registerbestand moet eindigen met ].</value>
+  </data>
+  <data name="RegistryLocationRemoteConnectionsSupportHKEYLOCAL" xml:space="preserve">
+    <value>Verbindingen op afstand ondersteunen HKEY_LOCAL_MACHINE en HKEY_USERS.</value>
+  </data>
+  <data name="RegistryLocationSelectRegistryHiveKeyFirst" xml:space="preserve">
+    <value>Selecteer eerst een registerhive of sleutel.</value>
+  </data>
+  <data name="RegistryLocationStartAddressRegistryHiveExample" xml:space="preserve">
+    <value>Begin het adres met een registerhive, bijvoorbeeld HKCU\Software.</value>
+  </data>
+  <data name="RegistryProposal" xml:space="preserve">
+    <value>Registratievoorstel</value>
+  </data>
+  <data name="RegistryProposalApplyOutcomeDoesNotMatch" xml:space="preserve">
+    <value>Het resultaat van de toepassing komt niet overeen met het voorstel.</value>
+  </data>
+  <data name="RegistryProposalCouldNotCheckKeyAfter" xml:space="preserve">
+    <value>Kon de sleutel na het bewerken van zijn waarde niet controleren.</value>
+  </data>
+  <data name="RegistryProposalCouldNotCheckKeysLast" xml:space="preserve">
+    <value>Kon de laatste schrijftijd van de sleutel niet controleren.</value>
+  </data>
+  <data name="RegistryProposalEachEditMustReferenceDifferent" xml:space="preserve">
+    <value>Elke bewerking moet een andere ondersteunde waarde in de geselecteerde tak en weergave verwijzen.</value>
+  </data>
+  <data name="RegistryProposalEachEditMustReferenceSupported" xml:space="preserve">
+    <value>Elke bewerking moet een ondersteunde waarde verwijzen die door read_key wordt teruggegeven.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="RegistryProposalKeyProposedNameAlreadyExists" xml:space="preserve">
+    <value>Een sleutel met de voorstelnaam bestaat al.</value>
+  </data>
+  <data name="RegistryProposalKeyRenameProposalsCannotBe" xml:space="preserve">
+    <value>Voorstellen om een sleutel te wijzigen kunnen niet worden exporteerd als registerbestanden.</value>
+  </data>
+  <data name="RegistryProposalProposedValuesAlreadyMatchObserved" xml:space="preserve">
+    <value>De voorstelwaarden overeenkomen al met de waargenomen waarden.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalContainsKeyOutside" xml:space="preserve">
+    <value>De opgeslagen voorstel bevat een sleutel buiten zijn geselecteerde tak.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalDoesNotMatch" xml:space="preserve">
+    <value>De opgeslagen voorstel komt niet overeen met de gevangen waarde-edities.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalDoesNotMatchRestore" xml:space="preserve">
+    <value>De opgeslagen voorstel komt niet overeen met de gevangen sleutels en waarden.</value>
+  </data>
+  <data name="RegistryProposalSavedProposalHasInvalidNumber" xml:space="preserve">
+    <value>De opgeslagen voorstel heeft een ongeldig aantal waarde-edities.</value>
+  </data>
+  <data name="RegistryProposalSavedRenameMissingItsSource" xml:space="preserve">
+    <value>De opgeslagen wijziging is ontbrekend aan de bron-sleutelidentiteit.</value>
+  </data>
+  <data name="RegistryProposalSelectLocalKeyUnderHKEY" xml:space="preserve">
+    <value>Selecteer een lokale sleutel onder HKEY_CURRENT_USER.</value>
+  </data>
+  <data name="RegistryProposalSourceKeyChangedSinceProposal" xml:space="preserve">
+    <value>De bron-sleutel is veranderd sinds het voorstel werd voorbereid.</value>
+  </data>
+  <data name="RegistryProposalSourceKeyChangedWhilePreparing" xml:space="preserve">
+    <value>De bron-sleutel is gewijzigd tijdens het voorbereiden van de naamswijziging. Probeer opnieuw.</value>
+  </data>
+  <data name="RegistryProposalSupplyDifferentKeyNameContaining" xml:space="preserve">
+    <value>Voer een andere sleutelnaam in met zichtbare tekens.</value>
+  </data>
+  <data name="RegistryProposalSupplyShortReasonProposal" xml:space="preserve">
+    <value>Geef een korte reden voor het voorstel.</value>
+  </data>
+  <data name="RegistryProposalTheseEditsCannotBeRepresented" xml:space="preserve">
+    <value>Deze wijzigingen kunnen niet worden weergegeven in een voorbeeld van een registerbestand.</value>
+  </data>
+  <data name="RegistryProposalValueEditsKeyRenameMust" xml:space="preserve">
+    <value>Wijzigingen van waarden en een sleutelwijziging moeten gebruikmaken van dezelfde geselecteerde sleutel en registerweergave.</value>
+  </data>
+  <data name="RegistrySearchActivityFiltersMatchValuesOnly" xml:space="preserve">
+    <value>Activiteitsfilters matchen alleen waarden. Kies de naam van een waarde of de waardegegevens.</value>
+  </data>
+  <data name="RegistrySearchChooseValidActivityTimeWindow" xml:space="preserve">
+    <value>Kies een geldig activiteit en tijdvenster.</value>
+  </data>
+  <data name="RegistrySearchChooseValueNamesValueData" xml:space="preserve">
+    <value>Kies de naam van een waarde of de waardegegevens om tekst in een activiteitszoeken te matchen.</value>
+  </data>
+  <data name="RegistrySearchEnterSearchTextChooseFilter" xml:space="preserve">
+    <value>Voer zoektekst in of kies een filter en selecteer vervolgens waar naar lucifers moet worden gezocht.</value>
+  </data>
+  <data name="RegistrySearchFindAnomaliesUsesOnlySearch" xml:space="preserve">
+    <value>Onregelmatigheden zoeken gebruikt alleen het zoekbereik.</value>
+  </data>
+  <data name="RegistrySearchNameHasLeadingTrailingWhitespace" xml:space="preserve">
+    <value>Naam heeft toonaangevende of achterliggende witruimte en bevat controle karakters.</value>
+  </data>
+  <data name="RegistrySearchSavedSearchNeedsNameOptions" xml:space="preserve">
+    <value>Een opgeslagen zoekopdracht heeft een naam, opties en een scope nodig.</value>
+  </data>
+  <data name="RegistryServiceActivityKeyLastModifiedKey" xml:space="preserve">
+    <value>Activiteits-, sleutel-laatst gewijzigd- en sleutel-notitiefilters vereisen een "Zoek alle" zoekopdracht.</value>
+  </data>
+  <data name="RegistryServiceCopyKeysWithinSameComputer" xml:space="preserve">
+    <value>Kopieer sleutels binnen dezelfde computerverbinding en registerweergave. Gebruik export en import om gegevens tussen hen te overdragen.</value>
+  </data>
+  <data name="RegistryServiceCouldNotOpenRegistryHive" xml:space="preserve">
+    <value>Het registerhive kon niet worden geopend voor lezen.</value>
+  </data>
+  <data name="RegistryServiceCouldNotStartWindowsRegistry" xml:space="preserve">
+    <value>Het Windows-registerutility kon niet worden opgezet.</value>
+  </data>
+  <data name="RegistryServiceDestinationKeyCouldNotBe" xml:space="preserve">
+    <value>Het bestemmingssleutel kon niet worden geopend.</value>
+  </data>
+  <data name="RegistryServiceEnterSearchTextChooseKeys" xml:space="preserve">
+    <value>Voer zoektekst in en kies sleutels, waarden of gegevens.</value>
+  </data>
+  <data name="RegistryServiceFindAnomaliesRequiresFindAll" xml:space="preserve">
+    <value>Onregelmatigheden zoeken vereist een zoekopdracht.</value>
+  </data>
+  <data name="RegistryServiceKeyCannotBeCopiedInto" xml:space="preserve">
+    <value>Een sleutel kan niet worden gekopieerd naar zichzelf.</value>
+  </data>
+  <data name="RegistryServiceKeyNameAlreadyExists" xml:space="preserve">
+    <value>Een sleutel met dit naam bestaat al.</value>
+  </data>
+  <data name="RegistryServiceMaximumRegistryDepthWasExceeded" xml:space="preserve">
+    <value>De maximale registerdiepte werd overschreden. Een registerlink kan een cyclus vormen.</value>
+  </data>
+  <data name="RegistryServiceRegistryReaderAllowsOnlyLocal" xml:space="preserve">
+    <value>Dit registerlezer toestaat alleen lokaal lezen.</value>
+  </data>
+  <data name="RegistryServiceRegistryReaderAllowsOnlyLocalOpenAnomalyKey" xml:space="preserve">
+    <value>Dit registerlezer toestaat alleen lokaal lezen zonder links te volgen.</value>
+  </data>
+  <data name="RegistryServiceSelectBranchComputerFindKeys" xml:space="preserve">
+    <value>Selecteer een tak op deze computer om sleutels met ingebouwde NULs te vinden.</value>
+  </data>
+  <data name="RegistryServiceValueChangedRefreshBeforeDeleting" xml:space="preserve">
+    <value>De waarde is veranderd. Herfrisk voor het verwijderen ervan.</value>
+  </data>
+  <data name="RegistryServiceValueChangedRefreshTryAgain" xml:space="preserve">
+    <value>De waarde is veranderd. Herfrisk en probeer opnieuw.</value>
+  </data>
+  <data name="RegistryServiceValueKeepsChangingRefreshTry" xml:space="preserve">
+    <value>De waarde verandert voortdurend. Herhaal en probeer opnieuw.</value>
+  </data>
+  <data name="RegistryServiceValueNameAlreadyExists" xml:space="preserve">
+    <value>Een waarde met deze naam bestaat al.</value>
+  </data>
+  <data name="RegistryServiceValueNameTooLongContains" xml:space="preserve">
+    <value>De naam van de waarde is te lang of bevat een nul-tekst.</value>
+  </data>
+  <data name="RegistryServiceValueWasChangedByAnother" xml:space="preserve">
+    <value>Deze waarde is gewijzigd door een ander programma of bestaat al. Herhaal het voor bewerking.</value>
+  </data>
+  <data name="RegistryValueDataCannotContainEmbeddedNull" xml:space="preserve">
+    <value>Gegevens kunnen geen ingebedde nultekens bevatten. Gebruik de binaire editor voor ruwe gegevens.</value>
+  </data>
+  <data name="RegistryValueInspectorByteSelectionOutsideValue" xml:space="preserve">
+    <value>De byte-selectie ligt buiten de waarde.</value>
+  </data>
+  <data name="RegistryValueInspectorInterpretAtMost65536" xml:space="preserve">
+    <value>Vertolk maximaal 65.536 bytes tegelijk.</value>
+  </data>
+  <data name="RegistryValueInspectorTimestampFormatRequiresExactly8" xml:space="preserve">
+    <value>Dit tijdstempel formaat vereist precies 8 bytes.</value>
+  </data>
+  <data name="RegistryValueMultiStringDataCannotContain" xml:space="preserve">
+    <value>Multi-string gegevens kunnen geen lege regels bevatten.</value>
+  </data>
+  <data name="RegistryValueREGMULTISZContainsData" xml:space="preserve">
+    <value>REG_MULTI_SZ bevat gegevens na een leeg item.</value>
+  </data>
+  <data name="RegistryValueREGMULTISZMissingIts" xml:space="preserve">
+    <value>REG_MULTI_SZ mist zijn laatste dubbele NUL.</value>
+  </data>
+  <data name="RegistryValueValueHasNonstandardSizeUse" xml:space="preserve">
+    <value>Deze waarde heeft een nietstandaard formaat. Gebruik Modificeer binair data om het te behouden.</value>
+  </data>
+  <data name="RegistryViewComment" xml:space="preserve">
+    <value>Registratieweergave {0}-bit</value>
+    <comment>Single-line comment in a generated registry proposal. {0} = 32 or 64.</comment>
+  </data>
+  <data name="RegistryWatcherLiveWatchSupportsLocalRegistry" xml:space="preserve">
+    <value>Live-watch ondersteunt alleen lokale register-sleutels.</value>
+  </data>
+  <data name="RegistryWatcherWatchedKeyWasDeletedWatch" xml:space="preserve">
+    <value>De gecontrolede sleutel is verwijderd. De controle is gestopt; start een nieuwe controle als de sleutel opnieuw wordt aangemaakt.</value>
+  </data>
+  <data name="RegistryWorkspaceWorkspaceNeedsNameBetween1" xml:space="preserve">
+    <value>Een werkruimte heeft een naam en tussen 1 en 64 sleutels, zoekopdrachten of waatches.</value>
+  </data>
+  <data name="RenameKey" xml:space="preserve">
+    <value>Sleutelnaam wijzigen</value>
+  </data>
+  <data name="RenameValue" xml:space="preserve">
+    <value>Waardenaam wijzigen</value>
+  </data>
+  <data name="ReportUnavailable" xml:space="preserve">
+    <value>[Niet beschikbaar: {0}]</value>
+    <comment>{0} = error message.</comment>
+  </data>
+  <data name="ResolveTheFileErrorsBeforeImporting" xml:space="preserve">
+    <value>Het bestandsfouten oplossen voordat u importeert.</value>
+  </data>
+  <data name="RestartWindows" xml:space="preserve">
+    <value>Herstart Windows</value>
+  </data>
+  <data name="RestartWindowsExplorer" xml:space="preserve">
+    <value>Herstart Windows Explorer</value>
+  </data>
+  <data name="RootHivesCannotBeDeleted" xml:space="preserve">
+    <value>Root-hives kunnen niet worden verwijderd.</value>
+  </data>
+  <data name="RootHivesCannotBeRenamed" xml:space="preserve">
+    <value>Root-hives kunnen niet worden herbenoemd.</value>
+  </data>
+  <data name="SearchQueryTextActivityFilterChooseMatchNames" xml:space="preserve">
+    <value>Kies met een activiteitsfilter match:names, match:data of match:names,data.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextChooseFieldsFromMatchKeys" xml:space="preserve">
+    <value>Kies velden uit match:keys,names,data,notes. Gebruik komma's zonder spaties.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextEnterPositiveTimeWindowHours" xml:space="preserve">
+    <value>Voer een positief tijdvenster in uren of dagen in, zoals 12h of 7d.</value>
+  </data>
+  <data name="SearchQueryTextUseActivityEditedActivityInspected" xml:space="preserve">
+    <value>Gebruik activity:edited, activity:inspected of activity:either.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseOneActivityTimeWindow" xml:space="preserve">
+    <value>Gebruik één activiteitstijdvenster per zoekopdracht.</value>
+  </data>
+  <data name="SearchQueryTextUseOneKeyLastModified" xml:space="preserve">
+    <value>Gebruik één Key-modificatiefilter per zoekopdracht.</value>
+  </data>
+  <data name="SearchQueryTextUseOneMatchFieldList" xml:space="preserve">
+    <value>Gebruik per zoekopdracht maar één lijst met velden voor match:.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseWithinActivityFilterExample" xml:space="preserve">
+    <value>Gebruik within: met een activiteitsfilter, bijvoorbeeld activity:edited within:7d.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SearchQueryTextUseYYYYMMDDDates" xml:space="preserve">
+    <value>Gebruik de datumnotatie YYYY-MM-DD, bijvoorbeeld modified:2026-11-01..2026-11-22.</value>
+    <comment>Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="SelectAJournalEntryToArchive" xml:space="preserve">
+    <value>Selecteer een wijzigingslogboekentry om te archiveren.</value>
+  </data>
+  <data name="SelectALocalRegistryKey" xml:space="preserve">
+    <value>Selecteer een lokale sleutel in het register.</value>
+  </data>
+  <data name="SelectChangesToCopy" xml:space="preserve">
+    <value>Selecteer wijzigingen om te kopiëren.</value>
+  </data>
+  <data name="SelectDifferencesToExport" xml:space="preserve">
+    <value>Selecteer verschillen om te exporteren.</value>
+  </data>
+  <data name="SetValue" xml:space="preserve">
+    <value>Waarde instellen</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Uitloggen</value>
+  </data>
+  <data name="SubkeysOnly" xml:space="preserve">
+    <value>Alleen subsleutels</value>
+  </data>
+  <data name="TakeOwnership" xml:space="preserve">
+    <value>Eigendom overnemen</value>
+  </data>
+  <data name="TheChangeJournalIsUnavailable" xml:space="preserve">
+    <value>Het wijzigingslogboek is niet beschikbaar.</value>
+  </data>
+  <data name="TheComputerNameIsNotValid" xml:space="preserve">
+    <value>De computernaam is niet geldig.</value>
+  </data>
+  <data name="TheDefaultValueCannotBeRenamed" xml:space="preserve">
+    <value>De standaardwaarde kan niet worden omgedragen.</value>
+  </data>
+  <data name="TheProposedValueIsTooLarge" xml:space="preserve">
+    <value>De voorgestelde waarde is te groot.</value>
+  </data>
+  <data name="TheRegistryFileIsEmpty" xml:space="preserve">
+    <value>Het registerbestand is leeg.</value>
+  </data>
+  <data name="TheRegistryKeyNoLongerExists" xml:space="preserve">
+    <value>De register sleutel bestaat niet meer.</value>
+  </data>
+  <data name="TheRegistryPathIsNotValid" xml:space="preserve">
+    <value>De registerpad is ongeldig.</value>
+  </data>
+  <data name="TheSnapshotHasNoRootKey" xml:space="preserve">
+    <value>De opnameslaan heeft geen root sleutel.</value>
+  </data>
+  <data name="TheSnapshotIsEmpty" xml:space="preserve">
+    <value>De opnameslaan is leeg.</value>
+  </data>
+  <data name="TheSnapshotMetadataIsInvalid" xml:space="preserve">
+    <value>De opnameslaan metadata is ongeldig.</value>
+  </data>
+  <data name="TheSourceContainsANullCharacter" xml:space="preserve">
+    <value>De bron bevat een nulteken.</value>
+  </data>
+  <data name="ThisEditWasAlreadyReverted" xml:space="preserve">
+    <value>Deze bewerking is al teruggedraaid.</value>
+  </data>
+  <data name="ThisKeyAndSubkeys" xml:space="preserve">
+    <value>Deze sleutel en subsleutels</value>
+  </data>
+  <data name="ThisKeyOnly" xml:space="preserve">
+    <value>Alleen deze sleutel</value>
+  </data>
+  <data name="ThisRegistryReaderSkipsSymbolicLinks" xml:space="preserve">
+    <value>Deze registerlezer omzeemt symboollinks.</value>
+  </data>
+  <data name="TypeChanged" xml:space="preserve">
+    <value>Typ verandering</value>
+  </data>
+  <data name="UnexpectedContentAfterTheString" xml:space="preserve">
+    <value>Onverwachte inhoud na de string.</value>
+  </data>
+  <data name="UnfinishedHexadecimalContinuation" xml:space="preserve">
+    <value>Onvolledige hexadecimale continuïteit.</value>
+  </data>
+  <data name="UnknownLaunchOption" xml:space="preserve">
+    <value>Onbekende optie: {0}. Gebruik een registerpad of een link naar regedit2://, optioneel gevolgd door --32.</value>
+    <comment>{0} = argument. Keep command, path and file syntax unchanged.</comment>
+  </data>
+  <data name="UnknownSearchValueType" xml:space="preserve">
+    <value>Onbekende waarde-typ: {0}. Gebruik REG_SZ, REG_DWORD of een numerieke typecode; typen scheiden met komma's.</value>
+    <comment>{0} = part.</comment>
+  </data>
+  <data name="UnknownValueType" xml:space="preserve">
+    <value>Onbekende registerwaarde-typ ({0}).</value>
+    <comment>{0} = numeric type code.</comment>
+  </data>
+  <data name="UnsafeJournalDirectory" xml:space="preserve">
+    <value>De administratorwijzigingslogboek heeft onveilige eigenschappen, rechten of een geredirectioneerd pad. Registratiebewijzen vereisen een beveiligd wijzigingslogboek. Herstel of verplaats het logboek met een administrateuraccount; het kan niet terugvallen naar het profiel van de gebruiker.</value>
+  </data>
+  <data name="UnterminatedQuotedString" xml:space="preserve">
+    <value>Onafgebroken gekwadeerde string.</value>
+  </data>
+  <data name="UseOneActivityFilterPerSearch" xml:space="preserve">
+    <value>Gebruik één activiteitsfilter per zoekopdracht.</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Waarde</value>
+  </data>
+  <data name="ValueAdded" xml:space="preserve">
+    <value>Waarde toegevoegd</value>
+  </data>
+  <data name="ValueAnomaly" xml:space="preserve">
+    <value>Waarde anomalie</value>
+  </data>
+  <data name="ValueName" xml:space="preserve">
+    <value>Waardenaam</value>
+  </data>
+  <data name="ValueNameAndData" xml:space="preserve">
+    <value>Naam en data van waarde</value>
+  </data>
+  <data name="ValueNameDataAndNote" xml:space="preserve">
+    <value>Naam, data en opmerking van waarde</value>
+  </data>
+  <data name="ValueNote" xml:space="preserve">
+    <value>Opmerking over waarde</value>
+  </data>
+  <data name="ValueRemoved" xml:space="preserve">
+    <value>Waarde verwijderd</value>
+  </data>
+  <data name="VirtualStoreCopy" xml:space="preserve">
+    <value>Kopie van de VirtualStore voor {0}.</value>
+    <comment>{0} = source registry address.</comment>
+  </data>
+  <data name="WorkspacesSupportLocalWatchesOnly" xml:space="preserve">
+    <value>Werkruimten ondersteunen alleen lokale watches.</value>
+  </data>
+</root>

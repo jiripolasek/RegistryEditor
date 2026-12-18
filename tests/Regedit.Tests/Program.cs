@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using JPSoftworks.Regedit.Controls.Omnibox;
@@ -16,6 +17,9 @@ using JPSoftworks.Regedit.Tests.Infrastructure;
 using JPSoftworks.Regedit.ViewModels.Browser;
 using Microsoft.Win32;
 using Registry = Microsoft.Win32.Registry;
+
+// The test fixtures assert English UI text regardless of the Windows display language.
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
 if (args.FirstOrDefault() == "--model-selection-agent")
 {

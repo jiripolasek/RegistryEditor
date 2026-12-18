@@ -2,7 +2,10 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Collections;
 using System.Globalization;
+using System.Resources;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using JPSoftworks.Regedit.Core;
 using JPSoftworks.Regedit.Core.Journal;
@@ -39,6 +42,7 @@ internal static class LocalizationTests
                 && CultureInfo.DefaultThreadCurrentUICulture?.Name == "en-US"
                 && CultureInfo.CurrentCulture == formatting,
                 "The override applies to the UI and worker threads without changing regional formatting");
+            CheckTranslations(check);
         }
         finally
         {
@@ -80,6 +84,71 @@ internal static class LocalizationTests
             && InvestigationRow.Journal(legacy, "Done", revertedOrArchived: true).HasSubtitle,
             "A journal row can show or hide its subtitle independently of the status text");
     }
+
+    private static void CheckTranslations(Action<bool, string> check)
+    {
+        foreach (var culture in AppLanguages.Supported)
+        {
+            if (culture.Name == "en-US")
+            {
+                continue;
+            }
+
+            CheckCatalog(AppStrings.ResourceManager, culture, check);
+            CheckCatalog(CoreStrings.ResourceManager, culture, check);
+        }
+
+        AppLanguages.ApplyOverride("es-ES");
+        check(
+            AppStrings.AppTheme == "Tema de la aplicación"
+            && CoreStrings.InvalidRegistryFileHeader.StartsWith("Se esperaba", StringComparison.Ordinal),
+            "The selected language applies to both the Settings page and registry file diagnostics");
+
+        SettingsSearchItem[] settings =
+        [
+            new(SettingsTarget.AppLanguage, AppStrings.AppLanguage, AppStrings.SettingsGeneral, AppStrings.SettingsLanguageKeywords),
+            new(SettingsTarget.ListSpacing, AppStrings.ListSpacing, AppStrings.SettingsGeneral, AppStrings.SettingsSpacingKeywords)
+        ];
+        check(
+            SettingsSearchItem.Find(settings, "traducción").Items.SingleOrDefault()?.Target == SettingsTarget.AppLanguage
+            && SettingsSearchItem.Find(settings, "densidad").Items.SingleOrDefault()?.Target == SettingsTarget.ListSpacing,
+            "Spanish search keywords lead to the language and list spacing preferences");
+
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
+        check(
+            AppStrings.Settings == "Paramètres" && CoreStrings.DefaultValueName == "(par défaut)",
+            "French regional cultures use the neutral French catalogs");
+    }
+
+    private static void CheckCatalog(ResourceManager manager, CultureInfo culture, Action<bool, string> check)
+    {
+        var neutral = manager.GetResourceSet(CultureInfo.InvariantCulture, true, false)!;
+        var translated = manager.GetResourceSet(culture, true, false);
+        var name = $"{manager.BaseName} ({culture.Name})";
+        check(translated is not null, $"{name} has its own resource set");
+        if (translated is null)
+        {
+            return;
+        }
+
+        var invalid = new List<string>();
+        foreach (DictionaryEntry entry in neutral)
+        {
+            var key = (string)entry.Key;
+            var text = translated.GetString(key);
+            if (string.IsNullOrWhiteSpace(text) || !Placeholders((string)entry.Value!).SequenceEqual(Placeholders(text)))
+            {
+                invalid.Add(key);
+            }
+        }
+
+        check(
+            invalid.Count == 0 && translated.Cast<DictionaryEntry>().Count() == neutral.Cast<DictionaryEntry>().Count(),
+            $"{name} matches the English keys and placeholders. Invalid entries [{string.Join(", ", invalid)}]");
+    }
+
+    private static IEnumerable<string> Placeholders(string text) =>
+        Regex.Matches(text, @"\{[^{}]+\}").Select(match => match.Value).Order(StringComparer.Ordinal);
 
     private static void CheckMarkup(Action<bool, string> check)
     {
