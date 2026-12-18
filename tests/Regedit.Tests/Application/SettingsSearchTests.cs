@@ -14,6 +14,7 @@ internal static class SettingsSearchTests
         CheckIdentifiers(check);
         CheckGrouping(check);
         CheckShortcutRanking(check);
+        CheckFuzzyFallback(check);
         SettingsSearchItem[] items =
         [
             new(SettingsTarget.CustomDataFont, "Use a custom font", "Registry browser › Data column font", "monospace"),
@@ -106,6 +107,60 @@ internal static class SettingsSearchTests
         check(
             SettingsSearchItem.Find([longer, .. items], "ctrl+f").Items.First().Target == SettingsTarget.SeparateSearchBox,
             "The last key in a shortcut must match the whole key name for an exact match");
+    }
+
+    private static void CheckFuzzyFallback(Action<bool, string> check)
+    {
+        var theme = new SettingsSearchItem(SettingsTarget.AppTheme, "App theme", "General", "", options: ["Light", "Dark"]);
+        var terminal = new SettingsSearchItem(SettingsTarget.Terminal, "Terminal", "Settings", "");
+        var font = new SettingsSearchItem(SettingsTarget.TerminalFontSize, "Font size", "Terminal", "PowerShell");
+        var spacing = new SettingsSearchItem(SettingsTarget.ListSpacing, "List spacing", "General", "padding", "Adjust row height");
+        var language = new SettingsSearchItem(
+            SettingsTarget.AppLanguage, AppStrings.AppLanguage, "General", AppStrings.SettingsLanguageKeywords,
+            AppStrings.AppLanguageDescription);
+        SettingsSearchItem[] items = [font, theme, terminal, spacing, language];
+
+        SettingsSearchItem[] Find(string query) => SettingsSearchItem.Find(items, query).Items;
+
+        check(
+            Find("erminal").First() == terminal && Find("trmnl").First() == terminal && Find("FNT").Single() == font,
+            "A missing initial, an abbreviation and a skipped vowel find settings and put the matching page first");
+        check(
+            Find("theem").Single() == theme && Find("theeme").Single() == theme && Find("thxme").Single() == theme,
+            "Adjacent swaps, extra letters and substitutions find the intended setting");
+        check(
+            Find("thme").SequenceEqual([theme]) && Find("app thme").SequenceEqual([theme]),
+            "A typo in theme does not match the word the in unrelated descriptions");
+        check(
+            Find("fnt term").Single() == font && Find("pwshll size").Single() == font && Find("row hieght").Single() == spacing,
+            "Fallback combines prefixes with fuzzy matches across sections, keywords and descriptions");
+        check(
+            Find("ft").Length == 0
+            && Find("fnt qzx").Length == 0
+            && Find("f1").Length == 0
+            && Find("fsz").Length == 0
+            && Find(new string('x', 5000)).Length == 0, "Fallback requires every term and avoids short, cross-word and unrelated matches");
+
+        var exact = new SettingsSearchItem(SettingsTarget.DataFontSize, "Font", "General", "");
+        var similar = new SettingsSearchItem(SettingsTarget.EditorFontSize, "Front", "Editor", "");
+        var candidates = new[] { similar, font, exact };
+        check(
+            SettingsSearchItem.Find(candidates, "font").Items.SequenceEqual([exact, font]),
+            "Existing matches retain their ranking and exclude approximate alternatives");
+        check(
+            SettingsSearchItem.Find(candidates, "fnt").Items.SequenceEqual([exact, font, similar]),
+            "Fewer skipped letters rank first, with the original title ranking breaking ties");
+        check(
+            SettingsSearchItem.Find(candidates, "font", target => target == similar.Target).Items.SequenceEqual([similar])
+            && SettingsSearchItem.Find(candidates, "fnt", _ => false).Items.Length == 0,
+            "The modified filter scopes both the initial lookup and its fallback");
+
+        var typo = SettingsSearchItem.Find(items, "app theem");
+        var option = SettingsSearchItem.Find(items, "dakr");
+        check(
+            SettingsSearchItem.Highlights(theme.Title, typo.TermsFor(theme)).SequenceEqual([(0, 3), (4, 5)])
+            && theme.MatchingOption(option.TermsFor(theme)) == "Dark",
+            "Highlights and matching choices use the spelling of the matched words");
     }
 
     private static void CheckGrouping(Action<bool, string> check)
