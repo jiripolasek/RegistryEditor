@@ -47,6 +47,8 @@ internal sealed class AgentWorkspace : IDisposable
 
     internal AgentRegistryAccess RegistryAccess { get; private set; }
 
+    internal string? RegistryAccessError { get; private set; }
+
     internal AgentWorkspace(AgentChatStore store, DispatcherQueue dispatcher, ILogger logger)
     {
         this._store = store;
@@ -1065,7 +1067,13 @@ internal sealed class AgentWorkspace : IDisposable
         }
     }
 
-    private void RefreshRegistryAccess()
+    internal void SaveRegistryAccess(AgentRegistryAccess access)
+    {
+        this._store.SaveRegistryAccess(access);
+        this.SetRegistryAccess(access);
+    }
+
+    internal void RefreshRegistryAccess()
     {
         if (this._lifetime.IsCancellationRequested)
         {
@@ -1079,13 +1087,20 @@ internal sealed class AgentWorkspace : IDisposable
         }
         catch (Exception ex) when (IsStorageError(ex))
         {
-            access = AgentRegistryAccess.StayWithinContext;
             this._logger.LogFailure(LogLevel.Warning, "Reload agent registry access", ex);
+            this.SetRegistryAccess(AgentRegistryAccess.StayWithinContext, ex.Message);
+            return;
         }
 
-        if (this.RegistryAccess != access)
+        this.SetRegistryAccess(access);
+    }
+
+    private void SetRegistryAccess(AgentRegistryAccess access, string? error = null)
+    {
+        if (this.RegistryAccess != access || this.RegistryAccessError != error)
         {
             this.RegistryAccess = access;
+            this.RegistryAccessError = error;
             this.RegistryAccessChanged?.Invoke(this, EventArgs.Empty);
         }
     }
