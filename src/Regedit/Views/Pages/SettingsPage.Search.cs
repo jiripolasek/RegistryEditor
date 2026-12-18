@@ -2,11 +2,13 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.ComponentModel;
 using JPSoftworks.Regedit.Models.Settings;
 using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.System;
 
 namespace JPSoftworks.Regedit.Views.Pages;
@@ -15,17 +17,28 @@ public sealed partial class SettingsPage
 {
     private readonly DispatcherQueueTimer _searchTimer;
     private string _displayedQuery = string.Empty;
-    private SettingsSearchItem[] _results = [];
+    private bool _refreshPending;
+    private SettingsSearchRow[] _results = [];
+    private SettingsSearchItem? _firstMatch;
+
+    private bool IsCurrentSearch => this._displayedQuery == this.SettingsSearchBox.Text;
 
     private void SearchSettings_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (this.SearchHost.Visibility == Visibility.Visible)
+        args.Handled = this.TryFocusSearch();
+    }
+
+    internal bool TryFocusSearch()
+    {
+        if (this.SearchHost.Visibility != Visibility.Visible)
         {
-            args.Handled = true;
-            this.CancelDeferredFocus();
-            this.SettingsSearchBox.Focus(FocusState.Keyboard);
-            this.SettingsSearchBox.SelectAll();
+            return false;
         }
+
+        this.CancelDeferredFocus();
+        this.SettingsSearchBox.Focus(FocusState.Keyboard);
+        this.SettingsSearchBox.SelectAll();
+        return true;
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs args)
@@ -43,37 +56,124 @@ public sealed partial class SettingsPage
         }
 
         this.CancelDeferredFocus();
+        this.ClearSearchReturn();
         this._searchTimer.Start();
     }
 
-    private void RefreshSearch()
+    private void ClearSearch()
+    {
+        this.SettingsSearchBox.Text = string.Empty;
+        this.RefreshSearch();
+    }
+
+    private bool NeedsPrerequisite(SettingsTarget target) => target switch
+    {
+        SettingsTarget.ShowKeys => !this.ViewModel.ShowKeysInList,
+        SettingsTarget.CustomDataFont => !this.ViewModel.UseCustomDataFont,
+        _ => false
+    };
+
+    private void RefreshSearch(bool preferencesChanged = false)
     {
         this._searchTimer.Stop();
-        var query = this.SettingsSearchBox.Text;
-        if (this._displayedQuery == query || this.ShortcutsScroll.Visibility == Visibility.Visible)
+        var sameQuery = this.IsCurrentSearch;
+        if ((sameQuery && !preferencesChanged) || this.ShortcutsScroll.Visibility == Visibility.Visible)
         {
             return;
         }
 
+        var query = this.SettingsSearchBox.Text;
         this._displayedQuery = query;
         if (string.IsNullOrWhiteSpace(query))
         {
             this.SearchResults.Visibility = Visibility.Collapsed;
-            this.SettingsContent.Visibility = Visibility.Visible;
+            this.SettingsScroll.Visibility = Visibility.Visible;
+            this.SetSectionSelection(this._currentSection);
             this._results = [];
+            this._firstMatch = null;
             this.ResultRepeater.ItemsSource = null;
             return;
         }
 
-        this._results = SettingsSearchItem.Find(this._searchIndex, query);
-        this.SettingsContent.Visibility = Visibility.Collapsed;
-        this.SearchResults.Visibility = Visibility.Visible;
-        this.NoMatchesHint.Visibility = this._results.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        this.ResultCount.Text = this._results.Length == 0
+        var search = SettingsSearchItem.Find(this._searchIndex, query);
+        var matches = search.Items;
+        this._firstMatch = matches.FirstOrDefault();
+        var items = SettingsSearchItem.GroupMatches(matches, this.NeedsPrerequisite).ToArray();
+        var count = matches.Count(item => !item.IsHeading);
+        this.ResultCount.Text = items.Length == 0
             ? AppStrings.SettingsNoMatches
-            : string.Format(AppStrings.SettingsMatchesFormat, this._results.Length);
+            : string.Format(AppStrings.SettingsMatchesFormat, count == 0 ? matches.Length : count);
+
+        // A live edit should not recreate a slider or combo box while it's in use.
+        if (sameQuery && items.SequenceEqual(this._results.Select(row => row.Item)))
+        {
+            return;
+        }
+
+        var offset = sameQuery ? this.ResultScroll.VerticalOffset : 0;
+        this._results = items.Select(item => new SettingsSearchRow(
+            item, this._editors.GetValueOrDefault(item.Target), search.Terms)).ToArray();
+        this.UpdatePreviews();
+        if (this.SearchResults.Visibility != Visibility.Visible)
+        {
+            this.SettingsScroll.Visibility = Visibility.Collapsed;
+            this.SearchResults.Visibility = Visibility.Visible;
+            // Keep the current section for Escape, leaving every section available for navigation.
+            this.SetSectionSelection(null);
+        }
+
+        this.NoMatchesHint.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        this.NoMatchesHint.Text = AppStrings.SettingsNoMatchesHint;
         this.ResultRepeater.ItemsSource = this._results;
-        this.ResultScroll.ChangeView(null, 0, null, true);
+        this.ResultScroll.ChangeView(null, offset, null, true);
+    }
+
+    private void UpdatePreviews()
+    {
+        foreach (var row in this._results)
+        {
+            if (row.Editor is null && row.Item.Group is not null)
+            {
+                row.UpdatePreview(this.ViewModel);
+            }
+        }
+    }
+
+    private void SearchPreferenceChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (this.SearchResults.Visibility != Visibility.Visible || this._refreshPending)
+        {
+            return;
+        }
+
+        this.UpdatePreviews();
+        if (args.PropertyName is not (nameof(this.ViewModel.ShowKeysInList) or nameof(this.ViewModel.UseCustomDataFont)))
+        {
+            return;
+        }
+
+        this.QueueSearchRefresh();
+    }
+
+    private void QueueSearchRefresh()
+    {
+        if (this._refreshPending)
+        {
+            return;
+        }
+
+        // Let two-way bindings and the preference notification finish before changing the repeater.
+        this._refreshPending = this.DispatcherQueue.TryEnqueue(() =>
+        {
+            this._refreshPending = false;
+            if (this.IsLoaded
+                && this.IsCurrentSearch
+                && this.SearchResults.Visibility == Visibility.Visible)
+            {
+                this.UpdatePreviews();
+                this.RefreshSearch(preferencesChanged: true);
+            }
+        });
     }
 
     private void SearchBox_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
@@ -81,7 +181,7 @@ public sealed partial class SettingsPage
         if (args.Key == VirtualKey.Escape && this.SettingsSearchBox.Text.Length > 0)
         {
             args.Handled = true;
-            this.SettingsSearchBox.Text = string.Empty;
+            this.ClearSearch();
             return;
         }
 
@@ -92,7 +192,7 @@ public sealed partial class SettingsPage
 
         // Enter and arrows must use the current text even before the debounce timer fires.
         this.RefreshSearch();
-        if (this._results.Length == 0)
+        if (this._firstMatch is null)
         {
             return;
         }
@@ -100,26 +200,55 @@ public sealed partial class SettingsPage
         args.Handled = true;
         if (args.Key == VirtualKey.Enter)
         {
-            this.NavigateTo(this._results[0].Target);
+            this.NavigateTo(this._firstMatch.Target, fromSearch: true);
         }
         else
         {
-            this.FocusResult(args.Key == VirtualKey.Up ? this._results.Length - 1 : 0);
+            var direction = args.Key == VirtualKey.Up ? -1 : 1;
+            this.FocusResult(direction < 0 ? this._results.Length - 1 : 0, direction);
         }
     }
 
-    private void ResultCard_Invoked(object? sender, EventArgs args)
+    private void ResultHeading_Click(object sender, RoutedEventArgs args) => this.OpenResult((UIElement)sender);
+
+    private void ResultCard_Invoked(object? sender, EventArgs args) => this.OpenResult((UIElement)sender!);
+
+    private int ResultIndex(UIElement element)
     {
-        if (this._displayedQuery != this.SettingsSearchBox.Text)
+        // The repeater indexes the template root.
+        while (VisualTreeHelper.GetParent(element) is UIElement parent && parent != this.ResultRepeater)
         {
-            this.RefreshSearch();
-            return;
+            element = parent;
         }
 
-        var index = this.ResultRepeater.GetElementIndex((UIElement)sender!);
-        if (index >= 0 && index < this._results.Length)
+        return this.ResultRepeater.GetElementIndex(element);
+    }
+
+    private SettingsSearchRow? CurrentResult(UIElement element)
+    {
+        if (!this.IsCurrentSearch)
         {
-            this.NavigateTo(this._results[index].Target);
+            this.RefreshSearch();
+            return null;
+        }
+
+        return this._results.ElementAtOrDefault(this.ResultIndex(element));
+    }
+
+    private void OpenResult(UIElement element)
+    {
+        if (this.CurrentResult(element) is { } row)
+        {
+            this.NavigateTo(row.Item.Target, fromSearch: true);
+        }
+    }
+
+    private void ResultEditor_KeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        // Let dropdowns and sliders handle their own arrow keys.
+        if (args.Key == VirtualKey.Escape || args.OriginalSource is ToggleSwitch)
+        {
+            this.ResultCard_PreviewKeyDown(sender, args);
         }
     }
 
@@ -129,27 +258,38 @@ public sealed partial class SettingsPage
         {
             args.Handled = true;
             this.SettingsSearchBox.Focus(FocusState.Keyboard);
-            this.SettingsSearchBox.Text = string.Empty;
+            this.ClearSearch();
         }
         else if (args.Key is VirtualKey.Up or VirtualKey.Down)
         {
             args.Handled = true;
-            var index = this.ResultRepeater.GetElementIndex((UIElement)sender);
-            this.FocusResult(index + (args.Key == VirtualKey.Up ? -1 : 1));
+            var index = this.ResultIndex((UIElement)sender);
+            var direction = args.Key == VirtualKey.Up ? -1 : 1;
+            this.FocusResult(index + direction, direction);
         }
     }
 
-    private void FocusResult(int index)
+    private void FocusResult(int index, int direction)
     {
-        if (index < 0 || index >= this._results.Length)
+        this.ResultScroll.UpdateLayout();
+        for (; index >= 0 && index < this._results.Length; index += direction)
         {
-            this.SettingsSearchBox.Focus(FocusState.Keyboard);
-            return;
+            // Tab reaches every heading. Arrows move between results, skipping context-only headings.
+            if (this._results[index].Item is { IsHeading: true } heading && heading != this._firstMatch)
+            {
+                continue;
+            }
+
+            var row = this.ResultRepeater.GetOrCreateElement(index);
+            row.UpdateLayout();
+            var target = row as Button ?? FocusManager.FindFirstFocusableElement(row) as Control;
+            if (target?.Focus(FocusState.Keyboard) == true)
+            {
+                row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+                return;
+            }
         }
 
-        this.ResultScroll.UpdateLayout();
-        var card = (Control)this.ResultRepeater.GetOrCreateElement(index);
-        card.Focus(FocusState.Keyboard);
-        card.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+        this.SettingsSearchBox.Focus(FocusState.Keyboard);
     }
 }

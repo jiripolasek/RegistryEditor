@@ -665,7 +665,11 @@ public sealed partial class MainWindow : Window
 
     private void Settings_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        this.ViewModel.OpenSettingsCommand.Execute(null);
+        if (this.SelectedTabContent is not SettingsPage settings || !settings.TryFocusSearch())
+        {
+            this.ViewModel.OpenSettingsCommand.Execute(null);
+        }
+
         args.Handled = true;
     }
 

@@ -25,7 +25,12 @@ public sealed partial class SettingsPage
     {
         this._agentWorkspace = ((App)Application.Current).AgentChats;
         this.AgentChatShortcutButton.Click += async (_, _) => await this.ChangeAgentChatShortcutAsync(dialogs);
-        List<Item> chat = [new(SettingsTarget.AgentEnterKey, AppStrings.EnterKey, this.AgentChatEnterBehavior)];
+        List<Item> chat =
+        [
+            this.Editor(
+                SettingsTarget.AgentEnterKey, this.AgentEnterKeyCard, "AgentChatEnterBehavior",
+                options: [AppStrings.NewLine, AppStrings.SendMessage])
+        ];
         this.AgentChatOptions.Children.Add(this.CreateRegistryAccessSettings(this._agentWorkspace, chat));
         this.AgentChatOptions.Children.Add(CreateAgentInstructionsSettings(store, chat));
         section.AddGroup(SettingsTarget.ChatHeading, this.ChatHeading, [.. chat]);
@@ -99,7 +104,11 @@ public sealed partial class SettingsPage
         var title = AppStrings.RegistryAccess;
         string[] policies = [AppStrings.AskBeforeExpanding, AppStrings.StayWithinContext, AppStrings.AllowAllLocalRegistryReads];
         var picker = new ComboBox { ItemsSource = policies };
-        items.Add(new Item(SettingsTarget.RegistryAccess, title, picker, AppStrings.SettingsAccessKeywords));
+        items.Add(
+            new Item(
+                SettingsTarget.RegistryAccess, title, picker,
+                $"{AppStrings.SettingsAccessKeywords} {AppStrings.SettingsSharedByAllAgentsRegistry} {AppStrings.SettingsAllAgentsCanReadAccessible}",
+                Options: policies));
         AutomationProperties.SetName(picker, title);
         AutomationProperties.SetAutomationId(picker, "AgentRegistryAccessPolicy");
         var card = new SettingsCard { Header = title, Content = picker };
@@ -154,7 +163,10 @@ public sealed partial class SettingsPage
     {
         var title = AppStrings.CustomInstructions;
         var editor = CreateInstructionsEditor("AgentInstructions");
-        items.Add(new Item(SettingsTarget.AgentInstructions, title, editor, AppStrings.SettingsInstructionsKeywords));
+        items.Add(
+            new Item(
+                SettingsTarget.AgentInstructions, title, editor, AppStrings.SettingsInstructionsKeywords,
+                Description: AppStrings.SettingsIncludedChatMessagesAllAgents));
         var save = new Button { Content = AppStrings.SaveInstructions, IsEnabled = false };
         var status = new InfoBar { IsClosable = false };
         AutomationProperties.SetName(editor, title);
@@ -252,16 +264,16 @@ public sealed partial class SettingsPage
             PlaceholderText = provider.DefaultApiBaseUrl,
             MaxLength = 1024
         };
+        var isCopilot = provider.Id == AgentProvider.Copilot;
         var apiModel = new TextBox
         {
-            Header = AppStrings.APIModelID,
-            MaxLength = 128,
-            Visibility = provider.Id == AgentProvider.Copilot ? Visibility.Visible : Visibility.Collapsed
+            Header = AppStrings.APIModelID, MaxLength = 128, Visibility = isCopilot ? Visibility.Visible : Visibility.Collapsed
         };
+        string[] formats = [AppStrings.ChatCompletions, AppStrings.Responses];
         var apiFormat = new ComboBox
         {
             Header = AppStrings.APIFormat,
-            ItemsSource = new[] { AppStrings.ChatCompletions, AppStrings.Responses },
+            ItemsSource = formats,
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Visibility = apiModel.Visibility
@@ -321,8 +333,15 @@ public sealed partial class SettingsPage
             AgentProvider.Claude => SettingsTarget.Claude,
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
-        var keywords = $"{AppStrings.SettingsProviderKeywords} {executable.Header}";
-        items.Add(new Item(target, provider.Name, executable, keywords, Expander: expander));
+        var keywords = string.Join(
+            " ", AppStrings.SettingsProviderKeywords, executable.Header, model.Header, effort.Header, instructions.Header, useByok.Content,
+            apiUrl.Header, password.Header);
+        if (isCopilot)
+        {
+            keywords += $" {apiFormat.Header} {apiModel.Header}";
+        }
+
+        items.Add(new Item(target, provider.Name, executable, keywords, Expander: expander, Options: isCopilot ? formats : null));
 
         executable.TextChanged += Inputs_Changed;
         model.TextChanged += Inputs_Changed;

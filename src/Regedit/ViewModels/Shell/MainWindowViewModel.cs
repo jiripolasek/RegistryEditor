@@ -491,7 +491,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings()
     {
-        this.ShowSettings(SettingsTarget.General);
+        this.ShowSettings(SettingsTarget.Search);
     }
 
     [RelayCommand]

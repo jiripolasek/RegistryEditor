@@ -397,7 +397,12 @@ function Header-Command([string] $Header, [string] $Name, [switch] $Keyboard) {
 function Browser {
     $tab = @(Read-Ui -All | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $fixtureName })[0]
     if (-not $tab) { throw 'Missing fixture browser tab.' }
-    Ui @('invoke', $tab.selector, '--action', 'select') | Out-Null
+    try { Ui @('invoke', $tab.selector, '--action', 'select') | Out-Null }
+    catch {
+        # WinApp can fail to select a visible tab even when it is already active.
+        if ($tab.isOffscreen -or $_ -notmatch 'Arg_COMException') { throw }
+        Ui @('click', $tab.selector) | Out-Null
+    }
     Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
 }
 function Start-SearchInMainTab {
@@ -2162,7 +2167,9 @@ try {
         $entry = Select-Row 'Counter'
         Ui @('send-keys', 'ctrl+vk=0xbc', '--via', 'send-input', '--target', $entry.selector) | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        Assert-FocusedPane 'Search settings'
         Ui @('send-keys', 'ctrl+vk=0xbc', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
+        Assert-FocusedPane 'Search settings'
         if (@(Read-Ui | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'Settings' }).Count -ne 1) {
             throw 'Ctrl+comma opened duplicate Settings tabs.'
         }
@@ -7253,6 +7260,116 @@ try {
         Browser
     }
 
+    Test-Ui 'Settings search keeps section navigation available at both widths' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsGeneralHeading' }
+        Assert-FocusedPane 'Search settings'
+        $left = (Read-Ui | Where-Object automationId -eq 'SettingsGeneralHeading').x
+        Ui @('send-keys', 'theme', '--verbatim', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' -and $items.automationId -contains 'SettingsSectionGeneral' }
+        $items = Read-Ui
+        foreach ($id in 'SettingsSearchResultsHeading', 'SettingsResultAppThemeCard') {
+            $item = $items | Where-Object automationId -eq $id
+            if (-not $item -or [Math]::Abs($item.x - $left) -gt 1) {
+                throw "Expected $id at the section heading's left edge ($left), got $($item.x)."
+            }
+        }
+        Ui @('hover', 'SettingsSearchResultsHeading') | Out-Null
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-theme-results.png')) | Out-Null
+        Ui @('hover', 'SettingsResultAppearanceHeading') | Out-Null
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-heading-hover.png')) | Out-Null
+        Ui @('send-keys', 'tab', '--via', 'send-input', '--target', 'SettingsSectionGeneral') | Out-Null
+        Assert-FocusedPane 'General › Appearance'
+        Ui @('click', 'SettingsSectionGeneral') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+        Ui @('set-value', 'SettingsSearchBox', 'no-such-setting-here') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'No matching settings' }
+        Select-SettingsSection 'Toolbar'
+        Wait-Ui { param($items) $items.automationId -contains 'AddressTextSwitch' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+        Ui @('set-value', 'SettingsSearchBox', 'theme') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' }
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 660, 720, 0x16)) { throw 'Could not narrow Settings.' }
+        try {
+            Wait-Ui { param($items) $items.automationId -contains 'SectionPicker' -and $items.automationId -contains 'SettingsResultAppThemeEditor' }
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-narrow-results.png')) | Out-Null
+            Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'SectionPicker') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+        } finally {
+            [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
+        }
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsSectionGeneral' }
+        Browser
+    }
+
+    Test-Ui 'Settings search opens the exact keyboard shortcut on Enter' {
+        Browser
+        Open-Menu 'Settings'
+        $shortcuts = @{ 'Ctrl+F' = 'Separate search box'; 'Ctrl+L' = 'Always show address as text' }
+        foreach ($shortcut in $shortcuts.Keys) {
+            Ui @('set-value', 'SettingsSearchBox', $shortcut) | Out-Null
+            Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'AddressTextSwitch' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+            Assert-FocusedPane $shortcuts[$shortcut]
+        }
+        Browser
+    }
+
+    Test-Ui 'Settings search finds descriptions options and prerequisites and preserves the query' {
+        Browser
+        Open-Menu 'Settings'
+        Assert-FocusedPane 'Search settings'
+        Ui @('set-value', 'SettingsSearchBox', 'preview only') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultEditorLayoutEditor' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-option.png')) | Out-Null
+        Ui @('send-keys', 'ctrl+vk=0xbc', '--via', 'send-input', '--target', 'SettingsResultEditorLayoutEditor') | Out-Null
+        Assert-FocusedPane 'Search settings'
+        Ui @('wait-for', 'SettingsSearchBox', '--value', 'preview only', '-t', '5000') | Out-Null
+        Ui @('send-keys', 'parent key', '--verbatim', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultShowParentKeyEditor' }
+        if (!(Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowKeysInList) {
+            $ids = (Read-Ui).automationId -match '^SettingsResultShow.*Editor$'
+            if (($ids -join ',') -ne 'SettingsResultShowKeysEditor,SettingsResultShowParentKeyEditor') {
+                throw "Expected the keys switch before its dependent setting, got $ids."
+            }
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-prerequisite.png')) | Out-Null
+            Ui @('invoke', 'SettingsResultShowKeysEditor', '--action', 'toggle-on') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultShowParentKeyEditor' -and $items.automationId -notcontains 'SettingsResultShowKeysEditor' }
+            Ui @('set-value', 'SettingsSearchBox', 'show keys in list') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultShowKeysEditor' }
+            Ui @('invoke', 'SettingsResultShowKeysEditor', '--action', 'toggle-off') | Out-Null
+        }
+        if (-not $ExpectAdministrator) {
+            Ui @('set-value', 'SettingsSearchBox', 'shift enter') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAgentEnterKeyEditor' }
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-description.png')) | Out-Null
+        }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Browser
+    }
+
+    if (-not $ExpectAdministrator) {
+        Test-Ui 'Settings search finds agent providers by their field labels' {
+            Browser
+            Open-Menu 'Settings'
+            foreach ($query in 'Additional instructions', 'API format', 'Bring your own key') {
+                Ui @('set-value', 'SettingsSearchBox', $query) | Out-Null
+                if ($query -eq 'API format') {
+                    Wait-Ui { param($items) $items.name -contains 'Search results (1)' -and
+                        $items.automationId -contains 'SettingsResultCopilotCard' }
+                } else {
+                    Wait-Ui { param($items) $items.name -contains 'Search results (3)' -and
+                        $items.automationId -contains 'SettingsResultCopilotCard' -and
+                        $items.automationId -contains 'SettingsResultCodexCard' -and
+                        $items.automationId -contains 'SettingsResultClaudeCard' }
+                }
+            }
+            Ui @('invoke', 'SettingsResultCodexCard', '--action', 'invoke') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'AgentSettingsCodexPath' }
+            Browser
+        }
+    }
+
     Test-Ui 'Settings search jumps to sections and nested controls' {
         Browser
         Open-Menu 'Settings'
@@ -7262,13 +7379,16 @@ try {
         Ui @('send-keys', 'ctrl+f', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
         Assert-FocusedPane 'Search settings'
         Ui @('set-value', 'SettingsSearchBox', 'font size') | Out-Null
-        Wait-Ui { param($items) $items.name -contains 'Matching settings (3)' }
+        Wait-Ui { param($items) $items.name -contains 'Search results (3)' }
         $resultIds = (Read-Ui).automationId -match '^SettingsResult.+Card$'
+        $hasPrerequisite = $resultIds -contains 'SettingsResultCustomDataFontCard'
+        $resultIds = $resultIds -ne 'SettingsResultCustomDataFontCard'
         if (Compare-Object @('SettingsResultDataFontSizeCard', 'SettingsResultEditorFontSizeCard', 'SettingsResultTerminalFontSizeCard') @($resultIds)) {
             throw 'Font size results should expose one distinct settings card per section.'
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-results.png')) | Out-Null
         Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        if ($hasPrerequisite) { Ui @('send-keys', 'down', '--via', 'send-input') | Out-Null }
         Ui @('send-keys', 'down', '--via', 'send-input') | Out-Null
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-results-next.png')) | Out-Null
         Ui @('send-keys', 'enter', '--via', 'send-input') | Out-Null
@@ -7286,15 +7406,26 @@ try {
         Ui @('set-value', 'SettingsSearchBox', 'use preset') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultWebSearchCard' -and $items.name -like 'Search provider*' }
         Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
-        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesBarCard' -and $items.name -contains 'Matching settings (4)' }
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesBarEditor' -and $items.name -contains 'Search results (3)' }
+        $results = Read-Ui -All
+        $ids = $results.automationId
+        if ($results.name -notcontains 'Show bookmarks and folders under the address bar.') {
+            throw 'The Favorites bar description should remain visible next to its editor.'
+        }
+        if (@($ids -eq 'SettingsResultFavoritesHeading').Count -ne 1 -or $ids -contains 'SettingsResultFavoritesHeadingCard') {
+            throw 'Favorites should have a single navigable heading above its three inline settings.'
+        }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-favorites-results.png')) | Out-Null
-        Ui @('click', 'SettingsResultFavoritesBarCard') | Out-Null
+        Ui @('click', 'SettingsResultFavoritesHeading') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'FavoritesBarOption' -and $items.automationId -notcontains 'SettingsResultsScroll' }
         Assert-FocusedPane 'Favorites bar'
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-favorites.png')) | Out-Null
+        Ui @('invoke', 'ResultsBackButton', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesBarEditor' -and $items.automationId -notcontains 'ResultsBackButton' }
+        Assert-FocusedPane 'Search settings'
         Ui @('set-value', 'SettingsSearchBox', 'English') | Out-Null
-        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageCard' }
-        Ui @('click', 'SettingsResultAppLanguageCard') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' }
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' -and $items.automationId -notcontains 'SettingsResultsScroll' }
         Assert-FocusedPane 'App language'
         Ui @('set-value', 'SettingsSearchBox', 'breadcrumbs') | Out-Null
@@ -7310,8 +7441,8 @@ try {
         Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
         Ui @('set-value', 'SettingsSearchBox', 'Terminal') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalCard' }
-        $matches = @((Read-Ui).automationId -match '^SettingsResult.+Card$')
-        if ($matches[0] -ne 'SettingsResultTerminalCard' -or $matches -notcontains 'SettingsResultTerminalAppearanceHeadingCard') {
+        $matches = @((Read-Ui).automationId -match '^SettingsResult.+(Card|Heading)$')
+        if ($matches[0] -ne 'SettingsResultTerminalCard' -or $matches -notcontains 'SettingsResultTerminalAppearanceHeading') {
             throw "Expected the Terminal page first and its heading in results. Found $matches"
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-terminal-search.png')) | Out-Null
@@ -7319,14 +7450,14 @@ try {
         Wait-Ui { param($items) $items.automationId -contains 'ExperimentalTerminalSwitch' }
         Assert-FocusedPane 'Enable experimental terminal'
         Ui @('set-value', 'SettingsSearchBox', 'Terminal appearance') | Out-Null
-        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalAppearanceHeadingCard' }
-        Ui @('invoke', 'SettingsResultTerminalAppearanceHeadingCard', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalAppearanceHeading' }
+        Ui @('invoke', 'SettingsResultTerminalAppearanceHeading', '--action', 'invoke') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'TerminalFontSelector' }
         Assert-FocusedPane 'Terminal font family'
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-terminal-appearance.png')) | Out-Null
 
         Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
-        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeadingCard' }
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeading' }
         Ui @('set-value', 'SettingsSearchBox', 'app language') | Out-Null
         Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' }
@@ -7341,6 +7472,43 @@ try {
         Ui @('set-value', 'SettingsSearchBox', 'keyboard shortcuts') | Out-Null
         Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'ShortcutsTabsAndNavigationExpander' } -All
+        Ui @('invoke', 'ResultsBackButton', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultKeyboardShortcutsCard' }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' }
+        Browser
+    }
+
+    Test-Ui 'Settings search edits switches and dropdowns without leaving results' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        $before = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        $original = [bool]$before.ShowFavoritesBar
+        Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesBarEditor' }
+        Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'SettingsResultFavoritesBarEditor') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesMenuEditor' -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowFavoritesBar -eq !$original }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-edited-favorites.png')) | Out-Null
+        Ui @('invoke', 'SettingsResultFavoritesHeading', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'FavoritesBarOption' }
+        Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'FavoritesBarOption') | Out-Null
+        Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowFavoritesBar -eq $original }
+        Ui @('set-value', 'SettingsSearchBox', 'app language') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' }
+        Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' -and
+            (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
+        Ui @('set-value', 'SettingsSearchBox', 'appearance') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' -and
+            $items.automationId -contains 'SettingsResultTerminalAppearanceHeading' }
+        Ui @('wait-for', 'SettingsResultAppLanguageEditor', '--value', 'English (United States)', '-t', '5000') | Out-Null
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-appearance-results.png')) | Out-Null
+        Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
+        Wait-Ui { param($items) $null -eq (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'FavoritesBarOption' }
         Browser
     }
 
@@ -8002,8 +8170,8 @@ try {
     }
 
     Test-Ui 'Settings synchronize between open windows and separate instances' {
-        function Assert-SearchBoxSwitch([string] $Expected, [long] $Window) {
-            $state = Ui @('get-property', 'ShowSearchBoxSwitch', '--property', 'ToggleState', '--json') -Window $Window | ConvertFrom-Json
+        function Assert-SearchBoxSwitch([string] $Expected, [long] $Window, [string] $Id = 'ShowSearchBoxSwitch') {
+            $state = Ui @('get-property', $Id, '--property', 'ToggleState', '--json') -Window $Window | ConvertFrom-Json
             if (($state.properties.ToggleState -replace '^ToggleState_', '') -ne $Expected) {
                 throw "Expected the separate search box switch to be $Expected, got $($state.properties.ToggleState)."
             }
@@ -8021,8 +8189,9 @@ try {
             Wait-Ui { param($items) $items.name -contains 'Search registry' } -Window $other
 
             Open-Menu 'Settings'
-            Select-SettingsSection 'Toolbar'
-            Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-off') | Out-Null
+            Ui @('set-value', 'SettingsSearchBox', 'separate search box') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultSeparateSearchBoxEditor' }
+            Ui @('invoke', 'SettingsResultSeparateSearchBoxEditor', '--action', 'toggle-off') | Out-Null
             Wait-Ui { param($items) $items.name -contains 'Registry keys and values' -and $items.name -notcontains 'Search registry' } -Window $other
 
             Use-TestEditorWindow $other
@@ -8030,11 +8199,13 @@ try {
             Select-SettingsSection 'Toolbar'
             Assert-SearchBoxSwitch 'Off' $other
             Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-on') | Out-Null
-            Assert-SearchBoxSwitch 'On' $source
+            Assert-SearchBoxSwitch 'On' $source 'SettingsResultSeparateSearchBoxEditor'
             Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowSearchBox -eq $true }
 
             Select-SettingsSection 'General'
             Use-TestEditorWindow $source
+            Ui @('set-value', 'SettingsSearchBox', '') | Out-Null
+            Wait-Ui { param($items) $items.automationId -notcontains 'SettingsResultsScroll' }
             Select-SettingsSection 'General'
             Set-TestWindowForeground
             Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null

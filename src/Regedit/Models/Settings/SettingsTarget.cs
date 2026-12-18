@@ -91,5 +91,7 @@ internal enum SettingsTarget
     PowerShellHeading,
     TerminalAppearanceHeading,
     ChatHeading,
-    ProvidersHeading
+    ProvidersHeading,
+
+    Search
 }
