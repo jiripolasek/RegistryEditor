@@ -720,6 +720,8 @@ try {
     Test-Omnibox 'Hiding the separate search box gives the omnibox its space and routes Ctrl+F to Search' {
         function Set-SeparateSearchBox([string] $Action) {
             Invoke-Ui @('send-keys', 'ctrl+,', '--via', 'send-input', '--target', 'EditAddressButton') | Out-Null
+            Invoke-Ui @('wait-for', 'SettingsSectionToolbar', '-t', '5000') | Out-Null
+            Invoke-Ui @('invoke', 'SettingsSectionToolbar', '--action', 'select') | Out-Null
             Invoke-Ui @('wait-for', 'ShowSearchBoxSwitch', '-t', '5000') | Out-Null
             Invoke-Ui @('invoke', 'ShowSearchBoxSwitch', '--action', $Action) | Out-Null
             Invoke-Ui @('send-keys', 'ctrl+w', '--via', 'send-input', '--target', 'ShowSearchBoxSwitch') | Out-Null

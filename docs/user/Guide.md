@@ -49,10 +49,10 @@ Right-click the taskbar icon to open a **New window**, request a **New administr
 
 ### Navigate tabs, windows, and history
 
-- Press Ctrl+L to edit the address. Suggestions include open tabs, favorites, and recent locations. Type `?` to search, `>` to run a command, or `*` to find favorites. Breadcrumb menus let you filter child keys, ancestors, and hives by name. To keep the full path visible, enable **Settings > Registry view > Always show address as text**.
+- Press Ctrl+L to edit the address. Suggestions include open tabs, favorites, and recent locations. Type `?` to search, `>` to run a command, or `*` to find favorites. Breadcrumb menus let you filter child keys, ancestors, and hives by name. To keep the full path visible, enable **Settings > Toolbar > Always show address as text**.
 - Each tab has its own history. Right-click **Back** or **Forward** to revisit a location in its original registry view. Alt+Left/Right and the mouse back/forward buttons move through history. Backspace goes back in the list or selects the parent in the tree. **Go to HKCU / Go to HKLM** (Ctrl+Shift+H) opens the same subkey path in the other local hive if it exists.
 - Middle-click a key, value, favorite, note, or search result to open its location in a background tab. Middle-click a tab header to close it. Right-click a tab (Shift+F10) to duplicate a registry tab or close a group of tabs. Ctrl+Shift+T reopens the most recently closed registry tab. Each window remembers up to 20 closed registry tabs.
-- Drag a registry tab onto another tab row to move or reorder it, or onto the desktop to give it its own window. **Move tab to** also works for supported tool pages. Esc cancels a drag. In **Settings > Registry view**, enable **Ask before closing a window with multiple tabs** if you want confirmation. Bottom-panel tabs count toward the total.
+- Drag a registry tab onto another tab row to move or reorder it, or onto the desktop to give it its own window. **Move tab to** also works for supported tool pages. Esc cancels a drag. In **Settings > General > Windows & tabs**, enable **Ask before closing a window with multiple tabs** if you want confirmation. Bottom-panel tabs count toward the total.
 
 Select **Computer** or a server name above the hives to see its available hives. Whole-computer searches, exports, and printouts traverse `HKLM` and `HKU` once in the chosen view. Select an alias such as `HKCU` to work with it directly. Choose a hive or key before editing permissions, capturing a branch, or starting a watch.
 
@@ -130,7 +130,7 @@ Use `match:` with comma-separated fields and no spaces. The defaults are `keys,n
 
 Right-click a single key or value and choose **Search the web**. The query contains the key path and, for a value, its name (`(Default)` for an unnamed value). The app omits value data and the remote computer name. Under `HKEY_USERS`, it replaces user-SID segments beginning with `S-1-5-21-` with `<SID>`. Well-known hives such as `.DEFAULT` keep their names.
 
-**Settings > Web search** offers Bing (the default), Google, DuckDuckGo, and a custom HTTP or HTTPS URL containing `{query}`. The app opens the URL in your default browser with the search terms encoded.
+**Settings > Registry browser > Web search** offers Bing (the default), Google, DuckDuckGo, and a custom HTTP or HTTPS URL containing `{query}`. The app opens the URL in your default browser with the search terms encoded.
 
 ## Investigation tools
 
@@ -253,7 +253,15 @@ Use **Tools** from the toolbar or application menu. Favorites and Notes open in 
 
 Resize a panel by dragging its inside edge, or focus the edge and use the arrow keys. **Open in tab** or **Open in main tab** expands the current tool or result set. **Show in panel** returns it with the same selection. Esc dismisses the active panel and returns focus. **Recent notifications** in the application menu reopens progress messages and follow-up actions.
 
-Right-click the toolbar and choose **Customize** to add or remove one-click tool buttons, or hide an individual shortcut from its context menu. **Settings > Appearance** offers system, light, and dark themes and Mica or Acrylic backdrops. You can change the data font, list spacing, status bar, Forward button visibility, and list toolbar in Settings. The Forward button defaults to **When available**. Hiding the list toolbar keeps type-to-filter and Ctrl+Alt+F available.
+Press Ctrl+, to open **Settings**. Select a section on the left, or use the section list at the top in a narrow window. Each window keeps its own search and section selection.
+
+Press Ctrl+F to search for a page, a heading, or an individual setting. Try `Terminal` to open the page, `Terminal appearance` to jump to that group, or `terminal font size` to go straight to the control. Press Enter to open the first match, or use the arrow keys to focus a result and press Enter. Esc clears the search.
+
+**Settings > General** contains the theme, app language, backdrop, list spacing, and window options. Under **Appearance**, choose **App language** to follow the Windows display language or select a specific language. The selection updates in every window immediately. Restart the app to use the new language. Regional formats stay the same.
+
+**Registry browser** contains the data column font, status bar, and list toolbar. Hiding the list toolbar keeps type-to-filter and Ctrl+Alt+F available. **Registry file editor** controls the default layout and font for `.reg` files.
+
+Right-click the toolbar and choose **Customize** to open **Toolbar**. The page groups address and search options, navigation buttons, favorites, and tool buttons. The Forward button defaults to **When available**. You can also hide an individual shortcut from its context menu.
 
 ## Data and permissions
 
@@ -336,7 +344,7 @@ Choose **Open logs folder** in Settings to find diagnostic logs. The app keeps t
 
 ## Keyboard
 
-Press Ctrl+/ or choose **Application menu > Keyboard shortcuts** for the in-app reference. It is also available under **Settings > Help**. Text fields keep their editing shortcuts when focused.
+Press Ctrl+/ or choose **Application menu > Keyboard shortcuts** for the in-app reference. It is also available under **Settings > Help and about**. Text fields keep their editing shortcuts when focused.
 
 ### Menus and panels
 

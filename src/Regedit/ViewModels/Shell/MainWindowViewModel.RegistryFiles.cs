@@ -10,8 +10,6 @@ namespace JPSoftworks.Regedit.ViewModels.Shell;
 
 internal sealed partial class MainWindowViewModel
 {
-    internal event Action? RegistryFileEditorSettingsRequested;
-
     private readonly List<RegistryFilePreviewViewModel> _registryFiles = [];
 
     internal bool CanOpenRegistryFile => !this.IsClosing && !this.CanCloseWindow;
@@ -33,8 +31,7 @@ internal sealed partial class MainWindowViewModel
     {
         if (this.CanOpenRegistryFile)
         {
-            this.ShowSettings(false);
-            this.RegistryFileEditorSettingsRequested?.Invoke();
+            this.ShowSettings(SettingsTarget.EditorLayout);
         }
     }
 

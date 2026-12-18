@@ -37,9 +37,20 @@ internal static class MainWindowViewModelTests
         check(
             shell.Tabs.Count == 2 && shell.ActiveTab == second && second.Browser.Location.View == RegistryView.Registry32,
             "Restore skips an invalid address, preserves registry views and selects the last restored tab");
+        List<SettingsTarget> settingsRequests = [];
+        shell.SettingsRequested += settingsRequests.Add;
         shell.OpenSettingsCommand.Execute(null);
         var settingsTab = shell.ActiveTab;
+        shell.ShowSettings(SettingsTarget.Terminal);
+        shell.ShowSettings(SettingsTarget.TerminalFontSize);
+        shell.ShowSettings(SettingsTarget.TerminalFontSize);
         shell.OpenShortcutsCommand.Execute(null);
+        check(
+            settingsRequests.SequenceEqual(
+            [
+                SettingsTarget.General, SettingsTarget.Terminal, SettingsTarget.TerminalFontSize, SettingsTarget.TerminalFontSize,
+                SettingsTarget.KeyboardShortcuts
+            ]), "The same Settings tab accepts section, item and repeated navigation requests in order");
         check(
             shell.ActiveTab == settingsTab
             && shell.Tabs.Count == 3

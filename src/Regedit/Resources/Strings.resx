@@ -5221,11 +5221,23 @@
   <data name="SettingsAPIKey" xml:space="preserve">
     <value>API key</value>
   </data>
+  <data name="SettingsAboutKeywords" xml:space="preserve">
+    <value>about version</value>
+  </data>
+  <data name="SettingsAccessKeywords" xml:space="preserve">
+    <value>permissions security policy</value>
+  </data>
   <data name="SettingsAddFirstRowGoesUp" xml:space="preserve">
     <value>Add a first row that goes up one level. Requires keys to be visible.</value>
   </data>
   <data name="SettingsAddRemoveSelectedKeyCurrent" xml:space="preserve">
     <value>Add or remove the selected key or current location in Favorites</value>
+  </data>
+  <data name="SettingsAddressAndSearch" xml:space="preserve">
+    <value>Address &amp; search</value>
+  </data>
+  <data name="SettingsAddressKeywords" xml:space="preserve">
+    <value>address bar path breadcrumbs omnibox Ctrl+L</value>
   </data>
   <data name="SettingsAdjustSpacingRegistryToolLists" xml:space="preserve">
     <value>Adjust spacing in registry and tool lists without changing text size.</value>
@@ -5242,8 +5254,14 @@
   <data name="SettingsBackListSelectParentTree" xml:space="preserve">
     <value>Back in the list / select the parent in the tree</value>
   </data>
+  <data name="SettingsBackdropKeywords" xml:space="preserve">
+    <value>Mica Acrylic background transparency</value>
+  </data>
   <data name="SettingsChangesAreSavedAutomaticallyApply" xml:space="preserve">
     <value>Changes are saved automatically and apply to all registry tabs.</value>
+  </data>
+  <data name="SettingsChat" xml:space="preserve">
+    <value>Chat</value>
   </data>
   <data name="SettingsChooseMaterialBehindTabsRegistry" xml:space="preserve">
     <value>Choose the material behind the tabs. Registry data stays on a solid surface.</value>
@@ -5256,6 +5274,9 @@
   </data>
   <data name="SettingsChooseWhichEntriesDetailsAppear" xml:space="preserve">
     <value>Choose which entries and details appear in registry tabs.</value>
+  </data>
+  <data name="SettingsCloseKeywords" xml:space="preserve">
+    <value>confirm close tabs exit warning prompt</value>
   </data>
   <data name="SettingsConfigureSourceEditorInitialView" xml:space="preserve">
     <value>Configure the source editor and the initial view of registry files.</value>
@@ -5276,6 +5297,9 @@
   <data name="SettingsCtrlEnterSendsShiftEnter" xml:space="preserve">
     <value>Ctrl+Enter sends. Shift+Enter inserts a new line.</value>
   </data>
+  <data name="SettingsDataFontKeywords" xml:space="preserve">
+    <value>registry text typeface monospace</value>
+  </data>
   <data name="SettingsDeleteSelectedRegistryItemsRemove" xml:space="preserve">
     <value>Delete selected registry items or remove favorites</value>
   </data>
@@ -5287,6 +5311,12 @@
   </data>
   <data name="SettingsEachEditCanCaptureUp" xml:space="preserve">
     <value>Each edit can capture up to 64 MiB of value data, names and key permissions. If the edit exceeds the limit before it starts, the registry stays untouched. If recording fails after a change, open Change journal to inspect the saved before-state.</value>
+  </data>
+  <data name="SettingsEditorKeywords" xml:space="preserve">
+    <value>registry file editor .reg layout preview</value>
+  </data>
+  <data name="SettingsEditorLayoutAndFont" xml:space="preserve">
+    <value>Layout &amp; font</value>
   </data>
   <data name="SettingsEllipsis" xml:space="preserve">
     <value>Settings…</value>
@@ -5303,6 +5333,12 @@
   <data name="SettingsExpandSelectCurrentKeyNavigation" xml:space="preserve">
     <value>Expand and select the current key in the navigation tree as you browse. Turn this off to keep the tree in place; sync it manually from View.</value>
   </data>
+  <data name="SettingsFavoritesButton" xml:space="preserve">
+    <value>Favorites button</value>
+  </data>
+  <data name="SettingsFavoritesKeywords" xml:space="preserve">
+    <value>bookmarks Ctrl+Shift+B</value>
+  </data>
   <data name="SettingsFileWasRemoved" xml:space="preserve">
     <value>settings file was removed</value>
   </data>
@@ -5311,6 +5347,9 @@
   </data>
   <data name="SettingsFontChangesApplyNewPowerShell" xml:space="preserve">
     <value>Font changes apply to new PowerShell tabs.</value>
+  </data>
+  <data name="SettingsGeneral" xml:space="preserve">
+    <value>General</value>
   </data>
   <data name="SettingsIncludeSubkeysAlongsideValuesHives" xml:space="preserve">
     <value>Include subkeys alongside values. Hives always appear in Computer.</value>
@@ -5321,8 +5360,14 @@
   <data name="SettingsInstalledFontsCouldNotBe" xml:space="preserve">
     <value>Installed fonts could not be loaded. You can still enter a font family name.</value>
   </data>
+  <data name="SettingsInstructionsKeywords" xml:space="preserve">
+    <value>prompt chat</value>
+  </data>
   <data name="SettingsIntegratedTerminalExperimentalRequiresConfirmation" xml:space="preserve">
     <value>The integrated terminal is experimental and requires confirmation before it is enabled.</value>
+  </data>
+  <data name="SettingsLanguageKeywords" xml:space="preserve">
+    <value>display locale translation</value>
   </data>
   <data name="SettingsLeaveBlankDetectPowerShell7" xml:space="preserve">
     <value>Leave blank to detect PowerShell 7 in its standard installation folder.</value>
@@ -5333,11 +5378,31 @@
   <data name="SettingsLeaveModelBlankReuseLast" xml:space="preserve">
     <value>Leave the model blank to reuse the last model used with this agent.</value>
   </data>
+  <data name="SettingsLocationFormat" xml:space="preserve">
+    <value>{0} › {1}</value>
+    <comment>{0} = section name. {1} = group name.</comment>
+  </data>
+  <data name="SettingsMatchesFormat" xml:space="preserve">
+    <value>Matching settings ({0})</value>
+    <comment>{0} = number of matching settings.</comment>
+  </data>
   <data name="SettingsMustBeAJSONObject" xml:space="preserve">
     <value>Settings must be a JSON object.</value>
   </data>
+  <data name="SettingsNavigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="SettingsNavigationButtons" xml:space="preserve">
+    <value>Navigation buttons</value>
+  </data>
   <data name="SettingsNavigationEditingToolPanelsMouse" xml:space="preserve">
     <value>Navigation, editing, tool panels, and mouse actions.</value>
+  </data>
+  <data name="SettingsNoMatches" xml:space="preserve">
+    <value>No matching settings</value>
+  </data>
+  <data name="SettingsNoMatchesHint" xml:space="preserve">
+    <value>Try a shorter term or clear your search.</value>
   </data>
   <data name="SettingsOffer51BottomPanel" xml:space="preserve">
     <value>Offer 5.1 in the bottom panel when PowerShell 7 cannot start.</value>
@@ -5369,9 +5434,24 @@
   <data name="SettingsOverrideAutomaticMonospaceFontValue" xml:space="preserve">
     <value>Override the automatic monospace font for value data.</value>
   </data>
+  <data name="SettingsPowerShell" xml:space="preserve">
+    <value>PowerShell</value>
+  </data>
+  <data name="SettingsPreviewKeywords" xml:space="preserve">
+    <value>details value data</value>
+  </data>
+  <data name="SettingsProviderKeywords" xml:space="preserve">
+    <value>API key BYOK model instructions connection path</value>
+  </data>
+  <data name="SettingsProviders" xml:space="preserve">
+    <value>Providers</value>
+  </data>
   <data name="SettingsReadError" xml:space="preserve">
     <value>Settings could not be read: {0}</value>
     <comment>{0} = error message.</comment>
+  </data>
+  <data name="SettingsRegistryBrowser" xml:space="preserve">
+    <value>Registry browser</value>
   </data>
   <data name="SettingsRenameSelectedRegistryItemFavorite" xml:space="preserve">
     <value>Rename the selected registry item or favorite</value>
@@ -5383,11 +5463,32 @@
   <data name="SettingsSaved" xml:space="preserve">
     <value>Settings saved.</value>
   </data>
+  <data name="SettingsSearch" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="SettingsSearchKeyboard" xml:space="preserve">
+    <value>Search within Settings</value>
+  </data>
+  <data name="SettingsSearchKeywords" xml:space="preserve">
+    <value>find omnibox Ctrl+F</value>
+  </data>
+  <data name="SettingsSearchProvider" xml:space="preserve">
+    <value>Search provider</value>
+  </data>
+  <data name="SettingsSearchShortcut" xml:space="preserve">
+    <value>Search settings (Ctrl+F)</value>
+  </data>
+  <data name="SettingsSection" xml:space="preserve">
+    <value>Settings section</value>
+  </data>
   <data name="SettingsSendShortTestPromptUsing" xml:space="preserve">
     <value>Send a short test prompt using these settings</value>
   </data>
   <data name="SettingsSharedByAllAgentsRegistry" xml:space="preserve">
     <value>Shared by all agents. Registry access is read-only. Only you can apply proposed changes after review.</value>
+  </data>
+  <data name="SettingsShortcutsKeywords" xml:space="preserve">
+    <value>hotkeys key bindings</value>
   </data>
   <data name="SettingsShowAgentChatFocusMessage" xml:space="preserve">
     <value>Show Agent chat and focus the message box.</value>
@@ -5410,6 +5511,24 @@
   <data name="SettingsSizePointsFontChangesApply" xml:space="preserve">
     <value>Size in points. Font changes apply to open editors.</value>
   </data>
+  <data name="SettingsSpacingKeywords" xml:space="preserve">
+    <value>density compact comfortable row height padding</value>
+  </data>
+  <data name="SettingsTerminalKeywords" xml:space="preserve">
+    <value>PowerShell console shell</value>
+  </data>
+  <data name="SettingsThemeKeywords" xml:space="preserve">
+    <value>dark light night mode system Windows</value>
+  </data>
+  <data name="SettingsToolButtons" xml:space="preserve">
+    <value>Tool buttons</value>
+  </data>
+  <data name="SettingsToolbar" xml:space="preserve">
+    <value>Toolbar</value>
+  </data>
+  <data name="SettingsTreeKeywords" xml:space="preserve">
+    <value>navigation follow current key</value>
+  </data>
   <data name="SettingsTryFunctionKeyHoldCtrl" xml:space="preserve">
     <value>Try a function key, or hold Ctrl with a letter or number.</value>
   </data>
@@ -5426,8 +5545,14 @@
   <data name="SettingsUsedWhenOpeningNewRegistry" xml:space="preserve">
     <value>Used when opening a new registry file preview.</value>
   </data>
+  <data name="SettingsWebKeywords" xml:space="preserve">
+    <value>web search engine use preset Bing Google DuckDuckGo custom URL</value>
+  </data>
   <data name="SettingsWhenHiddenCtrlFOpens" xml:space="preserve">
     <value>When hidden, Ctrl+F opens Search in the omnibox.</value>
+  </data>
+  <data name="SettingsWindowsAndTabs" xml:space="preserve">
+    <value>Windows &amp; tabs</value>
   </data>
   <data name="SharedFromFormat" xml:space="preserve">
     <value>Shared from {0}</value>

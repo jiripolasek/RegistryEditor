@@ -317,7 +317,7 @@ internal sealed partial class AgentChatView
         if (item.IsSharedRegistry)
         {
             var settings = new MenuFlyoutItem { Text = AppStrings.RegistryAccessSettings, Icon = new SymbolIcon(Symbol.Setting) };
-            settings.Click += (_, _) => this._window.ViewModel.OpenSettingsCommand.Execute(null);
+            settings.Click += (_, _) => this._window.RunAfterMenuCloses(menu, this._window.ShowAgentSettings);
             menu.Items.Add(settings);
             return;
         }

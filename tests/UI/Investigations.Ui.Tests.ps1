@@ -421,6 +421,11 @@ function Open-Menu([string] $Name, [string] $Group, [switch] $MainTab) {
         else { Press 'Open panel tab in main tab' }
     }
 }
+function Select-SettingsSection([string] $Section) {
+    $item = "SettingsSection$Section"
+    Wait-Ui { param($items) $items.automationId -contains $item }
+    Ui @('invoke', $item, '--action', 'select') | Out-Null
+}
 function Select-Row([string] $Text) {
     $pattern = '*' + [Management.Automation.WildcardPattern]::Escape($Text) + '*'
     $rows = @(Read-Ui | Where-Object { $_.type -in @('ListItem','TreeItem') -and ($_.name -like $pattern -or $_.type -eq 'ListItem' -and @((Elements $_.children) | Where-Object { $_.name -like $pattern }).Count) })
@@ -662,7 +667,11 @@ function Snapshot-Action([string] $Name) {
     $menu = Read-ContextMenu $Name
     Ui @('invoke', ($menu.Items | Where-Object name -eq $Name).selector, '--action', 'invoke') -Window $menu.Window | Out-Null
 }
-function Close-ContextMenu($Menu) { Ui @('send-keys', 'esc', '--via', 'send-input') -Window $Menu.Window | Out-Null }
+function Close-ContextMenu($Menu) {
+    # WinUI can expose the flyout on a popup HWND while its owner retains keyboard focus.
+    $target = if ([UxTestWindow]::GetForegroundWindow() -eq $script:mainWindow) { $script:mainWindow } else { $Menu.Window }
+    Ui @('send-keys', 'esc', '--via', 'send-input') -Window $target | Out-Null
+}
 function Wait-ByteToolWindow([string]$hexView) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     do {
@@ -1591,7 +1600,7 @@ try {
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*NeedleOne*' }).Count -eq 1 }
         Assert-ToolToolbar
         Open-Menu 'Settings'
-        Wait-Ui { param($items) $items.name -contains 'App theme' -and $items.name -contains 'Registry text' }
+        Wait-Ui { param($items) $items.name -contains 'App theme' -and $items.name -contains 'Registry browser' }
     }
 
     Test-Ui $workspaceRefresh {
@@ -2000,8 +2009,8 @@ try {
         }
         $before = Cell-Heights
         Open-Menu 'Settings'
-        $expand = Pick 'Button' 'Data column font'
-        Ui @('invoke', $expand.selector, '--action', 'expand') | Out-Null
+        Select-SettingsSection 'RegistryView'
+        Ui @('scroll-into-view', 'CustomDataFontSwitch') | Out-Null
         Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'CustomDataFontSwitch') | Out-Null
         $family = Pick 'ComboBox' 'Data column font family'
         Set-TestWindowForeground
@@ -2033,9 +2042,8 @@ try {
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'registry-data-font-compact.png')) | Out-Null
         Open-Menu 'Settings'
+        Select-SettingsSection 'RegistryView'
         Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'ListToolbarSwitch') | Out-Null
-        $expand = Pick 'Button' 'Data column font'
-        Ui @('invoke', $expand.selector, '--action', 'expand') | Out-Null
         Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'CustomDataFontSwitch') | Out-Null
         Open-Menu 'Close tab'
         Browser
@@ -2151,7 +2159,8 @@ try {
 
     Test-Ui 'Browser shortcuts open Settings and toolbar menus' {
         [UxTestWindow]::AssertMenuChimeSuppressed($mainWindow)
-        Ui @('send-keys', 'ctrl+vk=0xbc', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
+        $entry = Select-Row 'Counter'
+        Ui @('send-keys', 'ctrl+vk=0xbc', '--via', 'send-input', '--target', $entry.selector) | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
         Ui @('send-keys', 'ctrl+vk=0xbc', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
         if (@(Read-Ui | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'Settings' }).Count -ne 1) {
@@ -2160,7 +2169,7 @@ try {
         Open-Menu 'Close tab'
         Wait-Ui { param($items) $items.automationId -contains 'EntriesList' -and @($items | Where-Object type -eq 'TabItem').Count -eq 1 }
 
-        foreach ($case in @(@('ctrl+n', 'Key'), @('alt+n', 'Key'), @('alt+v', 'Value preview'), @('alt+m', 'Selection'))) {
+        foreach ($case in @(@('ctrl+n', 'Key'), @('alt+n', 'Key'), @('alt+v', 'Value preview'), @('alt+m', 'Selection'), @('alt+t', 'Customize toolbar…'))) {
             Ui @('send-keys', $case[0], '--via', 'send-input', '--target', 'EntriesList') | Out-Null
             $popup = Read-ContextMenu $case[1] -Types @('MenuItem', 'Button')
             Close-ContextMenu $popup
@@ -2189,10 +2198,6 @@ try {
             $key.Dispose()
             Ui @('send-keys', 'f5', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
         }
-        Ui @('send-keys', 'alt+t', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
-        Wait-Ui { param($items) $items.automationId -contains 'CloseToolButton' }
-        Ui @('send-keys', 'alt+t', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
-        Wait-Ui { param($items) $items.automationId -notcontains 'CloseToolButton' }
         Ui @('send-keys', 'vk=0x12', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'browser-access-keys.png')) | Out-Null
         Ui @('send-keys', 'esc', '--via', 'send-input') | Out-Null
@@ -2216,6 +2221,7 @@ try {
         $originalToolbar = (Get-Content $settingsFile -Raw | ConvertFrom-Json).ShowListToolbar
         try {
             Open-Menu 'Settings'
+            Select-SettingsSection 'RegistryView'
             Ui @('invoke', 'ListToolbarSwitch', '--action', 'toggle-off') | Out-Null
             Browser
             Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'New' }).Count -eq 0 }
@@ -2224,6 +2230,7 @@ try {
             Close-ContextMenu $popup
         } finally {
             Open-Menu 'Settings'
+            Select-SettingsSection 'RegistryView'
             $action = if ($originalToolbar) { 'toggle-on' } else { 'toggle-off' }
             Ui @('invoke', 'ListToolbarSwitch', '--action', $action) | Out-Null
             Open-Menu 'Close tab'
@@ -2283,7 +2290,7 @@ try {
         foreach ($label in @('Tabs and navigation', 'Search and filtering', 'Mouse actions', 'Ctrl+T', 'Ctrl+Shift+C')) {
             if ($items.name -notcontains $label) { throw "Missing shortcut reference entry '$label'." }
         }
-        if ($items.name -contains 'Ctrl+Shift+P') { throw 'Shortcut reference advertises the reserved command-palette binding.' }
+        if ($items.name -notcontains 'Ctrl+Shift+P') { throw 'Shortcut reference is missing the registry command palette shortcut.' }
         Open-Menu 'Keyboard shortcuts'
         if (@(Read-Ui | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'Settings' }).Count -ne 1) { throw 'Shortcut reference opened duplicate Settings tabs.' }
         Assert-ShortcutCentering (Read-Ui)
@@ -2323,8 +2330,7 @@ try {
     Test-Ui 'Help and about expands the final Settings section and reuses its tab' {
         $before = [IO.File]::ReadAllText($settingsFile)
         Open-Menu 'Settings'
-        Wait-Ui { param($items) $items.automationId -contains 'SettingsScroll' }
-        Ui @('scroll', 'SettingsScroll', '--to', 'bottom') | Out-Null
+        Select-SettingsSection 'Help'
         Wait-Ui { param($items) $items.name -contains 'github.com/jiripolasek/RegistryEditor' } -All
         $items = Read-Ui -All
         foreach ($url in @('github.com/jiripolasek/RegistryEditor', 'jiripolasek.com')) {
@@ -2354,7 +2360,7 @@ try {
         }
         Assert-TreeSelection $address
         View-Option 'Automatically sync tree'
-        if ((Get-Content $settingsFile -Raw | ConvertFrom-Json).AutoSyncTree -ne $false) { throw 'Disabling automatic tree tracking did not persist.' }
+    Wait-Ui { param($items) (Get-Content $settingsFile -Raw | ConvertFrom-Json).AutoSyncTree -eq $false }
         View-Option 'Show keys in list'
         Open-ListKey 'Child'
         Assert-TreeSelection $address
@@ -2426,6 +2432,7 @@ try {
         Open-ListKey 'Child'
         Assert-TreeSelection $address
         Open-Menu 'Settings'
+        Select-SettingsSection 'RegistryView'
         Wait-Ui { param($items) $items.automationId -contains 'AutoSyncTreeSwitch' } -All
         $saved = [IO.File]::ReadAllText($settingsFile)
         $locked = [IO.File]::Open($settingsFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
@@ -4078,6 +4085,7 @@ try {
         Ui @('invoke', @($menu.Items | Where-Object name -eq 'Customize')[0].selector) -Window $menu.Window | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'ToolbarBottomPanelOption' } -All
         Ui @('invoke', 'ToolbarBottomPanelOption', '--action', 'toggle-off') | Out-Null
+        Select-SettingsSection 'General'
         Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
         Open-Menu 'Favorites' -Group 'Tools'
         Wait-Ui { param($items) $items.automationId -contains 'FavoriteTree' }
@@ -4212,6 +4220,7 @@ try {
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'toolbar-narrow.png')) | Out-Null
         if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1280, 900, 0x16)) { throw 'Could not restore the toolbar fixture.' }
         Open-Menu 'Settings'
+        Select-SettingsSection 'Toolbar'
         foreach ($feature in $features) { Ui @('invoke', "Toolbar${feature}Option", '--action', 'toggle-off') | Out-Null }
         Browser
         Wait-Ui { param($items) $items.automationId -notcontains 'ToolbarShortcuts' }
@@ -5773,6 +5782,7 @@ try {
         $hadStatus = (Get-Content $settingsFile -Raw | ConvertFrom-Json).ShowStatusBar ?? $true
         if ($hadStatus) {
             Open-Menu 'Settings'
+            Select-SettingsSection 'RegistryView'
             Ui @('invoke', 'StatusBarSwitch', '--action', 'toggle-off') | Out-Null
             Browser
         }
@@ -6273,6 +6283,7 @@ try {
         Wait-Ui { param($items) $items.name -contains $fixtureName -and $items.name -notcontains '32-bit registry view' }
         if ($hadStatus) {
             Open-Menu 'Settings'
+            Select-SettingsSection 'RegistryView'
             Ui @('invoke', 'StatusBarSwitch', '--action', 'toggle-on') | Out-Null
             Browser
         }
@@ -7191,15 +7202,159 @@ try {
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'default-value-watch.png')) | Out-Null
     }
 
+    Test-Ui 'Settings exposes distinct card expander and heading IDs across sections' {
+        Browser
+        Open-Menu 'Settings'
+        $sections = [ordered]@{
+            General = @('SettingsSearchBox', 'AppearanceHeading', 'AppThemeCard', 'AppLanguageCard', 'LanguageSelector', 'WindowsAndTabsHeading')
+            Toolbar = @('AddressAndSearchHeading', 'NavigationButtonsHeading', 'ForwardButtonCard', 'FavoritesHeading', 'FavoritesBarCard', 'ToolButtonsHeading')
+            RegistryView = @('DataColumnFontHeading', 'DataFontSizeCard', 'WebSearchHeading', 'WebSearchExpander')
+            FileEditor = @('RegistryFileEditorHeading', 'EditorFontSizeCard')
+            Terminal = @('PowerShellPathBox', 'TerminalAppearanceHeading', 'TerminalFontSizeCard')
+            Help = @('LogsCard', 'AboutExpander')
+        }
+        if (-not $ExpectAdministrator) {
+            $sections.Agents = @('RegistryAccessCard', 'ProvidersHeading', 'AgentSettingsCodex', 'CustomAgentsCard')
+        }
+        $titles = @{ Toolbar = 'Toolbar'; RegistryView = 'Registry browser'; FileEditor = 'Registry file editor' }
+        $seen = [Collections.Generic.HashSet[string]]::new()
+        foreach ($section in $sections.Keys) {
+            Select-SettingsSection $section
+            $heading = "Settings${section}Heading"
+            Wait-Ui { param($items) $items.automationId -contains $heading } -All
+            $items = Read-Ui -All
+            if ($section -eq 'Toolbar') {
+                $expected = $sections.Toolbar -like '*Heading'
+                $groups = $items.automationId | Where-Object { $_ -in $expected }
+                if (($groups -join ',') -ne ($expected -join ',')) {
+                    throw "Unexpected Toolbar group order: $groups"
+                }
+            }
+            if ($titles.ContainsKey($section) -and ($items | Where-Object automationId -eq $heading).name -ne $titles[$section]) {
+                throw "Unexpected section title for $section."
+            }
+            if ($section -in 'Toolbar', 'FileEditor') {
+                Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory "settings-$section.png")) | Out-Null
+            }
+            foreach ($id in @($heading) + $sections[$section]) {
+                if (@($items | Where-Object automationId -eq $id).Count -ne 1) { throw "Expected one settings element named $id." }
+            }
+            foreach ($id in $items.automationId -match '(Card|Expander|Heading)$') {
+                if (-not $seen.Add($id)) { throw "Duplicate settings element ID $id." }
+            }
+        }
+        Open-Menu 'Keyboard shortcuts'
+        Wait-Ui { param($items) $items.automationId -contains 'ShortcutsTabsAndNavigationExpander' } -All
+        $ids = (Read-Ui -All).automationId -match '^Shortcuts.+(Expander|Card)$'
+        if ($ids -notcontains 'ShortcutsTabsAndNavigationOpenSettingsCard') { throw 'Missing shortcut card ID.' }
+        foreach ($id in $ids) {
+            if (-not $seen.Add($id)) { throw "Duplicate shortcut element ID $id." }
+        }
+        Browser
+    }
+
+    Test-Ui 'Settings search jumps to sections and nested controls' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        $before = [IO.File]::ReadAllText($settingsFile)
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-general.png')) | Out-Null
+        Ui @('send-keys', 'ctrl+f', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
+        Assert-FocusedPane 'Search settings'
+        Ui @('set-value', 'SettingsSearchBox', 'font size') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'Matching settings (3)' }
+        $resultIds = (Read-Ui).automationId -match '^SettingsResult.+Card$'
+        if (Compare-Object @('SettingsResultDataFontSizeCard', 'SettingsResultEditorFontSizeCard', 'SettingsResultTerminalFontSizeCard') @($resultIds)) {
+            throw 'Font size results should expose one distinct settings card per section.'
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-results.png')) | Out-Null
+        Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Ui @('send-keys', 'down', '--via', 'send-input') | Out-Null
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-results-next.png')) | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'EditorFontSizeBox' }
+        Assert-FocusedPane 'Editor font size'
+        Ui @('set-value', 'SettingsSearchBox', 'no-such-setting-here') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'No matching settings' }
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'EditorLayoutSelector' }
+        Ui @('set-value', 'SettingsSearchBox', 'web search url') | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'WebSearchHeading' -and $items.automationId -contains 'WebSearchUrlBox' }
+        Assert-FocusedPane 'Web search URL'
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-nested.png')) | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'use preset') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultWebSearchCard' -and $items.name -like 'Search provider*' }
+        Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesBarCard' -and $items.name -contains 'Matching settings (4)' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-favorites-results.png')) | Out-Null
+        Ui @('click', 'SettingsResultFavoritesBarCard') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'FavoritesBarOption' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+        Assert-FocusedPane 'Favorites bar'
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-favorites.png')) | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'English') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageCard' }
+        Ui @('click', 'SettingsResultAppLanguageCard') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+        Assert-FocusedPane 'App language'
+        Ui @('set-value', 'SettingsSearchBox', 'breadcrumbs') | Out-Null
+        Open-Menu 'Help and about'
+        Wait-Ui { param($items) $items.automationId -contains 'AboutExpander' -and $items.automationId -notcontains 'SettingsResultsScroll' }
+        if ([IO.File]::ReadAllText($settingsFile) -cne $before) { throw 'Navigating settings changed the saved preferences.' }
+        Browser
+    }
+
+    Test-Ui 'Settings search opens pages and headings and cancels pending queries' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+        Ui @('set-value', 'SettingsSearchBox', 'Terminal') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalCard' }
+        $matches = @((Read-Ui).automationId -match '^SettingsResult.+Card$')
+        if ($matches[0] -ne 'SettingsResultTerminalCard' -or $matches -notcontains 'SettingsResultTerminalAppearanceHeadingCard') {
+            throw "Expected the Terminal page first and its heading in results. Found $matches"
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-terminal-search.png')) | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ExperimentalTerminalSwitch' }
+        Assert-FocusedPane 'Enable experimental terminal'
+        Ui @('set-value', 'SettingsSearchBox', 'Terminal appearance') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultTerminalAppearanceHeadingCard' }
+        Ui @('invoke', 'SettingsResultTerminalAppearanceHeadingCard', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'TerminalFontSelector' }
+        Assert-FocusedPane 'Terminal font family'
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-terminal-appearance.png')) | Out-Null
+
+        Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeadingCard' }
+        Ui @('set-value', 'SettingsSearchBox', 'app language') | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' }
+        Assert-FocusedPane 'App language'
+        Ui @('set-value', 'SettingsSearchBox', 'Terminal') | Out-Null
+        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Start-Sleep -Milliseconds 350
+        $items = Read-Ui
+        if ($items.automationId -notcontains 'LanguageSelector' -or $items.automationId -contains 'SettingsResultTerminalCard') {
+            throw 'A pending search replaced the current section after Escape.'
+        }
+        Ui @('set-value', 'SettingsSearchBox', 'keyboard shortcuts') | Out-Null
+        Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ShortcutsTabsAndNavigationExpander' } -All
+        Browser
+    }
+
     Test-Ui 'Settings exposes only the Data font and accepts its family and size at a narrow width' {
         Browser
         Open-Menu 'Settings'
         Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
-        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 780, 720, 0x16)) { throw 'Could not narrow Settings.' }
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 660, 720, 0x16)) { throw 'Could not narrow Settings.' }
         try {
             if (@(Read-Ui -All | Where-Object name -eq 'Registry font').Count) { throw 'The removed Registry font setting is still exposed.' }
-            $expander = Pick 'Button' 'Data column font'
-            Ui @('invoke', $expander.selector, '--action', 'expand') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SectionPicker' }
+            Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'SectionPicker') | Out-Null
+            Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'SectionPicker') | Out-Null
+            Ui @('scroll-into-view', 'DataFontSelector') | Out-Null
             Wait-Ui { param($items) $items.automationId -contains 'DataFontSelector' }
             if ($null -eq (Get-Content $settingsFile -Raw | ConvertFrom-Json).DataFont) {
                 Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'CustomDataFontSwitch') | Out-Null
@@ -7216,6 +7371,7 @@ try {
             $up = @(Elements $sizeBox.children | Where-Object automationId -eq 'UpSpinButton')[0]
             Ui @('invoke', $up.selector, '--action', 'invoke') | Out-Null
             Wait-Ui { param($items) (Get-Content $settingsFile -Raw | ConvertFrom-Json).DataFont.Size -eq $size }
+            Open-Menu 'Settings'
             Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
             Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
             Wait-Ui { param($items) (Get-Content $settingsFile -Raw | ConvertFrom-Json).Theme -eq 'Light' }
@@ -7237,6 +7393,7 @@ try {
 
         Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'ThemeSelector') | Out-Null
         Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Theme -eq 'Dark' }
+        Select-SettingsSection 'RegistryView'
         Set-PreferenceSwitch 'ShowKeysSwitch' 'ShowKeysInList' $true
         Set-PreferenceSwitch 'ParentKeySwitch' 'ShowParentKeyInList' $true
         Set-PreferenceSwitch 'ValuePreviewSwitch' 'ShowValuePreview' $true
@@ -7256,6 +7413,7 @@ try {
         Browser
         View-Option 'Show keys in list'
         Open-Menu 'Settings'
+        Select-SettingsSection 'RegistryView'
         Wait-Ui { param($items) ($items | Where-Object automationId -eq 'ParentKeySwitch').isEnabled } -All
         Set-PreferenceSwitch 'ShowKeysSwitch' 'ShowKeysInList' $false
         Browser
@@ -7863,15 +8021,31 @@ try {
             Wait-Ui { param($items) $items.name -contains 'Search registry' } -Window $other
 
             Open-Menu 'Settings'
+            Select-SettingsSection 'Toolbar'
             Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-off') | Out-Null
             Wait-Ui { param($items) $items.name -contains 'Registry keys and values' -and $items.name -notcontains 'Search registry' } -Window $other
 
             Use-TestEditorWindow $other
             Open-Menu 'Settings'
+            Select-SettingsSection 'Toolbar'
             Assert-SearchBoxSwitch 'Off' $other
             Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-on') | Out-Null
             Assert-SearchBoxSwitch 'On' $source
             Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowSearchBox -eq $true }
+
+            Select-SettingsSection 'General'
+            Use-TestEditorWindow $source
+            Select-SettingsSection 'General'
+            Set-TestWindowForeground
+            Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+            Ui @('wait-for', 'LanguageSelector', '--value', 'English (United States)', '-t', '5000') -Window $other | Out-Null
+            Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
+            Use-TestEditorWindow $other
+            Set-TestWindowForeground
+            Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+            Ui @('wait-for', 'LanguageSelector', '--value', 'Use Windows language', '-t', '5000') -Window $source | Out-Null
+            Wait-Ui { param($items) $null -eq (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language }
+            Select-SettingsSection 'Toolbar'
 
             Use-TestEditorWindow $source
             Browser
@@ -7892,6 +8066,7 @@ try {
             Set-TestWindowForeground
             Ui @('send-keys', 'ctrl+,', '--via', 'send-input') | Out-Null
             Wait-Ui { param($items) $items.automationId -contains 'ThemeSelector' }
+            Select-SettingsSection 'Toolbar'
             Assert-SearchBoxSwitch 'Off' $external
             Ui @('invoke', 'ShowSearchBoxSwitch', '--action', 'toggle-on') | Out-Null
             Wait-Ui { param($items) $items.name -contains 'Search registry' } -Window $source

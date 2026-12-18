@@ -233,6 +233,7 @@ Add(
 Add("favorite-folder", () => FavoriteFolderTests.Run(Check, Throws<ArgumentException>));
 Add("tool-presentation", () => ToolPresentationTests.Run(Check, Throws<ArgumentException>));
 AddAsync("settings-view-model", () => SettingsViewModelTests.RunAsync(Check));
+Add("settings-search", () => SettingsSearchTests.Run(Check));
 AddAsync("preference-writer", () => PreferenceWriterTests.RunAsync(Check));
 AddAsync("shared-settings-monitor", () => SharedSettingsMonitorTests.RunAsync(Check));
 Add("monospace-font", () => MonospaceFontTests.Run(Check));
