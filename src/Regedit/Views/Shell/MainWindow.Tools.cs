@@ -18,6 +18,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.System;
 
 namespace JPSoftworks.Regedit.Views.Shell;
@@ -104,6 +105,7 @@ public sealed partial class MainWindow
 
     private void InitializeTools()
     {
+        this.ToolsSplit.Loaded += this.ToolsSplit_Loaded;
         this.InitializeToolbarCommands();
         this.Favorites.Changed += this.Favorites_Changed;
         this.Closed += (_, _) => this.Favorites.Changed -= this.Favorites_Changed;
@@ -371,6 +373,28 @@ public sealed partial class MainWindow
 
         args.Handled = true;
         this.CloseTools(true);
+    }
+
+    private void ToolsSplit_Loaded(object sender, RoutedEventArgs args)
+    {
+        if (VisualTreeHelper.GetChildrenCount(this.ToolsSplit) == 0
+            || VisualTreeHelper.GetChild(this.ToolsSplit, 0) is not FrameworkElement root)
+        {
+            return;
+        }
+
+        // WinUI slides the entire browser during inline transitions. Keep the final layouts and overlay animations.
+        foreach (var group in VisualStateManager.GetVisualStateGroups(root))
+        {
+            for (var i = group.Transitions.Count - 1; i >= 0; i--)
+            {
+                var transition = group.Transitions[i];
+                if (transition.From == "OpenInlineRight" || transition.To == "OpenInlineRight")
+                {
+                    group.Transitions.RemoveAt(i);
+                }
+            }
+        }
     }
 
     private void ToolsPane_Closing(SplitView sender, SplitViewPaneClosingEventArgs args)
