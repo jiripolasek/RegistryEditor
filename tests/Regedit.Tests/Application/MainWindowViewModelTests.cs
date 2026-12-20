@@ -462,6 +462,77 @@ internal static class MainWindowViewModelTests
             && right.ActiveTab == existing
             && left.Tabs.Count == 0
             && left.ActiveTab is null, "Moving Workspaces into a window with Workspaces reuses the existing singleton tab");
+        right.OpenSettingsCommand.Execute(null);
+        var settings = right.ActiveTab!;
+        check(
+            right.TryMoveToolTabTo(settings, left, _ => { })
+            && left.ActiveTab == settings
+            && right.ActiveTab == existing,
+            "Moving Settings to an empty window transfers the tab and selects the remaining source tab");
+        right.OpenSettingsCommand.Execute(null);
+        var destinationSettings = right.ActiveTab!;
+        right.OpenWorkspacesCommand.Execute(null);
+        check(
+            !left.TryMoveToolTabTo(left.ActiveTab!, right, _ => { }, new TabPlacement(0, Bottom: true))
+            && left.ActiveTab is SettingsTab && right.ActiveTab == existing,
+            "Settings cannot be dropped into the bottom panel");
+        var released = new List<WindowTab>();
+        right.TabClosed += released.Add;
+        try
+        {
+            left.TryMoveToolTabTo(settings, right, _ => throw failure, new TabPlacement(0));
+            check(false, "Preparing a Settings replacement must report failure");
+        }
+        catch (InvalidOperationException error) when (error == failure)
+        {
+            check(
+                left.ActiveTab == settings && right.ActiveTab == existing
+                && right.Tabs.SequenceEqual(new[] { existing, destinationSettings }) && !released.Contains(destinationSettings),
+                "A failed Settings drop preserves the original pages, selection and order");
+        }
+
+        released.Clear();
+        check(
+            left.TryMoveToolTabTo(settings, right, _ => { }, new TabPlacement(0))
+            && right.ActiveTab == settings
+            && right.Tabs.SequenceEqual(new[] { settings, existing })
+            && released.Single() == destinationSettings
+            && left.Tabs.Count == 0,
+            "Dropping Settings replaces the destination page with the incoming tab and releases the old page");
+        right.PlaceTab(settings, new TabPlacement(2));
+        check(right.Tabs.SequenceEqual(new[] { existing, settings }), "Dragging a tool to the end accounts for its old position");
+        left.OpenBottomTool(ToolKind.Journal);
+        var journal = left.ActiveBottomTab!;
+        right.OpenBrowser(computer);
+        right.OpenBottomTool(ToolKind.Watches);
+        var watches = right.ActiveBottomTab!;
+        check(
+            left.TryMoveToolTabTo(journal, right, _ => { }, new TabPlacement(0, Bottom: true))
+            && right.BottomTabs.SequenceEqual(new[] { right.ActiveBottomTab!, watches })
+            && right.ActiveBottomTab is ToolTab { Tool: ToolKind.Journal }
+            && left.BottomTabs.Count == 0 && !left.IsBottomPaneOpen,
+            "Dragging a docked tool between panels inserts it at the drop point and closes the empty panel");
+        var docked = right.ActiveBottomTab!;
+        left.OpenBottomTool(ToolKind.Journal);
+        var incoming = left.ActiveBottomTab!;
+        try
+        {
+            left.TryMoveToolTabTo(incoming, right, _ => throw new IOException("Cannot prepare the destination"), new TabPlacement(1));
+            check(false, "Preparing a docked tool replacement must report failure");
+        }
+        catch (IOException)
+        {
+            check(
+                left.ActiveBottomTab == incoming && right.ActiveBottomTab == docked
+                && right.BottomTabs.SequenceEqual(new[] { docked, watches }) && !right.Tabs.Contains(docked),
+                "A failed drop returns the existing tool to its original position in the panel");
+        }
+
+        check(
+            left.TryMoveToolTabTo(incoming, right, _ => { }, new TabPlacement(1))
+            && right.Tabs[1] == docked && right.ActiveTab == docked
+            && right.BottomTabs.Single() == watches && right.ActiveBottomTab == watches,
+            "Dropping a tool on the main row promotes the matching panel tab without duplicating it");
         left.WindowClosed();
         right.WindowClosed();
     }

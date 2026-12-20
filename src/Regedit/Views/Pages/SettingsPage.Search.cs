@@ -92,7 +92,7 @@ public sealed partial class SettingsPage
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs args)
     {
         this._searchTimer.Stop();
-        if (this.ShortcutsScroll.Visibility == Visibility.Visible || !this.IsLoaded)
+        if (this.ShortcutsScroll.Visibility == Visibility.Visible || !this.IsLoaded || this.IsCurrentSearch)
         {
             return;
         }
@@ -172,9 +172,16 @@ public sealed partial class SettingsPage
         this._displayedModified = modified;
         if (string.IsNullOrWhiteSpace(query) && !modified)
         {
+            var wasSearching = this.SearchResults.Visibility == Visibility.Visible;
             this.SearchResults.Visibility = Visibility.Collapsed;
             this.SettingsScroll.Visibility = Visibility.Visible;
             this.SetSectionSelection(this._currentSection);
+            if (wasSearching && this._currentSection is { } section)
+            {
+                this.SettingsScroll.UpdateLayout();
+                this.SettingsScroll.ChangeView(null, section.Offset, null, true);
+            }
+
             this._results = [];
             this._firstMatch = null;
             this.ResultRepeater.ItemsSource = null;
@@ -211,6 +218,11 @@ public sealed partial class SettingsPage
         this.UpdatePreviews();
         if (this.SearchResults.Visibility != Visibility.Visible)
         {
+            if (this._currentSection is { } section)
+            {
+                section.Offset = this.SettingsScroll.VerticalOffset;
+            }
+
             this.SettingsScroll.Visibility = Visibility.Collapsed;
             this.SearchResults.Visibility = Visibility.Visible;
             // Keep the current section for Escape, leaving every section available for navigation.

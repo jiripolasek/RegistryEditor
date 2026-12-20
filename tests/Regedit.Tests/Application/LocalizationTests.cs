@@ -183,6 +183,7 @@ internal static class LocalizationTests
                     (nameof(AppStrings.Shortcut_EnterKey), nameof(AppStrings.AgentSettings_EnterYourAnthropicAPIKey)),
                     (nameof(AppStrings.AgentSettings_EnterKeyInAgentChat), nameof(AppStrings.AgentSettings_EnterYourAnthropicAPIKey)),
                     (nameof(AppStrings.JournalFilter_DeleteKey), nameof(AppStrings.JournalFilter_DeleteValue)),
+                    (nameof(AppStrings.TabDrop_MoveBeforeFormat), nameof(AppStrings.TabDrop_MoveAfterFormat)),
                     (nameof(AppStrings.RegistryUsage_CancelScan), nameof(AppStrings.SearchResults_CancelSearch)),
                     (nameof(AppStrings.WatchCommand_WatchValue), nameof(AppStrings.RegistryType_Value)),
                     (nameof(AppStrings.Dialog_Save), nameof(AppStrings.NoteSave_Failed))
@@ -199,6 +200,10 @@ internal static class LocalizationTests
         }
 
         AppLanguages.ApplyOverride("cs-CZ");
+        check(
+            string.Format(AppStrings.TabDrop_MoveBeforeFormat, AppStrings.Settings_Title) == "Přesunout před kartu „Nastavení“"
+            && string.Format(AppStrings.TabDrop_MoveAfterFormat, AppStrings.Tool_Watches) == "Přesunout za kartu „Sledování“",
+            "Czech tab insertion previews refer to tabs in both directions");
         CheckCzechReadSummary(check);
         CheckCzechOperationLabels(check);
 

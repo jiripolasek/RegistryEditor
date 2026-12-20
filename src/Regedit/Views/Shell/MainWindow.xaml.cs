@@ -217,6 +217,8 @@ public sealed partial class MainWindow : Window
             }
         };
         this.ViewModel.PropertyChanged += this.ShellStateChanged;
+        this.ViewModel.Tabs.CollectionChanged += this.TabRowChanged;
+        this.ViewModel.BottomTabs.CollectionChanged += this.TabRowChanged;
         this.ViewModel.SettingsRequested += target => ((SettingsPage)this.ActiveTabContent.Content).NavigateTo(target);
         this.ViewModel.TabClosed += this.ReleaseView;
         this.ViewModel.SearchFocusRequested += () => (this.SelectedTabContent as BrowserPage)?.FocusSearch();
@@ -228,6 +230,8 @@ public sealed partial class MainWindow : Window
         this.Closed += (_, _) =>
         {
             this.IsClosed = true;
+            this.ViewModel.Tabs.CollectionChanged -= this.TabRowChanged;
+            this.ViewModel.BottomTabs.CollectionChanged -= this.TabRowChanged;
             this.CancelTabDrag();
             foreach (var browser in this._views.Values.OfType<BrowserPage>())
             {
@@ -342,7 +346,6 @@ public sealed partial class MainWindow : Window
         var rightInset = CaptionLayout.InsetWidth(titleBar.RightInset, scale);
         // Reserve caption and drag space before TabView measures its tabs.
         this.Tabs.Margin = new Thickness(CaptionLayout.InsetWidth(titleBar.LeftInset, scale), 0, rightInset + TitleBarDragWidth, 0);
-        this.TabDropIndicator.Margin = new Thickness(this.Tabs.Margin.Left, 0, rightInset, 0);
         this.TitleBarDragRegion.Margin = new Thickness(0, 0, rightInset, 0);
     }
 

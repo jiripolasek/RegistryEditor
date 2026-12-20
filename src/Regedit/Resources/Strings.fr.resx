@@ -5823,6 +5823,30 @@ La lecture de la branche prend du temps. Suspendez les autres écritures pendant
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Rouvrir l’onglet fermé</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Déplacer à la fin de la rangée principale</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Déposez cet onglet n’importe où ici pour le déplacer</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Conserver la position actuelle</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Déplacer après « {0} »</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Déplacer avant « {0} »</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Déplacer vers le volet inférieur</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Déplacer vers une nouvelle fenêtre</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Remplacer l’onglet Paramètres de cette fenêtre</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Le fichier pwsh.exe est introuvable à l’emplacement configuré. Modifiez le chemin dans les paramètres du terminal.</value>
   </data>

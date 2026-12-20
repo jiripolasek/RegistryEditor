@@ -315,6 +315,13 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
         this._detailsExpanded = source._detailsExpanded;
         this._detailsCollapsed = source._detailsCollapsed;
         this.LocalControls.SearchText = source.Search.Text;
+        if (this._docked)
+        {
+            // The collapsed toolbar may not have loaded its two-way binding yet.
+            this.Search.Text = source.Search.Text;
+            this.PanelSearch?.NotifyTextChanged();
+        }
+
         this._refreshing = false;
         if (this.Notes is { } notes)
         {

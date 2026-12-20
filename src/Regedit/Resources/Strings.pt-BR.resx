@@ -5823,6 +5823,30 @@ A leitura da ramificação leva algum tempo. Pause as demais gravações durante
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Reabrir guia fechada</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Mover para o fim da linha principal de guias</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Solte a guia em qualquer lugar para movê-la</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Manter a posição atual</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Mover após a guia “{0}”</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Mover antes da guia “{0}”</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Mover para o painel inferior</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Mover para uma nova janela</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Substituir a guia Configurações desta janela</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Não foi possível encontrar pwsh.exe no caminho configurado. Atualize o caminho nas configurações do terminal.</value>
   </data>

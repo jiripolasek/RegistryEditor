@@ -5823,6 +5823,30 @@ La lectura de la rama lleva tiempo. Pausa las demás escrituras durante la captu
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Reabrir pestaña cerrada</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Mover al final de la fila principal</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Suelta la pestaña en cualquier parte para moverla</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Mantener la posición actual</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Mover después de «{0}»</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Mover antes de «{0}»</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Mover al panel inferior</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Mover a una ventana nueva</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Reemplazar la pestaña Configuración de esta ventana</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>No se encontró pwsh.exe en la ruta configurada. Actualiza la ruta en Configuración del terminal.</value>
   </data>

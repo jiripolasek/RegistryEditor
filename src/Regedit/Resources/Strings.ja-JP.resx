@@ -5823,6 +5823,30 @@ Windows を介してインポートすると、どのブランチも変更され
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>閉じたタブを再度開く</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>メインのタブ列の末尾に移動</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>この領域のどこにドロップしてもタブを移動できます</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>現在の位置を維持</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>「{0}」の後に移動</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>「{0}」の前に移動</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>下部パネルへ移動</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>新しいウィンドウに移動</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>このウィンドウの設定タブを置き換える</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>設定された pwsh.exe が見つかりませんでした。ターミナルの設定でパスを更新してください。</value>
   </data>

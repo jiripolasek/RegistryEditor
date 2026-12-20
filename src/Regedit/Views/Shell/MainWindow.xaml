@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
+    xmlns:local="using:JPSoftworks.Regedit.Views.Shell"
     xmlns:models="using:JPSoftworks.Regedit.Models.Tools"
     xmlns:notifications="using:JPSoftworks.Notifications.WinUI"
     xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
@@ -195,6 +196,7 @@
                         AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                         AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                         ContextRequested="Tab_ContextRequested"
+                        IconSource="{x:Bind local:MainWindow.CreateTabIcon(IconFontFamily, Glyph), Mode=OneWay}"
                         Loaded="TabDragItem_Loaded">
                         <TabViewItem.Header>
                             <TextBlock
@@ -202,9 +204,6 @@
                                 Text="{x:Bind Title, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis" />
                         </TabViewItem.Header>
-                        <TabViewItem.IconSource>
-                            <FontIconSource FontFamily="{x:Bind IconFontFamily}" Glyph="{x:Bind Glyph}" />
-                        </TabViewItem.IconSource>
                     </TabViewItem>
                 </DataTemplate>
             </TabView.TabItemTemplate>
@@ -249,35 +248,39 @@
             </TabView.TabStripFooter>
 
         </TabView>
-        <Border
-            x:Name="TabDropIndicator"
-            Height="2"
-            VerticalAlignment="Bottom"
-            Background="{ThemeResource AccentFillColorDefaultBrush}"
-            IsHitTestVisible="False"
-            Visibility="Collapsed" />
         <Popup
             x:Name="TabDragPreview"
             IsHitTestVisible="False"
             ShouldConstrainToRootBounds="False">
             <Border
-                MaxWidth="248"
-                Padding="10,6"
+                MaxWidth="280"
+                Padding="12,8"
                 AutomationProperties.AccessibilityView="Raw"
                 Background="{ThemeResource AccentFillColorDefaultBrush}"
                 CornerRadius="{ThemeResource ControlCornerRadius}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
                     <FontIcon
                         x:Name="TabDragPreviewIcon"
-                        FontSize="14"
+                        FontSize="16"
                         Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                    <TextBlock
-                        x:Name="TabDragPreviewTitle"
-                        MaxWidth="196"
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                        TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock
+                            x:Name="TabDragPreviewTitle"
+                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            x:Name="TabDragPreviewAction"
+                            AutomationProperties.AutomationId="TabDragPreviewAction"
+                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
             </Border>
         </Popup>
         <Border
@@ -513,7 +516,9 @@
                             shared:WindowToolTip.Hint="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
-                            ContextRequested="Tab_ContextRequested">
+                            ContextRequested="Tab_ContextRequested"
+                            IconSource="{x:Bind local:MainWindow.CreateTabIcon(IconFontFamily, Glyph), Mode=OneWay}"
+                            Loaded="TabDragItem_Loaded">
                             <TabViewItem.Header>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ProgressRing
@@ -529,9 +534,6 @@
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </TabViewItem.Header>
-                            <TabViewItem.IconSource>
-                                <FontIconSource FontFamily="{x:Bind IconFontFamily}" Glyph="{x:Bind Glyph}" />
-                            </TabViewItem.IconSource>
                         </TabViewItem>
                     </DataTemplate>
                 </TabView.TabItemTemplate>
@@ -657,5 +659,51 @@
             Grid.Row="1"
             Grid.RowSpan="3"
             AutomationProperties.AutomationId="ApplicationNotifications" />
+        <Canvas Grid.RowSpan="4" IsHitTestVisible="False">
+            <Grid
+                x:Name="TabInsertionMarker"
+                Width="8"
+                Height="28"
+                Visibility="Collapsed">
+                <Border
+                    Width="3"
+                    Margin="0,4,0,0"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    CornerRadius="2" />
+                <Ellipse
+                    Height="8"
+                    VerticalAlignment="Top"
+                    Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Grid>
+        </Canvas>
+        <Border
+            x:Name="ContentTabDropIndicator"
+            Grid.Row="1"
+            Grid.RowSpan="3"
+            Margin="4"
+            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+            BorderThickness="2"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <Grid>
+                <Border Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.08" />
+                <Border
+                    Margin="16"
+                    Padding="16,8"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    CornerRadius="{ThemeResource ControlCornerRadius}">
+                    <TextBlock
+                        AutomationProperties.AutomationId="TabContentDropHint"
+                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{loc:Localize Key=TabDrop_ContentHint}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </Border>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

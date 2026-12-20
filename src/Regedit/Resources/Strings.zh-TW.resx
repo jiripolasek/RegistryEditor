@@ -5823,6 +5823,30 @@
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>重新開啟已關閉的索引標籤</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>移至主要索引標籤列末端</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>放到此區域的任一位置即可移動此索引標籤</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>保留目前的位置</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>移到「{0}」之後</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>移到「{0}」之前</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>移至底部面板</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>移至新視窗</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>取代此視窗中的「設定」索引標籤</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>在設定的路徑找不到 pwsh.exe。請在終端機設定中更新路徑。</value>
   </data>

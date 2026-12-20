@@ -256,12 +256,12 @@ public static class UxTestWindow {
 
     private static void MoveCursor(int x, int y, bool inject = false) {
         if (!inject && SetCursorPos(x, y)) return;
-        // SendInput takes absolute coordinates from 0 to 65535 over the entire virtual screen.
+        // Aim at the center of the pixel in SendInput's 65536-unit virtual desktop.
         const int virtualLeft = 76, virtualTop = 77, virtualWidth = 78, virtualHeight = 79;
         const uint moveAbsoluteOnVirtualDesktop = 0x0001 | 0x8000 | 0x4000;
         var move = new Input { Data = new InputData { Mouse = new MouseInput {
-            X = (int)System.Math.Round((x - GetSystemMetrics(virtualLeft)) * 65535d / System.Math.Max(1, GetSystemMetrics(virtualWidth) - 1)),
-            Y = (int)System.Math.Round((y - GetSystemMetrics(virtualTop)) * 65535d / System.Math.Max(1, GetSystemMetrics(virtualHeight) - 1)),
+            X = (int)((x - GetSystemMetrics(virtualLeft) + 0.5) * 65536d / GetSystemMetrics(virtualWidth)),
+            Y = (int)((y - GetSystemMetrics(virtualTop) + 0.5) * 65536d / GetSystemMetrics(virtualHeight)),
             Flags = moveAbsoluteOnVirtualDesktop
         } } };
         if (SendInput(1, new[] { move }, Marshal.SizeOf<Input>()) != 1 ||
@@ -330,8 +330,22 @@ public static class UxTestWindow {
         finally { ReleaseDC(0, dc); }
     }
 
+    private static bool HasTabMarker(int edge, int y, double scale, uint accent) {
+        // The tab's UI Automation bounds may include a few pixels of padding.
+        var tolerance = (int)System.Math.Ceiling(5 * scale);
+        var offset = (int)(6 * scale);
+        var dc = GetDC(0);
+        try {
+            for (int x = edge - tolerance; x <= edge + tolerance; x++) {
+                if (ColorDistance(GetPixel(dc, x, y - offset), accent) < 30 &&
+                    ColorDistance(GetPixel(dc, x, y + offset), accent) < 30) return true;
+            }
+            return false;
+        } finally { ReleaseDC(0, dc); }
+    }
+
     public static void DragAt(int fromX, int fromY, int toX, int toY, nint destination, bool cancel,
-        bool checkPreview = false, System.Action halfway = null) {
+        bool checkPreview = false, System.Action halfway = null, System.Action overTarget = null, int? insertionX = null) {
         MoveToTestPoint(fromX, fromY, inject: true);
         var initialDestination = GetRootWindowAt(toX, toY);
         var scale = GetDpiForWindow(TargetWindow) / 96d;
@@ -347,14 +361,19 @@ public static class UxTestWindow {
                 System.Threading.Thread.Sleep(20);
                 if (step == 6) halfway?.Invoke();
             }
-            var hit = GetRootWindowAt(toX, toY);
-            if (hit != destination)
+            // The preview popup can still be over the drop point for a frame after the last mouse move.
+            if (!System.Threading.SpinWait.SpinUntil(() => GetRootWindowAt(toX, toY) == destination, 500)) {
+                var hit = GetRootWindowAt(toX, toY);
                 throw new System.InvalidOperationException($"The drag destination {destination} at {toX},{toY} is covered. Window before press: {initialDestination}, window during drag: {hit}.");
+            }
             if (checkPreview) {
                 if (!System.Threading.SpinWait.SpinUntil(() => ColorDistance(ScreenColor(previewX, previewY), background) > 60, 1000))
                     throw new System.InvalidOperationException("The drag preview did not follow the cursor to the destination.");
                 previewColor = ScreenColor(previewX, previewY);
             }
+            overTarget?.Invoke();
+            if (insertionX is int edge && !System.Threading.SpinWait.SpinUntil(() => HasTabMarker(edge, toY, scale, previewColor), 1000))
+                throw new System.InvalidOperationException($"Missing tab insertion marker at {edge},{toY}.");
             if (cancel) {
                 if (GetForegroundWindow() != TargetWindow)
                     throw new System.InvalidOperationException($"The source lost foreground during the drag to window {GetForegroundWindow()}.");
@@ -372,6 +391,8 @@ public static class UxTestWindow {
         }
         if (checkPreview && !cancel && !System.Threading.SpinWait.SpinUntil(() => ColorDistance(ScreenColor(previewX, previewY), previewColor) > 60, 1000))
             throw new System.InvalidOperationException("Releasing the mouse did not dismiss the drag preview.");
+        if (insertionX is int previousEdge && !System.Threading.SpinWait.SpinUntil(() => !HasTabMarker(previousEdge, toY, scale, previewColor), 1000))
+            throw new System.InvalidOperationException("The tab insertion marker stayed visible after the drag.");
     }
 
     private static void SendMouseButton(uint flags) {

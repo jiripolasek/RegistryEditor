@@ -5823,6 +5823,30 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>닫은 탭 다시 열기</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>기본 탭 행의 끝으로 이동</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>이 영역 아무 곳에나 놓아 탭 이동</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>현재 위치 유지</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>‘{0}’ 탭 뒤로 이동</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>‘{0}’ 탭 앞으로 이동</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>하단 패널로 이동</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>새 창으로 이동</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>이 창의 설정 탭 바꾸기</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>설정한 pwsh.exe를 찾을 수 없습니다. 터미널 설정에서 경로를 업데이트하세요.</value>
   </data>

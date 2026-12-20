@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Windows.Graphics;
 
 namespace JPSoftworks.Regedit.Views.Shell;
 
@@ -30,7 +31,11 @@ public sealed partial class MainWindow
         this.ShowTools(ToolKind.Favorites, true);
     }
 
-    private void MoveFavoritesToWindow(FavoritesView? source, MainWindow? destination = null)
+    private void MoveFavoritesToWindow(
+        FavoritesView? source,
+        MainWindow? destination = null,
+        TabPlacement? placement = null,
+        PointInt32? newWindowPosition = null)
     {
         if (this.IsClosed || this.ViewModel.IsClosing || this.ViewModel.CanCloseWindow || this.Dialogs.IsOpen)
         {
@@ -50,8 +55,14 @@ public sealed partial class MainWindow
         var newWindow = destination is null;
         try
         {
-            destination ??= this.CreateTabWindow();
+            destination ??= this.CreateTabWindow(newWindowPosition);
             destination.OpenToolTab(ToolKind.Favorites, source);
+            if (placement is { } drop)
+            {
+                destination.ViewModel.PlaceTab(destination.ViewModel.ActiveTab!, drop);
+                destination.RevealActiveTab(bottom: false);
+            }
+
             destination.ActivateTabWindow();
         }
         catch (Exception ex)
@@ -62,7 +73,8 @@ public sealed partial class MainWindow
             }
 
             this.Logger.LogFailure(LogLevel.Warning, "Move Favorites", ex);
-            this.ShowApplicationNotice(AppStrings.Favorites_OpenFailed, ex.Message, NoticeKind.Error);
+            var title = tab is null ? AppStrings.Favorites_OpenFailed : AppStrings.TabCommand_MoveFailed;
+            this.ShowApplicationNotice(title, ex.Message, NoticeKind.Error);
             return;
         }
 
