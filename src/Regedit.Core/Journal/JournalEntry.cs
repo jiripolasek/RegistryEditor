@@ -36,9 +36,9 @@ public sealed record JournalEntry(
 
     public string Path => this.Before.FirstOrDefault()?.Scope.Location.Address ?? this.ActivityLocation?.Address ?? string.Empty;
 
-    public string Status => this.After is null ? CoreStrings.JournalEntryIncompleteInspectRegistryBeforeContinuing :
-        this.Error is not null ? string.Format(CoreStrings.JournalFailure, this.Error) :
-        this.Activity is not null ? CoreStrings.JournalEntryRecordedActivityAutomaticRevertUnavailable : CoreStrings.Completed;
+    public string Status => this.After is null ? CoreStrings.JournalStatus_Incomplete :
+        this.Error is not null ? string.Format(CoreStrings.JournalStatus_Failure, this.Error) :
+        this.Activity is not null ? CoreStrings.JournalStatus_ActivityOnly : CoreStrings.JournalStatus_Completed;
 
     [JsonIgnore]
     public bool HasChanges => this.After is { } after
@@ -57,20 +57,20 @@ public sealed record JournalEntry(
     {
         if (this.Activity is not null || this.OperationKind == JournalOperation.Activity)
         {
-            return CoreStrings.ExternalOperationNotReversible;
+            return CoreStrings.JournalRevert_ExternalOperation;
         }
 
         if (this.After is null || this.Error is not null)
         {
-            return CoreStrings.JournalEntryIncompletePartiallyFailedOperationsRequire;
+            return CoreStrings.JournalRevert_IncompleteOperation;
         }
 
         if (this.OperationKind == JournalOperation.Unknown || !Enum.IsDefined(this.OperationKind))
         {
-            return CoreStrings.JournalEntryJournalOperationUnknownInspectRecorded;
+            return CoreStrings.JournalRevert_UnknownOperation;
         }
 
-        return reverted.Contains(this.Id) ? CoreStrings.ThisEditWasAlreadyReverted : null;
+        return reverted.Contains(this.Id) ? CoreStrings.JournalRevert_AlreadyReverted : null;
     }
 
     public static HashSet<Guid> GetRevertedIds(IReadOnlyList<JournalEntry> history)

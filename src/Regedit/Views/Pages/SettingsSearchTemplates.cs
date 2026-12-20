@@ -36,7 +36,7 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
 
     public string RestoreId => $"SettingsResult{this.Item.Target}Restore";
 
-    public string RestoreLabel => string.Format(AppStrings.SettingsRestoreFormat, this.Item.AccessibleName);
+    public string RestoreLabel => string.Format(AppStrings.Settings_RestoreFormat, this.Item.AccessibleName);
 
     public object Header => this.Highlight(this.Item.Title);
 
@@ -47,7 +47,7 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
             var text = this.Item.Description ?? (this.Item.Group is null ? this.Item.Location : null);
             if (this.Item.MatchingOption(terms) is { } option)
             {
-                var match = string.Format(AppStrings.SettingsMatchingOptionFormat, option);
+                var match = string.Format(AppStrings.SettingsSearch_MatchingOptionFormat, option);
                 text = text is null ? match : $"{text}\n{match}";
             }
 
@@ -96,9 +96,11 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
         this.Preview = this.Item.Target switch
         {
             SettingsTarget.EnableTerminal => settings.ExperimentalTerminalEnabled
-                ? AppStrings.SettingsTerminalOn
-                : AppStrings.SettingsTerminalOff,
-            SettingsTarget.PowerShellPath => string.IsNullOrEmpty(settings.PowerShellPath) ? AppStrings.Automatic : settings.PowerShellPath,
+                ? AppStrings.Settings_TerminalOn
+                : AppStrings.Settings_TerminalOff,
+            SettingsTarget.PowerShellPath => string.IsNullOrEmpty(settings.PowerShellPath)
+                ? AppStrings.Settings_AutomaticPowerShellPath
+                : settings.PowerShellPath,
             SettingsTarget.DataFontFamily => settings.DataFontFamily,
             SettingsTarget.DataFontSize => settings.DataFontSize.ToString(CultureInfo.CurrentCulture),
             SettingsTarget.EditorFontFamily => settings.EditorFontFamily,

@@ -24,11 +24,12 @@ public sealed partial class WorkspaceRestoreForm : UserControl
                                 + WorkspacesViewModel.CountSummary(
                                     workspace.Tabs.Length, workspace.Searches.Length, workspace.Watches.Length);
         this.Targets.ItemsSource = workspace.Tabs
-            .Select(location => string.Format(AppStrings.TabFormat, WorkspacesViewModel.Target(location))).Concat(
+            .Select(location => string.Format(AppStrings.Workspace_TabFormat, WorkspacesViewModel.Target(location))).Concat(
                 workspace.Searches.Select(search => string.Format(
-                    AppStrings.WorkspaceSearchDetails, search.Name, SearchQueryText.Format(search.Options),
+                    AppStrings.Workspace_SearchDetails, search.Name, SearchQueryText.Format(search.Options),
                     string.Join("\n", search.Roots.Select(WorkspacesViewModel.Target))))).Concat(
                 workspace.Watches.Select(watch => string.Format(
-                    AppStrings.WatchFormat, WatchSurfaceViewModel.FormatTarget(watch.Location, watch.ValueName)))).ToArray();
+                    AppStrings.WorkspaceRestore_WatchLocation, WatchSurfaceViewModel.FormatTarget(watch.Location, watch.ValueName))))
+            .ToArray();
     }
 }

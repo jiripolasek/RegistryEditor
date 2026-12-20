@@ -80,7 +80,8 @@ public sealed partial class ColumnRow : Grid
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, itemName);
             if (this._selectionBox is { } box)
             {
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, string.Format(AppStrings.SelectItemByName, itemName));
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+                    box, string.Format(AppStrings.Selection_SelectItemByName, itemName));
             }
         }
     }
@@ -122,7 +123,8 @@ public sealed partial class ColumnRow : Grid
             IsSpellCheckEnabled = false
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(box, "InlineEditor");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, string.Format(AppStrings.RenameColumn, column.Name));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+            box, string.Format(AppStrings.ColumnEdit_InlineRenameAccessibleName, column.Name));
         Canvas.SetZIndex(box, 1);
         SetColumn(box, Math.Max(0, this._applied.SlotOf(column)));
         if (this.CellFor(column) is { } cell)

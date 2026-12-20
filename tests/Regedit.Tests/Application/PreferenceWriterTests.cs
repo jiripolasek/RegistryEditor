@@ -355,6 +355,9 @@ internal static class PreferenceWriterTests
                 ? "A queued edit cannot overwrite a change imported by an earlier save before the UI saw it"
                 : "A partial write reports the conflict in a shared batch");
         check(
+            first.SaveError == string.Format(AppStrings.Preferences_SharedSettingConflict, nameof(AppSettings.Theme)),
+            "The conflict message describes the retained preference while independent edits are saved");
+        check(
             first.IsSaveErrorOpen
             && !second.IsSaveErrorOpen
             && first.ThemeIndex == 1

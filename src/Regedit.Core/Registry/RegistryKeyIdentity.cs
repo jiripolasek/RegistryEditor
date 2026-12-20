@@ -112,13 +112,13 @@ internal static class RegistryKeyIdentity
 
             if (status is not (bufferTooSmall or bufferOverflow) || length < sizeof(int))
             {
-                throw new IOException(string.Format(CoreStrings.CannotIdentifyKey, status));
+                throw new IOException(string.Format(CoreStrings.RegistryKey_IdentityFailed, status));
             }
 
             buffer = new byte[length];
         }
 
-        throw new IOException(CoreStrings.RegistryKeyIdentityRegistryKeyChangedWhileIts);
+        throw new IOException(CoreStrings.RegistryKey_PathChanged);
     }
 
     private static string ExpandUserClasses(string path)

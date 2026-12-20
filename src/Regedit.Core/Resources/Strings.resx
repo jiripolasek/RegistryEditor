@@ -4,880 +4,1112 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="AGUIDRequiresExactly16Bytes" xml:space="preserve">
-    <value>A GUID requires exactly 16 bytes.</value>
+  <data name="JournalArchive_SelectEntry" xml:space="preserve">
+    <value>Select a journal entry.</value>
+    <comment>An empty journal entry ID was passed while archiving or unarchiving an entry. Both operations preserve the recorded changes.</comment>
   </data>
-  <data name="AJournalEntryIsEmpty" xml:space="preserve">
-    <value>A journal entry is empty.</value>
-  </data>
-  <data name="ARegistryHiveCannotBeDeleted" xml:space="preserve">
-    <value>A registry hive cannot be deleted.</value>
-  </data>
-  <data name="ARootHiveCannotBeDeleted" xml:space="preserve">
-    <value>A root hive cannot be deleted.</value>
-  </data>
-  <data name="ASavedWatchIsMissing" xml:space="preserve">
-    <value>A saved watch is missing.</value>
-  </data>
-  <data name="Absent" xml:space="preserve">
-    <value>Absent</value>
-  </data>
-  <data name="Anomalies" xml:space="preserve">
-    <value>Anomalies</value>
-  </data>
-  <data name="ByteCountSuffix" xml:space="preserve">
-    <value> · {0:N0} bytes</value>
-    <comment>{0} = length.</comment>
-  </data>
-  <data name="CannotIdentifyKey" xml:space="preserve">
-    <value>Could not identify the registry key (NTSTATUS 0x{0:X8}).</value>
-    <comment>{0} = status.</comment>
-  </data>
-  <data name="CannotRenameARootHive" xml:space="preserve">
-    <value>Cannot rename a root hive.</value>
-  </data>
-  <data name="CannotRestoreARootHive" xml:space="preserve">
-    <value>Cannot restore a root hive.</value>
-  </data>
-  <data name="CannotSecureJournalDirectory" xml:space="preserve">
-    <value>The administrator journal directory could not be secured.</value>
-  </data>
-  <data name="CannotVerifyKeyType" xml:space="preserve">
-    <value>Could not verify the registry key type (NTSTATUS 0x{0:X8}).</value>
-    <comment>{0} = status.</comment>
-  </data>
-  <data name="CannotVerifyProposal" xml:space="preserve">
-    <value>Registry Editor can't verify whether the key has changed since this proposal was saved.</value>
-  </data>
-  <data name="ChangePermissions" xml:space="preserve">
+  <data name="JournalOperation_ChangePermissions" xml:space="preserve">
     <value>Change permissions</value>
+    <comment>Recorded change to the access rules on a registry key. The journal shows the outcome separately.</comment>
   </data>
-  <data name="ChangedBeforeRename" xml:space="preserve">
-    <value>{0} in {1} changed before the key could be renamed.</value>
-    <comment>{0} = after Display Name. {1} = target Address.</comment>
+  <data name="JournalOperation_CopyKey" xml:space="preserve">
+    <value>Copy key</value>
+    <comment>Change journal operation name for copying a registry key to another location. Copying leaves the source key intact.</comment>
   </data>
-  <data name="ChangedSinceAgentRead" xml:space="preserve">
-    <value>{0} in {1} changed since the agent read it.</value>
-    <comment>{0} = before Display Name. {1} = target Address.</comment>
+  <data name="JournalOperation_CreateKey" xml:space="preserve">
+    <value>Create key</value>
+    <comment>Change journal operation name for creating a registry key, a container for values and subkeys.</comment>
   </data>
-  <data name="ChooseADifferentValueName" xml:space="preserve">
-    <value>Choose a different value name.</value>
+  <data name="JournalOperation_CreateValue" xml:space="preserve">
+    <value>Create value</value>
+    <comment>Change journal operation name for creating a value inside a registry key. Distinguish it from editing an existing value.</comment>
   </data>
-  <data name="Completed" xml:space="preserve">
+  <data name="JournalOperation_DeleteKey" xml:space="preserve">
+    <value>Delete key</value>
+    <comment>Change journal label for a recorded deletion of a key and its subkeys and values. The status shows the outcome.</comment>
+  </data>
+  <data name="JournalOperation_DeleteValue" xml:space="preserve">
+    <value>Delete value</value>
+    <comment>Change journal label for a recorded deletion of a registry value. Its containing key remains intact.</comment>
+  </data>
+  <data name="JournalOperation_EditValue" xml:space="preserve">
+    <value>Edit value</value>
+    <comment>Change journal operation name for modifying an existing value's data. This identifies a recorded edit and does not open the editor.</comment>
+  </data>
+  <data name="JournalOperation_ImportRegistryFile" xml:space="preserve">
+    <value>Import registry file</value>
+    <comment>History label for applying changes from a registry file.</comment>
+  </data>
+  <data name="JournalOperation_LoadHive" xml:space="preserve">
+    <value>Load hive</value>
+    <comment>Change journal operation name for attaching a registry hive from a file. This labels a recorded operation.</comment>
+  </data>
+  <data name="JournalOperation_RenameKey" xml:space="preserve">
+    <value>Rename key</value>
+    <comment>Change journal operation name for a recorded change to a registry key's name. Success or failure is shown separately.</comment>
+  </data>
+  <data name="JournalOperation_RenameValue" xml:space="preserve">
+    <value>Rename value</value>
+    <comment>Change journal operation name for changing a value's name. The containing key keeps its name.</comment>
+  </data>
+  <data name="JournalOperation_RevertOperation" xml:space="preserve">
+    <value>Revert: {0}</value>
+    <comment>Journal label for an attempt to reverse an earlier edit. {0} identifies the original operation. The recorded status gives the outcome.</comment>
+  </data>
+  <data name="JournalOperation_UnloadHive" xml:space="preserve">
+    <value>Unload hive</value>
+    <comment>Journal operation label for detaching a loaded registry hive.</comment>
+  </data>
+  <data name="JournalRevert_AfterStateMismatch" xml:space="preserve">
+    <value>Conflict: the registry no longer matches the state recorded after this edit. This edit was not reverted.</value>
+    <comment>Conflict while reverting one edit. The registry no longer matches the state recorded after that edit. This edit was skipped, but earlier edits in the group may already have been reverted.</comment>
+  </data>
+  <data name="JournalRevert_AlreadyReverted" xml:space="preserve">
+    <value>This edit was already reverted.</value>
+    <comment>Rollback is unavailable because this edit was already undone. Use the same verb as the Edit reverted notification.</comment>
+  </data>
+  <data name="JournalRevert_BrokenHistory" xml:space="preserve">
+    <value>The chain of journal entries leading to the original edit is broken or contains a loop. Check the Journal before continuing.</value>
+    <comment>Undo validation. The chain of journal entries that links this reversal to the original edit has a missing entry or a cycle. Ask the user to check the change journal.</comment>
+  </data>
+  <data name="JournalRevert_CannotRestoreRoot" xml:space="preserve">
+    <value>Cannot restore a root hive.</value>
+    <comment>A root hive is a built-in top-level key. This operation is restricted to keys below it.</comment>
+  </data>
+  <data name="JournalRevert_ExternalConflict" xml:space="preserve">
+    <value>A later journal entry records an external operation on this computer.</value>
+    <comment>Complete reason before the later entry details. External activity on the same computer blocks safe reversal even if it failed. Avoid implying that the later operation succeeded.</comment>
+  </data>
+  <data name="JournalRevert_ExternalOperation" xml:space="preserve">
+    <value>This external Windows operation is recorded as activity. Its prior data is not available for automatic revert.</value>
+    <comment>Reason automatic rollback is unavailable for an external Windows operation. The journal recorded the activity without the data needed to restore the previous state.</comment>
+  </data>
+  <data name="JournalRevert_IncompleteOperation" xml:space="preserve">
+    <value>Operations with no recorded final state or a recorded error require manual review.</value>
+    <comment>Reason automatic reversal is blocked. Either the journal lacks a final state or it records an error, including a complete failure. Ask the user to review the operation manually.</comment>
+  </data>
+  <data name="JournalRevert_LaterEditConflict" xml:space="preserve">
+    <value>{0} {1} at {2:G}: {3}. Revert or review this later edit first.</value>
+    <comment>Conflict blocking rollback. {0} is a complete reason sentence. {1} is the later operation, {2:G} its local date and time, and {3} its target.</comment>
+  </data>
+  <data name="JournalRevert_MissingEdit" xml:space="preserve">
+    <value>This edit is missing from the journal. Inspect the history before continuing.</value>
+    <comment>The selected journal entry could not be found. Ask the user to inspect the history before continuing.</comment>
+  </data>
+  <data name="JournalRevert_PossibleRemoteConflict" xml:space="preserve">
+    <value>A later journal entry may touch the same remote key or value. Its backing key cannot be verified.</value>
+    <comment>Reason before the later entry details. A remote key may overlap the target, but the app cannot verify whether both paths refer to the same underlying key.</comment>
+  </data>
+  <data name="JournalRevert_RenameMismatch" xml:space="preserve">
+    <value>The scope of this revert doesn't match the original key rename. Nothing was changed.</value>
+    <comment>Journal revert validation. The reversal must cover both entire keys in the original rename. It can fail because the paths differ or a scope covers only named values. The check runs before any changes.</comment>
+  </data>
+  <data name="JournalRevert_RestoredKeyMissing" xml:space="preserve">
+    <value>The restored key disappeared before its permissions could be restored.</value>
+    <comment>Partial rollback failure. The key was restored but its original access rules could not be reapplied.</comment>
+  </data>
+  <data name="JournalRevert_SelectDistinctEdits" xml:space="preserve">
+    <value>Select one or more distinct journal edits.</value>
+    <comment>Revert validation. The user must select at least one journal edit to undo and the same edit cannot appear twice. Archiving is a separate action.</comment>
+  </data>
+  <data name="JournalRevert_TargetConflict" xml:space="preserve">
+    <value>A later journal entry touches this key or value.</value>
+    <comment>Reason before the later entry details. A later journal entry touches the same key or value and blocks automatic reversal.</comment>
+  </data>
+  <data name="JournalRevert_UnknownOperation" xml:space="preserve">
+    <value>The operation in this journal entry is unknown. Inspect the recorded change before continuing.</value>
+    <comment>Reason automatic reversal is blocked for this journal entry. Its operation type is unknown. Ask the user to inspect this recorded change first.</comment>
+  </data>
+  <data name="JournalRevert_UnsafeBranchOperation" xml:space="preserve">
+    <value>This branch operation cannot be safely reversed automatically.</value>
+    <comment>Explanation of why the selected change cannot be undone safely. Reverting would restore an earlier registry state.</comment>
+  </data>
+  <data name="JournalStatus_ActivityOnly" xml:space="preserve">
+    <value>Recorded activity; automatic revert unavailable</value>
+    <comment>Journal status for an external activity. The activity was recorded but the app cannot automatically restore its previous state.</comment>
+  </data>
+  <data name="JournalStatus_Completed" xml:space="preserve">
     <value>Completed</value>
+    <comment>Journal status for a completed registry edit. The final state was recorded and no error was reported.</comment>
   </data>
-  <data name="Computer" xml:space="preserve">
+  <data name="JournalStatus_Failure" xml:space="preserve">
+    <value>Failed or partially applied: {0}</value>
+    <comment>Journal status when the operation reported an error. {0} is that error. Some changes may already have taken effect.</comment>
+  </data>
+  <data name="JournalStatus_Incomplete" xml:space="preserve">
+    <value>Incomplete; inspect the registry before continuing</value>
+    <comment>Journal warning when the final state is missing from the record. The registry write may have succeeded. Leave the outcome open and direct the user to inspect the registry before continuing.</comment>
+  </data>
+  <data name="JournalStatus_MutationFailed" xml:space="preserve">
+    <value>The mutation failed: {0} </value>
+    <comment>Optional failure detail before a separate journal error. {0} is the original registry write error. Keep the trailing space.</comment>
+  </data>
+  <data name="JournalStorage_Busy" xml:space="preserve">
+    <value>Another Registry Editor operation is using the journal. Wait for it to finish, then try again. If it remains busy, close the other Registry Editor windows and retry.</value>
+    <comment>Another operation holds the lock on the shared change journal. The user can retry later.</comment>
+  </data>
+  <data name="JournalStorage_CaptureLimit" xml:space="preserve">
+    <value>This edit requires more data than the journal can capture. Select a smaller key or fewer values and try again.</value>
+    <comment>The change journal can capture only a limited amount of registry data per edit. Suggest reducing the selection. This limit is separate from the size of the saved entry file.</comment>
+  </data>
+  <data name="JournalStorage_EntryFileLimit" xml:space="preserve">
+    <value>This edit exceeds the journal-entry file limit. Select a smaller key or fewer values and try again.</value>
+    <comment>The serialized journal entry exceeds the maximum size for a single file. This limit applies when saving the captured state.</comment>
+  </data>
+  <data name="JournalStorage_FinalWriteFailed" xml:space="preserve">
+    <value>The operation may have changed the registry, but its final journal state could not be saved. The before-state is retained. {0}{1}</value>
+    <comment>Journal write error after a possible registry change. Only the original state was saved. {0} is an optional failure detail with a trailing space and {1} is the journal error. Keep both in that order.</comment>
+  </data>
+  <data name="JournalStorage_SecureDirectoryFailed" xml:space="preserve">
+    <value>The administrator journal folder could not be opened safely.</value>
+    <comment>Windows could not safely open the administrator journal folder or one of its parent folders. Avoid assuming a permissions change was attempted.</comment>
+  </data>
+  <data name="JournalStorage_Unavailable" xml:space="preserve">
+    <value>The journal storage cannot be accessed. Check the journal folder's permissions and try again.</value>
+    <comment>The app could not access journal storage while preparing the directory, opening the writer lock or writing a file. The folder itself may still be accessible.</comment>
+  </data>
+  <data name="JournalStorage_UnsafeJournal" xml:space="preserve">
+    <value>The administrator journal has unsafe ownership, permissions, or a redirected path. Registry edits require a secure journal. Repair or move the journal using an administrator account. The app cannot use the journal in your user profile instead.</value>
+    <comment>Safety warning for elevated edits. A journal file, folder or path failed validation. Preserve the need for administrator repair and the warning that the user journal cannot be substituted.</comment>
+  </data>
+  <data name="JournalValidation_DuplicateId" xml:space="preserve">
+    <value>A journal entry ID occurs more than once.</value>
+    <comment>Two journal entries carry the same identifier. This is a history integrity error.</comment>
+  </data>
+  <data name="JournalValidation_EmptyEntry" xml:space="preserve">
+    <value>A journal entry is empty.</value>
+    <comment>Error reading a saved journal record that contains no data.</comment>
+  </data>
+  <data name="JournalValidation_EntryTooLarge" xml:space="preserve">
+    <value>A journal entry exceeds the size limit.</value>
+    <comment>Size limit for a single saved record of a registry change.</comment>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarker" xml:space="preserve">
+    <value>Invalid journal archive marker.</value>
+    <comment>A journal archive marker file contains one byte. Zero means the entry is active and one means it is archived.</comment>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarkerName" xml:space="preserve">
+    <value>Invalid journal archive marker name.</value>
+    <comment>Journal archive file name error. The name before the .archive extension must identify a journal entry. JournalValidation_InvalidArchiveMarker covers invalid file contents.</comment>
+  </data>
+  <data name="JournalValidation_InvalidEntry" xml:space="preserve">
+    <value>Invalid journal entry.</value>
+    <comment>Invalid saved record in the registry change journal. A journal entry describes a registry operation and its recorded state.</comment>
+  </data>
+  <data name="JournalValidation_InvalidKeyRename" xml:space="preserve">
+    <value>Invalid journal key rename.</value>
+    <comment>A journal record describing a key rename is inconsistent.</comment>
+  </data>
+  <data name="JournalValidation_InvalidScope" xml:space="preserve">
+    <value>Invalid journal scope.</value>
+    <comment>The journal record has invalid information about which registry locations it covers.</comment>
+  </data>
+  <data name="JournalValidation_InvalidSecurityDescriptor" xml:space="preserve">
+    <value>A journal entry contains invalid security information for a registry key.</value>
+    <comment>A security record in a journal entry is missing its descriptor or key path, or repeats a key path. The security information belongs to the saved registry key. This error does not concern permissions on the journal itself.</comment>
+  </data>
+  <data name="JournalValidation_TargetMismatch" xml:space="preserve">
+    <value>The before and after records cover different sets of registry values.</value>
+    <comment>Journal integrity error. The before and after records must both cover the entire key or the same set of named values. The key paths may be identical. A separate check verifies the roots.</comment>
+  </data>
+  <data name="NoteRule_ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0} B</value>
+    <comment>Suffix appended to a note rule. {0:N0} is the required data length in bytes and can be one. Keep the leading space and a space after the middle dot.</comment>
+  </data>
+  <data name="NoteRule_InvalidMatch" xml:space="preserve">
+    <value>A note rule requires a value name. If you specify a length in bytes, it must be zero or greater.</value>
+    <comment>Validation for the rule that determines where a shared note appears (NoteScope_MatchRule). A value name is required. The byte length is optional. Zero matches empty data, while leaving it blank allows any length.</comment>
+  </data>
+  <data name="Permission_ChangePermissions" xml:space="preserve">
+    <value>Change permissions</value>
+    <comment>Windows access right to change the access rules on a registry key. Use the localized permission name.</comment>
+  </data>
+  <data name="Permission_CreateLink" xml:space="preserve">
+    <value>Create link</value>
+    <comment>Permission to create registry symbolic links. This is an access right in the Windows permissions editor.</comment>
+  </data>
+  <data name="Permission_CreateSubkey" xml:space="preserve">
+    <value>Create subkey</value>
+    <comment>Permission to create a child key under this registry key.</comment>
+  </data>
+  <data name="Permission_Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Windows access right in the permissions list for a registry key. Use the localized Windows name of the Delete right. Granting it does not delete the key.</comment>
+  </data>
+  <data name="Permission_EnumerateSubkeys" xml:space="preserve">
+    <value>Enumerate subkeys</value>
+    <comment>Permission to list the child keys of a registry key.</comment>
+  </data>
+  <data name="Permission_FullControl" xml:space="preserve">
+    <value>Full control</value>
+    <comment>Windows access right granting all permissions on the key.</comment>
+  </data>
+  <data name="Permission_Notify" xml:space="preserve">
+    <value>Notify</value>
+    <comment>Windows access right to receive notifications when a registry key changes. Use a permission name.</comment>
+  </data>
+  <data name="Permission_QueryValue" xml:space="preserve">
+    <value>Query value</value>
+    <comment>Permission to read registry value data. Use the Windows access right name.</comment>
+  </data>
+  <data name="Permission_Read" xml:space="preserve">
+    <value>Read</value>
+    <comment>Windows permission granting read access to a registry key.</comment>
+  </data>
+  <data name="Permission_ReadPermissions" xml:space="preserve">
+    <value>Read permissions</value>
+    <comment>Windows right to inspect the access rules on this key. Distinguish it from Read, which allows reading the registry key.</comment>
+  </data>
+  <data name="Permission_SetValue" xml:space="preserve">
+    <value>Set value</value>
+    <comment>Windows access right to create a registry value or change its data. Use the localized permission name.</comment>
+  </data>
+  <data name="Permission_TakeOwnership" xml:space="preserve">
+    <value>Take ownership</value>
+    <comment>Windows access right to take ownership of a registry key. Ownership means becoming the key's security owner.</comment>
+  </data>
+  <data name="PermissionEditor_ChangeDetails" xml:space="preserve">
+    <value>Permission change in Windows (flags 0x{0:X}). The journal does not save the previous access rules, so this change cannot be undone automatically.</value>
+    <comment>Journal description saved before a permission change is attempted in Windows. The separate status shows the outcome. {0:X} contains hexadecimal security flags. Keep 0x. The journal omits prior access rules, preventing automatic reversal.</comment>
+  </data>
+  <data name="PermissionEditor_KeyMissing" xml:space="preserve">
+    <value>The registry key no longer exists.</value>
+    <comment>The key whose permissions were being edited has disappeared.</comment>
+  </data>
+  <data name="PermissionScope_SubkeysOnly" xml:space="preserve">
+    <value>Subkeys only</value>
+    <comment>Scope of a registry permission rule. A subkey is a child or descendant of the selected key.</comment>
+  </data>
+  <data name="PermissionScope_ThisKeyAndSubkeys" xml:space="preserve">
+    <value>This key and subkeys</value>
+    <comment>Scope of a registry permission rule. A subkey is a child or descendant of the selected key.</comment>
+  </data>
+  <data name="PermissionScope_ThisKeyOnly" xml:space="preserve">
+    <value>This key only</value>
+    <comment>Scope of a registry permission rule. A subkey is a child or descendant of the selected key.</comment>
+  </data>
+  <data name="RegistryAnomaly_ControlCharacters" xml:space="preserve">
+    <value>Name contains control characters.</value>
+    <comment>A key or value name contains a control character but has no leading or trailing whitespace. Embedded NUL characters are checked separately.</comment>
+  </data>
+  <data name="RegistryAnomaly_LeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>Name has leading or trailing whitespace.</value>
+    <comment>A key or value name starts or ends with whitespace and has no control characters. An edge tab triggers RegistryAnomaly_WhitespaceAndControlCharacters instead.</comment>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetMissing" xml:space="preserve">
+    <value>Registry link points to a missing key ({0}).</value>
+    <comment>Anomaly result for a broken registry symbolic link. {0} is the missing destination key's display path.</comment>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetNotFound" xml:space="preserve">
+    <value>Registry link target was not found in this view ({0}).</value>
+    <comment>Anomaly result for a registry symbolic link. {0} is the display path of the destination. It could not be found in this registry view and may exist in a different view.</comment>
+  </data>
+  <data name="RegistryAnomaly_NulInKeyName" xml:space="preserve">
+    <value>Embedded NUL in key name.</value>
+    <comment>Anomaly found in a key name. NUL is a zero character embedded inside the name.</comment>
+  </data>
+  <data name="RegistryAnomaly_NulInValueName" xml:space="preserve">
+    <value>Embedded NUL in value name.</value>
+    <comment>Anomaly found in a value name. NUL is a zero character embedded inside the name.</comment>
+  </data>
+  <data name="RegistryAnomaly_NulInValueNameWithFinding" xml:space="preserve">
+    <value>Embedded NUL in value name. {0}</value>
+    <comment>Name contains a zero character. {0} gives an additional finding about the same name. Keep NUL.</comment>
+  </data>
+  <data name="RegistryAnomaly_VirtualStoreCopy" xml:space="preserve">
+    <value>VirtualStore copy for {0}.</value>
+    <comment>Anomaly result for a virtualized copy. {0} is the original registry path. Keep VirtualStore.</comment>
+  </data>
+  <data name="RegistryAnomaly_WhitespaceAndControlCharacters" xml:space="preserve">
+    <value>Name has leading or trailing whitespace and contains control characters.</value>
+    <comment>A key or value name has both edge whitespace and a control character. One tab at the beginning or end can meet both conditions.</comment>
+  </data>
+  <data name="RegistryExport_InvalidKeyName" xml:space="preserve">
+    <value>A key name contains a line break that cannot be represented in a .reg file. Save a hive backup instead.</value>
+    <comment>A line break in a registry key name prevents export to a .reg file. Saving a hive backup preserves it. Keep .reg and match the app's term for a registry hive.</comment>
+  </data>
+  <data name="RegistryExport_InvalidValueName" xml:space="preserve">
+    <value>A value name contains a line break that cannot be represented in a .reg file. Save a hive backup instead.</value>
+    <comment>A line break in a registry value name prevents export to a .reg file. Saving a hive backup preserves it. Keep .reg and match the app's term for a registry hive.</comment>
+  </data>
+  <data name="RegistryFile_CannotDeleteHive" xml:space="preserve">
+    <value>A root hive cannot be deleted.</value>
+    <comment>Invalid .reg deletion directive. It targets a root hive such as HKEY_CURRENT_USER. Deleting a subkey is allowed.</comment>
+  </data>
+  <data name="RegistryFile_ChangedExternally" xml:space="preserve">
+    <value>The file changed or is no longer available. Use Save as to keep your edits in a separate file. To use the version on disk, reload it if it’s still available.</value>
+    <comment>Save conflict for a file that changed on disk or is no longer available. Save as preserves the user's edits in another file. Reload uses the disk version if present. Present these as separate choices, using the App labels RegistryFileMenu_SaveAsEllipsis and RegistryFileEditor_Reload.</comment>
+  </data>
+  <data name="RegistryFile_Empty" xml:space="preserve">
+    <value>The registry file is empty.</value>
+    <comment>There is no registry file content for the parser to read.</comment>
+  </data>
+  <data name="RegistryFile_ExpectedDword" xml:space="preserve">
+    <value>A DWORD value must contain one to eight hexadecimal digits.</value>
+    <comment>DWORD data in a .reg file must contain one to eight hexadecimal digits. Empty data is invalid. Preserve DWORD.</comment>
+  </data>
+  <data name="RegistryFile_ExpectedEquals" xml:space="preserve">
+    <value>Expected '=' after the value name.</value>
+    <comment>Syntax error in a .reg assignment. Preserve the literal equals sign.</comment>
+  </data>
+  <data name="RegistryFile_ExpectedHexBytes" xml:space="preserve">
+    <value>Expected comma-separated hexadecimal bytes.</value>
+    <comment>Byte list syntax in a .reg file. An ASCII comma (,) separates each pair of consecutive hexadecimal bytes.</comment>
+  </data>
+  <data name="RegistryFile_ExpectedLocalKey" xml:space="preserve">
+    <value>Expected a full local registry key path.</value>
+    <comment>A .reg section header requires a complete path starting at a local registry hive.</comment>
+  </data>
+  <data name="RegistryFile_ExpectedValueName" xml:space="preserve">
+    <value>Expected a quoted value name or '@'.</value>
+    <comment>Syntax error in a .reg assignment. A value name needs double quotes. The literal @ denotes the unnamed value.</comment>
+  </data>
+  <data name="RegistryFile_InvalidEscape" xml:space="preserve">
+    <value>Only escaped quotes and backslashes are supported in strings.</value>
+    <comment>In a quoted .reg string only a double quote and a backslash can be escaped.</comment>
+  </data>
+  <data name="RegistryFile_InvalidHeader" xml:space="preserve">
+    <value>Expected a Windows Registry Editor Version 5.00 or REGEDIT4 header.</value>
+    <comment>The first nonblank line that is not a semicolon comment must be a header. Keep Windows Registry Editor Version 5.00 and REGEDIT4 exactly as written.</comment>
+  </data>
+  <data name="RegistryFile_InvalidHexType" xml:space="preserve">
+    <value>Invalid hexadecimal value type.</value>
+    <comment>The type code in the hex(type): syntax of a .reg file is invalid.</comment>
+  </data>
+  <data name="RegistryFile_InvalidKeySection" xml:space="preserve">
+    <value>Invalid key section.</value>
+    <comment>A bracketed key path in a .reg file is malformed.</comment>
+  </data>
+  <data name="RegistryFile_InvalidValue" xml:space="preserve">
+    <value>Expected a quoted string, dword:, hex:, hex(type):, or '-'.</value>
+    <comment>A .reg assignment has an invalid right-hand side. Preserve dword:, hex:, hex(type): and the deletion marker '-'.</comment>
+  </data>
+  <data name="RegistryFile_LineDiagnostic" xml:space="preserve">
+    <value>Line {0}: {1}</value>
+    <comment>Error location in a .reg file. {0} is the line number and {1} is the diagnostic.</comment>
+  </data>
+  <data name="RegistryFile_MissingWritableKeySection" xml:space="preserve">
+    <value>Values require a preceding key section that is not a key deletion.</value>
+    <comment>Value assignments must be inside a key section. A section deleting the key cannot define values.</comment>
+  </data>
+  <data name="RegistryFile_NulInSource" xml:space="preserve">
+    <value>The source text contains a null character.</value>
+    <comment>Registry file parser error. The input text contains a character with code zero. It can come from the editor, a file or a generated proposal.</comment>
+  </data>
+  <data name="RegistryFile_NulInStringOrName" xml:space="preserve">
+    <value>Strings and names cannot contain a null character.</value>
+    <comment>A null character is a character with code zero in the value name or string data.</comment>
+  </data>
+  <data name="RegistryFile_PreviewSizeLimit" xml:space="preserve">
+    <value>The preview can open and save registry files up to 10 MiB.</value>
+    <comment>The .reg preview editor checks the 10 MiB limit when opening a file and when saving the encoded text, including any byte order mark. Keep MiB as the binary unit.</comment>
+  </data>
+  <data name="RegistryFile_ResolveErrorsBeforeImport" xml:space="preserve">
+    <value>Resolve the file errors before importing.</value>
+    <comment>File import cannot start until syntax errors in the file are resolved.</comment>
+  </data>
+  <data name="RegistryFile_UnexpectedAfterString" xml:space="preserve">
+    <value>Unexpected content after the string.</value>
+    <comment>The .reg assignment contains extra characters after the closing quotation mark.</comment>
+  </data>
+  <data name="RegistryFile_UnfinishedHexContinuation" xml:space="preserve">
+    <value>Unfinished hexadecimal continuation.</value>
+    <comment>The hexadecimal byte list continues on a new line but the continuation is missing.</comment>
+  </data>
+  <data name="RegistryFile_UnsupportedEncoding" xml:space="preserve">
+    <value>The file contains null characters or uses an unsupported encoding. Use a byte order mark for both UTF-16 and UTF-8. You can also use Windows ANSI.</value>
+    <comment>File decoding error. UTF-16 and UTF-8 each need a byte order mark (BOM) for explicit detection. The reader falls back to the Windows ANSI code page when there is no BOM. Preserve the three encoding names.</comment>
+  </data>
+  <data name="RegistryFile_UnterminatedString" xml:space="preserve">
+    <value>Unterminated quoted string.</value>
+    <comment>The quoted string in a .reg file lacks a closing double quote.</comment>
+  </data>
+  <data name="RegistryFileOperation_DeleteValue" xml:space="preserve">
+    <value>Delete value</value>
+    <comment>Planned deletion in the .reg preview. Importing the file will remove the value and leave its containing key intact.</comment>
+  </data>
+  <data name="RegistryFileOperation_SetValue" xml:space="preserve">
+    <value>Set value</value>
+    <comment>Operation label in the .reg preview. Importing the file will create a registry value or replace its data. Match the grammatical form of the other planned operations.</comment>
+  </data>
+  <data name="RegistryFileRestart_Explorer" xml:space="preserve">
+    <value>Restart Windows Explorer</value>
+    <comment>Suggested follow-up action after importing a registry file. The app displays this recommendation without performing it.</comment>
+  </data>
+  <data name="RegistryFileRestart_SignOut" xml:space="preserve">
+    <value>Sign out</value>
+    <comment>Suggested follow-up action after importing a registry file. The app displays this recommendation without performing it.</comment>
+  </data>
+  <data name="RegistryFileRestart_Windows" xml:space="preserve">
+    <value>Restart Windows</value>
+    <comment>Suggested follow-up action after importing a registry file. The app displays this recommendation without performing it.</comment>
+  </data>
+  <data name="RegistryHive_OpenFailed" xml:space="preserve">
+    <value>Could not open the registry hive for reading.</value>
+    <comment>The app could not read a top-level registry tree while accessing its keys.</comment>
+  </data>
+  <data name="RegistryHive_ReadFailed" xml:space="preserve">
+    <value>Could not read the registry hive.</value>
+    <comment>A hive is a top-level registry tree. Windows could not open it for reading. Match the Hive term used by the app.</comment>
+  </data>
+  <data name="RegistryKey_CannotCopyIntoSelf" xml:space="preserve">
+    <value>A key cannot be copied into itself or any of its subkeys.</value>
+    <comment>Copy failed because the destination is the source key or one of its descendants, including a subkey several levels below it.</comment>
+  </data>
+  <data name="RegistryKey_CannotRenameRoot" xml:space="preserve">
+    <value>Cannot rename a root hive.</value>
+    <comment>A root hive is a built-in top-level key. This operation is restricted to keys below it.</comment>
+  </data>
+  <data name="RegistryKey_CopyLocationMismatch" xml:space="preserve">
+    <value>Copy keys within the same computer connection and registry view. Use export and import to transfer data between them.</value>
+    <comment>Copy is restricted to one registry connection and one view, either 32-bit or 64-bit.</comment>
+  </data>
+  <data name="RegistryKey_DepthExceeded" xml:space="preserve">
+    <value>The maximum registry depth was exceeded. A registry link may form a cycle.</value>
+    <comment>Windows registry nesting limit for keys within keys.</comment>
+  </data>
+  <data name="RegistryKey_DestinationUnavailable" xml:space="preserve">
+    <value>The destination key could not be opened.</value>
+    <comment>The app could not open the target key for the registry operation.</comment>
+  </data>
+  <data name="RegistryKey_IdentityFailed" xml:space="preserve">
+    <value>Could not identify the registry key (NTSTATUS 0x{0:X8}).</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryKey_NameAlreadyExists" xml:space="preserve">
+    <value>A key with this name already exists.</value>
+    <comment>Registry write rejected because a sibling key already has the requested name. Match the corresponding error in the registry browser.</comment>
+  </data>
+  <data name="RegistryKey_NoLongerExists" xml:space="preserve">
+    <value>The key no longer exists: {0}</value>
+    <comment>A registry key disappeared between operations. {0} is its full registry path.</comment>
+  </data>
+  <data name="RegistryKey_PathChanged" xml:space="preserve">
+    <value>The registry key changed while its backing path was being read.</value>
+    <comment>Registry identity check. The underlying path identifies the key in the Windows registry namespace. A change was detected while reading it. This path is not a file name.</comment>
+  </data>
+  <data name="RegistryKey_RootDeletionForbidden" xml:space="preserve">
+    <value>Root hives cannot be deleted.</value>
+    <comment>Error when attempting to delete a root registry hive. A subkey can be deleted.</comment>
+  </data>
+  <data name="RegistryKey_RootRenameForbidden" xml:space="preserve">
+    <value>Root hives cannot be renamed.</value>
+    <comment>A root hive is a built-in top-level key. This operation is restricted to keys below it.</comment>
+  </data>
+  <data name="RegistryKey_VerifyTypeFailed" xml:space="preserve">
+    <value>Could not verify the registry key type (NTSTATUS 0x{0:X8}).</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
+    <value>The Windows desktop shell is elevated. Standard access is unavailable.</value>
+    <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
+  </data>
+  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
+    <value>Specify one registry path or one regedit2:// link. Put paths containing spaces in double quotes.</value>
+    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  </data>
+  <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
+    <value>Launch arguments cannot contain a null character.</value>
+    <comment>Windows command line validation. A null character is a character with code zero.</comment>
+  </data>
+  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
+    <value>Specify a registry path or regedit2:// link with --32.</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
+    <value>This registry path is too long to open in a standard-access window.</value>
+    <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
+  </data>
+  <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
+    <value>Standard access requires a running Windows desktop shell.</value>
+    <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
+  </data>
+  <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
+    <value>Unknown option: {0}. Use a registry path or regedit2:// link, optionally followed by --32.</value>
+    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+  </data>
+  <data name="RegistryLink_EncodeHash" xml:space="preserve">
+    <value>Encode # in registry links as %23.</value>
+    <comment>Instructions for escaping a literal number sign in a registry URI. Keep # and %23 exactly.</comment>
+  </data>
+  <data name="RegistryLink_InvalidPercentEncoding" xml:space="preserve">
+    <value>The registry link contains an invalid percent escape. Encode a literal % as %25.</value>
+    <comment>Registry URI decoding error. Keep the literal percent sign and its encoded form %25.</comment>
+  </data>
+  <data name="RegistryLink_InvalidRoot" xml:space="preserve">
+    <value>Registry links must start with a local registry hive or Computer.</value>
+    <comment>Registry URI root validation. Computer is a literal root token in a registry address.</comment>
+  </data>
+  <data name="RegistryLink_InvalidSyntax" xml:space="preserve">
+    <value>Use a registry link such as regedit2://HKCU/Software.</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
+    <value>The only supported registry link options are ?view=32 and ?view=64. Encode ? in key names as %3F.</value>
+    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+  </data>
+  <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Computer</value>
     <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
   </data>
-  <data name="CopyKey" xml:space="preserve">
-    <value>Copy key</value>
-  </data>
-  <data name="CouldNotReadTheRegistryHive" xml:space="preserve">
-    <value>Could not read the registry hive.</value>
-  </data>
-  <data name="CreateKey" xml:space="preserve">
-    <value>Create key</value>
-  </data>
-  <data name="CreateLink" xml:space="preserve">
-    <value>Create link</value>
-  </data>
-  <data name="CreateSubkey" xml:space="preserve">
-    <value>Create subkey</value>
-  </data>
-  <data name="CreateValue" xml:space="preserve">
-    <value>Create value</value>
-  </data>
-  <data name="Data" xml:space="preserve">
-    <value>Data</value>
-  </data>
-  <data name="DataChanged" xml:space="preserve">
-    <value>Data changed</value>
-  </data>
-  <data name="DefaultValueName" xml:space="preserve">
-    <value>(Default)</value>
-  </data>
-  <data name="Delete" xml:space="preserve">
-    <value>Delete</value>
-  </data>
-  <data name="DeleteKey" xml:space="preserve">
-    <value>Delete key</value>
-  </data>
-  <data name="DeleteValue" xml:space="preserve">
-    <value>Delete value</value>
-  </data>
-  <data name="EditValue" xml:space="preserve">
-    <value>Edit value</value>
-  </data>
-  <data name="Edited" xml:space="preserve">
-    <value>Edited</value>
-  </data>
-  <data name="EditedAndInspected" xml:space="preserve">
-    <value>Edited and inspected</value>
-  </data>
-  <data name="EmbeddedNULInKeyName" xml:space="preserve">
-    <value>Embedded NUL in key name.</value>
-  </data>
-  <data name="EmbeddedNULInValueName" xml:space="preserve">
-    <value>Embedded NUL in value name.</value>
-  </data>
-  <data name="EmbeddedNulWithFinding" xml:space="preserve">
-    <value>Embedded NUL in value name. {0}</value>
-    <comment>{0} = finding.</comment>
-  </data>
-  <data name="EncodeInRegistryLinksAs23" xml:space="preserve">
-    <value>Encode # in registry links as %23.</value>
-  </data>
-  <data name="EnumerateSubkeys" xml:space="preserve">
-    <value>Enumerate subkeys</value>
-  </data>
-  <data name="ExpectedAQuotedValueNameOr" xml:space="preserve">
-    <value>Expected a quoted value name or '@'.</value>
-  </data>
-  <data name="ExpectedAfterTheValueName" xml:space="preserve">
-    <value>Expected '=' after the value name.</value>
-  </data>
-  <data name="ExpectedEightBytes" xml:space="preserve">
-    <value>REG_QWORD requires 8 bytes. Found {0:N0}.</value>
-    <comment>{0} = size.</comment>
-  </data>
-  <data name="ExpectedFourBytes" xml:space="preserve">
-    <value>{0} requires 4 bytes. Found {1:N0}.</value>
-    <comment>{0} = registry type. {1} = byte count.</comment>
-  </data>
-  <data name="ExternalOperationNotReversible" xml:space="preserve">
-    <value>This external Windows operation is recorded as activity. Its prior data is not available for automatic revert.</value>
-  </data>
-  <data name="FileChangedExternally" xml:space="preserve">
-    <value>The file changed outside Registry Editor. Reload it or use Save as to keep your changes.</value>
-  </data>
-  <data name="FileDiagnostic" xml:space="preserve">
-    <value>Line {0}: {1}</value>
-    <comment>{0} = Line. {1} = Message.</comment>
-  </data>
-  <data name="FinalJournalWriteFailed" xml:space="preserve">
-    <value>The operation may have changed the registry, but its final journal state could not be saved. The before-state is retained. {0}{1}</value>
-    <comment>{0} = optional edit failure. {1} = error saving the journal.</comment>
-  </data>
-  <data name="FullControl" xml:space="preserve">
-    <value>Full control</value>
-  </data>
-  <data name="IncompleteKeyDeletion" xml:space="preserve">
-    <value>Select every change under {0} before exporting its deletion. A .reg key deletion removes the entire subtree.</value>
-    <comment>{0} = deleted Location Address.</comment>
-  </data>
-  <data name="Inspected" xml:space="preserve">
-    <value>Inspected</value>
-  </data>
-  <data name="InspectionHistoryIsUnavailable" xml:space="preserve">
-    <value>Inspection history is unavailable.</value>
-  </data>
-  <data name="InvalidHexadecimalValueType" xml:space="preserve">
-    <value>Invalid hexadecimal value type.</value>
-  </data>
-  <data name="InvalidJournalArchiveMarker" xml:space="preserve">
-    <value>Invalid journal archive marker.</value>
-  </data>
-  <data name="InvalidJournalArchiveMarkerName" xml:space="preserve">
-    <value>Invalid journal archive marker name.</value>
-  </data>
-  <data name="InvalidJournalEntry" xml:space="preserve">
-    <value>Invalid journal entry.</value>
-  </data>
-  <data name="InvalidJournalKeyRename" xml:space="preserve">
-    <value>Invalid journal key rename.</value>
-  </data>
-  <data name="InvalidJournalScope" xml:space="preserve">
-    <value>Invalid journal scope.</value>
-  </data>
-  <data name="InvalidJournalSecurityDescriptor" xml:space="preserve">
-    <value>Invalid journal security descriptor.</value>
-  </data>
-  <data name="InvalidKeyNameForExport" xml:space="preserve">
-    <value>A key name contains a line break that cannot be represented in a .reg file. Save a hive backup instead.</value>
-  </data>
-  <data name="InvalidKeySection" xml:space="preserve">
-    <value>Invalid key section.</value>
-  </data>
-  <data name="InvalidRegistryFileHeader" xml:space="preserve">
-    <value>Expected a Windows Registry Editor Version 5.00 or REGEDIT4 header.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="InvalidRegistryFileValue" xml:space="preserve">
-    <value>Expected a quoted string, dword:, hex:, hex(type):, or '-'.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="InvalidSavedRegistryLocation" xml:space="preserve">
-    <value>Invalid saved registry location.</value>
-  </data>
-  <data name="InvalidValueNameForExport" xml:space="preserve">
-    <value>A value name contains a line break that cannot be represented in a .reg file. Save a hive backup instead.</value>
-  </data>
-  <data name="JournalBusy" xml:space="preserve">
-    <value>Another Registry Editor operation is using the journal. Wait for it to finish, then try again. If it remains busy, close the other Registry Editor windows and retry.</value>
-  </data>
-  <data name="JournalCaptureLimit" xml:space="preserve">
-    <value>This edit exceeds the journal capture limit. Select a smaller key or fewer values and try again.</value>
-  </data>
-  <data name="JournalEntryFileLimit" xml:space="preserve">
-    <value>This edit exceeds the journal-entry file limit. Select a smaller key or fewer values and try again.</value>
-  </data>
-  <data name="JournalEntryIncompleteInspectRegistryBeforeContinuing" xml:space="preserve">
-    <value>Incomplete; inspect the registry before continuing</value>
-  </data>
-  <data name="JournalEntryIncompletePartiallyFailedOperationsRequire" xml:space="preserve">
-    <value>Incomplete or partially failed operations require manual review.</value>
-  </data>
-  <data name="JournalEntryJournalOperationUnknownInspectRecorded" xml:space="preserve">
-    <value>This journal operation is unknown. Inspect the recorded change before continuing.</value>
-  </data>
-  <data name="JournalEntryRecordedActivityAutomaticRevertUnavailable" xml:space="preserve">
-    <value>Recorded activity; automatic revert unavailable</value>
-  </data>
-  <data name="JournalFailure" xml:space="preserve">
-    <value>Failed or partially applied: {0}</value>
-    <comment>{0} = Error.</comment>
-  </data>
-  <data name="JournalImportRegistryFile" xml:space="preserve">
-    <value>Import registry file</value>
-  </data>
-  <data name="JournalLoadHive" xml:space="preserve">
-    <value>Load hive</value>
-  </data>
-  <data name="JournalRevertOperation" xml:space="preserve">
-    <value>Revert: {0}</value>
-    <comment>{0} = original operation name.</comment>
-  </data>
-  <data name="JournalStorageUnavailable" xml:space="preserve">
-    <value>The journal storage cannot be accessed. Check the journal folder's permissions and try again.</value>
-  </data>
-  <data name="JournalUnloadHive" xml:space="preserve">
-    <value>Unload hive</value>
-  </data>
-  <data name="Key" xml:space="preserve">
-    <value>Key</value>
-  </data>
-  <data name="KeyAdded" xml:space="preserve">
-    <value>Key added</value>
-  </data>
-  <data name="KeyAnomaly" xml:space="preserve">
-    <value>Key anomaly</value>
-  </data>
-  <data name="KeyExists" xml:space="preserve">
-    <value>Key exists</value>
-  </data>
-  <data name="KeyModifiedFilterChooseKeyLastModifiedPreset" xml:space="preserve">
-    <value>Choose a Key last modified preset of 1h, 24h, 7d, or 30d.</value>
-  </data>
-  <data name="KeyModifiedFilterEnterStartEndDateKey" xml:space="preserve">
-    <value>Enter a start or end date for Key last modified.</value>
-  </data>
-  <data name="KeyModifiedFilterStartDateMustBeBefore" xml:space="preserve">
-    <value>The start date must be on or before the end date.</value>
-  </data>
-  <data name="KeyModifiedFilterUseDates1601LaterKey" xml:space="preserve">
-    <value>Use dates in 1601 or later for Key last modified.</value>
-  </data>
-  <data name="KeyName" xml:space="preserve">
-    <value>Key name</value>
-  </data>
-  <data name="KeyNameAndNote" xml:space="preserve">
-    <value>Key name and note</value>
-  </data>
-  <data name="KeyNoLongerExists" xml:space="preserve">
-    <value>The key no longer exists: {0}</value>
-    <comment>{0} = location Address.</comment>
-  </data>
-  <data name="KeyNote" xml:space="preserve">
-    <value>Key note</value>
-  </data>
-  <data name="KeyNoteMatchingNoteRequiresValueName" xml:space="preserve">
-    <value>A matching note requires a value name and a nonnegative byte length.</value>
-  </data>
-  <data name="KeyPlaceholder" xml:space="preserve">
-    <value>(Key)</value>
-  </data>
-  <data name="KeyRemoved" xml:space="preserve">
-    <value>Key removed</value>
-  </data>
-  <data name="LaterEditConflict" xml:space="preserve">
-    <value>{0} {1} at {2:G}: {3}. Revert or review this later edit first.</value>
-    <comment>{0} = reason. {1} = later Operation. {2} = later Time. {3} = target.</comment>
-  </data>
-  <data name="LinkTargetMissing" xml:space="preserve">
-    <value>Registry link points to a missing key ({0}).</value>
-    <comment>{0} = link destination.</comment>
-  </data>
-  <data name="LinkTargetNotFound" xml:space="preserve">
-    <value>Registry link target was not found in this view ({0}).</value>
-    <comment>{0} = link destination.</comment>
-  </data>
-  <data name="LosslessBatchExportUnavailable" xml:space="preserve">
-    <value>These bytes, names, or types cannot be represented losslessly by this reg.exe batch script. Use Copy PowerShell, which preserves raw bytes and all value types.</value>
-  </data>
-  <data name="MatchWithNote" xml:space="preserve">
-    <value>{0} and note</value>
-    <comment>{0} = fields.</comment>
-  </data>
-  <data name="MissingTerminatingNul" xml:space="preserve">
-    <value>{0} is missing its terminating NUL.</value>
-    <comment>{0} = Type Name.</comment>
-  </data>
-  <data name="MovedAfterApply" xml:space="preserve">
-    <value>{0} moved after Apply started.</value>
-    <comment>{0} = target Address.</comment>
-  </data>
-  <data name="MutationFailed" xml:space="preserve">
-    <value>The mutation failed: {0} </value>
-    <comment>{0} = error message.</comment>
-  </data>
-  <data name="NameContainsControlCharacters" xml:space="preserve">
-    <value>Name contains control characters.</value>
-  </data>
-  <data name="NameHasLeadingOrTrailingWhitespace" xml:space="preserve">
-    <value>Name has leading or trailing whitespace.</value>
-  </data>
-  <data name="NoValues" xml:space="preserve">
-    <value>(No values)</value>
-  </data>
-  <data name="NotesAreUnavailable" xml:space="preserve">
-    <value>Notes are unavailable.</value>
-  </data>
-  <data name="Notify" xml:space="preserve">
-    <value>Notify</value>
-  </data>
-  <data name="OddByteCount" xml:space="preserve">
-    <value>{0} has an odd byte count ({1:N0}).</value>
-    <comment>{0} = registry type. {1} = byte count.</comment>
-  </data>
-  <data name="PermissionChangeDetails" xml:space="preserve">
-    <value>Native Windows permission change (flags 0x{0:X}). Previous access rules are not retained for automatic revert.</value>
-    <comment>{0} = hexadecimal security information flags.</comment>
-  </data>
-  <data name="ProposalContainsLink" xml:space="preserve">
-    <value>{0} contains a registry link. Open the destination key to request a new proposal.</value>
-    <comment>{0} = target Address.</comment>
-  </data>
-  <data name="ProposalEditLimit" xml:space="preserve">
-    <value>Propose between 1 and {0} value edits.</value>
-    <comment>{0} = Maximum Edits.</comment>
-  </data>
-  <data name="QueryValue" xml:space="preserve">
-    <value>Query value</value>
-  </data>
-  <data name="Read" xml:space="preserve">
-    <value>Read</value>
-  </data>
-  <data name="ReadPermissions" xml:space="preserve">
-    <value>Read permissions</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateKey" xml:space="preserve">
-    <value>The snapshot contains a missing or duplicate key.</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotContainsMissingDuplicateValue" xml:space="preserve">
-    <value>The snapshot contains a missing or duplicate value.</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotExceeds256MiBFile" xml:space="preserve">
-    <value>This snapshot exceeds the 256 MiB file limit.</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotExceedsMaximumRegistryDepth" xml:space="preserve">
-    <value>The snapshot exceeds the maximum registry depth.</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotFormatVersionNotSupported" xml:space="preserve">
-    <value>This snapshot format version is not supported.</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotHasKeyWithoutIts" xml:space="preserve">
-    <value>The snapshot has a key without its parent.</value>
-  </data>
-  <data name="RegistryBranchSnapshotSnapshotsAreLimited256MiB" xml:space="preserve">
-    <value>Snapshots are limited to 256 MiB. Capture a smaller branch.</value>
-  </data>
-  <data name="RegistryComparisonCompareSnapshotsSameBranchComputer" xml:space="preserve">
-    <value>Compare snapshots of the same branch, computer, and registry view.</value>
-  </data>
-  <data name="RegistryComparisonSelectionBelongsAnotherComparison" xml:space="preserve">
-    <value>The selection belongs to another comparison.</value>
-  </data>
-  <data name="RegistryFileBufferFileContainsNullCharactersUnsupported" xml:space="preserve">
-    <value>The file contains null characters or an unsupported encoding. Use UTF-16 with a byte order mark, UTF-8 with a byte order mark, or Windows ANSI.</value>
-  </data>
-  <data name="RegistryFileBufferRegistryFilePreviewSupportsFiles" xml:space="preserve">
-    <value>Registry file preview supports files up to 10 MiB.</value>
-  </data>
-  <data name="RegistryFileDocumentExpectedCommaSeparatedHexadecimalBytes" xml:space="preserve">
-    <value>Expected comma-separated hexadecimal bytes.</value>
-  </data>
-  <data name="RegistryFileDocumentExpectedFullLocalRegistryKey" xml:space="preserve">
-    <value>Expected a full local registry key path.</value>
-  </data>
-  <data name="RegistryFileDocumentExpectedUpEightHexadecimalDWORD" xml:space="preserve">
-    <value>Expected up to eight hexadecimal DWORD digits.</value>
-  </data>
-  <data name="RegistryFileDocumentOnlyEscapedQuotesBackslashesAre" xml:space="preserve">
-    <value>Only escaped quotes and backslashes are supported in strings.</value>
-  </data>
-  <data name="RegistryFileDocumentStringsNamesCannotContainNull" xml:space="preserve">
-    <value>Strings and names cannot contain a null character.</value>
-  </data>
-  <data name="RegistryFileDocumentValuesRequirePrecedingKeySection" xml:space="preserve">
-    <value>Values require a preceding key section that is not a key deletion.</value>
-  </data>
-  <data name="RegistryJournalBeforeAfterStatesCoverDifferent" xml:space="preserve">
-    <value>The before and after states cover different journal targets.</value>
-  </data>
-  <data name="RegistryJournalBranchOperationCannotBeSafely" xml:space="preserve">
-    <value>This branch operation cannot be safely reversed automatically.</value>
-  </data>
-  <data name="RegistryJournalConflictRegistryNoLongerMatches" xml:space="preserve">
-    <value>Conflict: the registry no longer matches this edit's after-state. Nothing was reverted.</value>
-  </data>
-  <data name="RegistryJournalEditMissingFromJournalInspect" xml:space="preserve">
-    <value>This edit is missing from the journal. Inspect the history before continuing.</value>
-  </data>
-  <data name="RegistryJournalJournalEntryExceedsSizeLimit" xml:space="preserve">
-    <value>A journal entry exceeds the size limit.</value>
-  </data>
-  <data name="RegistryJournalJournalEntryIDOccursMore" xml:space="preserve">
-    <value>A journal entry ID occurs more than once.</value>
-  </data>
-  <data name="RegistryJournalLaterJournalEntryMayTouch" xml:space="preserve">
-    <value>A later journal entry may touch the same remote key or value. Its backing key cannot be verified.</value>
-  </data>
-  <data name="RegistryJournalLaterJournalEntryRecordsExternal" xml:space="preserve">
-    <value>A later journal entry records an external operation on this computer.</value>
-  </data>
-  <data name="RegistryJournalLaterJournalEntryTouchesKey" xml:space="preserve">
-    <value>A later journal entry touches this key or value.</value>
-  </data>
-  <data name="RegistryJournalRestoredKeyDisappearedBeforeIts" xml:space="preserve">
-    <value>The restored key disappeared before its permissions could be restored.</value>
-  </data>
-  <data name="RegistryJournalRevertDoesNotCoverIts" xml:space="preserve">
-    <value>This revert does not cover its original key rename. Nothing was changed.</value>
-  </data>
-  <data name="RegistryJournalRevertsOriginalEditMissingCyclic" xml:space="preserve">
-    <value>This revert's original edit is missing or cyclic. Inspect the Journal before continuing.</value>
-  </data>
-  <data name="RegistryJournalSelectOneMoreDistinctJournal" xml:space="preserve">
-    <value>Select one or more distinct journal edits.</value>
-  </data>
-  <data name="RegistryKeyIdentityRegistryKeyChangedWhileIts" xml:space="preserve">
-    <value>The registry key changed while its backing path was being read.</value>
-  </data>
-  <data name="RegistryLaunchLaunchArgumentsCannotContainNull" xml:space="preserve">
-    <value>Launch arguments cannot contain a null character.</value>
-  </data>
-  <data name="RegistryLaunchOnlySupportedRegistryLinkOptions" xml:space="preserve">
-    <value>The only supported registry link options are ?view=32 and ?view=64. Encode ? in key names as %3F.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="RegistryLaunchRegistryLinkContainsInvalidPercent" xml:space="preserve">
-    <value>The registry link contains an invalid percent escape. Encode a literal % as %25.</value>
-  </data>
-  <data name="RegistryLaunchRegistryLinksMustStartLocal" xml:space="preserve">
-    <value>Registry links must start with a local registry hive or Computer.</value>
-  </data>
-  <data name="RegistryLaunchRegistryPathTooLongOpen" xml:space="preserve">
-    <value>This registry path is too long to open in a standard-access window.</value>
-  </data>
-  <data name="RegistryLaunchSpecifyOneRegistryPathRegedit2" xml:space="preserve">
-    <value>Specify one registry path or regedit2:// link. Put paths containing spaces in double quotes.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="RegistryLaunchSpecifyRegistryPathRegedit2Link" xml:space="preserve">
-    <value>Specify a registry path or regedit2:// link with --32.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="RegistryLaunchStandardAccessRequiresRunningWindows" xml:space="preserve">
-    <value>Standard access requires a running Windows desktop shell.</value>
-  </data>
-  <data name="RegistryLaunchUseRegistryLinkSuchAs" xml:space="preserve">
-    <value>Use a registry link such as regedit2://HKCU/Software.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="RegistryLaunchWindowsDesktopShellElevatedStandard" xml:space="preserve">
-    <value>The Windows desktop shell is elevated. Standard access is unavailable.</value>
-  </data>
-  <data name="RegistryLocationKeyNameMustContain1" xml:space="preserve">
-    <value>A key name must contain 1 to 255 characters and cannot contain a backslash or a null character.</value>
-  </data>
-  <data name="RegistryLocationRegistryFileHeaderMustEnd" xml:space="preserve">
-    <value>A registry file header must end with ].</value>
-  </data>
-  <data name="RegistryLocationRemoteConnectionsSupportHKEYLOCAL" xml:space="preserve">
-    <value>Remote connections support HKEY_LOCAL_MACHINE and HKEY_USERS.</value>
-  </data>
-  <data name="RegistryLocationSelectRegistryHiveKeyFirst" xml:space="preserve">
+  <data name="RegistryLocation_HiveOrKeyRequired" xml:space="preserve">
     <value>Select a registry hive or key first.</value>
+    <comment>Registry address validation. Keep literal hive identifiers and example paths unchanged.</comment>
   </data>
-  <data name="RegistryLocationStartAddressRegistryHiveExample" xml:space="preserve">
+  <data name="RegistryLocation_HiveRequired" xml:space="preserve">
     <value>Start the address with a registry hive, for example HKCU\Software.</value>
+    <comment>Registry address validation. Keep literal hive identifiers and example paths unchanged.</comment>
   </data>
-  <data name="RegistryProposal" xml:space="preserve">
-    <value>Registry proposal</value>
-  </data>
-  <data name="RegistryProposalApplyOutcomeDoesNotMatch" xml:space="preserve">
-    <value>The apply outcome does not match the proposal.</value>
-  </data>
-  <data name="RegistryProposalCouldNotCheckKeyAfter" xml:space="preserve">
-    <value>Could not check the key after editing its value.</value>
-  </data>
-  <data name="RegistryProposalCouldNotCheckKeysLast" xml:space="preserve">
-    <value>Could not check the key's last write time.</value>
-  </data>
-  <data name="RegistryProposalEachEditMustReferenceDifferent" xml:space="preserve">
-    <value>Each edit must reference a different supported value in the selected branch and view.</value>
-  </data>
-  <data name="RegistryProposalEachEditMustReferenceSupported" xml:space="preserve">
-    <value>Each edit must reference a supported value returned by read_key.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="RegistryProposalKeyProposedNameAlreadyExists" xml:space="preserve">
-    <value>A key with the proposed name already exists.</value>
-  </data>
-  <data name="RegistryProposalKeyRenameProposalsCannotBe" xml:space="preserve">
-    <value>Key rename proposals cannot be exported as registry files.</value>
-  </data>
-  <data name="RegistryProposalProposedValuesAlreadyMatchObserved" xml:space="preserve">
-    <value>The proposed values already match the observed values.</value>
-  </data>
-  <data name="RegistryProposalSavedProposalContainsKeyOutside" xml:space="preserve">
-    <value>The saved proposal contains a key outside its selected branch.</value>
-  </data>
-  <data name="RegistryProposalSavedProposalDoesNotMatch" xml:space="preserve">
-    <value>The saved proposal does not match its captured value edits.</value>
-  </data>
-  <data name="RegistryProposalSavedProposalDoesNotMatchRestore" xml:space="preserve">
-    <value>The saved proposal does not match its captured keys and values.</value>
-  </data>
-  <data name="RegistryProposalSavedProposalHasInvalidNumber" xml:space="preserve">
-    <value>The saved proposal has an invalid number of value edits.</value>
-  </data>
-  <data name="RegistryProposalSavedRenameMissingItsSource" xml:space="preserve">
-    <value>The saved rename is missing its source key identity.</value>
-  </data>
-  <data name="RegistryProposalSelectLocalKeyUnderHKEY" xml:space="preserve">
-    <value>Select a local key under HKEY_CURRENT_USER.</value>
-  </data>
-  <data name="RegistryProposalSourceKeyChangedSinceProposal" xml:space="preserve">
-    <value>The source key changed since the proposal was prepared.</value>
-  </data>
-  <data name="RegistryProposalSourceKeyChangedWhilePreparing" xml:space="preserve">
-    <value>The source key changed while preparing the rename. Try again.</value>
-  </data>
-  <data name="RegistryProposalSupplyDifferentKeyNameContaining" xml:space="preserve">
-    <value>Supply a different key name containing visible characters.</value>
-  </data>
-  <data name="RegistryProposalSupplyShortReasonProposal" xml:space="preserve">
-    <value>Supply a short reason for the proposal.</value>
-  </data>
-  <data name="RegistryProposalTheseEditsCannotBeRepresented" xml:space="preserve">
-    <value>These edits cannot be represented in a registry file preview.</value>
-  </data>
-  <data name="RegistryProposalValueEditsKeyRenameMust" xml:space="preserve">
-    <value>Value edits and a key rename must use the same selected key and registry view.</value>
-  </data>
-  <data name="RegistrySearchActivityFiltersMatchValuesOnly" xml:space="preserve">
-    <value>Activity filters match values only. Choose value names or value data.</value>
-  </data>
-  <data name="RegistrySearchChooseValidActivityTimeWindow" xml:space="preserve">
-    <value>Choose a valid activity and time window.</value>
-  </data>
-  <data name="RegistrySearchChooseValueNamesValueData" xml:space="preserve">
-    <value>Choose value names or value data to match text in an activity search.</value>
-  </data>
-  <data name="RegistrySearchEnterSearchTextChooseFilter" xml:space="preserve">
-    <value>Enter search text or choose a filter, then select where to look for matches.</value>
-  </data>
-  <data name="RegistrySearchFindAnomaliesUsesOnlySearch" xml:space="preserve">
-    <value>Find anomalies uses only the search scope.</value>
-  </data>
-  <data name="RegistrySearchNameHasLeadingTrailingWhitespace" xml:space="preserve">
-    <value>Name has leading or trailing whitespace and contains control characters.</value>
-  </data>
-  <data name="RegistrySearchSavedSearchNeedsNameOptions" xml:space="preserve">
-    <value>A saved search needs a name, options, and a scope.</value>
-  </data>
-  <data name="RegistryServiceActivityKeyLastModifiedKey" xml:space="preserve">
-    <value>Activity, Key last modified, and key note filters require a Find all search.</value>
-  </data>
-  <data name="RegistryServiceCopyKeysWithinSameComputer" xml:space="preserve">
-    <value>Copy keys within the same computer connection and registry view. Use export and import to transfer data between them.</value>
-  </data>
-  <data name="RegistryServiceCouldNotOpenRegistryHive" xml:space="preserve">
-    <value>Could not open the registry hive for reading.</value>
-  </data>
-  <data name="RegistryServiceCouldNotStartWindowsRegistry" xml:space="preserve">
-    <value>Could not start the Windows registry utility.</value>
-  </data>
-  <data name="RegistryServiceDestinationKeyCouldNotBe" xml:space="preserve">
-    <value>The destination key could not be opened.</value>
-  </data>
-  <data name="RegistryServiceEnterSearchTextChooseKeys" xml:space="preserve">
-    <value>Enter search text and choose keys, values, or data.</value>
-  </data>
-  <data name="RegistryServiceFindAnomaliesRequiresFindAll" xml:space="preserve">
-    <value>Find anomalies requires a Find all search.</value>
-  </data>
-  <data name="RegistryServiceKeyCannotBeCopiedInto" xml:space="preserve">
-    <value>A key cannot be copied into itself.</value>
-  </data>
-  <data name="RegistryServiceKeyNameAlreadyExists" xml:space="preserve">
-    <value>A key with this name already exists.</value>
-  </data>
-  <data name="RegistryServiceMaximumRegistryDepthWasExceeded" xml:space="preserve">
-    <value>The maximum registry depth was exceeded. A registry link may form a cycle.</value>
-  </data>
-  <data name="RegistryServiceRegistryReaderAllowsOnlyLocal" xml:space="preserve">
-    <value>This registry reader allows only local read access.</value>
-  </data>
-  <data name="RegistryServiceRegistryReaderAllowsOnlyLocalOpenAnomalyKey" xml:space="preserve">
-    <value>This registry reader allows only local reads without following links.</value>
-  </data>
-  <data name="RegistryServiceSelectBranchComputerFindKeys" xml:space="preserve">
-    <value>Select a branch on this computer to find keys with embedded NULs.</value>
-  </data>
-  <data name="RegistryServiceValueChangedRefreshBeforeDeleting" xml:space="preserve">
-    <value>The value changed. Refresh before deleting it.</value>
-  </data>
-  <data name="RegistryServiceValueChangedRefreshTryAgain" xml:space="preserve">
-    <value>The value changed. Refresh and try again.</value>
-  </data>
-  <data name="RegistryServiceValueKeepsChangingRefreshTry" xml:space="preserve">
-    <value>The value keeps changing. Refresh and try again.</value>
-  </data>
-  <data name="RegistryServiceValueNameAlreadyExists" xml:space="preserve">
-    <value>A value with this name already exists.</value>
-  </data>
-  <data name="RegistryServiceValueNameTooLongContains" xml:space="preserve">
-    <value>The value name is too long or contains a null character.</value>
-  </data>
-  <data name="RegistryServiceValueWasChangedByAnother" xml:space="preserve">
-    <value>This value was changed by another program or already exists. Refresh before editing it.</value>
-  </data>
-  <data name="RegistryValueDataCannotContainEmbeddedNull" xml:space="preserve">
-    <value>Data cannot contain embedded null characters. Use the binary editor for raw data.</value>
-  </data>
-  <data name="RegistryValueInspectorByteSelectionOutsideValue" xml:space="preserve">
-    <value>The byte selection is outside the value.</value>
-  </data>
-  <data name="RegistryValueInspectorInterpretAtMost65536" xml:space="preserve">
-    <value>Interpret at most 65,536 bytes at a time.</value>
-  </data>
-  <data name="RegistryValueInspectorTimestampFormatRequiresExactly8" xml:space="preserve">
-    <value>This timestamp format requires exactly 8 bytes.</value>
-  </data>
-  <data name="RegistryValueMultiStringDataCannotContain" xml:space="preserve">
-    <value>Multi-string data cannot contain empty lines.</value>
-  </data>
-  <data name="RegistryValueREGMULTISZContainsData" xml:space="preserve">
-    <value>REG_MULTI_SZ contains data after an empty item.</value>
-  </data>
-  <data name="RegistryValueREGMULTISZMissingIts" xml:space="preserve">
-    <value>REG_MULTI_SZ is missing its final double NUL.</value>
-  </data>
-  <data name="RegistryValueValueHasNonstandardSizeUse" xml:space="preserve">
-    <value>This value has a nonstandard size. Use Modify binary data to preserve it.</value>
-  </data>
-  <data name="RegistryViewComment" xml:space="preserve">
-    <value>Registry view {0}-bit</value>
-    <comment>Single-line comment in a generated registry proposal. {0} = 32 or 64.</comment>
-  </data>
-  <data name="RegistryWatcherLiveWatchSupportsLocalRegistry" xml:space="preserve">
-    <value>Live watch supports local registry keys only.</value>
-  </data>
-  <data name="RegistryWatcherWatchedKeyWasDeletedWatch" xml:space="preserve">
-    <value>The watched key was deleted. The watch has stopped; start a new watch if it is recreated.</value>
-  </data>
-  <data name="RegistryWorkspaceWorkspaceNeedsNameBetween1" xml:space="preserve">
-    <value>A workspace needs a name and between 1 and 64 registry tabs, searches, or watches.</value>
-  </data>
-  <data name="RenameKey" xml:space="preserve">
-    <value>Rename key</value>
-  </data>
-  <data name="RenameValue" xml:space="preserve">
-    <value>Rename value</value>
-  </data>
-  <data name="ReportUnavailable" xml:space="preserve">
-    <value>[Unavailable: {0}]</value>
-    <comment>{0} = error message.</comment>
-  </data>
-  <data name="ResolveTheFileErrorsBeforeImporting" xml:space="preserve">
-    <value>Resolve the file errors before importing.</value>
-  </data>
-  <data name="RestartWindows" xml:space="preserve">
-    <value>Restart Windows</value>
-  </data>
-  <data name="RestartWindowsExplorer" xml:space="preserve">
-    <value>Restart Windows Explorer</value>
-  </data>
-  <data name="RootHivesCannotBeDeleted" xml:space="preserve">
-    <value>Root hives cannot be deleted.</value>
-  </data>
-  <data name="RootHivesCannotBeRenamed" xml:space="preserve">
-    <value>Root hives cannot be renamed.</value>
-  </data>
-  <data name="SearchQueryTextActivityFilterChooseMatchNames" xml:space="preserve">
-    <value>With an activity filter, choose match:names, match:data, or match:names,data.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="SearchQueryTextChooseFieldsFromMatchKeys" xml:space="preserve">
-    <value>Choose fields from match:keys,names,data,notes. Use commas without spaces.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="SearchQueryTextEnterPositiveTimeWindowHours" xml:space="preserve">
-    <value>Enter a positive time window in hours or days, such as 12h or 7d.</value>
-  </data>
-  <data name="SearchQueryTextUseActivityEditedActivityInspected" xml:space="preserve">
-    <value>Use activity:edited, activity:inspected, or activity:either.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="SearchQueryTextUseOneActivityTimeWindow" xml:space="preserve">
-    <value>Use one activity time window per search.</value>
-  </data>
-  <data name="SearchQueryTextUseOneKeyLastModified" xml:space="preserve">
-    <value>Use one Key last modified filter per search.</value>
-  </data>
-  <data name="SearchQueryTextUseOneMatchFieldList" xml:space="preserve">
-    <value>Use one match: field list per search.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="SearchQueryTextUseWithinActivityFilterExample" xml:space="preserve">
-    <value>Use within: with an activity filter, for example activity:edited within:7d.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="SearchQueryTextUseYYYYMMDDDates" xml:space="preserve">
-    <value>Use YYYY-MM-DD dates, for example modified:2026-11-01..2026-11-22.</value>
-    <comment>Keep command, path and file syntax unchanged.</comment>
-  </data>
-  <data name="SelectAJournalEntryToArchive" xml:space="preserve">
-    <value>Select a journal entry to archive.</value>
-  </data>
-  <data name="SelectALocalRegistryKey" xml:space="preserve">
-    <value>Select a local registry key.</value>
-  </data>
-  <data name="SelectChangesToCopy" xml:space="preserve">
-    <value>Select changes to copy.</value>
-  </data>
-  <data name="SelectDifferencesToExport" xml:space="preserve">
-    <value>Select differences to export.</value>
-  </data>
-  <data name="SetValue" xml:space="preserve">
-    <value>Set value</value>
-  </data>
-  <data name="SignOut" xml:space="preserve">
-    <value>Sign out</value>
-  </data>
-  <data name="SubkeysOnly" xml:space="preserve">
-    <value>Subkeys only</value>
-  </data>
-  <data name="TakeOwnership" xml:space="preserve">
-    <value>Take ownership</value>
-  </data>
-  <data name="TheChangeJournalIsUnavailable" xml:space="preserve">
-    <value>The change journal is unavailable.</value>
-  </data>
-  <data name="TheComputerNameIsNotValid" xml:space="preserve">
+  <data name="RegistryLocation_InvalidComputer" xml:space="preserve">
     <value>The computer name is not valid.</value>
+    <comment>Registry address validation. The computer name in a remote registry path is invalid.</comment>
   </data>
-  <data name="TheDefaultValueCannotBeRenamed" xml:space="preserve">
-    <value>The default value cannot be renamed.</value>
+  <data name="RegistryLocation_InvalidKeyName" xml:space="preserve">
+    <value>A key name must contain 1 to 255 characters and cannot contain a backslash or a null character.</value>
+    <comment>Validation of one registry key name segment. The length limit applies to that name only.</comment>
   </data>
-  <data name="TheProposedValueIsTooLarge" xml:space="preserve">
-    <value>The proposed value is too large.</value>
-  </data>
-  <data name="TheRegistryFileIsEmpty" xml:space="preserve">
-    <value>The registry file is empty.</value>
-  </data>
-  <data name="TheRegistryKeyNoLongerExists" xml:space="preserve">
-    <value>The registry key no longer exists.</value>
-  </data>
-  <data name="TheRegistryPathIsNotValid" xml:space="preserve">
+  <data name="RegistryLocation_InvalidPath" xml:space="preserve">
     <value>The registry path is not valid.</value>
+    <comment>The subkey path contains a NUL character or consecutive backslashes.</comment>
   </data>
-  <data name="TheSnapshotHasNoRootKey" xml:space="preserve">
-    <value>The snapshot has no root key.</value>
+  <data name="RegistryLocation_MissingClosingBracket" xml:space="preserve">
+    <value>A key heading in a .reg file must end with ].</value>
+    <comment>A key path copied from a .reg file appears in square brackets. Keep the literal .reg extension and closing bracket ]. This is a key section heading, separate from the file's version header.</comment>
   </data>
-  <data name="TheSnapshotIsEmpty" xml:space="preserve">
-    <value>The snapshot is empty.</value>
+  <data name="RegistryLocation_UnsupportedRemoteHive" xml:space="preserve">
+    <value>Remote connections support HKEY_LOCAL_MACHINE and HKEY_USERS.</value>
+    <comment>Supported remote registry roots. Keep the HKEY identifiers unchanged.</comment>
   </data>
-  <data name="TheSnapshotMetadataIsInvalid" xml:space="preserve">
-    <value>The snapshot metadata is invalid.</value>
+  <data name="RegistryProposal_ApplyOutcomeMismatch" xml:space="preserve">
+    <value>The apply outcome does not match the proposal.</value>
+    <comment>A proposal's reported outcome conflicts with the expected change count, journal reference or a result already recorded. Apply means carrying out the proposed registry edits.</comment>
   </data>
-  <data name="TheSourceContainsANullCharacter" xml:space="preserve">
-    <value>The source contains a null character.</value>
+  <data name="RegistryProposal_ChangedBeforeRename" xml:space="preserve">
+    <value>The key was not renamed because the value {0} in {1} changed.</value>
+    <comment>A value changed again after the proposal edited it. The conflict prevented the key rename. Earlier edits may already have taken effect. {0} is the value display name and {1} is the key path.</comment>
   </data>
-  <data name="ThisEditWasAlreadyReverted" xml:space="preserve">
-    <value>This edit was already reverted.</value>
+  <data name="RegistryProposal_ChangedSinceRead" xml:space="preserve">
+    <value>{0} in {1} changed since the agent read it.</value>
+    <comment>Conflict while applying an agent proposal. {0} is the display name of the value previously read and {1} is the path of its containing key. The data may have changed.</comment>
   </data>
-  <data name="ThisKeyAndSubkeys" xml:space="preserve">
-    <value>This key and subkeys</value>
+  <data name="RegistryProposal_ContainsLink" xml:space="preserve">
+    <value>{0} contains a registry link. Open the destination key to request a new proposal.</value>
+    <comment>{0} is a registry path containing a symbolic link. A new proposal must target the actual destination key.</comment>
   </data>
-  <data name="ThisKeyOnly" xml:space="preserve">
-    <value>This key only</value>
+  <data name="RegistryProposal_DuplicateTarget" xml:space="preserve">
+    <value>Each edit must reference a different supported value in the selected branch and view.</value>
+    <comment>An agent cannot propose two edits to the same value or target a value outside the selected branch and view.</comment>
   </data>
-  <data name="ThisRegistryReaderSkipsSymbolicLinks" xml:space="preserve">
+  <data name="RegistryProposal_EditLimit" xml:space="preserve">
+    <value>Propose between 1 and {0} value edits.</value>
+    <comment>Agent proposal size limit. {0} is the maximum number of edits to individual registry values.</comment>
+  </data>
+  <data name="RegistryProposal_ExportUnavailable" xml:space="preserve">
+    <value>These edits cannot be represented in a registry file preview.</value>
+    <comment>Registry file preview cannot represent the proposed edits.</comment>
+  </data>
+  <data name="RegistryProposal_InvalidEditCount" xml:space="preserve">
+    <value>The saved proposal has an invalid number of value edits.</value>
+    <comment>The number of individual registry value edits in a saved proposal is invalid. The proposal is the saved object.</comment>
+  </data>
+  <data name="RegistryProposal_InvalidReason" xml:space="preserve">
+    <value>Supply a short reason for the proposal.</value>
+    <comment>The agent must state why it proposes this change.</comment>
+  </data>
+  <data name="RegistryProposal_InvalidRename" xml:space="preserve">
+    <value>Enter a different key name without control or formatting characters.</value>
+    <comment>The proposed key name must differ from the current name. A single control or formatting character anywhere in the name makes it invalid. A conflicting sibling name is reported separately.</comment>
+  </data>
+  <data name="RegistryProposal_KeyAlreadyExists" xml:space="preserve">
+    <value>A key with the proposed name already exists.</value>
+    <comment>The proposed new key name must be distinct from existing sibling names.</comment>
+  </data>
+  <data name="RegistryProposal_KeyOutsideScope" xml:space="preserve">
+    <value>The saved proposal contains a key outside its selected branch.</value>
+    <comment>The saved agent proposal includes a key outside the selected registry subtree.</comment>
+  </data>
+  <data name="RegistryProposal_LocalUserKeyRequired" xml:space="preserve">
+    <value>Select a local key under HKEY_CURRENT_USER.</value>
+    <comment>Restriction on the local key an agent may target. Keep the registry root identifier unchanged.</comment>
+  </data>
+  <data name="RegistryProposal_MissingRenameSource" xml:space="preserve">
+    <value>The saved rename is missing its source key identity.</value>
+    <comment>The saved key rename lacks the information required to identify its original key.</comment>
+  </data>
+  <data name="RegistryProposal_MixedTargetMismatch" xml:space="preserve">
+    <value>Value edits and a key rename must use the same selected key and registry view.</value>
+    <comment>Validation error for a proposal combining value edits and a key rename. Both must target the same selected key in the same registry view (32-bit or 64-bit).</comment>
+  </data>
+  <data name="RegistryProposal_MovedAfterApply" xml:space="preserve">
+    <value>{0} moved after Apply started.</value>
+    <comment>While applying the proposed edits, the key at path {0} moved. If the action is named, use the app's localized Apply command.</comment>
+  </data>
+  <data name="RegistryProposal_NoChanges" xml:space="preserve">
+    <value>The proposed values already match the observed values.</value>
+    <comment>The proposal would leave the registry unchanged because its values already match.</comment>
+  </data>
+  <data name="RegistryProposal_RenameExportUnavailable" xml:space="preserve">
+    <value>Key rename proposals cannot be exported as registry files.</value>
+    <comment>An agent proposal that includes renaming a key cannot be exported as a registry file. Applying the proposal is a separate action.</comment>
+  </data>
+  <data name="RegistryProposal_SavedEditsMismatch" xml:space="preserve">
+    <value>The saved proposal does not match its captured value edits.</value>
+    <comment>The saved proposal cannot be imported, uses a legacy format, contains deleted or empty sections, or has a different number of value edits than recorded.</comment>
+  </data>
+  <data name="RegistryProposal_SavedKeysMismatch" xml:space="preserve">
+    <value>The saved proposal does not match its captured keys and values.</value>
+    <comment>A saved edit fails verification against its captured keys or values. Possible causes include a duplicate target, an unsupported value, a changed name or type, or no change in data.</comment>
+  </data>
+  <data name="RegistryProposal_SourceChangedDuringPreparation" xml:space="preserve">
+    <value>The source key changed while preparing the rename. Try again.</value>
+    <comment>An agent proposal depends on the state of the original key. The app cannot safely assume it is still current.</comment>
+  </data>
+  <data name="RegistryProposal_SourceChangedSinceProposal" xml:space="preserve">
+    <value>The source key changed since the proposal was prepared.</value>
+    <comment>An agent proposal depends on the state of the original key. The app cannot safely assume it is still current.</comment>
+  </data>
+  <data name="RegistryProposal_Title" xml:space="preserve">
+    <value>Registry proposal</value>
+    <comment>Title for a set of registry edits suggested by an agent for the user to review.</comment>
+  </data>
+  <data name="RegistryProposal_UnsupportedTarget" xml:space="preserve">
+    <value>Each edit must reference a supported value returned by read_key.</value>
+    <comment>An edit must target an eligible value returned by read_key. Eligibility depends on its name, type, data size and any anomalies. Preserve the tool name read_key.</comment>
+  </data>
+  <data name="RegistryProposal_ValueTooLarge" xml:space="preserve">
+    <value>The data for the proposed value exceeds the size limit.</value>
+    <comment>The proposed value exceeds the length limit on its input text or encoded data. Size refers to data length. It is independent of numeric magnitude.</comment>
+  </data>
+  <data name="RegistryProposal_VerificationFailed" xml:space="preserve">
+    <value>Registry Editor can't verify whether the key has changed since this proposal was saved.</value>
+    <comment>An agent proposal depends on the state of the original key. The app cannot safely assume it is still current.</comment>
+  </data>
+  <data name="RegistryProposal_VerifyAfterEditFailed" xml:space="preserve">
+    <value>Could not check the key after editing its value.</value>
+    <comment>An agent proposal depends on the state of the original key. The app cannot safely assume it is still current.</comment>
+  </data>
+  <data name="RegistryProposal_VerifyLastWriteFailed" xml:space="preserve">
+    <value>Could not check the key's last write time.</value>
+    <comment>An agent proposal depends on the state of the original key. The app cannot safely assume it is still current.</comment>
+  </data>
+  <data name="RegistryProposal_ViewComment" xml:space="preserve">
+    <value>Registry view {0}-bit</value>
+    <comment>Single-line comment in an exported registry proposal. {0} is 32 or 64 and identifies the registry view. Do not insert line breaks.</comment>
+  </data>
+  <data name="RegistryReader_LocalOnly" xml:space="preserve">
+    <value>This registry reader allows only local read access.</value>
+    <comment>Restricted reader diagnostic. Local means on this computer. Links are registry symbolic links.</comment>
+  </data>
+  <data name="RegistryReader_LocalWithoutLinks" xml:space="preserve">
+    <value>This registry reader allows only local reads without following links.</value>
+    <comment>Restricted reader diagnostic. Local means on this computer. Links are registry symbolic links.</comment>
+  </data>
+  <data name="RegistryReader_SkipsLinks" xml:space="preserve">
     <value>This registry reader skips symbolic links.</value>
+    <comment>Diagnostic from the restricted registry reader when it encounters a registry symbolic link. Limit the statement to this reader.</comment>
   </data>
-  <data name="TypeChanged" xml:space="preserve">
-    <value>Type changed</value>
+  <data name="RegistryReport_NoValues" xml:space="preserve">
+    <value>(No values)</value>
+    <comment>Empty section in a registry report for a key without any values.</comment>
   </data>
-  <data name="UnexpectedContentAfterTheString" xml:space="preserve">
-    <value>Unexpected content after the string.</value>
+  <data name="RegistryReport_Unavailable" xml:space="preserve">
+    <value>[Unavailable: {0}]</value>
+    <comment>Inline note in a registry report. {0} explains why the data could not be read. Keep the brackets.</comment>
   </data>
-  <data name="UnfinishedHexadecimalContinuation" xml:space="preserve">
-    <value>Unfinished hexadecimal continuation.</value>
+  <data name="RegistryScript_LosslessBatchUnavailable" xml:space="preserve">
+    <value>This reg.exe batch script cannot preserve these bytes, names, or types. Use “Copy PowerShell script” to preserve the raw bytes and all value types.</value>
+    <comment>Data loss warning for batch export. Keep reg.exe and quote the exact localized label of the App command ScriptCommand_CopyPowerShell. It copies script text to the clipboard.</comment>
   </data>
-  <data name="UnknownLaunchOption" xml:space="preserve">
-    <value>Unknown option: {0}. Use a registry path or regedit2:// link, optionally followed by --32.</value>
-    <comment>{0} = argument. Keep command, path and file syntax unchanged.</comment>
+  <data name="RegistryScript_SelectChanges" xml:space="preserve">
+    <value>Select changes to copy.</value>
+    <comment>The selection is empty. Choose at least one registry difference to include in a script copied to the clipboard.</comment>
   </data>
-  <data name="UnknownSearchValueType" xml:space="preserve">
-    <value>Unknown value type: {0}. Use REG_SZ, REG_DWORD, or a numeric type code; separate types with commas.</value>
-    <comment>{0} = part.</comment>
+  <data name="RegistrySelection_LocalKeyRequired" xml:space="preserve">
+    <value>Select a local registry key.</value>
+    <comment>Choose a local registry key. This validation is used both when generating a PowerShell command and when reading a key for an agent proposal.</comment>
   </data>
-  <data name="UnknownValueType" xml:space="preserve">
+  <data name="RegistryUtility_StartFailed" xml:space="preserve">
+    <value>Could not start the Windows registry utility.</value>
+    <comment>Windows could not launch the system registry command-line tool.</comment>
+  </data>
+  <data name="RegistryValue_CannotRenameDefault" xml:space="preserve">
+    <value>The default value cannot be renamed.</value>
+    <comment>The unnamed default registry value has no editable name.</comment>
+  </data>
+  <data name="RegistryValue_ChangedBeforeDelete" xml:space="preserve">
+    <value>The value changed. Refresh before deleting it.</value>
+    <comment>A registry value changed after the app read it. Refresh the displayed registry data before deleting the value. Use the app's Refresh command label.</comment>
+  </data>
+  <data name="RegistryValue_ChangedDuringEdit" xml:space="preserve">
+    <value>The value changed. Refresh and try again.</value>
+    <comment>A registry value changed during the operation. Refresh the displayed registry data before retrying. Use the app's Refresh command label.</comment>
+  </data>
+  <data name="RegistryValue_ConcurrentWrite" xml:space="preserve">
+    <value>This value already exists, has changed, or has been deleted. Refresh the view before editing it.</value>
+    <comment>Write conflict. A new value would use an existing name, or the value being edited changed or disappeared. Refresh reloads the displayed data without modifying the registry.</comment>
+  </data>
+  <data name="RegistryValue_DefaultName" xml:space="preserve">
+    <value>(Default)</value>
+    <comment>Display name for the unnamed registry value in file previews, journal entries and search results. Keep the parentheses. The actual stored name is empty.</comment>
+  </data>
+  <data name="RegistryValue_EmbeddedNul" xml:space="preserve">
+    <value>Data cannot contain embedded null characters. Use the binary editor for raw data.</value>
+    <comment>Malformed string data in a registry value. NUL denotes a zero character. Keep Windows type identifiers unchanged.</comment>
+  </data>
+  <data name="RegistryValue_EmptyMultiStringLine" xml:space="preserve">
+    <value>Multi-string data cannot contain empty lines.</value>
+    <comment>A multi-string registry value stores a list of strings. Empty lines would terminate the list prematurely.</comment>
+  </data>
+  <data name="RegistryValue_InvalidDwordLength" xml:space="preserve">
+    <value>{0} requires 4 bytes. Found {1:N0}.</value>
+    <comment>Malformed registry data. {0} is the registry type and {1:N0} is the actual length in bytes. Preserve the required size of 4 bytes.</comment>
+  </data>
+  <data name="RegistryValue_InvalidName" xml:space="preserve">
+    <value>The value name is too long or contains a null character.</value>
+    <comment>Invalid registry value name. The limit applies specifically to the name.</comment>
+  </data>
+  <data name="RegistryValue_InvalidQwordLength" xml:space="preserve">
+    <value>REG_QWORD requires 8 bytes. Found {0:N0}.</value>
+    <comment>Malformed registry data. REG_QWORD needs exactly 8 bytes. {0:N0} is the number found. Preserve the literal type name and required size.</comment>
+  </data>
+  <data name="RegistryValue_KeepsChanging" xml:space="preserve">
+    <value>The value keeps changing. Refresh and try again.</value>
+    <comment>A registry value changed during the operation. Refresh the displayed registry data before retrying. Use the app's Refresh command label.</comment>
+  </data>
+  <data name="RegistryValue_MissingMultiStringTerminator" xml:space="preserve">
+    <value>REG_MULTI_SZ is missing its final double NUL.</value>
+    <comment>Malformed string data in a registry value. NUL denotes a zero character. Keep Windows type identifiers unchanged.</comment>
+  </data>
+  <data name="RegistryValue_MissingTerminatingNul" xml:space="preserve">
+    <value>{0} is missing its terminating NUL.</value>
+    <comment>Invalid string data. {0} is a Windows registry type name. NUL denotes the required zero character at the end.</comment>
+  </data>
+  <data name="RegistryValue_NameAlreadyExists" xml:space="preserve">
+    <value>A value with this name already exists.</value>
+    <comment>Registry write rejected because this key already contains a value of that name. Match the corresponding error in the registry browser.</comment>
+  </data>
+  <data name="RegistryValue_NameUnchanged" xml:space="preserve">
+    <value>Choose a different value name.</value>
+    <comment>Name validation when a proposed registry value name cannot be used.</comment>
+  </data>
+  <data name="RegistryValue_NonstandardSize" xml:space="preserve">
+    <value>This value has a nonstandard size. Use Modify binary data to preserve it.</value>
+    <comment>A typed editor cannot preserve the stored length. Use the localized command label for Modify binary data.</comment>
+  </data>
+  <data name="RegistryValue_OddByteCount" xml:space="preserve">
+    <value>{0} has an odd byte count ({1:N0}).</value>
+    <comment>A registry string needs a whole number of two-byte units. {0} is the value type and {1:N0} the actual byte count.</comment>
+  </data>
+  <data name="RegistryValue_TrailingMultiStringData" xml:space="preserve">
+    <value>REG_MULTI_SZ contains data after an empty item.</value>
+    <comment>Malformed string data in a registry value. NUL denotes a zero character. Keep Windows type identifiers unchanged.</comment>
+  </data>
+  <data name="RegistryValue_UnknownType" xml:space="preserve">
     <value>Unknown registry value type ({0}).</value>
-    <comment>{0} = numeric type code.</comment>
+    <comment>Unsupported type of stored registry data. {0} identifies the type.</comment>
   </data>
-  <data name="UnsafeJournalDirectory" xml:space="preserve">
-    <value>The administrator journal has unsafe ownership, permissions, or a redirected path. Registry edits require a secure journal. Repair or move the journal using an administrator account; it cannot fall back to the user profile.</value>
+  <data name="RegistryWatch_KeyDeleted" xml:space="preserve">
+    <value>The watched key was deleted. The watch has stopped; start a new watch if it is recreated.</value>
+    <comment>Deleting the monitored key ends the watch. Recreating the key does not restart monitoring.</comment>
   </data>
-  <data name="UnterminatedQuotedString" xml:space="preserve">
-    <value>Unterminated quoted string.</value>
+  <data name="RegistryWatch_LocalOnly" xml:space="preserve">
+    <value>Live watch supports local registry keys only.</value>
+    <comment>Shown when a user tries to monitor a remote registry key. Only keys on this computer support live monitoring.</comment>
   </data>
-  <data name="UseOneActivityFilterPerSearch" xml:space="preserve">
-    <value>Use one activity filter per search.</value>
+  <data name="SavedSearch_MissingRequiredFields" xml:space="preserve">
+    <value>A saved search needs a name, options, and a scope.</value>
+    <comment>Validation when loading, running or saving a saved search. Describe the required fields without assuming which action the user took. The scope must include at least one search root.</comment>
   </data>
-  <data name="Value" xml:space="preserve">
+  <data name="SearchQuery_Anomalies" xml:space="preserve">
+    <value>Anomalies</value>
+    <comment>Display name for the search mode that detects unusual registry entries.</comment>
+  </data>
+  <data name="SearchResult_Data" xml:space="preserve">
+    <value>Data</value>
+    <comment>Search result label identifying the contents of a value as the matching field. Match the Data column heading in the registry list.</comment>
+  </data>
+  <data name="SearchResult_Edited" xml:space="preserve">
+    <value>Edited</value>
+    <comment>Activity search result label for a value the user changed. The separate Inspected label refers to viewing its details.</comment>
+  </data>
+  <data name="SearchResult_EditedAndInspected" xml:space="preserve">
+    <value>Edited and inspected</value>
+    <comment>Search result for a value the user both changed and examined. Use the terms from the separate Edited and Inspected results.</comment>
+  </data>
+  <data name="SearchResult_Inspected" xml:space="preserve">
+    <value>Inspected</value>
+    <comment>Activity search result label for a value the user examined. Match the Inspected filter in the app.</comment>
+  </data>
+  <data name="SearchResult_InspectionHistoryUnavailable" xml:space="preserve">
+    <value>Inspection history is unavailable.</value>
+    <comment>A search cannot use the selected activity filter because its history source could not be read.</comment>
+  </data>
+  <data name="SearchResult_JournalUnavailable" xml:space="preserve">
+    <value>The change journal is unavailable.</value>
+    <comment>A search cannot use the selected activity filter because its history source could not be read.</comment>
+  </data>
+  <data name="SearchResult_KeyAnomaly" xml:space="preserve">
+    <value>Key anomaly</value>
+    <comment>Search result category for an anomaly affecting a registry key. Key identifies the registry object, regardless of severity.</comment>
+  </data>
+  <data name="SearchResult_KeyName" xml:space="preserve">
+    <value>Key name</value>
+    <comment>Label for a registry key name in search results. Also used for keys found by a date filter with no search text. Use the same term as the Key name field.</comment>
+  </data>
+  <data name="SearchResult_KeyNameAndNote" xml:space="preserve">
+    <value>Key name and note</value>
+    <comment>Search hit in both the registry key name and its attached note. Use the same word for note as in SearchResult_KeyNote.</comment>
+  </data>
+  <data name="SearchResult_KeyNote" xml:space="preserve">
+    <value>Key note</value>
+    <comment>Search result label when the text matched a note attached to the key itself. Match the inspector's Key note label.</comment>
+  </data>
+  <data name="SearchResult_MatchWithNote" xml:space="preserve">
+    <value>{0} and note</value>
+    <comment>A registry value matched a note and exactly one other field. {0} is the localized label for either the value name or the value data.</comment>
+  </data>
+  <data name="SearchResult_NotesUnavailable" xml:space="preserve">
+    <value>Notes are unavailable.</value>
+    <comment>Notes could not be read for this search. The message describes availability.</comment>
+  </data>
+  <data name="SearchResult_Value" xml:space="preserve">
     <value>Value</value>
+    <comment>Search result label for a registry value found by filters alone. No individual field matched search text. Match the Value item type in the app.</comment>
   </data>
-  <data name="ValueAdded" xml:space="preserve">
-    <value>Value added</value>
-  </data>
-  <data name="ValueAnomaly" xml:space="preserve">
+  <data name="SearchResult_ValueAnomaly" xml:space="preserve">
     <value>Value anomaly</value>
+    <comment>Search result category for an anomaly affecting a registry value. Pair with SearchResult_KeyAnomaly for a registry key.</comment>
   </data>
-  <data name="ValueName" xml:space="preserve">
+  <data name="SearchResult_ValueName" xml:space="preserve">
     <value>Value name</value>
+    <comment>Search result label when the text matched the name of a value. Match the Value name field in the app.</comment>
   </data>
-  <data name="ValueNameAndData" xml:space="preserve">
+  <data name="SearchResult_ValueNameAndData" xml:space="preserve">
     <value>Value name and data</value>
+    <comment>Result field label. Both the registry value name and its stored data matched.</comment>
   </data>
-  <data name="ValueNameDataAndNote" xml:space="preserve">
+  <data name="SearchResult_ValueNameDataAndNote" xml:space="preserve">
     <value>Value name, data, and note</value>
+    <comment>The query matched all three fields of the result, including the user-written note.</comment>
   </data>
-  <data name="ValueNote" xml:space="preserve">
+  <data name="SearchResult_ValueNote" xml:space="preserve">
     <value>Value note</value>
+    <comment>Search result label when the text matched a note attached to a value. Match the inspector's Value note label.</comment>
   </data>
-  <data name="ValueRemoved" xml:space="preserve">
+  <data name="SearchSyntax_InvalidActivity" xml:space="preserve">
+    <value>Use activity:edited, activity:inspected, or activity:either.</value>
+    <comment>Activity filter syntax help. Keep activity:edited, activity:inspected and activity:either unchanged.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidActivityFields" xml:space="preserve">
+    <value>With an activity filter, choose match:names, match:data, or match:names,data.</value>
+    <comment>Only names and data are valid match fields when filtering by activity. Preserve the literal match: examples.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidDateRange" xml:space="preserve">
+    <value>Use YYYY-MM-DD dates, for example modified:2026-11-01..2026-11-22.</value>
+    <comment>Registry search date syntax. Preserve YYYY-MM-DD and the complete modified: date range example.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidMatchFields" xml:space="preserve">
+    <value>Choose fields from match:keys,names,data,notes. Use commas without spaces.</value>
+    <comment>Registry search field list. Keep the example match:keys,names,data,notes literal, including ASCII commas. Spaces between fields are invalid.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidTimeWindow" xml:space="preserve">
+    <value>Enter a positive whole number of hours or days, such as 12h or 7d.</value>
+    <comment>Activity search duration. Enter a positive integer followed by h for hours or d for days. Keep the literal examples 12h and 7d.</comment>
+  </data>
+  <data name="SearchSyntax_OneActivity" xml:space="preserve">
+    <value>Use only one “activity:” filter per search.</value>
+    <comment>The query parser rejects a second activity filter, even if it has a different value. Keep the literal prefix activity: in English, including the colon.</comment>
+  </data>
+  <data name="SearchSyntax_OneMatchList" xml:space="preserve">
+    <value>Use one match: field list per search.</value>
+    <comment>A query can contain at most one optional field list. Keep the literal prefix match: in the translation.</comment>
+  </data>
+  <data name="SearchSyntax_OneModifiedFilter" xml:space="preserve">
+    <value>Use one Key last modified filter per search.</value>
+    <comment>A query can filter keys by their modification time only once.</comment>
+  </data>
+  <data name="SearchSyntax_OneTimeWindow" xml:space="preserve">
+    <value>Use one activity time window per search.</value>
+    <comment>Duplicate time limit in a search query. Only one look-back duration is allowed.</comment>
+  </data>
+  <data name="SearchSyntax_UnknownValueType" xml:space="preserve">
+    <value>Unknown value type: {0}. Use REG_SZ, REG_DWORD, or a numeric type code. Separate types with commas (,).</value>
+    <comment>Search filter validation. {0} is the unrecognized value type. Preserve REG_SZ and REG_DWORD. The only accepted separator is the ASCII comma (,). Use the same term as SearchFilter_ValueTypesHelp.</comment>
+  </data>
+  <data name="SearchSyntax_WithinRequiresActivity" xml:space="preserve">
+    <value>Use within: with an activity filter, for example activity:edited within:7d.</value>
+    <comment>The literal within: filter requires an activity filter. Preserve the standalone prefix and the exact example activity:edited within:7d. The separate modified: filter does not require activity.</comment>
+  </data>
+  <data name="SearchValidation_ActivityExcludesNotes" xml:space="preserve">
+    <value>To use an activity filter, turn off searching in notes.</value>
+    <comment>Validation for a search that combines an activity filter with note matching, even when value fields are selected. This can occur when loading a saved search. Describe excluding notes without referring to a specific control.</comment>
+  </data>
+  <data name="SearchValidation_ActivityRequiresValueFields" xml:space="preserve">
+    <value>Choose value names or value data to match text in an activity search.</value>
+    <comment>Search validation for an activity filter combined with search text. The user must search value names, value data or both. SearchValidation_ActivityExcludesNotes covers note matching.</comment>
+  </data>
+  <data name="SearchValidation_DateBefore1601" xml:space="preserve">
+    <value>Use dates in 1601 or later for Key last modified.</value>
+    <comment>Search validation for Key last modified. Dates in the year 1601 itself are accepted, as are later dates.</comment>
+  </data>
+  <data name="SearchValidation_InvalidActivityWindow" xml:space="preserve">
+    <value>Choose a valid activity and time window.</value>
+    <comment>Search validation. Choose a valid activity filter. If a duration is provided, an activity must be selected and the duration must be a positive whole number of hours.</comment>
+  </data>
+  <data name="SearchValidation_InvalidAnomalyFilters" xml:space="preserve">
+    <value>Find anomalies uses only the search scope.</value>
+    <comment>In anomaly detection mode only the locations to scan are used.</comment>
+  </data>
+  <data name="SearchValidation_InvalidModifiedPreset" xml:space="preserve">
+    <value>For Key last modified, choose 1h, 24h, 7d, or 30d without specifying a start or end date.</value>
+    <comment>Validation error for Key last modified. The preset is invalid or was combined with a start or end date. Keep the four literal input tokens 1h, 24h, 7d and 30d.</comment>
+  </data>
+  <data name="SearchValidation_LocalBranchRequired" xml:space="preserve">
+    <value>Select a branch on this computer to find keys with embedded NULs.</value>
+    <comment>Embedded NUL detection works on a local registry subtree. Keep NUL as the zero character name.</comment>
+  </data>
+  <data name="SearchValidation_MissingCriteria" xml:space="preserve">
+    <value>Enter search text or choose an activity or key modification date filter. Select the fields to search.</value>
+    <comment>Search validation when criteria or applicable fields are missing. A search without text needs an activity or key modification date filter. Value type alone is insufficient. Search fields include key names, value names, value data and notes. Scope determines which registry locations are searched.</comment>
+  </data>
+  <data name="SearchValidation_MissingModifiedDate" xml:space="preserve">
+    <value>Enter a start or end date for Key last modified.</value>
+    <comment>Search validation for Key last modified. At least one date must be specified. Either boundary can be left blank.</comment>
+  </data>
+  <data name="SearchValidation_ReversedDateRange" xml:space="preserve">
+    <value>The start date must be on or before the end date.</value>
+    <comment>Search validation for Key last modified. Start and end are inclusive, so equal dates are valid.</comment>
+  </data>
+  <data name="SnapshotCapture_SizeLimit" xml:space="preserve">
+    <value>Snapshots are limited to 256 MiB. Capture a smaller branch.</value>
+    <comment>The captured registry subtree is too large to save. Keep the binary size unit MiB.</comment>
+  </data>
+  <data name="SnapshotChange_Absent" xml:space="preserve">
+    <value>Absent</value>
+    <comment>Snapshot comparison state for a missing key or value. Match the Absent label in the app's before and after details.</comment>
+  </data>
+  <data name="SnapshotChange_DataChanged" xml:space="preserve">
+    <value>Data changed</value>
+    <comment>Read-only snapshot comparison status. The value exists in both snapshots with the same type and different data. Use the same grammatical form as SnapshotChange_TypeChanged.</comment>
+  </data>
+  <data name="SnapshotChange_Key" xml:space="preserve">
+    <value>Key</value>
+    <comment>Snapshot item type for a registry key as a whole. Use the same noun as the Key item type in the browser.</comment>
+  </data>
+  <data name="SnapshotChange_KeyAdded" xml:space="preserve">
+    <value>Key added</value>
+    <comment>Snapshot comparison result. The key exists only in the later snapshot. Added describes a difference between two states.</comment>
+  </data>
+  <data name="SnapshotChange_KeyExists" xml:space="preserve">
+    <value>Key exists</value>
+    <comment>Snapshot state for a key present at the time of capture. Its presence alone does not imply it was newly created.</comment>
+  </data>
+  <data name="SnapshotChange_KeyPlaceholder" xml:space="preserve">
+    <value>(Key)</value>
+    <comment>Snapshot comparison placeholder for a change to the whole key in place of a value name. Keep the parentheses and match the file preview.</comment>
+  </data>
+  <data name="SnapshotChange_KeyRemoved" xml:space="preserve">
+    <value>Key removed</value>
+    <comment>Snapshot comparison result. A registry key that existed in the first snapshot is absent in the second. Pair with SnapshotChange_KeyAdded.</comment>
+  </data>
+  <data name="SnapshotChange_TypeChanged" xml:space="preserve">
+    <value>Type changed</value>
+    <comment>Snapshot comparison result. An existing registry value changed type. SnapshotChange_DataChanged describes changed data with the same type.</comment>
+  </data>
+  <data name="SnapshotChange_ValueAdded" xml:space="preserve">
+    <value>Value added</value>
+    <comment>Snapshot comparison result. A registry value appears in the later snapshot and was absent in the earlier one.</comment>
+  </data>
+  <data name="SnapshotChange_ValueRemoved" xml:space="preserve">
     <value>Value removed</value>
+    <comment>Snapshot comparison result. A registry value that existed in the first snapshot is absent in the second. Pair with SnapshotChange_ValueAdded.</comment>
   </data>
-  <data name="VirtualStoreCopy" xml:space="preserve">
-    <value>VirtualStore copy for {0}.</value>
-    <comment>{0} = source registry address.</comment>
+  <data name="SnapshotComparison_LocationMismatch" xml:space="preserve">
+    <value>Compare snapshots of the same branch, computer, and registry view.</value>
+    <comment>Two snapshots can be compared only if their hive, branch, computer and registry view match. The view selects 32-bit or 64-bit registry data.</comment>
   </data>
-  <data name="WorkspacesSupportLocalWatchesOnly" xml:space="preserve">
-    <value>Workspaces support local watches only.</value>
+  <data name="SnapshotComparison_SelectionMismatch" xml:space="preserve">
+    <value>The selection belongs to another comparison.</value>
+    <comment>A selected difference is absent from the current comparison's result set. This checks which comparison owns the selection, even if the snapshots refer to the same location.</comment>
+  </data>
+  <data name="SnapshotExport_CannotDeleteRoot" xml:space="preserve">
+    <value>A root hive cannot be deleted.</value>
+    <comment>Export error when a change would delete a root registry hive.</comment>
+  </data>
+  <data name="SnapshotExport_IncompleteKeyDeletion" xml:space="preserve">
+    <value>Select every change under {0} before exporting its deletion. A .reg key deletion removes the entire subtree.</value>
+    <comment>Deleting a key also removes every descendant. {0} is the deleted key path. Keep .reg as the file extension.</comment>
+  </data>
+  <data name="SnapshotExport_SelectDifferences" xml:space="preserve">
+    <value>Select differences to export.</value>
+    <comment>A comparison must have selected differences before an export can be generated.</comment>
+  </data>
+  <data name="SnapshotValidation_DepthExceeded" xml:space="preserve">
+    <value>The snapshot exceeds the maximum registry depth.</value>
+    <comment>A snapshot contains too many levels of nested registry keys.</comment>
+  </data>
+  <data name="SnapshotValidation_Empty" xml:space="preserve">
+    <value>The snapshot is empty.</value>
+    <comment>The snapshot contains no recorded registry information.</comment>
+  </data>
+  <data name="SnapshotValidation_FileTooLarge" xml:space="preserve">
+    <value>This snapshot exceeds the 256 MiB file limit.</value>
+    <comment>A snapshot loaded from disk exceeds the file size limit. Preserve 256 MiB.</comment>
+  </data>
+  <data name="SnapshotValidation_InvalidMetadata" xml:space="preserve">
+    <value>The snapshot metadata is invalid.</value>
+    <comment>The descriptive information stored alongside the captured data could not be validated.</comment>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateKey" xml:space="preserve">
+    <value>A snapshot key entry is missing, incomplete, or duplicated.</value>
+    <comment>Snapshot validation error. A key entry is missing, lacks a path or values collection, or repeats a path already in the snapshot.</comment>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateValue" xml:space="preserve">
+    <value>The snapshot contains an incomplete value entry or a duplicate value name.</value>
+    <comment>Snapshot validation failed because a value record, name or data field is missing, or because the same name occurs twice in one key. An empty name is valid for the default value.</comment>
+  </data>
+  <data name="SnapshotValidation_MissingParent" xml:space="preserve">
+    <value>The snapshot has a key without its parent.</value>
+    <comment>An entry in a saved tree is missing the key immediately above it.</comment>
+  </data>
+  <data name="SnapshotValidation_MissingRoot" xml:space="preserve">
+    <value>The snapshot has no root key.</value>
+    <comment>The starting key of the captured branch is missing from the snapshot.</comment>
+  </data>
+  <data name="SnapshotValidation_UnsupportedVersion" xml:space="preserve">
+    <value>This snapshot format version is not supported.</value>
+    <comment>The app cannot read this version of the saved snapshot format.</comment>
+  </data>
+  <data name="ValueInspector_InvalidGuidLength" xml:space="preserve">
+    <value>A GUID requires exactly 16 bytes.</value>
+    <comment>The value inspector interprets the selected bytes as a GUID. Keep GUID as the Windows identifier type.</comment>
+  </data>
+  <data name="ValueInspector_InvalidTimestampLength" xml:space="preserve">
+    <value>This timestamp format requires exactly 8 bytes.</value>
+    <comment>Validation of a byte range selected for interpretation in the value inspector. Lengths are measured in bytes.</comment>
+  </data>
+  <data name="ValueInspector_SelectionOutOfRange" xml:space="preserve">
+    <value>The byte selection is outside the value.</value>
+    <comment>Validation of a byte range selected for interpretation in the value inspector. Lengths are measured in bytes.</comment>
+  </data>
+  <data name="ValueInspector_SelectionTooLarge" xml:space="preserve">
+    <value>Interpret at most 65,536 bytes at a time.</value>
+    <comment>Validation of a byte range selected for interpretation in the value inspector. Lengths are measured in bytes.</comment>
+  </data>
+  <data name="WorkspaceValidation_InvalidLocation" xml:space="preserve">
+    <value>Invalid saved registry location.</value>
+    <comment>Validation error for a saved registry address. The computer, root, key path or registry view may be invalid. Use a term that covers the entire registry location.</comment>
+  </data>
+  <data name="WorkspaceValidation_InvalidNameOrTabCount" xml:space="preserve">
+    <value>A workspace needs a name and between 1 and 64 registry tabs, searches, or watches.</value>
+    <comment>A saved collection of tabs, searches and watches needs a name and a valid item count. Keep both limits.</comment>
+  </data>
+  <data name="WorkspaceValidation_LocalWatchesOnly" xml:space="preserve">
+    <value>Workspaces can only monitor registry keys and values on this computer.</value>
+    <comment>Workspace validation. The target of a live watch must be a key or value on the local computer. Other workspace items can refer to remote locations.</comment>
+  </data>
+  <data name="WorkspaceValidation_MissingWatch" xml:space="preserve">
+    <value>A saved watch is missing.</value>
+    <comment>Workspace validation. A saved watch is a rule for monitoring changes to a registry key, branch or value. One of the saved watch definitions is missing.</comment>
   </data>
 </root>

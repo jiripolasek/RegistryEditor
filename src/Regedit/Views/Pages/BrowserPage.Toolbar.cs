@@ -134,8 +134,8 @@ public sealed partial class BrowserPage
         foreach (var (command, pin) in this._toolsMenuPins)
         {
             var label = command.IsVisible
-                ? string.Format(AppStrings.UnpinFromToolbarFormat, command.Label)
-                : string.Format(AppStrings.PinToToolbarFormat, command.Label);
+                ? string.Format(AppStrings.Toolbar_UnpinFromToolbarFormat, command.Label)
+                : string.Format(AppStrings.Toolbar_PinToToolbarFormat, command.Label);
             ((FontIcon)pin.Content).Glyph = command.IsVisible ? "\uE77A" : "\uE718";
             AutomationProperties.SetName(pin, label);
             ToolTipService.SetToolTip(pin, label);

@@ -24,7 +24,8 @@ public sealed partial class SettingsPage : Page
 
     internal Button MenuButton => this.GlobalMenuButton;
 
-    private string AppVersion => string.Format(AppStrings.VersionFormat, typeof(SettingsPage).Assembly.GetName().Version?.ToString(3));
+    private string AppVersion =>
+        string.Format(AppStrings.About_VersionFormat, typeof(SettingsPage).Assembly.GetName().Version?.ToString(3));
 
     internal SettingsPage(
         SettingsViewModel viewModel,
@@ -59,57 +60,66 @@ public sealed partial class SettingsPage : Page
             this.CancelDeferredFocus();
         };
         this.AddShortcutGroup(
-            "TabsAndNavigation", AppStrings.TabsAndNavigation, ("OpenTheApplicationMenu", AppStrings.OpenTheApplicationMenu, "Alt+F"),
-            ("OpenSettings", AppStrings.OpenSettings, "Ctrl+,"), ("OpenKeyboardShortcuts", AppStrings.OpenKeyboardShortcuts, "Ctrl+/"),
-            ("OpenHelpAndAbout", AppStrings.OpenHelpAndAbout, "F1"), ("NewTab", AppStrings.NewTab, "Ctrl+T"),
-            ("ReopenClosedTab", AppStrings.ReopenClosedTab, "Ctrl+Shift+T"), ("CloseTab", AppStrings.CloseTab, "Ctrl+W"),
-            ("NextPreviousTab", AppStrings.NextPreviousTab, "Ctrl+Tab / Ctrl+Shift+Tab"),
-            ("FocusTheAddressBar", AppStrings.FocusTheAddressBar, "Ctrl+L / Alt+D"),
-            ("OpenCommandPaletteFromRegistry", AppStrings.SettingsOpenCommandPaletteFromRegistry, "Ctrl+Shift+P"),
-            ("OpenCommandPaletteFromOmnibox", AppStrings.SettingsOpenCommandPaletteFromOmnibox, ">"),
-            ("BackForward", AppStrings.BackForward, "Alt+Left / Alt+Right"),
-            ("BackListSelectParentTree", AppStrings.SettingsBackListSelectParentTree, "Backspace"),
-            ("OpenTheParentKey", AppStrings.OpenTheParentKey, "Alt+Up"),
-            ("SwitchBetweenHKLMAndHKCU", AppStrings.SwitchBetweenHKLMAndHKCU, "Ctrl+Shift+H"),
-            ("SyncTreeToCurrentKey", AppStrings.SyncTreeToCurrentKey, "Alt+Shift+L"),
-            ("RefreshTheCurrentKey", AppStrings.RefreshTheCurrentKey, "F5"),
-            ("CycleThroughVisiblePanes", AppStrings.CycleThroughVisiblePanes, "F6"),
-            ("ShowToolbarKeyHints", AppStrings.ShowToolbarKeyHints, "Alt"));
+            "TabsAndNavigation", AppStrings.Shortcut_TabsAndNavigation,
+            ("OpenTheApplicationMenu", AppStrings.Shortcut_OpenTheApplicationMenu, "Alt+F"),
+            ("OpenSettings", AppStrings.Settings_OpenSettings, "Ctrl+,"),
+            ("OpenKeyboardShortcuts", AppStrings.Settings_OpenKeyboardShortcuts, "Ctrl+/"),
+            ("OpenHelpAndAbout", AppStrings.Settings_OpenHelpAndAbout, "F1"), ("NewTab", AppStrings.TabCommand_NewTab, "Ctrl+T"),
+            ("ReopenClosedTab", AppStrings.TabCommand_ReopenClosedTab, "Ctrl+Shift+T"),
+            ("CloseTab", AppStrings.TabCommand_CloseTab, "Ctrl+W"),
+            ("NextPreviousTab", AppStrings.Shortcut_NextPreviousTab, "Ctrl+Tab / Ctrl+Shift+Tab"),
+            ("FocusTheAddressBar", AppStrings.Shortcut_FocusTheAddressBar, "Ctrl+L / Alt+D"),
+            ("OpenCommandPaletteFromRegistry", AppStrings.Shortcut_RegistryCommandPalette, "Ctrl+Shift+P"),
+            ("OpenCommandPaletteFromOmnibox", AppStrings.Shortcut_OmniboxCommandPalette, ">"),
+            ("BackForward", AppStrings.Shortcut_BackForward, "Alt+Left / Alt+Right"),
+            ("BackListSelectParentTree", AppStrings.Shortcut_BackOrParent, "Backspace"),
+            ("OpenTheParentKey", AppStrings.Shortcut_OpenTheParentKey, "Alt+Up"),
+            ("SwitchBetweenHKLMAndHKCU", AppStrings.Navigation_SwitchBetweenHKLMAndHKCU, "Ctrl+Shift+H"),
+            ("SyncTreeToCurrentKey", AppStrings.RegistryBrowser_SyncTreeToCurrentKey, "Alt+Shift+L"),
+            ("RefreshTheCurrentKey", AppStrings.Shortcut_RefreshTheCurrentKey, "F5"),
+            ("CycleThroughVisiblePanes", AppStrings.Shortcut_CycleThroughVisiblePanes, "F6"),
+            ("ShowToolbarKeyHints", AppStrings.Settings_ShowToolbarKeyHints, "Alt"));
         this.AddShortcutGroup(
-            "SearchAndFiltering", AppStrings.SearchAndFiltering, ("SearchTheRegistry", AppStrings.SearchTheRegistry, "Ctrl+F"),
-            ("SearchKeyboard", AppStrings.SettingsSearchKeyboard, "Ctrl+F"),
-            ("OpenAdvancedSearch", AppStrings.OpenAdvancedSearch, "Ctrl+Shift+F"),
-            ("SearchFromTheOmnibox", AppStrings.SearchFromTheOmnibox, "?"), ("FindTheNextMatch", AppStrings.FindTheNextMatch, "F3"),
-            ("FilterTheCurrentKey", AppStrings.FilterTheCurrentKey, "Ctrl+Alt+F"),
-            ("FilterByTypingRegistryList", AppStrings.SettingsFilterByTypingRegistryList, AppStrings.StartTyping));
+            "SearchAndFiltering", AppStrings.Shortcut_SearchAndFiltering,
+            ("SearchTheRegistry", AppStrings.Shortcut_SearchTheRegistry, "Ctrl+F"),
+            ("SearchKeyboard", AppStrings.SettingsSearch_Keyboard, "Ctrl+F"),
+            ("OpenAdvancedSearch", AppStrings.AddressBar_OpenAdvancedSearch, "Ctrl+Shift+F"),
+            ("SearchFromTheOmnibox", AppStrings.Settings_SearchFromTheOmnibox, "?"),
+            ("FindTheNextMatch", AppStrings.Shortcut_FindTheNextMatch, "F3"),
+            ("FilterTheCurrentKey", AppStrings.RegistryFilter_FilterTheCurrentKey, "Ctrl+Alt+F"),
+            ("FilterByTypingRegistryList", AppStrings.Shortcut_TypeToFilter, AppStrings.Shortcut_StartTyping));
         this.AddShortcutGroup(
-            "SelectionAndEditing", AppStrings.SelectionAndEditing, ("CopyTheKeyPath", AppStrings.CopyTheKeyPath, "Ctrl+Shift+C"),
-            ("UndoRedoTabsLastRegistry", AppStrings.SettingsUndoRedoTabsLastRegistry, "Ctrl+Z / Ctrl+Y"),
-            ("InspectTheSelectedValue", AppStrings.InspectTheSelectedValue, "Ctrl+I"),
-            ("ShowOrCloseTheDetailPanel", AppStrings.ShowOrCloseTheDetailPanel, "Alt+P"),
-            ("OpenNewMenuRegistryList", AppStrings.SettingsOpenNewMenuRegistryList, "Ctrl+N"),
-            ("CopyTheSelectedKeyOrValue", AppStrings.CopyTheSelectedKeyOrValue, "Ctrl+C"),
-            ("PasteKeysOrValues", AppStrings.PasteKeysOrValues, "Ctrl+V"),
-            ("RenameSelectedRegistryItemFavorite", AppStrings.SettingsRenameSelectedRegistryItemFavorite, "F2"),
-            ("DeleteSelectedRegistryItemsRemove", AppStrings.SettingsDeleteSelectedRegistryItemsRemove, "Delete"));
+            "SelectionAndEditing", AppStrings.Shortcut_SelectionAndEditing,
+            ("CopyTheKeyPath", AppStrings.Shortcut_CopyTheKeyPath, "Ctrl+Shift+C"),
+            ("UndoRedoTabsLastRegistry", AppStrings.Shortcut_UndoRedo, "Ctrl+Z / Ctrl+Y"),
+            ("InspectTheSelectedValue", AppStrings.Shortcut_InspectTheSelectedValue, "Ctrl+I"),
+            ("ShowOrCloseTheDetailPanel", AppStrings.Shortcut_ShowOrCloseTheDetailPanel, "Alt+P"),
+            ("OpenNewMenuRegistryList", AppStrings.Shortcut_NewMenu, "Ctrl+N"),
+            ("CopyTheSelectedKeyOrValue", AppStrings.Shortcut_CopyTheSelectedKeyOrValue, "Ctrl+C"),
+            ("PasteKeysOrValues", AppStrings.Shortcut_PasteKeysOrValues, "Ctrl+V"),
+            ("RenameSelectedRegistryItemFavorite", AppStrings.Shortcut_RenameSelection, "F2"),
+            ("DeleteSelectedRegistryItemsRemove", AppStrings.Shortcut_DeleteSelection, "Delete"));
         this.AddShortcutGroup(
-            "ToolsAndFavorites", AppStrings.ToolsAndFavorites, ("OpenCloseTheRightSidebar", AppStrings.OpenCloseTheRightSidebar, "F9"),
-            ("OpenCloseTheBottomPanel", AppStrings.OpenCloseTheBottomPanel, "Ctrl+J"),
-            ("ShowOrHideTheFavoritesBar", AppStrings.ShowOrHideTheFavoritesBar, "Ctrl+Shift+B"),
-            ("OpenFavoritesInTheSidebar", AppStrings.OpenFavoritesInTheSidebar, "Ctrl+Shift+O"),
-            ("OpenAPowerShellTerminal", AppStrings.OpenAPowerShellTerminal, "Ctrl+;"),
-            ("AddRemoveSelectedKeyCurrent", AppStrings.SettingsAddRemoveSelectedKeyCurrent, "Ctrl+D"),
-            ("SaveTheCurrentNoteInNotes", AppStrings.SaveTheCurrentNoteInNotes, "Ctrl+S"));
+            "ToolsAndFavorites", AppStrings.Shortcut_ToolsAndFavorites,
+            ("OpenCloseTheRightSidebar", AppStrings.Shortcut_OpenCloseTheRightSidebar, "F9"),
+            ("OpenCloseTheBottomPanel", AppStrings.Shortcut_OpenCloseTheBottomPanel, "Ctrl+J"),
+            ("ShowOrHideTheFavoritesBar", AppStrings.Shortcut_ShowOrHideTheFavoritesBar, "Ctrl+Shift+B"),
+            ("OpenFavoritesInTheSidebar", AppStrings.Favorites_OpenFavoritesInTheSidebar, "Ctrl+Shift+O"),
+            ("OpenAPowerShellTerminal", AppStrings.Terminal_OpenAPowerShellTerminal, "Ctrl+;"),
+            ("AddRemoveSelectedKeyCurrent", AppStrings.Shortcut_ToggleFavorite, "Ctrl+D"),
+            ("SaveTheCurrentNoteInNotes", AppStrings.NoteCommand_SaveTheCurrentNoteInNotes, "Ctrl+S"));
         this.AddShortcutGroup(
-            "RegistryFileEditor", AppStrings.RegistryFileEditor, ("OpenTheFileMenu", AppStrings.OpenTheFileMenu, "Alt+F"),
-            ("OpenSaveARegistryFile", AppStrings.OpenSaveARegistryFile, "Ctrl+O / Ctrl+S"), ("SaveAs", AppStrings.SaveAs, "Ctrl+Shift+S"),
-            ("EditorSplitPreviewAllChanges", AppStrings.EditorSplitPreviewAllChanges, "Alt+1 / Alt+2 / Alt+3 / Alt+4"),
-            ("OpenEditorSettings", AppStrings.OpenEditorSettings, "Ctrl+,"),
-            ("CloseThePreviewWindow", AppStrings.CloseThePreviewWindow, "Ctrl+W / Alt+F4"));
+            "RegistryFileEditor", AppStrings.Settings_RegistryFileEditor, ("OpenTheFileMenu", AppStrings.Shortcut_OpenTheFileMenu, "Alt+F"),
+            ("OpenSaveARegistryFile", AppStrings.Shortcut_OpenSaveARegistryFile, "Ctrl+O / Ctrl+S"),
+            ("SaveAs", AppStrings.Shortcut_SaveAs, "Ctrl+Shift+S"),
+            ("EditorSplitPreviewAllChanges", AppStrings.RegistryFileLayout_EditorSplitPreviewAllChanges, "Alt+1 / Alt+2 / Alt+3 / Alt+4"),
+            ("OpenEditorSettings", AppStrings.RegistryFileEditor_OpenEditorSettings, "Ctrl+,"),
+            ("CloseThePreviewWindow", AppStrings.Shortcut_ClosePreviewWindow, "Ctrl+W / Alt+F4"));
         this.AddShortcutGroup(
-            "MouseActions", AppStrings.MouseActions, ("BackForward", AppStrings.BackForward, AppStrings.MouseBackForwardButtons),
-            ("OpenLocationBackgroundTab", AppStrings.SettingsOpenLocationBackgroundTab, AppStrings.MiddleClickTheLocation),
-            ("CloseATab", AppStrings.CloseATab, AppStrings.MiddleClickTheTab));
+            "MouseActions", AppStrings.Shortcut_MouseActions,
+            ("BackForward", AppStrings.Shortcut_BackForward, AppStrings.Shortcut_MouseBackForwardButtons),
+            ("OpenLocationBackgroundTab", AppStrings.Shortcut_OpenBackgroundTab, AppStrings.Shortcut_MiddleClickTheLocation),
+            ("CloseATab", AppStrings.Shortcut_CloseATab, AppStrings.Shortcut_MiddleClickTheTab));
     }
 
     internal void StopTrackingBindings()

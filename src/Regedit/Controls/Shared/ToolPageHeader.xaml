@@ -40,9 +40,9 @@
                 x:Name="GlobalMenuButton"
                 AccessKey="F"
                 AutomationProperties.AcceleratorKey="Alt+F"
-                AutomationProperties.Name="{loc:Localize Key=ApplicationMenu}"
+                AutomationProperties.Name="{loc:Localize Key=Shell_ApplicationMenu}"
                 Style="{StaticResource NavigationButton}"
-                ToolTipService.ToolTip="{loc:Localize Key=ApplicationMenuAltF}">
+                ToolTipService.ToolTip="{loc:Localize Key=Shell_ApplicationMenuAltF}">
                 <FontIcon FontSize="16" Glyph="&#xE700;" />
             </Button>
         </StackPanel>

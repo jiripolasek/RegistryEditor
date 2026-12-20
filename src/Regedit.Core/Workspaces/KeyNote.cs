@@ -51,7 +51,7 @@ public sealed record KeyNote(RegistryLocation Location, string Text)
 
         if (this.MatchRule is { } rule && (this.ValueName is null || rule.ByteLength is < 0))
         {
-            throw new ArgumentException(CoreStrings.KeyNoteMatchingNoteRequiresValueName);
+            throw new ArgumentException(CoreStrings.NoteRule_InvalidMatch);
         }
     }
 }
@@ -62,6 +62,6 @@ public sealed record ValueNoteRule(RegistryValueType? Type, int? ByteLength)
     public string Describe()
     {
         return (this.Type is { } type ? " · " + RegistryValue.FormatType(type) : string.Empty)
-               + (this.ByteLength is { } length ? string.Format(CoreStrings.ByteCountSuffix, length) : string.Empty);
+               + (this.ByteLength is { } length ? string.Format(CoreStrings.NoteRule_ByteCountSuffix, length) : string.Empty);
     }
 }

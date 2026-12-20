@@ -27,7 +27,7 @@ internal static partial class RegistryNative
         var status = NtQueryKey(key, keyFlagsInformation, information, information.Length, out var length);
         if (status != 0 || length != information.Length)
         {
-            throw new IOException(string.Format(CoreStrings.CannotVerifyKeyType, status));
+            throw new IOException(string.Format(CoreStrings.RegistryKey_VerifyTypeFailed, status));
         }
 
         // KEY_FLAGS_INFORMATION stores KeyFlags after UserFlags.

@@ -26,6 +26,6 @@ internal static class ResultText
 
     internal static string BytesCopied(RegistryValue value)
     {
-        return string.Format(AppStrings.CopiedHexBytes, value.Data.Length);
+        return string.Format(AppStrings.Clipboard_BytesCopiedCount, value.Data.Length);
     }
 }

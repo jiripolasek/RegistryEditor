@@ -25,12 +25,14 @@ public sealed partial class RegistryEditDialog : UserControl
             case RegistryNamePrompt name:
                 var (title, subject, header, primary) = name.Operation switch
                 {
-                    RegistryNameOperation.CreateKey => (AppStrings.NewKey, null, AppStrings.KeyName, AppStrings.Create),
-                    RegistryNameOperation.Rename => (AppStrings.Rename, null, AppStrings.NewName, AppStrings.Rename),
-                    RegistryNameOperation.Paste => (AppStrings.PasteInto, name.PasteDestination, AppStrings.NameOfTheCopy,
-                        AppStrings.Paste),
-                    RegistryNameOperation.DuplicateValue => (AppStrings.DuplicateValue, null, AppStrings.NameOfTheCopy,
-                        AppStrings.Duplicate),
+                    RegistryNameOperation.CreateKey => (AppStrings.RegistryEditDialog_NewKey, null, AppStrings.RegistryField_KeyName,
+                        AppStrings.RegistryEditDialog_Create),
+                    RegistryNameOperation.Rename => (AppStrings.RegistryCommand_Rename, null, AppStrings.RegistryEditDialog_NewName,
+                        AppStrings.RegistryCommand_Rename),
+                    RegistryNameOperation.Paste => (AppStrings.RegistryEditDialog_PasteInto, name.PasteDestination,
+                        AppStrings.ValueEditor_NameOfTheCopy, AppStrings.RegistryCommand_Paste),
+                    RegistryNameOperation.DuplicateValue => (AppStrings.ValueEditor_DuplicateValue, null,
+                        AppStrings.ValueEditor_NameOfTheCopy, AppStrings.ValueEditor_Duplicate),
                     _ => throw new ArgumentOutOfRangeException(nameof(prompt))
                 };
                 this.NameBox.Header = header;
@@ -55,7 +57,7 @@ public sealed partial class RegistryEditDialog : UserControl
                 this.ValueEditorHost.Content = content;
                 this.ValueEditorHost.Visibility = Visibility.Visible;
                 this._layout = new DialogLayout(
-                    editor.Title, this, editor.IsCreating ? AppStrings.Create : AppStrings.Save,
+                    editor.Title, this, editor.IsCreating ? AppStrings.RegistryEditDialog_Create : AppStrings.Dialog_Save,
                     subject: editor.IsCreating ? null : editor.DisplayName, subtitle: editor.TypeName, help: ValueTypeHelp)
                 {
                     OnOpened = content.FocusEditor, Accept = editor.Validate
@@ -73,7 +75,7 @@ public sealed partial class RegistryEditDialog : UserControl
                 this.DeleteMessage.Text = delete.Message;
                 this.DeleteMessage.Visibility = Visibility.Visible;
                 this._layout = new DialogLayout(
-                    delete.Title, this, AppStrings.Delete, defaultButton: ContentDialogButton.Close, warning: true);
+                    delete.Title, this, AppStrings.RegistryCommand_Delete, defaultButton: ContentDialogButton.Close, warning: true);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(prompt));

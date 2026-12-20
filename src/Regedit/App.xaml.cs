@@ -109,7 +109,7 @@ public partial class App : Application
                         using var process
                             = Process.Start(
                                   RegistryLaunch.CreateElevationStartInfo(Environment.ProcessPath!, RegistryLocation.Parse("Computer")))
-                              ?? throw new InvalidOperationException(AppStrings.CouldntOpenAnAdministratorWindow);
+                              ?? throw new InvalidOperationException(AppStrings.WindowAccess_OpenAdminFailed);
                         this.StopServices();
                         this.Exit();
                         return;
@@ -123,7 +123,7 @@ public partial class App : Application
                     catch (Exception ex)
                     {
                         this._logger.LogFailure(LogLevel.Warning, "Launch administrator task", ex);
-                        startupError = string.Format(AppStrings.AdministratorLaunchError, ex.Message);
+                        startupError = string.Format(AppStrings.WindowAccess_LaunchError, ex.Message);
                         location = RegistryLocation.Parse("Computer");
                     }
                 }
@@ -153,7 +153,7 @@ public partial class App : Application
             catch (Exception ex)
             {
                 this._logger.LogFailure(LogLevel.Warning, "Register protocol", ex);
-                startupError = string.Format(AppStrings.ProtocolRegistrationError, startupError, ex.Message).Trim();
+                startupError = string.Format(AppStrings.WindowAccess_ProtocolRegistrationError, startupError, ex.Message).Trim();
             }
 #endif
 

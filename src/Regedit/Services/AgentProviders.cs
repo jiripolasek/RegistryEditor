@@ -54,12 +54,12 @@ internal sealed record AgentProviderInfo(
 {
     internal static AgentProviderInfo[] All { get; } =
     [
-        new(AgentProvider.Copilot, "GitHub Copilot", "copilot", AppStrings.AgentProvidersInstallGitHubCopilotCLIRun),
+        new(AgentProvider.Copilot, "GitHub Copilot", "copilot", AppStrings.AgentSetup_InstallCopilot),
         new(
-            AgentProvider.Codex, "Codex", "codex-acp", AppStrings.AgentProvidersInstallCodexSignSetPath, "read-only", "codex",
+            AgentProvider.Codex, "Codex", "codex-acp", AppStrings.AgentSetup_InstallCodex, "read-only", "codex",
             "@agentclientprotocol/codex-acp@1.1.13"),
         new(
-            AgentProvider.Claude, "Claude Code", "claude-agent-acp", AppStrings.AgentProvidersInstallClaudeCodeSignSet, "plan", "claude",
+            AgentProvider.Claude, "Claude Code", "claude-agent-acp", AppStrings.AgentSetup_InstallClaudeCode, "plan", "claude",
             "@agentclientprotocol/claude-agent-acp@0.65.0")
     ];
 
@@ -71,7 +71,7 @@ internal sealed record AgentProviderInfo(
 
     internal static AgentProviderInfo Custom(Guid id, string? name = null) =>
         new(
-            AgentProvider.Custom, name ?? AppStrings.CustomAgent, string.Empty, AppStrings.AgentProvidersConfigureACPAgentSettingsAgents,
+            AgentProvider.Custom, name ?? AppStrings.AgentSettings_CustomAgent, string.Empty, AppStrings.AgentSetup_ConfigureAcp,
             CustomId: id);
 
     internal bool IsSameAgent(AgentProviderInfo other) => this.Id == other.Id && this.CustomId == other.CustomId;
@@ -89,7 +89,7 @@ internal sealed record AgentProviderInfo(
             || uri.Query.Length > 0
             || uri.Fragment.Length > 0)
         {
-            throw new ArgumentException(AppStrings.AgentProvidersEnterHTTPSAPIBaseURL);
+            throw new ArgumentException(AppStrings.AgentSetup_HttpsBaseUrlRequired);
         }
 
         return uri;
@@ -100,12 +100,12 @@ internal sealed record AgentProviderInfo(
         _ = this.GetApiEndpoint(byok);
         if (this.Id == AgentProvider.Copilot && (string.IsNullOrWhiteSpace(byok.Model) || byok.Model.Any(char.IsControl)))
         {
-            throw new ArgumentException(AppStrings.AgentProvidersEnterModelIDAPIEndpoint);
+            throw new ArgumentException(AppStrings.AgentSetup_ModelAndEndpointRequired);
         }
 
         if (this.Id == AgentProvider.Claude && !hasKey)
         {
-            throw new ArgumentException(AppStrings.EnterAnAnthropicAPIKey);
+            throw new ArgumentException(AppStrings.AgentSettings_EnterAnAnthropicAPIKey);
         }
     }
 
@@ -117,7 +117,7 @@ internal sealed record AgentProviderInfo(
         {
             return this.IsExecutablePath(configuredPath)
                 ? (configuredPath, false, null)
-                : (null, false, string.Format(AppStrings.AgentExecutableRequired, this.Name));
+                : (null, false, string.Format(AppStrings.AgentTest_ExecutableRequired, this.Name));
         }
 
         if (this.Id == AgentProvider.Custom)
@@ -134,8 +134,8 @@ internal sealed record AgentProviderInfo(
         if (this.NativeCommand is { } native && this.FindCommand(native, searchDirectories) is not null)
         {
             return this.FindCommand("npx", searchDirectories) is { } npx
-                ? (npx, true, string.Format(AppStrings.AgentAdapterDetected, this.Name))
-                : (null, false, string.Format(AppStrings.AgentAdapterNeedsNode, this.Name));
+                ? (npx, true, string.Format(AppStrings.AgentTest_AgentAdapterDetected, this.Name))
+                : (null, false, string.Format(AppStrings.AgentTest_AgentAdapterNeedsNode, this.Name));
         }
 
         return (null, false, this.Setup);
@@ -164,10 +164,10 @@ internal sealed record AgentProviderInfo(
     {
         if (!this.IsExecutablePath(executable))
         {
-            throw new FileNotFoundException(string.Format(AppStrings.ChooseAgentExecutable, this.Name));
+            throw new FileNotFoundException(string.Format(AppStrings.AgentSettings_ChooseAgentExecutable, this.Name));
         }
 
-        var package = useNpx ? this.AdapterPackage ?? throw new InvalidOperationException(AppStrings.ThisProviderHasNoNpmAdapter) : null;
+        var package = useNpx ? this.AdapterPackage ?? throw new InvalidOperationException(AppStrings.AgentSetup_NoNpmAdapter) : null;
         var shim = Path.GetExtension(executable).Equals(".cmd", StringComparison.OrdinalIgnoreCase);
         if (this.Id == AgentProvider.Custom)
         {
@@ -240,12 +240,12 @@ internal sealed record AgentProviderInfo(
     {
         if (string.IsNullOrWhiteSpace(settings.Name) || settings.Name.Any(char.IsControl))
         {
-            throw new ArgumentException(AppStrings.EnterANameForTheAgent);
+            throw new ArgumentException(AppStrings.CustomAgent_EnterANameForTheAgent);
         }
 
         if (settings.Executable is not { } executable || !this.IsExecutablePath(executable))
         {
-            throw new ArgumentException(AppStrings.AgentProvidersEnterFullPathInstalledACP);
+            throw new ArgumentException(AppStrings.AgentSetup_ExecutablePathRequired);
         }
 
         ValidateCustomArguments(executable, settings.Arguments);
@@ -255,12 +255,12 @@ internal sealed record AgentProviderInfo(
     {
         if (arguments?.Any(character => char.IsControl(character) && character != '\t') == true)
         {
-            throw new ArgumentException(AppStrings.AgentProvidersEnterLaunchArgumentsOneLine);
+            throw new ArgumentException(AppStrings.AgentSetup_LaunchArgumentsInvalid);
         }
 
         if (!string.IsNullOrWhiteSpace(arguments) && Path.GetExtension(executable).Equals(".cmd", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(AppStrings.AgentProvidersPassLaunchArgumentsChooseExecutable);
+            throw new ArgumentException(AppStrings.AgentSetup_AdapterArguments);
         }
     }
 

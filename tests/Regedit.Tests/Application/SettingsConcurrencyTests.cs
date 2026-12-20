@@ -188,7 +188,9 @@ internal static class SettingsConcurrencyTests
             File.WriteAllText(changedFile, "a different unreadable update");
             Reject(() => saved.Save(changedFile), check, "Recovery cannot replace a file changed since its load error");
             File.Delete(changedFile);
-            Reject(() => saved.Save(changedFile), check, "A removed settings file requires an explicit reload before saving");
+            Reject(
+                () => saved.Save(changedFile), check, "A removed settings file requires an explicit reload before saving",
+                string.Format(AppStrings.Preferences_Conflict, AppStrings.Preferences_FileRemoved));
 
             var lockFile = Path.Combine(folder, "locked.json");
             saved = AppSettings.Load(lockFile);
@@ -449,15 +451,15 @@ internal static class SettingsConcurrencyTests
         }
     }
 
-    private static void Reject(Action action, Action<bool, string> check, string message)
+    private static void Reject(Action action, Action<bool, string> check, string message, string? expectedMessage = null)
     {
         try
         {
             action();
         }
-        catch (IOException)
+        catch (IOException ex)
         {
-            check(true, message);
+            check(expectedMessage is null || ex.Message == expectedMessage, message);
             return;
         }
 

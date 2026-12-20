@@ -128,7 +128,7 @@ try {
 
     Test-Shell 'Application menu exposes global commands' {
         $menu = Open-Menu
-        foreach ($name in @('New tab', 'Close tab', 'Tools', 'Import registry file…', 'Export entire registry…', 'Network registry', 'Open as administrator', 'Settings', 'Keyboard shortcuts', 'Help and about', 'Close application')) {
+        foreach ($name in @('New tab', 'Close tab', 'Tools', 'Import registry file…', 'Export entire registry…', 'Network registry', 'Open as administrator', 'Settings', 'Keyboard shortcuts', 'Help and about', 'Close window')) {
             if ($menu.items.name -notcontains $name) { throw "Missing global command: $name" }
         }
         if (@($menu.items | Where-Object name -in @('Watch this branch', 'Notes for this key', 'Modify…', 'Delete')).Count) { throw 'Application menu contains registry item actions.' }

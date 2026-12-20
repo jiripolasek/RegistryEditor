@@ -29,7 +29,7 @@ internal sealed class JournalCaptureBudget
     {
         if (bytes < 0 || bytes > this._remaining)
         {
-            throw new IOException(CoreStrings.JournalCaptureLimit);
+            throw new IOException(CoreStrings.JournalStorage_CaptureLimit);
         }
     }
 
@@ -91,7 +91,7 @@ internal sealed class JournalWriteStream : Stream
     {
         if (buffer.Length > this._limit - this._written)
         {
-            throw new IOException(CoreStrings.JournalEntryFileLimit);
+            throw new IOException(CoreStrings.JournalStorage_EntryFileLimit);
         }
 
         this._stream.Write(buffer);

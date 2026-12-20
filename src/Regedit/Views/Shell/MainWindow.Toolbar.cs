@@ -29,58 +29,59 @@ public sealed partial class MainWindow
         this.ToolbarCommands =
         [
             (ToolbarButtons.Favorites,
-                new ToolCommand(AppStrings.Favorites, Symbol.Favorite)
+                new ToolCommand(AppStrings.Tool_Favorites, Symbol.Favorite)
                 {
                     IconSource = new FontIconSource { Glyph = "\uE728", FontSize = 16 },
                     AutomationId = "ToolbarFavorites",
-                    ToolTip = AppStrings.ShowFavorites,
+                    ToolTip = AppStrings.Favorites_ShowFavorites,
                     Command = new RelayCommand(this.ShowFavorites),
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Favorites)
                 }),
             (ToolbarButtons.Notes,
-                new ToolCommand(AppStrings.Notes, Symbol.Edit)
+                new ToolCommand(AppStrings.Tool_Notes, Symbol.Edit)
                 {
-                    IconSource = new FontIconSource
-                    {
-                        FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily), Glyph = "\uF56B"
-                    },
+                    IconSource
+                        = new FontIconSource
+                        {
+                            FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily), Glyph = "\uF56B"
+                        },
                     AutomationId = "ToolbarNotes",
-                    ToolTip = AppStrings.OpenNotesInTheRightSidebar,
+                    ToolTip = AppStrings.Shortcut_OpenNotesInTheRightSidebar,
                     Command = new RelayCommand(() => this.ShowTools(ToolKind.Notes, true)),
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Notes)
                 }),
             (ToolbarButtons.Watches,
-                new ToolCommand(AppStrings.Watches, Symbol.View)
+                new ToolCommand(AppStrings.Tool_Watches, Symbol.View)
                 {
                     IconSource = new FontIconSource { Glyph = "\uE7B3" },
                     AutomationId = "ToolbarWatches",
-                    ToolTip = AppStrings.OpenWatchesInTheBottomPanel,
+                    ToolTip = AppStrings.Shortcut_OpenWatchesInTheBottomPanel,
                     Command = this.ViewModel.OpenToolCommand,
                     CommandParameter = ToolKind.Watches,
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Watches)
                 }),
             (ToolbarButtons.Journal,
-                new ToolCommand(AppStrings.ChangeJournal, Symbol.Clock)
+                new ToolCommand(AppStrings.Tool_ChangeJournal, Symbol.Clock)
                 {
                     AutomationId = "ToolbarJournal",
-                    ToolTip = AppStrings.MainWindowOpenChangeJournalBottomPanel,
+                    ToolTip = AppStrings.Toolbar_JournalTooltip,
                     Command = this.ViewModel.OpenToolCommand,
                     CommandParameter = ToolKind.Journal,
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Journal)
                 }),
             (ToolbarButtons.SavedSearches,
-                new ToolCommand(AppStrings.SavedSearches, Symbol.Find)
+                new ToolCommand(AppStrings.Tool_SavedSearches, Symbol.Find)
                 {
                     AutomationId = "ToolbarSavedSearches",
-                    ToolTip = AppStrings.OpenSavedSearches,
+                    ToolTip = AppStrings.Shortcut_OpenSavedSearches,
                     Command = this.ViewModel.OpenSavedSearchesCommand,
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.SavedSearches)
                 }),
             (ToolbarButtons.Workspaces,
-                new ToolCommand(AppStrings.Workspaces, Symbol.Folder)
+                new ToolCommand(AppStrings.Tool_Workspaces, Symbol.Folder)
                 {
                     AutomationId = "ToolbarWorkspaces",
-                    ToolTip = AppStrings.OpenWorkspaces,
+                    ToolTip = AppStrings.Shortcut_OpenWorkspaces,
                     Command = this.ViewModel.OpenWorkspacesCommand,
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Workspaces)
                 }),
@@ -89,25 +90,25 @@ public sealed partial class MainWindow
                 {
                     IconSourceFactory = static () => ToolRowResources.AgentChatToolIcon,
                     AutomationId = "ToolbarAgentChat",
-                    ToolTip = AppStrings.MainWindowOpenAgentChatRightSidebar,
+                    ToolTip = AppStrings.Toolbar_AgentChatTooltip,
                     Command = new RelayCommand(() => this.ShowTools(ToolKind.Agent, true)),
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.AgentChat)
                 }),
             (ToolbarButtons.Sidebar,
-                new ToolCommand(AppStrings.RightSidebar, Symbol.DockRight)
+                new ToolCommand(AppStrings.Settings_RightSidebar, Symbol.DockRight)
                 {
                     AutomationId = "ToolbarSidebar",
-                    ToolTip = AppStrings.MainWindowShowHideRightSidebarF9,
+                    ToolTip = AppStrings.Toolbar_SidebarTooltip,
                     IsToggle = true,
                     ShortcutText = "F9",
                     Command = new RelayCommand(() => this.ToggleTools()),
                     Attach = control => this.AttachToolbarButton(control, ToolbarButtons.Sidebar)
                 }),
             (ToolbarButtons.BottomPanel,
-                new ToolCommand(AppStrings.BottomPanel, Symbol.DockBottom)
+                new ToolCommand(AppStrings.Settings_BottomPanel, Symbol.DockBottom)
                 {
                     AutomationId = "ToolbarBottomPanel",
-                    ToolTip = AppStrings.MainWindowShowHideBottomPanelCtrl,
+                    ToolTip = AppStrings.Toolbar_BottomPanelTooltip,
                     IsToggle = true,
                     ShortcutText = "Ctrl+J",
                     Command = new RelayCommand(this.ToggleBottomPane),
@@ -125,7 +126,9 @@ public sealed partial class MainWindow
             if (button == ToolbarButtons.Favorites)
             {
                 command.Flyout = this.Settings.OpenFavoritesMenu ? this._favoritesMenu : null;
-                command.ToolTip = this.Settings.OpenFavoritesMenu ? AppStrings.ShowFavoritesMenu : AppStrings.ShowFavorites;
+                command.ToolTip = this.Settings.OpenFavoritesMenu
+                    ? AppStrings.Favorites_ShowFavoritesMenu
+                    : AppStrings.Favorites_ShowFavorites;
             }
             else if (button == ToolbarButtons.AgentChat)
             {
@@ -160,7 +163,7 @@ public sealed partial class MainWindow
             {
                 var usage = new MenuFlyoutItem
                 {
-                    Text = AppStrings.RegistryUsage,
+                    Text = AppStrings.Tool_RegistryUsage,
                     Icon = new FontIcon { Glyph = "\uEB05" },
                     IsEnabled = this.ViewModel.ContextLocation is { IsComputer: false }
                 };
@@ -176,7 +179,7 @@ public sealed partial class MainWindow
                 {
                     var inspections = new MenuFlyoutItem
                     {
-                        Text = AppStrings.RecentlyInspectedEllipsis, Icon = new SymbolIcon(Symbol.Clock)
+                        Text = AppStrings.InspectionHistory_RecentlyInspectedEllipsis, Icon = new SymbolIcon(Symbol.Clock)
                     };
                     inspections.Click += async (_, _) => await this.ShowRecentInspectionsAsync();
                     items.Add(inspections);
@@ -217,7 +220,7 @@ public sealed partial class MainWindow
         }
 
         items.Add(new MenuFlyoutSeparator());
-        var customize = new MenuFlyoutItem { Text = AppStrings.CustomizeToolbarEllipsis, Icon = new SymbolIcon(Symbol.Setting) };
+        var customize = new MenuFlyoutItem { Text = AppStrings.Toolbar_CustomizeToolbarEllipsis, Icon = new SymbolIcon(Symbol.Setting) };
         customize.Click += (_, _) => this.CustomizeToolbar();
         items.Add(customize);
     }
@@ -258,14 +261,14 @@ public sealed partial class MainWindow
     internal MenuFlyout CreateToolbarContextMenu(ToolbarButtons button = ToolbarButtons.None)
     {
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
-        var customize = new MenuFlyoutItem { Text = AppStrings.Customize, Icon = new SymbolIcon(Symbol.Setting) };
+        var customize = new MenuFlyoutItem { Text = AppStrings.Toolbar_Customize, Icon = new SymbolIcon(Symbol.Setting) };
         customize.Click += (_, _) => this.CustomizeToolbar();
         menu.Items.Add(customize);
         if (button != ToolbarButtons.None)
         {
             var hide = new MenuFlyoutItem
             {
-                Text = AppStrings.HideFromToolbar, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) }
+                Text = AppStrings.Toolbar_HideFromToolbar, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) }
             };
             hide.Click += (_, _) =>
             {

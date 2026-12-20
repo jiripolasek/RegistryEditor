@@ -103,9 +103,10 @@ internal sealed record AgentSessionOptions(string ConfigId, string? CurrentId, A
             return null;
         }
 
+        var name = ReadText(choice, "name");
         choice.TryGetProperty("_meta", out var meta);
         return ReadText(meta, "copilotEnablement") is null or "enabled"
-            ? new AgentChoice(id, ReadText(choice, "name") ?? id, ReadText(meta, "copilotUsage"))
+            ? new AgentChoice(id, string.IsNullOrWhiteSpace(name) ? id : name, ReadText(meta, "copilotUsage"))
             : null;
     }
 

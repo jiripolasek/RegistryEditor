@@ -112,7 +112,9 @@ public sealed partial class FavoritesView
         if (preview)
         {
             args.DragUIOverride.Caption
-                = after ? string.Format(AppStrings.MoveAfterFormat, row.Title) : string.Format(AppStrings.MoveBeforeFormat, row.Title);
+                = after
+                    ? string.Format(AppStrings.Favorites_MoveAfterFormat, row.Title)
+                    : string.Format(AppStrings.Favorites_MoveBeforeFormat, row.Title);
         }
 
         return (item, offset);

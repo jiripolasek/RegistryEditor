@@ -30,7 +30,7 @@
                     <TextBlock
                         x:Name="Timestamp"
                         AutomationProperties.AutomationId="ToolDetailsTimestamp"
-                        AutomationProperties.Name="{loc:Localize Key=SelectedItemLocalTimestamp}"
+                        AutomationProperties.Name="{loc:Localize Key=ToolDetails_SelectedItemLocalTimestamp}"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource ToolSelectableTextStyle}"
                         TextWrapping="Wrap" />
@@ -74,18 +74,18 @@
                                         MinHeight="24"
                                         Padding="4,0"
                                         AutomationProperties.AutomationId="InspectBeforeValue"
-                                        AutomationProperties.Name="{loc:Localize Key=InspectFullBeforeValue}"
+                                        AutomationProperties.Name="{loc:Localize Key=ValueComparison_InspectFullBeforeValue}"
                                         Click="InspectBefore_Click"
-                                        Content="{loc:Localize Key=Inspect}"
+                                        Content="{loc:Localize Key=ToolDetails_Inspect}"
                                         Visibility="{x:Bind local:ToolView.ValueVisibility(BeforeValue)}" />
                                     <Button
                                         Grid.Column="2"
                                         MinHeight="24"
                                         Padding="4,0"
                                         AutomationProperties.AutomationId="BeforeValueActions"
-                                        AutomationProperties.Name="{loc:Localize Key=BeforeValueActions}"
+                                        AutomationProperties.Name="{loc:Localize Key=ValueComparison_BeforeValueActions}"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        ToolTipService.ToolTip="{loc:Localize Key=BeforeValueActions}"
+                                        ToolTipService.ToolTip="{loc:Localize Key=ValueComparison_BeforeValueActions}"
                                         Visibility="{x:Bind local:ToolView.ValueVisibility(BeforeValue)}">
                                         <FontIcon FontSize="14" Glyph="&#xE712;" />
                                         <Button.Flyout>
@@ -94,7 +94,7 @@
                                                     AutomationProperties.AutomationId="CopyBeforeValueBytes"
                                                     Click="CopyBeforeBytes_Click"
                                                     Tag="{x:Bind BeforeValue}"
-                                                    Text="{loc:Localize Key=CopyExactBytes}" />
+                                                    Text="{loc:Localize Key=ResultCommand_CopyBytesAsHex}" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                     </Button>
@@ -124,18 +124,18 @@
                                         MinHeight="24"
                                         Padding="4,0"
                                         AutomationProperties.AutomationId="InspectAfterValue"
-                                        AutomationProperties.Name="{loc:Localize Key=InspectFullAfterValue}"
+                                        AutomationProperties.Name="{loc:Localize Key=ValueComparison_InspectFullAfterValue}"
                                         Click="InspectAfter_Click"
-                                        Content="{loc:Localize Key=Inspect}"
+                                        Content="{loc:Localize Key=ToolDetails_Inspect}"
                                         Visibility="{x:Bind local:ToolView.ValueVisibility(AfterValue)}" />
                                     <Button
                                         Grid.Column="2"
                                         MinHeight="24"
                                         Padding="4,0"
                                         AutomationProperties.AutomationId="AfterValueActions"
-                                        AutomationProperties.Name="{loc:Localize Key=AfterValueActions}"
+                                        AutomationProperties.Name="{loc:Localize Key=ValueComparison_AfterValueActions}"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        ToolTipService.ToolTip="{loc:Localize Key=AfterValueActions}"
+                                        ToolTipService.ToolTip="{loc:Localize Key=ValueComparison_AfterValueActions}"
                                         Visibility="{x:Bind local:ToolView.ValueVisibility(AfterValue)}">
                                         <FontIcon FontSize="14" Glyph="&#xE712;" />
                                         <Button.Flyout>
@@ -144,7 +144,7 @@
                                                     AutomationProperties.AutomationId="CopyAfterValueBytes"
                                                     Click="CopyAfterBytes_Click"
                                                     Tag="{x:Bind AfterValue}"
-                                                    Text="{loc:Localize Key=CopyExactBytes}" />
+                                                    Text="{loc:Localize Key=ResultCommand_CopyBytesAsHex}" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                     </Button>
@@ -160,11 +160,11 @@
                                     HorizontalAlignment="Stretch"
                                     AutomationProperties.AutomationId="CompareRawBytes"
                                     Expanding="RawBytes_Expanding"
-                                    Header="{loc:Localize Key=ToolDetailsFirstByteDifference}"
+                                    Header="{loc:Localize Key=ToolDetails_FirstByteDifference}"
                                     Visibility="{x:Bind shared:ToolDetails.RawBytesVisibility(BeforeValue, AfterValue)}">
                                     <TextBlock
                                         AutomationProperties.AutomationId="ByteDifference"
-                                        AutomationProperties.Name="{loc:Localize Key=ToolDetailsFirstByteDifference}"
+                                        AutomationProperties.Name="{loc:Localize Key=ToolDetails_FirstByteDifference}"
                                         FontFamily="Consolas"
                                         Style="{StaticResource ToolSelectableTextStyle}"
                                         TextWrapping="Wrap" />

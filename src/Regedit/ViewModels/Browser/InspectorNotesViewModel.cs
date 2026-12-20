@@ -40,13 +40,14 @@ internal sealed partial class InspectorNotesViewModel(
 
     public bool IsShared => this.Origin is not null;
 
-    public string OriginLabel => this.Origin is { } source ? string.Format(AppStrings.SharedFromFormat, source.Name) : string.Empty;
+    public string OriginLabel =>
+        this.Origin is { } source ? string.Format(AppStrings.InspectorNote_SharedFromFormat, source.Name) : string.Empty;
 
     public string OriginAddress => this.Origin?.Address ?? string.Empty;
 
-    public string EditLabel => this.IsShared ? AppStrings.EditSharedNote : AppStrings.Edit;
+    public string EditLabel => this.IsShared ? AppStrings.InspectorNote_EditSharedNote : AppStrings.InspectorNote_Edit;
 
-    public string EditName => this.IsShared ? AppStrings.EditSharedNote : AppStrings.EditValueNote;
+    public string EditName => this.IsShared ? AppStrings.InspectorNote_EditSharedNote : AppStrings.InspectorNote_EditValueNote;
 
     public string EditId => this.IsShared ? "EditMatchingNote" : "EditValueNote";
 
@@ -57,8 +58,8 @@ internal sealed partial class InspectorNotesViewModel(
     public bool HasValueActions => this.HasMore || this.CanAddValueNote;
 
     public string MoreLabel => this._matches.Length == 2
-        ? AppStrings.InspectorNotes1MoreSharedNote
-        : string.Format(AppStrings.MoreSharedNotes, this._matches.Length - 1);
+        ? AppStrings.InspectorNote_OneMoreSharedNote
+        : string.Format(AppStrings.InspectorNote_MoreSharedNotes, this._matches.Length - 1);
 
     internal IEnumerable<NoteDraft> OtherMatches => this._matches.Skip(1);
 

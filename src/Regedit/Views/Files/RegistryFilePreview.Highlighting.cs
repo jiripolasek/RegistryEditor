@@ -19,7 +19,7 @@ public sealed partial class RegistryFilePreview
         var lexer = CreateLexer("registry");
         if (lexer == 0)
         {
-            throw new InvalidOperationException(AppStrings.WinUIEditsRegistryLexerIsUnavailable);
+            throw new InvalidOperationException(AppStrings.RegistryFileEditor_LexerUnavailable);
         }
 
         // Scintilla owns the lexer after SetILexer and releases it with the document.

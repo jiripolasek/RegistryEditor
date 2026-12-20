@@ -13,7 +13,7 @@ internal static class PowerShellDiscovery
     internal static string? FindPowerShell7(string configuredPath, bool use32Bit, out string? error, out string? version)
     {
         version = null;
-        var width = use32Bit ? AppStrings.View32Bit : AppStrings.View64Bit;
+        var width = use32Bit ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64;
         var custom = !string.IsNullOrWhiteSpace(configuredPath);
         var programFiles = Environment.GetFolderPath(
             use32Bit && Environment.Is64BitOperatingSystem
@@ -29,13 +29,13 @@ internal static class PowerShellDiscovery
 
         if (!Path.IsPathFullyQualified(path) || !string.Equals(Path.GetFileName(path), "pwsh.exe", StringComparison.OrdinalIgnoreCase))
         {
-            error = AppStrings.PowerShellDiscoveryEnterFullPathPwshExe;
+            error = AppStrings.Terminal_ExecutablePathRequired;
             return null;
         }
 
         if (!File.Exists(path))
         {
-            error = custom ? AppStrings.PowerShellDiscoveryConfiguredPwshExeCouldNot : string.Format(AppStrings.PowerShellNotFound, width);
+            error = custom ? AppStrings.Terminal_ConfiguredExecutableMissing : string.Format(AppStrings.Terminal_NotFound, width);
             return null;
         }
 
@@ -47,13 +47,13 @@ internal static class PowerShellDiscovery
             var fileVersion = FileVersionInfo.GetVersionInfo(path);
             if (magic is null || fileVersion.ProductMajorPart != 7)
             {
-                error = AppStrings.PowerShellDiscoverySelectedExecutableNotPowerShell7;
+                error = AppStrings.Terminal_InvalidExecutable;
                 return null;
             }
 
             if ((magic == PEMagic.PE32) != use32Bit)
             {
-                error = string.Format(AppStrings.PowerShellWrongArchitecture, width);
+                error = string.Format(AppStrings.Terminal_WrongArchitecture, width);
                 return null;
             }
 
@@ -62,7 +62,7 @@ internal static class PowerShellDiscovery
         catch (Exception errorReadingFile) when (errorReadingFile is IOException or UnauthorizedAccessException or BadImageFormatException
                                                      or Win32Exception)
         {
-            error = string.Format(AppStrings.CouldNotReadThePowerShellExecutableFormat, errorReadingFile.Message);
+            error = string.Format(AppStrings.Terminal_ReadExecutableFailed, errorReadingFile.Message);
             return null;
         }
 

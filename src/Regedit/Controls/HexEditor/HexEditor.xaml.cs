@@ -426,7 +426,7 @@ public partial class HexEditor : UserControl
 
     private void UpdateStatus()
     {
-        var mode = this._ascii ? AppStrings.ASCII : AppStrings.Hex;
+        var mode = this._ascii ? AppStrings.HexEditor_ASCII : AppStrings.HexEditor_Hex;
         string value;
         try
         {
@@ -456,32 +456,32 @@ public partial class HexEditor : UserControl
         this._automationReadOnly = readOnly;
 
         var status = value.Length == 0
-            ? string.Format(AppStrings.HexEndOfData, mode)
-            : string.Format(AppStrings.HexByteAtOffset, mode, this._buffer.Caret, value);
+            ? string.Format(AppStrings.HexEditor_EndOfData, mode)
+            : string.Format(AppStrings.HexEditor_HexByteAtOffset, mode, this._buffer.Caret, value);
         if (this.SelectionLength > 1)
         {
-            status += string.Format(AppStrings.HexBytesSelected, this.SelectionLength);
+            status += string.Format(AppStrings.HexEditor_HexBytesSelected, this.SelectionLength);
         }
         else if (!this._ascii && !this.IsReadOnly && value.Length > 0)
         {
-            status += this._buffer.LowNibble ? AppStrings.LowDigit : AppStrings.HighDigit;
+            status += this._buffer.LowNibble ? AppStrings.HexEditor_LowDigit : AppStrings.HexEditor_HighDigit;
         }
 
         if (this.IsReadOnly)
         {
-            status += AppStrings.ReadOnly;
+            status += AppStrings.HexEditor_ReadOnly;
         }
         else if (this.Document is not null && !this._buffer.CanResize)
         {
-            status += AppStrings.FixedLength;
+            status += AppStrings.HexEditor_FixedLength;
         }
         else if (value.Length == 0 && this.MaxLength > 0 && this._buffer.Length >= this.MaxLength)
         {
-            status += string.Format(AppStrings.HexMaximumLength, this.MaxLength);
+            status += string.Format(AppStrings.HexEditor_MaximumLength, this.MaxLength);
         }
         else if (this.SelectionLength == 0 && this._buffer.CanWriteByte(this._buffer.Caret))
         {
-            status += AppStrings.TypeToAppend;
+            status += AppStrings.HexEditor_TypeToAppend;
         }
 
         this.ShowStatus(status);

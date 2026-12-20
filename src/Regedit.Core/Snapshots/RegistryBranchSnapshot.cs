@@ -90,7 +90,7 @@ public sealed record RegistryBranchSnapshot(
                 await JsonSerializer.SerializeAsync(stream, this, SnapshotJsonContext.Default.RegistryBranchSnapshot, token);
                 if (stream.Length > MaximumFileBytes)
                 {
-                    throw new IOException(CoreStrings.RegistryBranchSnapshotSnapshotsAreLimited256MiB);
+                    throw new IOException(CoreStrings.SnapshotCapture_SizeLimit);
                 }
             }
 
@@ -111,11 +111,11 @@ public sealed record RegistryBranchSnapshot(
         await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
         if (stream.Length > MaximumFileBytes)
         {
-            throw new IOException(CoreStrings.RegistryBranchSnapshotSnapshotExceeds256MiBFile);
+            throw new IOException(CoreStrings.SnapshotValidation_FileTooLarge);
         }
 
         var snapshot = await JsonSerializer.DeserializeAsync(stream, SnapshotJsonContext.Default.RegistryBranchSnapshot, token)
-                       ?? throw new InvalidDataException(CoreStrings.TheSnapshotIsEmpty);
+                       ?? throw new InvalidDataException(CoreStrings.SnapshotValidation_Empty);
         snapshot.Validate();
         return snapshot;
     }
@@ -124,7 +124,7 @@ public sealed record RegistryBranchSnapshot(
     {
         if (this.Version != CurrentVersion)
         {
-            throw new InvalidDataException(CoreStrings.RegistryBranchSnapshotSnapshotFormatVersionNotSupported);
+            throw new InvalidDataException(CoreStrings.SnapshotValidation_UnsupportedVersion);
         }
 
         if (this.Root is null
@@ -136,7 +136,7 @@ public sealed record RegistryBranchSnapshot(
             || this.Root.View is not (RegistryView.Registry32 or RegistryView.Registry64)
             || !RegistryLocation.Roots.Any(root => root.Hive == this.Root.Hive))
         {
-            throw new InvalidDataException(CoreStrings.TheSnapshotMetadataIsInvalid);
+            throw new InvalidDataException(CoreStrings.SnapshotValidation_InvalidMetadata);
         }
 
         RegistryWorkspace.ValidateLocation(this.Root);
@@ -146,7 +146,7 @@ public sealed record RegistryBranchSnapshot(
         {
             if (key is null || key.Path is null || key.Values is null || !paths.Add(key.Path))
             {
-                throw new InvalidDataException(CoreStrings.RegistryBranchSnapshotSnapshotContainsMissingDuplicateKey);
+                throw new InvalidDataException(CoreStrings.SnapshotValidation_MissingOrDuplicateKey);
             }
 
             ValidatePath(key.Path);
@@ -155,7 +155,7 @@ public sealed record RegistryBranchSnapshot(
             {
                 if (value is null || value.Name is null || value.Data is null || !names.Add(value.Name))
                 {
-                    throw new InvalidDataException(CoreStrings.RegistryBranchSnapshotSnapshotContainsMissingDuplicateValue);
+                    throw new InvalidDataException(CoreStrings.SnapshotValidation_MissingOrDuplicateValue);
                 }
 
                 RegistryService.ValidateValueName(value.Name);
@@ -164,7 +164,7 @@ public sealed record RegistryBranchSnapshot(
 
         if (this.Keys.Length > 0 && !paths.Contains(string.Empty))
         {
-            throw new InvalidDataException(CoreStrings.TheSnapshotHasNoRootKey);
+            throw new InvalidDataException(CoreStrings.SnapshotValidation_MissingRoot);
         }
 
         foreach (var path in paths.Where(path => path.Length > 0))
@@ -172,7 +172,7 @@ public sealed record RegistryBranchSnapshot(
             var parent = path.Contains('\\') ? path[..path.LastIndexOf('\\')] : string.Empty;
             if (!paths.Contains(parent))
             {
-                throw new InvalidDataException(CoreStrings.RegistryBranchSnapshotSnapshotHasKeyWithoutIts);
+                throw new InvalidDataException(CoreStrings.SnapshotValidation_MissingParent);
             }
         }
     }
@@ -187,7 +187,7 @@ public sealed record RegistryBranchSnapshot(
         var segments = path.Split('\\');
         if (segments.Length > 512)
         {
-            throw new InvalidDataException(CoreStrings.RegistryBranchSnapshotSnapshotExceedsMaximumRegistryDepth);
+            throw new InvalidDataException(CoreStrings.SnapshotValidation_DepthExceeded);
         }
 
         foreach (var segment in segments)

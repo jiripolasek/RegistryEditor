@@ -23,12 +23,12 @@ internal sealed partial class SnapshotComparisonViewModel(RegistryComparison com
 
     public string Scope =>
         string.Format(
-            AppStrings.ComparisonTarget, this.Before.Root.Address, this.Before.Computer,
+            AppStrings.SnapshotComparison_ComparisonTarget, this.Before.Root.Address, this.Before.Computer,
             (this.Before.Root.View == RegistryView.Registry32 ? "32" : "64"));
 
     public string Summary =>
         string.Format(
-            AppStrings.SnapshotSummary, this.Comparison.Differences.Count, this.Before.Completed.ToLocalTime(),
+            AppStrings.SnapshotComparison_Summary, this.Comparison.Differences.Count, this.Before.Completed.ToLocalTime(),
             this.Comparison.After.Completed.ToLocalTime());
 
     public bool NoDifferences => this.Comparison.Differences.Count == 0;
@@ -74,7 +74,7 @@ internal sealed partial class SnapshotComparisonViewModel(RegistryComparison com
             {
                 await Task.Run(() => this.Comparison.ExportAsync(selected, file, token), token);
                 token.ThrowIfCancellationRequested();
-                this.Notice?.Invoke(AppStrings.DifferencesExported, file, NoticeKind.Success);
+                this.Notice?.Invoke(AppStrings.SnapshotExport_DifferencesExported, file, NoticeKind.Success);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -82,7 +82,7 @@ internal sealed partial class SnapshotComparisonViewModel(RegistryComparison com
         }
         catch (Exception ex)
         {
-            this.Notice?.Invoke(AppStrings.CouldNotExport, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.SnapshotExport_Failed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -104,11 +104,11 @@ internal sealed partial class SnapshotComparisonViewModel(RegistryComparison com
         {
             var selected = this.Comparison.ValidateSelection(this.Selected);
             copy(format(this.Comparison.Differences.Where(selected.Contains).ToArray()));
-            this.Notice?.Invoke(AppStrings.ScriptCopied, AppStrings.SnapshotComparisonReviewBeforeRunningCopyingDoes, NoticeKind.Success);
+            this.Notice?.Invoke(AppStrings.Clipboard_ScriptCopied, AppStrings.ScriptPreview_ReviewBeforeRunning, NoticeKind.Success);
         }
         catch (Exception ex)
         {
-            this.Notice?.Invoke(AppStrings.CouldNotCopyScript, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.ScriptCommand_CopyFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -119,10 +119,10 @@ internal sealed partial class SnapshotComparisonViewModel(RegistryComparison com
             return text;
         }
 
-        var preview = text.Length <= 4096 ? text : string.Format(AppStrings.ShortenedPreview, text[..4096]);
+        var preview = text.Length <= 4096 ? text : string.Format(AppStrings.SnapshotComparison_ShortenedPreview, text[..4096]);
         var bytes = Convert.ToHexString(value.Data.AsSpan(0, Math.Min(value.Data.Length, 1024)));
         return string.Format(
-            AppStrings.RawValuePreview, value.TypeName, value.Data.Length, preview, bytes,
-            (value.Data.Length > 1024 ? AppStrings.SnapshotComparisonPreview : string.Empty));
+            AppStrings.SnapshotComparison_RawValuePreview, value.TypeName, value.Data.Length, preview, bytes,
+            (value.Data.Length > 1024 ? AppStrings.SnapshotComparison_Preview : string.Empty));
     }
 }

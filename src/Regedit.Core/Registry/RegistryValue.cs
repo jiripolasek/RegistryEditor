@@ -13,7 +13,7 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
 {
     private const int DisplayPreviewLimit = 256;
 
-    public string DisplayName => this.Name.Length == 0 ? CoreStrings.DefaultValueName : this.Name;
+    public string DisplayName => this.Name.Length == 0 ? CoreStrings.RegistryValue_DefaultName : this.Name;
 
     public string TypeName => FormatType(this.Type);
 
@@ -56,7 +56,7 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
         ReadOnlySpan<char> text = MemoryMarshal.Cast<byte, char>(this.Data.AsSpan());
         if (this.Type != RegistryValueType.MultiString)
         {
-            return text[^1] == '\0' ? null : string.Format(CoreStrings.MissingTerminatingNul, this.TypeName);
+            return text[^1] == '\0' ? null : string.Format(CoreStrings.RegistryValue_MissingTerminatingNul, this.TypeName);
         }
 
         if (text is ['\0'])
@@ -66,11 +66,11 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
 
         if (!text.EndsWith("\0\0".AsSpan()))
         {
-            return CoreStrings.RegistryValueREGMULTISZMissingIts;
+            return CoreStrings.RegistryValue_MissingMultiStringTerminator;
         }
 
         return text.Length > 2 && (text[0] == '\0' || text[..^1].IndexOf("\0\0".AsSpan()) >= 0)
-            ? CoreStrings.RegistryValueREGMULTISZContainsData
+            ? CoreStrings.RegistryValue_TrailingMultiStringData
             : null;
     }
 
@@ -84,11 +84,13 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
         return type switch
         {
             RegistryValueType.DWord or RegistryValueType.DWordBigEndian when size != 4 => string.Format(
-                CoreStrings.ExpectedFourBytes, FormatType(type), size),
-            RegistryValueType.QWord when size != 8 => string.Format(CoreStrings.ExpectedEightBytes, size),
-            _ when !Enum.IsDefined(type) => string.Format(CoreStrings.UnknownValueType, (uint)type),
-            _ when RequiresStringTerminator(type) && size % 2 != 0 => string.Format(CoreStrings.OddByteCount, FormatType(type), size),
-            _ when RequiresStringTerminator(type) && size == 0 => string.Format(CoreStrings.MissingTerminatingNul, FormatType(type)),
+                CoreStrings.RegistryValue_InvalidDwordLength, FormatType(type), size),
+            RegistryValueType.QWord when size != 8 => string.Format(CoreStrings.RegistryValue_InvalidQwordLength, size),
+            _ when !Enum.IsDefined(type) => string.Format(CoreStrings.RegistryValue_UnknownType, (uint)type),
+            _ when RequiresStringTerminator(type) && size % 2 != 0 => string.Format(
+                CoreStrings.RegistryValue_OddByteCount, FormatType(type), size),
+            _ when RequiresStringTerminator(type) && size == 0 => string.Format(
+                CoreStrings.RegistryValue_MissingTerminatingNul, FormatType(type)),
             _ => null
         };
     }
@@ -185,7 +187,7 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
             RegistryValueType.DWord when this.Data.Length == 4 => BinaryPrimitives.ReadUInt32LittleEndian(this.Data),
             RegistryValueType.DWordBigEndian when this.Data.Length == 4 => BinaryPrimitives.ReadUInt32BigEndian(this.Data),
             RegistryValueType.QWord when this.Data.Length == 8 => BinaryPrimitives.ReadUInt64LittleEndian(this.Data),
-            _ => throw new FormatException(CoreStrings.RegistryValueValueHasNonstandardSizeUse)
+            _ => throw new FormatException(CoreStrings.RegistryValue_NonstandardSize)
         };
         return number.ToString(hex ? "X" : "D", CultureInfo.InvariantCulture);
     }
@@ -201,7 +203,7 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
 
         if (text.Contains('\0'))
         {
-            throw new FormatException(CoreStrings.RegistryValueDataCannotContainEmbeddedNull);
+            throw new FormatException(CoreStrings.RegistryValue_EmbeddedNul);
         }
 
         if (type is RegistryValueType.String or RegistryValueType.ExpandString)
@@ -219,7 +221,7 @@ public sealed record RegistryValue(string Name, RegistryValueType Type, byte[] D
             var lines = text.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
             if (lines.Any(line => line.Length == 0))
             {
-                throw new FormatException(CoreStrings.RegistryValueMultiStringDataCannotContain);
+                throw new FormatException(CoreStrings.RegistryValue_EmptyMultiStringLine);
             }
 
             return Encoding.Unicode.GetBytes(string.Join('\0', lines) + "\0\0");

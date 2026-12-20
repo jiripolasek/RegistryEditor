@@ -100,7 +100,7 @@
         <ScrollViewer
             x:Name="MessagesScroll"
             Grid.ColumnSpan="2"
-            AutomationProperties.Name="{loc:Localize Key=ConversationHistory}"
+            AutomationProperties.Name="{loc:Localize Key=AgentChat_ConversationHistory}"
             HorizontalScrollMode="Disabled"
             SizeChanged="EmptyStateLayout_SizeChanged"
             VerticalAnchorRatio="1"
@@ -186,13 +186,13 @@
                             Padding="6,5"
                             AcceptsReturn="True"
                             AutomationProperties.AutomationId="ConversationPrompt"
-                            AutomationProperties.Name="{loc:Localize Key=Message}"
+                            AutomationProperties.Name="{loc:Localize Key=ChatMessage_Message}"
                             Background="{ThemeResource SubtleFillColorTransparentBrush}"
                             BorderThickness="0"
                             GotFocus="Prompt_FocusChanged"
                             LostFocus="Prompt_FocusChanged"
                             MaxLength="4000"
-                            PlaceholderText="{loc:Localize Key=WriteAMessageEllipsis}"
+                            PlaceholderText="{loc:Localize Key=ChatMessage_WriteAMessageEllipsis}"
                             PreviewKeyDown="Prompt_PreviewKeyDown"
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             TextChanged="Prompt_Changed"
@@ -223,9 +223,9 @@
                                 Grid.Column="1"
                                 AutomationProperties.AutomationId="RetryConversationPrompt"
                                 Click="Retry_Click"
-                                Content="{loc:Localize Key=Retry}"
+                                Content="{loc:Localize Key=Dialog_Retry}"
                                 Style="{StaticResource SubtleButtonStyle}"
-                                ToolTipService.ToolTip="{loc:Localize Key=RetryTheLastRequest}"
+                                ToolTipService.ToolTip="{loc:Localize Key=AgentChat_RetryTheLastRequest}"
                                 Visibility="Collapsed" />
                             <Grid Grid.Column="2">
                                 <Grid.Resources>
@@ -237,20 +237,20 @@
                                     x:Name="SendButton"
                                     AutomationProperties.AcceleratorKey="Ctrl+Enter"
                                     AutomationProperties.AutomationId="SendConversationPrompt"
-                                    AutomationProperties.Name="{loc:Localize Key=Send}"
+                                    AutomationProperties.Name="{loc:Localize Key=ChatMessage_Send}"
                                     Click="Send_Click"
                                     IsEnabled="False"
                                     Style="{StaticResource ComposerActionButtonStyle}"
-                                    ToolTipService.ToolTip="{loc:Localize Key=SendCtrlEnter}">
+                                    ToolTipService.ToolTip="{loc:Localize Key=ChatMessage_SendCtrlEnter}">
                                     <FontIcon FontSize="12" Glyph="&#xE74A;" />
                                 </Button>
                                 <Button
                                     x:Name="StopButton"
                                     AutomationProperties.AutomationId="StopConversationPrompt"
-                                    AutomationProperties.Name="{loc:Localize Key=Stop}"
+                                    AutomationProperties.Name="{loc:Localize Key=ChatMessage_Stop}"
                                     Click="Stop_Click"
                                     Style="{StaticResource ComposerActionButtonStyle}"
-                                    ToolTipService.ToolTip="{loc:Localize Key=StopResponse}"
+                                    ToolTipService.ToolTip="{loc:Localize Key=AgentChat_StopResponse}"
                                     Visibility="Collapsed">
                                     <FontIcon FontSize="12" Glyph="&#xE71A;" />
                                 </Button>

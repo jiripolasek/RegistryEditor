@@ -85,27 +85,28 @@ internal sealed partial class ToolResultActionsViewModel(Action<string> copy) : 
     private void CopyScript(Func<IReadOnlyList<RegistryDifference>, string> format)
     {
         this.Copy(
-            () => format(this.SelectedChanges()), AppStrings.ScriptCopied, AppStrings.SnapshotComparisonReviewBeforeRunningCopyingDoes,
-            AppStrings.CouldNotCopyScript);
+            () => format(this.SelectedChanges()), AppStrings.Clipboard_ScriptCopied, AppStrings.ScriptPreview_ReviewBeforeRunning,
+            AppStrings.ScriptCommand_CopyFailed);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void CopyPaths()
     {
-        this.Copy(() => ResultText.Paths(this.Selected), null, null, AppStrings.CouldNotCopyResults);
+        this.Copy(() => ResultText.Paths(this.Selected), null, null, AppStrings.ResultCommand_CopyResultsFailed);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void CopyResults()
     {
-        this.Copy(() => ResultText.Table(this.Selected, row => row.TableSubject), null, null, AppStrings.CouldNotCopyResults);
+        this.Copy(() => ResultText.Table(this.Selected, row => row.TableSubject), null, null, AppStrings.ResultCommand_CopyResultsFailed);
     }
 
     [RelayCommand]
     private void CopyExactBytes(RegistryValue value)
     {
         this.Copy(
-            () => ResultText.Hex(value), AppStrings.ExactBytesCopied, ResultText.BytesCopied(value), AppStrings.CouldNotCopyExactBytes);
+            () => ResultText.Hex(value), AppStrings.Clipboard_CopiedAsHex, ResultText.BytesCopied(value),
+            AppStrings.ResultCommand_CopyBytesFailed);
     }
 
     private void Copy(Func<string> text, string? successTitle, string? successMessage, string failureTitle)

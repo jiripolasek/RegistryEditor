@@ -17,7 +17,7 @@ public static class RegistryScripts
     public static string PowerShellLocation(RegistryLocation location)
     {
         var path = location.FormatPath(RegistryPathFormat.PowerShellProvider)
-                   ?? throw new ArgumentException(CoreStrings.SelectALocalRegistryKey, nameof(location));
+                   ?? throw new ArgumentException(CoreStrings.RegistrySelection_LocalKeyRequired, nameof(location));
         return "Set-Location -LiteralPath " + Quote(path);
     }
 
@@ -160,7 +160,7 @@ public static class RegistryScripts
         var changes = selection.ToArray();
         if (changes.Length == 0)
         {
-            throw new InvalidOperationException(CoreStrings.SelectChangesToCopy);
+            throw new InvalidOperationException(CoreStrings.RegistryScript_SelectChanges);
         }
 
         foreach (var change in changes)
@@ -168,7 +168,7 @@ public static class RegistryScripts
             RegistryWorkspace.ValidateLocation(change.Location);
             if (change.Kind == RegistryChangeKind.KeyRemoved && change.Location.Parent is null)
             {
-                throw new InvalidOperationException(CoreStrings.RootHivesCannotBeDeleted);
+                throw new InvalidOperationException(CoreStrings.RegistryKey_RootDeletionForbidden);
             }
 
             if (change.After is { } after)
@@ -222,6 +222,6 @@ public static class RegistryScripts
 
     private static Exception Unsupported()
     {
-        return new InvalidOperationException(CoreStrings.LosslessBatchExportUnavailable);
+        return new InvalidOperationException(CoreStrings.RegistryScript_LosslessBatchUnavailable);
     }
 }

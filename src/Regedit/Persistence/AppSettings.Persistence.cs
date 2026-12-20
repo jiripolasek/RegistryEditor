@@ -23,7 +23,8 @@ internal sealed record PreferenceSaveResult(
     IReadOnlyDictionary<string, Exception> Errors,
     bool PreviousContentMatched = false);
 
-internal sealed class SettingsConflictException(string key) : IOException(string.Format(AppStrings.SettingsConflict, key))
+internal sealed class SettingsConflictException(string key, bool latestValueKept = false) : IOException(
+    string.Format(latestValueKept ? AppStrings.Preferences_SharedSettingConflict : AppStrings.Preferences_Conflict, key))
 {
     internal string Key { get; } = key;
 }
@@ -118,7 +119,7 @@ public sealed partial class AppSettings
 
         if (document is not JsonObject)
         {
-            throw new JsonException(AppStrings.SettingsMustBeAJSONObject);
+            throw new JsonException(AppStrings.Preferences_InvalidJsonRoot);
         }
 
         if (document["Favorites"] is JsonArray favorites)
@@ -201,13 +202,13 @@ public sealed partial class AppSettings
 
         ValidateSaved(local.Deserialize(SettingsJsonContext.Default.SavedSettings)!);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(filePath))!);
-        using var lease = ProfileFileLock.Acquire(filePath + ".lock", AppStrings.AppSettingsAnotherWindowSavingSettingsTry);
+        using var lease = ProfileFileLock.Acquire(filePath + ".lock", AppStrings.Preferences_ConcurrentSave);
         var loader = this._failure?.Loader;
         var failuresAtStart = loader?.BeginRead() ?? 0;
         var current = Load(filePath);
         if ((this._loadedContent is not null || this._failure is not null) && current._loadedContent is null && current.LoadError is null)
         {
-            throw Conflict(AppStrings.SettingsFileWasRemoved);
+            throw Conflict(AppStrings.Preferences_FileRemoved);
         }
 
         var unchanged = current._loadedContent == this._loadedContent;
@@ -219,12 +220,12 @@ public sealed partial class AppSettings
         }
         else if (this.LoadError is not null && (!unchanged || this._loadedContent is null))
         {
-            throw Conflict(AppStrings.UnreadableSettingsFileChanged);
+            throw Conflict(AppStrings.Preferences_UnreadableSettingsFileChanged);
         }
 
         if (current.LoadError is not null && this.LoadError is null)
         {
-            throw new IOException(string.Format(AppStrings.AppSettingsCurrentSettingsFileCannotBeFormat, current.LoadError));
+            throw new IOException(string.Format(AppStrings.Preferences_UnreadableFile, current.LoadError));
         }
 
         if (noteMove is { } move
@@ -252,7 +253,7 @@ public sealed partial class AppSettings
             catch (SettingsConflictException ex) when (preferenceConflicts is not null && Preference.IsShared(ex.Key))
             {
                 // Preserve the winning value and commit independent preferences under this same file lock.
-                preferenceConflicts.Add(name, ex);
+                preferenceConflicts.Add(name, new SettingsConflictException(ex.Key, latestValueKept: true));
                 result = latest[name];
             }
 
@@ -274,7 +275,7 @@ public sealed partial class AppSettings
         }
         catch (ArgumentException ex)
         {
-            throw new IOException(string.Format(AppStrings.AppSettingsCombinedSettingsWouldBeInvalidFormat, ex.Message), ex);
+            throw new IOException(string.Format(AppStrings.Preferences_InvalidMergedSettings, ex.Message), ex);
         }
 
         if (preferenceConflicts is { Count: > 0 } && !hasChanges)
@@ -402,7 +403,7 @@ public sealed partial class AppSettings
             {
                 if (!result.TryAdd(Key(item), item))
                 {
-                    throw Conflict(string.Format(AppStrings.DuplicateSettingsEntries, name));
+                    throw Conflict(string.Format(AppStrings.Preferences_DuplicateSettingsEntries, name));
                 }
             }
 
@@ -444,7 +445,7 @@ public sealed partial class AppSettings
         var reordered = !oldOrder.SequenceEqual(localOrder);
         if (reordered && !oldOrder.SequenceEqual(currentOrder) && !localOrder.SequenceEqual(currentOrder))
         {
-            throw Conflict(string.Format(AppStrings.SettingOrder, name));
+            throw Conflict(string.Format(AppStrings.Preferences_SettingOrder, name));
         }
 
         var order = reordered ? changed.Keys.Concat(latest.Keys) : latest.Keys.Concat(changed.Keys);
@@ -454,7 +455,7 @@ public sealed partial class AppSettings
 
     private static IOException Conflict(string name)
     {
-        return new IOException(string.Format(AppStrings.SettingsConflict, name));
+        return new IOException(string.Format(AppStrings.Preferences_Conflict, name));
     }
 
     private static void ValidateSessions(SavedWindowSession[] sessions)
@@ -464,14 +465,14 @@ public sealed partial class AppSettings
         {
             if (session is null || string.IsNullOrWhiteSpace(session.Id) || !ids.Add(session.Id) || session.Tabs is null)
             {
-                throw new ArgumentException(AppStrings.AppSettingsSavedWindowSessionsHaveMissing);
+                throw new ArgumentException(AppStrings.Preferences_InvalidWindowSessions);
             }
 
             foreach (var tab in session.Tabs)
             {
                 if (tab is null || string.IsNullOrWhiteSpace(tab.Address))
                 {
-                    throw new ArgumentException(AppStrings.AppSettingsSavedTabMissingItsAddress);
+                    throw new ArgumentException(AppStrings.Preferences_MissingTabAddress);
                 }
 
                 RegistryWorkspace.ValidateLocation(
@@ -495,7 +496,7 @@ public sealed partial class AppSettings
         {
             if (note is null || note.Text is null)
             {
-                throw new ArgumentException(AppStrings.ANoteHasNoText);
+                throw new ArgumentException(AppStrings.Preferences_EmptyNote);
             }
 
             note.Validate();
@@ -505,7 +506,7 @@ public sealed partial class AppSettings
         {
             if (workspace is null)
             {
-                throw new ArgumentException(AppStrings.AWorkspaceIsMissing);
+                throw new ArgumentException(AppStrings.Preferences_MissingWorkspace);
             }
 
             workspace.Validate();

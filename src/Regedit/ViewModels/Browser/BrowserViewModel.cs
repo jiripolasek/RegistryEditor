@@ -145,8 +145,8 @@ public sealed partial class BrowserViewModel : ObservableObject
     public bool HasSelection => this.SelectedEntries.Count > 0;
 
     internal string SelectionSummary => this.SelectedEntries.Count == 1
-        ? AppStrings.OneItemSelected
-        : string.Format(AppStrings.ItemsSelected, this.SelectedEntries.Count);
+        ? AppStrings.Selection_OneItemSelected
+        : string.Format(AppStrings.Selection_ItemsSelected, this.SelectedEntries.Count);
 
     public IAsyncRelayCommand ActivateEntryCommand =>
         this.EntryDestination is not null ? this.NavigateEntryCommand : this.EditValueCommand;
@@ -155,7 +155,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(FavoriteAction), nameof(FavoriteHelp), nameof(FavoriteGlyph))]
     public partial bool IsFavorite { get; private set; }
 
-    public string FavoriteAction => this.IsFavorite ? AppStrings.RemoveFavorite : AppStrings.AddFavorite;
+    public string FavoriteAction => this.IsFavorite ? AppStrings.Favorites_RemoveFavorite : AppStrings.FavoriteDialog_AddFavorite;
 
     public string FavoriteHelp => this.FavoriteAction + " (Ctrl+D)";
 
@@ -180,7 +180,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusBarText))]
-    public partial string Status { get; private set; } = AppStrings.Ready;
+    public partial string Status { get; private set; } = AppStrings.Browser_Ready;
 
     public string StatusBarText => this.HasSelection ? $"{this.Status} · {this.SelectionSummary}" : this.Status;
 
@@ -202,14 +202,14 @@ public sealed partial class BrowserViewModel : ObservableObject
     public string Title => (!this.Location.IsComputer && this.Location.Machine is { } machine
                                ? $"{machine} · {this.Location.Name}"
                                : this.Location.GetDisplayName())
-                           + (this.Is32Bit ? AppStrings.View32BitSuffix : string.Empty);
+                           + (this.Is32Bit ? AppStrings.RegistryView_View32BitSuffix : string.Empty);
 
-    public string ComputerName => this.Location.Machine ?? AppStrings.ThisComputer;
+    public string ComputerName => this.Location.Machine ?? AppStrings.RegistryLocation_ThisComputer;
 
     public string Connection => this.ComputerName
                                 + (this.Location.View == Microsoft.Win32.RegistryView.Registry32
-                                    ? AppStrings.Registry32BitSuffix
-                                    : AppStrings.Registry64BitSuffix);
+                                    ? AppStrings.RegistryView_Suffix32Bit
+                                    : AppStrings.RegistryView_Suffix64Bit);
 
     private bool CanNavigateEntry => this.EntryDestination is not null;
 
@@ -776,12 +776,12 @@ public sealed partial class BrowserViewModel : ObservableObject
         var owner = this.Location;
         var existing = this._allEntries.Where(entry => entry.Value is not null).Select(entry => entry.Value!.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var stem = value.Name.Length == 0 ? AppStrings.Default : value.Name;
+        var stem = value.Name.Length == 0 ? AppStrings.RegistryValue_DefaultCopyName : value.Name;
         // Keep the counter outside the translated suffix so every collision produces a new name.
         string name;
         for (var number = 1;; number++)
         {
-            var suffix = number == 1 ? AppStrings.CopySuffix : $"{AppStrings.CopySuffix} ({number})";
+            var suffix = number == 1 ? AppStrings.RegistryKey_CopySuffix : $"{AppStrings.RegistryKey_CopySuffix} ({number})";
             name = stem[..Math.Min(stem.Length, 16383 - suffix.Length)] + suffix;
             if (!existing.Contains(name))
             {
@@ -915,7 +915,7 @@ public sealed partial class BrowserViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
-        var form = new RegistryNamePrompt(RegistryNameOperation.CreateKey, AppStrings.BrowserNewKey);
+        var form = new RegistryNamePrompt(RegistryNameOperation.CreateKey, AppStrings.Browser_NewKey);
         return this.PromptAndWriteAsync(
             form, new RegistryEditTarget(parent), token => this.Registry.CreateKey(parent, form.Name, token), () => parent.Child(form.Name),
             parent);
@@ -952,12 +952,12 @@ public sealed partial class BrowserViewModel : ObservableObject
     {
         if (StoredRegistryItem.FromRow(this.Location, entry) is not { CanRename: true } item)
         {
-            return AppStrings.ThisItemCannotBeRenamed;
+            return AppStrings.Browser_RenameUnavailable;
         }
 
         if (name.Length == 0)
         {
-            return AppStrings.EnterAName;
+            return AppStrings.RegistryValidation_EnterAName;
         }
 
         try
@@ -977,7 +977,7 @@ public sealed partial class BrowserViewModel : ObservableObject
         }
 
         var taken = this.Entries.Any(other => !ReferenceEquals(other, entry) && HasStoredName(other, entry.IsKey, name));
-        return !taken ? null : entry.IsKey ? AppStrings.BrowserKeyNameAlreadyExists : AppStrings.BrowserValueNameAlreadyExists;
+        return !taken ? null : entry.IsKey ? AppStrings.Browser_KeyNameAlreadyExists : AppStrings.Browser_ValueNameAlreadyExists;
     }
 
     /// <summary>
@@ -1047,7 +1047,8 @@ public sealed partial class BrowserViewModel : ObservableObject
                 }
                 catch (Exception ex) when (items.Length > 1 && ex is not OperationCanceledException)
                 {
-                    throw new IOException(string.Format(AppStrings.PartialDeleteError, deleted, items.Length, ex.Message), ex);
+                    throw new IOException(
+                        string.Format(AppStrings.RegistryDelete_PartialDeleteError, deleted, items.Length, ex.Message), ex);
                 }
             },
             () => items.OfType<StoredRegistryItem.Key>().Select(key => this.LocationAfterKeyChange(key.Location, null))
@@ -1384,7 +1385,9 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     public static string SortStatus(RegistrySortColumn column, RegistrySortColumn current, bool descending)
     {
-        return column == current ? descending ? AppStrings.SortedDescending : AppStrings.SortedAscending : AppStrings.NotSorted;
+        return column == current
+            ? descending ? AppStrings.ColumnSort_SortedDescending : AppStrings.ColumnSort_SortedAscending
+            : AppStrings.ColumnSort_NotSorted;
     }
 
     internal void SetListColumns(IReadOnlyList<RegistrySortColumn> columns)
@@ -1545,25 +1548,28 @@ public sealed partial class BrowserViewModel : ObservableObject
         if (this.Filter.Length > 0)
         {
             var total = this.IncludesKeyRows ? this._allEntries.Count : this._allEntries.Count - keys;
-            status = string.Format(AppStrings.VisibleCount, this.VisibleEntryCount, total);
+            status = string.Format(AppStrings.RegistryFilter_VisibleCount, this.VisibleEntryCount, total);
         }
         else if (this.Location.IsComputer)
         {
-            status = string.Format(keys == 1 ? AppStrings.HiveCountSingular : AppStrings.HiveCountPlural, keys);
+            status = string.Format(
+                AppLanguages.UseSingular(keys) ? AppStrings.RegistryCount_HiveSingular : AppStrings.RegistryCount_HivePlural, keys);
         }
         else
         {
             var values = this._allEntries.Count(item => !item.IsKey && !item.IsDefaultPlaceholder);
             status = string.Format(
-                AppStrings.KeyAndValueCounts, keys, (keys == 1 ? AppStrings.KeySingular : AppStrings.KeyPlural), values,
-                (values == 1 ? AppStrings.ValueSingular : AppStrings.ValuePlural));
+                AppStrings.RegistryCount_KeyAndValueCounts, keys,
+                (AppLanguages.UseSingular(keys) ? AppStrings.RegistryCount_KeySingular : AppStrings.RegistryCount_KeyPlural), values,
+                (AppLanguages.UseSingular(values) ? AppStrings.RegistryCount_ValueSingular : AppStrings.RegistryCount_ValuePlural));
         }
 
         var embeddedNuls = this._allEntries.Count(item => item.HasEmbeddedNul);
         if (embeddedNuls > 0)
         {
             status += string.Format(
-                embeddedNuls == 1 ? AppStrings.EmbeddedNulNameSingular : AppStrings.EmbeddedNulNamePlural, embeddedNuls);
+                embeddedNuls == 1 ? AppStrings.RegistryAnomaly_EmbeddedNulNameSingular : AppStrings.RegistryAnomaly_EmbeddedNulNamePlural,
+                embeddedNuls);
         }
 
         this.Status = status;

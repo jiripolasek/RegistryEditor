@@ -18,7 +18,7 @@ public static partial class RegistryLaunch
                 ArgumentNullException.ThrowIfNull(argument);
                 if (argument.Contains('\0'))
                 {
-                    throw new ArgumentException(CoreStrings.RegistryLaunchLaunchArgumentsCannotContainNull);
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_NulInArguments);
                 }
 
                 return QuoteArgument(argument);
@@ -29,7 +29,7 @@ public static partial class RegistryLaunch
     {
         if (arguments.Contains('\0'))
         {
-            throw new ArgumentException(CoreStrings.RegistryLaunchLaunchArgumentsCannotContainNull);
+            throw new ArgumentException(CoreStrings.RegistryLaunch_NulInArguments);
         }
 
         // The first token has special executable-name parsing rules in CommandLineToArgvW.

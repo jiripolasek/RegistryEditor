@@ -63,7 +63,7 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
         }
         catch (ArgumentException ex)
         {
-            this.Notice?.Invoke(AppStrings.CouldNotStartSearch, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.SearchResults_StartFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -94,7 +94,7 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
         }
         catch (Exception ex)
         {
-            this.Notice?.Invoke(AppStrings.CouldNotStartSearch, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.SearchResults_StartFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -113,13 +113,13 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
             {
                 this.StartSearch(
                     new SavedSearch(
-                        AppStrings.FindAnomalies, target.GetScopeRoots(allHives),
+                        AppStrings.SearchCommand_FindAnomalies, target.GetScopeRoots(allHives),
                         new SearchOptions(string.Empty) { FindAnomalies = true }));
             }
         }
         catch (Exception ex)
         {
-            this.Notice?.Invoke(AppStrings.CouldNotStartAnomalyScan, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.AnomalyScan_StartFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -135,8 +135,8 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
     {
         if (!this._closed)
         {
-            this.ReportStatus(AppStrings.CouldNotOpenSearchResult);
-            this.Notice?.Invoke(AppStrings.BrowserSearchCouldNotOpenSearchResult, error.Message, NoticeKind.Error);
+            this.ReportStatus(AppStrings.SearchResults_OpenSearchResultFailed);
+            this.Notice?.Invoke(AppStrings.SearchResults_OpenMatchFailed, error.Message, NoticeKind.Error);
         }
     }
 

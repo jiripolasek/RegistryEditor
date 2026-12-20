@@ -33,13 +33,13 @@ public static class RegistryReport
                 }
                 catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException or Win32Exception)
                 {
-                    report.AppendLine(string.Format(CoreStrings.ReportUnavailable, ex.Message)).AppendLine();
+                    report.AppendLine(string.Format(CoreStrings.RegistryReport_Unavailable, ex.Message)).AppendLine();
                     continue;
                 }
 
                 if (snapshot.Values.Length == 0)
                 {
-                    report.AppendLine(CoreStrings.NoValues);
+                    report.AppendLine(CoreStrings.RegistryReport_NoValues);
                 }
 
                 foreach (var value in snapshot.Values)

@@ -1,0 +1,883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="JournalArchive_SelectEntry" xml:space="preserve">
+    <value>Selecciona una entrada del diario de cambios.</value>
+  </data>
+  <data name="JournalOperation_ChangePermissions" xml:space="preserve">
+    <value>Cambio de permisos</value>
+  </data>
+  <data name="JournalOperation_CopyKey" xml:space="preserve">
+    <value>Copia de clave</value>
+  </data>
+  <data name="JournalOperation_CreateKey" xml:space="preserve">
+    <value>Creación de clave</value>
+  </data>
+  <data name="JournalOperation_CreateValue" xml:space="preserve">
+    <value>Creación de valor</value>
+  </data>
+  <data name="JournalOperation_DeleteKey" xml:space="preserve">
+    <value>Eliminación de clave</value>
+  </data>
+  <data name="JournalOperation_DeleteValue" xml:space="preserve">
+    <value>Eliminación de valor</value>
+  </data>
+  <data name="JournalOperation_EditValue" xml:space="preserve">
+    <value>Edición de valor</value>
+  </data>
+  <data name="JournalOperation_ImportRegistryFile" xml:space="preserve">
+    <value>Importación de archivo del Registro</value>
+  </data>
+  <data name="JournalOperation_LoadHive" xml:space="preserve">
+    <value>Carga de subárbol</value>
+  </data>
+  <data name="JournalOperation_RenameKey" xml:space="preserve">
+    <value>Cambio de nombre de clave</value>
+  </data>
+  <data name="JournalOperation_RenameValue" xml:space="preserve">
+    <value>Cambio de nombre de valor</value>
+  </data>
+  <data name="JournalOperation_RevertOperation" xml:space="preserve">
+    <value>Reversión: {0}</value>
+    <comment>Journal label for an attempt to reverse an earlier edit. {0} identifies the original operation. The recorded status gives the outcome.</comment>
+  </data>
+  <data name="JournalOperation_UnloadHive" xml:space="preserve">
+    <value>Descarga de subárbol</value>
+  </data>
+  <data name="JournalRevert_AfterStateMismatch" xml:space="preserve">
+    <value>Conflicto: el estado del Registro ya no coincide con el registrado tras esta edición. No se ha revertido esta edición.</value>
+  </data>
+  <data name="JournalRevert_AlreadyReverted" xml:space="preserve">
+    <value>Esta edición ya se ha revertido.</value>
+  </data>
+  <data name="JournalRevert_BrokenHistory" xml:space="preserve">
+    <value>Falta una entrada o hay una referencia circular en el historial que vincula esta reversión con la edición original. Revisa el Diario de cambios antes de continuar.</value>
+  </data>
+  <data name="JournalRevert_CannotRestoreRoot" xml:space="preserve">
+    <value>No se puede restaurar un subárbol raíz.</value>
+  </data>
+  <data name="JournalRevert_ExternalConflict" xml:space="preserve">
+    <value>Una entrada posterior del diario de cambios recoge una operación externa en este equipo.</value>
+  </data>
+  <data name="JournalRevert_ExternalOperation" xml:space="preserve">
+    <value>El diario recoge esta operación externa de Windows como actividad. Faltan los datos anteriores necesarios para revertirla automáticamente.</value>
+  </data>
+  <data name="JournalRevert_IncompleteOperation" xml:space="preserve">
+    <value>Revisa la operación manualmente si el diario de cambios no registró el estado final o registró un error.</value>
+  </data>
+  <data name="JournalRevert_LaterEditConflict" xml:space="preserve">
+    <value>{0} {1} ({2:G}): {3}. Primero revierte o revisa esta edición posterior.</value>
+    <comment>Conflict blocking rollback. {0} is a complete reason sentence. {1} is the later operation, {2:G} its local date and time, and {3} its target.</comment>
+  </data>
+  <data name="JournalRevert_MissingEdit" xml:space="preserve">
+    <value>Esta edición no aparece en el diario de cambios. Revisa el historial antes de continuar.</value>
+  </data>
+  <data name="JournalRevert_PossibleRemoteConflict" xml:space="preserve">
+    <value>Una entrada posterior del diario de cambios podría afectar a la misma clave o al mismo valor del equipo remoto. No se puede verificar la clave subyacente.</value>
+  </data>
+  <data name="JournalRevert_RenameMismatch" xml:space="preserve">
+    <value>El alcance de esta reversión no coincide con el del cambio de nombre original de la clave. No se realizó ningún cambio.</value>
+  </data>
+  <data name="JournalRevert_RestoredKeyMissing" xml:space="preserve">
+    <value>La clave restaurada desapareció antes de que se pudieran restaurar sus permisos.</value>
+  </data>
+  <data name="JournalRevert_SelectDistinctEdits" xml:space="preserve">
+    <value>Selecciona una o varias ediciones del diario de cambios sin repetir ninguna.</value>
+  </data>
+  <data name="JournalRevert_TargetConflict" xml:space="preserve">
+    <value>Una entrada posterior del diario de cambios afecta a esta clave o a este valor.</value>
+  </data>
+  <data name="JournalRevert_UnknownOperation" xml:space="preserve">
+    <value>No se reconoce esta operación del diario de cambios. Revisa el cambio registrado antes de continuar.</value>
+  </data>
+  <data name="JournalRevert_UnsafeBranchOperation" xml:space="preserve">
+    <value>No es seguro revertir automáticamente esta operación en la rama del Registro.</value>
+  </data>
+  <data name="JournalStatus_ActivityOnly" xml:space="preserve">
+    <value>Actividad registrada. No se puede revertir automáticamente.</value>
+  </data>
+  <data name="JournalStatus_Completed" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="JournalStatus_Failure" xml:space="preserve">
+    <value>La operación falló o solo se aplicó en parte: {0}</value>
+    <comment>Journal status when the operation reported an error. {0} is that error. Some changes may already have taken effect.</comment>
+  </data>
+  <data name="JournalStatus_Incomplete" xml:space="preserve">
+    <value>Falta el estado final de la operación. Revisa el Registro antes de continuar.</value>
+  </data>
+  <data name="JournalStatus_MutationFailed" xml:space="preserve">
+    <value>Error al modificar el Registro: {0} </value>
+    <comment>Optional failure detail before a separate journal error. {0} is the original registry write error. Keep the trailing space.</comment>
+  </data>
+  <data name="JournalStorage_Busy" xml:space="preserve">
+    <value>Otra operación del Editor del Registro está usando el diario de cambios. Espera a que termine y vuelve a intentarlo. Si el diario sigue ocupado, cierra las demás ventanas del Editor del Registro y vuelve a intentarlo.</value>
+  </data>
+  <data name="JournalStorage_CaptureLimit" xml:space="preserve">
+    <value>Esta edición requiere guardar más datos de los que admite el diario de cambios. Selecciona una clave más pequeña o menos valores y vuelve a intentarlo.</value>
+  </data>
+  <data name="JournalStorage_EntryFileLimit" xml:space="preserve">
+    <value>La entrada del diario de cambios supera el tamaño máximo por archivo. Selecciona una clave más pequeña o menos valores y vuelve a intentarlo.</value>
+  </data>
+  <data name="JournalStorage_FinalWriteFailed" xml:space="preserve">
+    <value>Es posible que la operación haya modificado el Registro, pero no se pudo guardar el estado final en el diario de cambios. Se conserva el estado anterior. {0}{1}</value>
+    <comment>Journal write error after a possible registry change. Only the original state was saved. {0} is an optional failure detail with a trailing space and {1} is the journal error. Keep both in that order.</comment>
+  </data>
+  <data name="JournalStorage_SecureDirectoryFailed" xml:space="preserve">
+    <value>No se pudo abrir de forma segura la carpeta del diario de cambios del administrador.</value>
+  </data>
+  <data name="JournalStorage_Unavailable" xml:space="preserve">
+    <value>No se puede acceder al almacenamiento del diario de cambios. Comprueba los permisos de la carpeta del diario y vuelve a intentarlo.</value>
+  </data>
+  <data name="JournalStorage_UnsafeJournal" xml:space="preserve">
+    <value>El propietario o los permisos del diario de cambios del administrador no son seguros, o la ruta está redirigida. Para editar el Registro se necesita un diario seguro. Usa una cuenta de administrador para reparar o mover el diario. No se puede usar el perfil de usuario en su lugar.</value>
+  </data>
+  <data name="JournalValidation_DuplicateId" xml:space="preserve">
+    <value>Hay varias entradas del diario de cambios con el mismo identificador.</value>
+  </data>
+  <data name="JournalValidation_EmptyEntry" xml:space="preserve">
+    <value>Una entrada del diario de cambios está vacía.</value>
+  </data>
+  <data name="JournalValidation_EntryTooLarge" xml:space="preserve">
+    <value>Una entrada del diario de cambios supera el límite de tamaño.</value>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarker" xml:space="preserve">
+    <value>El marcador de archivado del diario de cambios no es válido.</value>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarkerName" xml:space="preserve">
+    <value>El nombre del marcador de archivado del diario de cambios no es válido.</value>
+  </data>
+  <data name="JournalValidation_InvalidEntry" xml:space="preserve">
+    <value>La entrada del diario de cambios no es válida.</value>
+  </data>
+  <data name="JournalValidation_InvalidKeyRename" xml:space="preserve">
+    <value>El cambio de nombre de clave indicado en el diario de cambios no es válido.</value>
+  </data>
+  <data name="JournalValidation_InvalidScope" xml:space="preserve">
+    <value>El ámbito del diario de cambios no es válido.</value>
+  </data>
+  <data name="JournalValidation_InvalidSecurityDescriptor" xml:space="preserve">
+    <value>Una entrada del diario de cambios contiene información de seguridad no válida para una clave del Registro.</value>
+  </data>
+  <data name="JournalValidation_TargetMismatch" xml:space="preserve">
+    <value>Los estados registrados antes y después de la edición no incluyen el mismo conjunto de valores del Registro.</value>
+  </data>
+  <data name="NoteRule_ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0} B</value>
+    <comment>Suffix appended to a note rule. {0:N0} is the required data length in bytes and can be one. Keep the leading space and a space after the middle dot.</comment>
+  </data>
+  <data name="NoteRule_InvalidMatch" xml:space="preserve">
+    <value>La regla de coincidencia de una nota requiere un nombre de valor. Si indicas una longitud en bytes, debe ser igual o superior a cero.</value>
+  </data>
+  <data name="Permission_ChangePermissions" xml:space="preserve">
+    <value>Cambiar permisos</value>
+  </data>
+  <data name="Permission_CreateLink" xml:space="preserve">
+    <value>Crear vínculo</value>
+  </data>
+  <data name="Permission_CreateSubkey" xml:space="preserve">
+    <value>Crear subclave</value>
+  </data>
+  <data name="Permission_Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Permission_EnumerateSubkeys" xml:space="preserve">
+    <value>Enumerar subclaves</value>
+  </data>
+  <data name="Permission_FullControl" xml:space="preserve">
+    <value>Control total</value>
+  </data>
+  <data name="Permission_Notify" xml:space="preserve">
+    <value>Notificar</value>
+  </data>
+  <data name="Permission_QueryValue" xml:space="preserve">
+    <value>Consultar valor</value>
+  </data>
+  <data name="Permission_Read" xml:space="preserve">
+    <value>Lectura</value>
+  </data>
+  <data name="Permission_ReadPermissions" xml:space="preserve">
+    <value>Leer permisos</value>
+  </data>
+  <data name="Permission_SetValue" xml:space="preserve">
+    <value>Establecer valor</value>
+  </data>
+  <data name="Permission_TakeOwnership" xml:space="preserve">
+    <value>Tomar posesión</value>
+  </data>
+  <data name="PermissionEditor_ChangeDetails" xml:space="preserve">
+    <value>Cambio de permisos desde el editor nativo de Windows (marcas 0x{0:X}). El diario de cambios no guarda las reglas de acceso anteriores, por lo que el cambio no se puede deshacer automáticamente.</value>
+    <comment>Journal description saved before a permission change is attempted in Windows. The separate status shows the outcome. {0:X} contains hexadecimal security flags. Keep 0x. The journal omits prior access rules, preventing automatic reversal.</comment>
+  </data>
+  <data name="PermissionEditor_KeyMissing" xml:space="preserve">
+    <value>La clave del Registro ya no existe.</value>
+  </data>
+  <data name="PermissionScope_SubkeysOnly" xml:space="preserve">
+    <value>Solo subclaves</value>
+  </data>
+  <data name="PermissionScope_ThisKeyAndSubkeys" xml:space="preserve">
+    <value>Esta clave y sus subclaves</value>
+  </data>
+  <data name="PermissionScope_ThisKeyOnly" xml:space="preserve">
+    <value>Solo esta clave</value>
+  </data>
+  <data name="RegistryAnomaly_ControlCharacters" xml:space="preserve">
+    <value>El nombre contiene caracteres de control.</value>
+  </data>
+  <data name="RegistryAnomaly_LeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>El nombre empieza o termina con un espacio en blanco.</value>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetMissing" xml:space="preserve">
+    <value>El vínculo del Registro apunta a una clave que no existe ({0}).</value>
+    <comment>Anomaly result for a broken registry symbolic link. {0} is the missing destination key's display path.</comment>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetNotFound" xml:space="preserve">
+    <value>No se encontró el destino del vínculo del Registro en esta vista ({0}).</value>
+    <comment>Anomaly result for a registry symbolic link. {0} is the display path of the destination. It could not be found in this registry view and may exist in a different view.</comment>
+  </data>
+  <data name="RegistryAnomaly_NulInKeyName" xml:space="preserve">
+    <value>El nombre de la clave contiene un carácter NUL.</value>
+  </data>
+  <data name="RegistryAnomaly_NulInValueName" xml:space="preserve">
+    <value>El nombre del valor contiene un carácter NUL.</value>
+  </data>
+  <data name="RegistryAnomaly_NulInValueNameWithFinding" xml:space="preserve">
+    <value>El nombre del valor contiene un carácter NUL. {0}</value>
+    <comment>Name contains a zero character. {0} gives an additional finding about the same name. Keep NUL.</comment>
+  </data>
+  <data name="RegistryAnomaly_VirtualStoreCopy" xml:space="preserve">
+    <value>Copia de {0} en VirtualStore.</value>
+    <comment>Anomaly result for a virtualized copy. {0} is the original registry path. Keep VirtualStore.</comment>
+  </data>
+  <data name="RegistryAnomaly_WhitespaceAndControlCharacters" xml:space="preserve">
+    <value>El nombre empieza o termina con un espacio en blanco y contiene caracteres de control.</value>
+  </data>
+  <data name="RegistryExport_InvalidKeyName" xml:space="preserve">
+    <value>El nombre de una clave contiene un salto de línea que no se puede representar en un archivo .reg. Guarda una copia de seguridad del subárbol en su lugar.</value>
+  </data>
+  <data name="RegistryExport_InvalidValueName" xml:space="preserve">
+    <value>El nombre de un valor contiene un salto de línea que no se puede representar en un archivo .reg. Guarda una copia de seguridad del subárbol en su lugar.</value>
+  </data>
+  <data name="RegistryFile_CannotDeleteHive" xml:space="preserve">
+    <value>No se puede eliminar un subárbol raíz del Registro.</value>
+  </data>
+  <data name="RegistryFile_ChangedExternally" xml:space="preserve">
+    <value>El archivo ha cambiado o ya no está disponible. Usa «Guardar como» para conservar tus cambios en otro archivo. Si prefieres usar la versión del disco y sigue disponible, selecciona «Volver a cargar».</value>
+  </data>
+  <data name="RegistryFile_Empty" xml:space="preserve">
+    <value>El archivo del Registro está vacío.</value>
+  </data>
+  <data name="RegistryFile_ExpectedDword" xml:space="preserve">
+    <value>El valor DWORD debe contener entre uno y ocho dígitos hexadecimales.</value>
+  </data>
+  <data name="RegistryFile_ExpectedEquals" xml:space="preserve">
+    <value>Se esperaba '=' después del nombre del valor.</value>
+  </data>
+  <data name="RegistryFile_ExpectedHexBytes" xml:space="preserve">
+    <value>Se esperaban bytes hexadecimales separados por comas.</value>
+  </data>
+  <data name="RegistryFile_ExpectedLocalKey" xml:space="preserve">
+    <value>Se esperaba la ruta completa de una clave del Registro local.</value>
+  </data>
+  <data name="RegistryFile_ExpectedValueName" xml:space="preserve">
+    <value>Se esperaba un nombre de valor entre comillas dobles o el carácter @.</value>
+  </data>
+  <data name="RegistryFile_InvalidEscape" xml:space="preserve">
+    <value>En las cadenas, solo se pueden usar secuencias de escape para las comillas dobles y las barras diagonales inversas.</value>
+  </data>
+  <data name="RegistryFile_InvalidHeader" xml:space="preserve">
+    <value>Se esperaba el encabezado Windows Registry Editor Version 5.00 o REGEDIT4.</value>
+    <comment>The first nonblank line that is not a semicolon comment must be a header. Keep Windows Registry Editor Version 5.00 and REGEDIT4 exactly as written.</comment>
+  </data>
+  <data name="RegistryFile_InvalidHexType" xml:space="preserve">
+    <value>El código hexadecimal del tipo de valor no es válido.</value>
+  </data>
+  <data name="RegistryFile_InvalidKeySection" xml:space="preserve">
+    <value>La sección de la clave no es válida.</value>
+  </data>
+  <data name="RegistryFile_InvalidValue" xml:space="preserve">
+    <value>Se esperaba una cadena entre comillas, dword:, hex:, hex(type): o '-'.</value>
+    <comment>A .reg assignment has an invalid right-hand side. Preserve dword:, hex:, hex(type): and the deletion marker '-'.</comment>
+  </data>
+  <data name="RegistryFile_LineDiagnostic" xml:space="preserve">
+    <value>Línea {0}: {1}</value>
+    <comment>Error location in a .reg file. {0} is the line number and {1} is the diagnostic.</comment>
+  </data>
+  <data name="RegistryFile_MissingWritableKeySection" xml:space="preserve">
+    <value>Los valores deben figurar en una sección de clave que no indique la eliminación de la clave.</value>
+  </data>
+  <data name="RegistryFile_NulInSource" xml:space="preserve">
+    <value>El texto de origen contiene un carácter nulo.</value>
+  </data>
+  <data name="RegistryFile_NulInStringOrName" xml:space="preserve">
+    <value>Las cadenas y los nombres no pueden contener caracteres nulos.</value>
+  </data>
+  <data name="RegistryFile_PreviewSizeLimit" xml:space="preserve">
+    <value>En la vista previa puedes abrir y guardar archivos del Registro de hasta 10 MiB.</value>
+  </data>
+  <data name="RegistryFile_ResolveErrorsBeforeImport" xml:space="preserve">
+    <value>Corrige los errores del archivo antes de importarlo.</value>
+  </data>
+  <data name="RegistryFile_UnexpectedAfterString" xml:space="preserve">
+    <value>Contenido inesperado después de la cadena.</value>
+  </data>
+  <data name="RegistryFile_UnfinishedHexContinuation" xml:space="preserve">
+    <value>Falta la continuación de la lista de bytes hexadecimales.</value>
+  </data>
+  <data name="RegistryFile_UnsupportedEncoding" xml:space="preserve">
+    <value>El archivo contiene caracteres nulos o usa una codificación no admitida. Usa una marca de orden de bytes tanto para UTF-16 como para UTF-8. También puedes usar ANSI de Windows.</value>
+  </data>
+  <data name="RegistryFile_UnterminatedString" xml:space="preserve">
+    <value>Faltan las comillas de cierre de la cadena.</value>
+  </data>
+  <data name="RegistryFileOperation_DeleteValue" xml:space="preserve">
+    <value>Eliminación de valor</value>
+  </data>
+  <data name="RegistryFileOperation_SetValue" xml:space="preserve">
+    <value>Asignación de valor</value>
+  </data>
+  <data name="RegistryFileRestart_Explorer" xml:space="preserve">
+    <value>Reiniciar el Explorador de Windows</value>
+  </data>
+  <data name="RegistryFileRestart_SignOut" xml:space="preserve">
+    <value>Cerrar sesión</value>
+  </data>
+  <data name="RegistryFileRestart_Windows" xml:space="preserve">
+    <value>Reiniciar Windows</value>
+  </data>
+  <data name="RegistryHive_OpenFailed" xml:space="preserve">
+    <value>No se pudo abrir el subárbol del Registro para su lectura.</value>
+  </data>
+  <data name="RegistryHive_ReadFailed" xml:space="preserve">
+    <value>No se pudo leer el subárbol del Registro.</value>
+  </data>
+  <data name="RegistryKey_CannotCopyIntoSelf" xml:space="preserve">
+    <value>No se puede copiar una clave en sí misma ni en ninguna de sus subclaves.</value>
+  </data>
+  <data name="RegistryKey_CannotRenameRoot" xml:space="preserve">
+    <value>No se puede cambiar el nombre de un subárbol raíz.</value>
+  </data>
+  <data name="RegistryKey_CopyLocationMismatch" xml:space="preserve">
+    <value>Para copiar claves, usa la misma conexión al equipo y la misma vista del Registro. Para transferir datos entre distintas conexiones o vistas, expórtalos e impórtalos.</value>
+  </data>
+  <data name="RegistryKey_DepthExceeded" xml:space="preserve">
+    <value>Se ha superado la profundidad máxima del Registro. Es posible que un vínculo del Registro forme un ciclo.</value>
+  </data>
+  <data name="RegistryKey_DestinationUnavailable" xml:space="preserve">
+    <value>No se pudo abrir la clave de destino.</value>
+  </data>
+  <data name="RegistryKey_IdentityFailed" xml:space="preserve">
+    <value>No se pudo identificar la clave del Registro (NTSTATUS 0x{0:X8}).</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryKey_NameAlreadyExists" xml:space="preserve">
+    <value>Ya existe una clave con este nombre.</value>
+  </data>
+  <data name="RegistryKey_NoLongerExists" xml:space="preserve">
+    <value>La clave ya no existe: {0}</value>
+    <comment>A registry key disappeared between operations. {0} is its full registry path.</comment>
+  </data>
+  <data name="RegistryKey_PathChanged" xml:space="preserve">
+    <value>La clave del Registro cambió mientras se leía su ruta subyacente.</value>
+  </data>
+  <data name="RegistryKey_RootDeletionForbidden" xml:space="preserve">
+    <value>No se pueden eliminar los subárboles raíz.</value>
+  </data>
+  <data name="RegistryKey_RootRenameForbidden" xml:space="preserve">
+    <value>No se puede cambiar el nombre de los subárboles raíz.</value>
+  </data>
+  <data name="RegistryKey_VerifyTypeFailed" xml:space="preserve">
+    <value>No se pudo verificar el tipo de clave del Registro (NTSTATUS 0x{0:X8}).</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
+    <value>El shell del escritorio de Windows se ejecuta con privilegios de administrador. El acceso estándar no está disponible.</value>
+  </data>
+  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
+    <value>Especifica una sola ruta del Registro o un único vínculo regedit2://. Escribe las rutas que contengan espacios entre comillas dobles.</value>
+    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  </data>
+  <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
+    <value>Los argumentos de inicio no pueden contener caracteres nulos.</value>
+  </data>
+  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
+    <value>Con --32, especifica una ruta del Registro o un vínculo regedit2://.</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
+    <value>Esta ruta del Registro es demasiado larga para abrirse en una ventana de acceso estándar.</value>
+  </data>
+  <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
+    <value>Para usar el acceso estándar, el shell del escritorio de Windows debe estar en ejecución.</value>
+  </data>
+  <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
+    <value>No se reconoce la opción «{0}». Usa una ruta del Registro o un vínculo regedit2://. Si lo necesitas, añade --32 al final.</value>
+    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+  </data>
+  <data name="RegistryLink_EncodeHash" xml:space="preserve">
+    <value>En los vínculos al Registro, codifica # como %23.</value>
+  </data>
+  <data name="RegistryLink_InvalidPercentEncoding" xml:space="preserve">
+    <value>El vínculo al Registro contiene una secuencia de escape no válida que empieza por %. Para indicar el carácter %, usa %25.</value>
+  </data>
+  <data name="RegistryLink_InvalidRoot" xml:space="preserve">
+    <value>Los vínculos al Registro deben empezar por un subárbol local o por Computer.</value>
+  </data>
+  <data name="RegistryLink_InvalidSyntax" xml:space="preserve">
+    <value>Usa un vínculo al Registro como regedit2://HKCU/Software.</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
+    <value>Los vínculos al Registro solo admiten las opciones ?view=32 y ?view=64. En los nombres de clave, codifica ? como %3F.</value>
+    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+  </data>
+  <data name="RegistryLocation_Computer" xml:space="preserve">
+    <value>Equipo</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
+  <data name="RegistryLocation_HiveOrKeyRequired" xml:space="preserve">
+    <value>Primero selecciona un subárbol o una clave del Registro.</value>
+  </data>
+  <data name="RegistryLocation_HiveRequired" xml:space="preserve">
+    <value>Empieza la dirección con un subárbol del Registro, por ejemplo, HKCU\Software.</value>
+  </data>
+  <data name="RegistryLocation_InvalidComputer" xml:space="preserve">
+    <value>El nombre del equipo no es válido.</value>
+  </data>
+  <data name="RegistryLocation_InvalidKeyName" xml:space="preserve">
+    <value>El nombre de una clave debe contener de 1 a 255 caracteres y no puede contener una barra inversa ni un carácter nulo.</value>
+  </data>
+  <data name="RegistryLocation_InvalidPath" xml:space="preserve">
+    <value>La ruta del Registro no es válida.</value>
+  </data>
+  <data name="RegistryLocation_MissingClosingBracket" xml:space="preserve">
+    <value>El encabezado de una clave en un archivo .reg debe terminar con el carácter «]».</value>
+  </data>
+  <data name="RegistryLocation_UnsupportedRemoteHive" xml:space="preserve">
+    <value>Las conexiones remotas admiten HKEY_LOCAL_MACHINE y HKEY_USERS.</value>
+  </data>
+  <data name="RegistryProposal_ApplyOutcomeMismatch" xml:space="preserve">
+    <value>El resultado de aplicar los cambios no coincide con la propuesta.</value>
+  </data>
+  <data name="RegistryProposal_ChangedBeforeRename" xml:space="preserve">
+    <value>No se cambió el nombre de la clave porque el valor {0} de la clave {1} cambió.</value>
+    <comment>A value changed again after the proposal edited it. The conflict prevented the key rename. Earlier edits may already have taken effect. {0} is the value display name and {1} is the key path.</comment>
+  </data>
+  <data name="RegistryProposal_ChangedSinceRead" xml:space="preserve">
+    <value>El valor {0} de la clave {1} cambió desde que el agente lo leyó.</value>
+    <comment>Conflict while applying an agent proposal. {0} is the display name of the value previously read and {1} is the path of its containing key. The data may have changed.</comment>
+  </data>
+  <data name="RegistryProposal_ContainsLink" xml:space="preserve">
+    <value>La ruta {0} contiene un vínculo simbólico del Registro. Abre la clave de destino para solicitar una nueva propuesta.</value>
+    <comment>{0} is a registry path containing a symbolic link. A new proposal must target the actual destination key.</comment>
+  </data>
+  <data name="RegistryProposal_DuplicateTarget" xml:space="preserve">
+    <value>Cada edición debe referirse a un valor admitido distinto dentro de la rama y la vista seleccionadas.</value>
+  </data>
+  <data name="RegistryProposal_EditLimit" xml:space="preserve">
+    <value>Propón entre 1 y {0} cambios en los valores.</value>
+    <comment>Agent proposal size limit. {0} is the maximum number of edits to individual registry values.</comment>
+  </data>
+  <data name="RegistryProposal_ExportUnavailable" xml:space="preserve">
+    <value>No se pueden representar estos cambios en la vista previa de un archivo del Registro.</value>
+  </data>
+  <data name="RegistryProposal_InvalidEditCount" xml:space="preserve">
+    <value>La propuesta guardada contiene un número no válido de cambios en los valores.</value>
+  </data>
+  <data name="RegistryProposal_InvalidReason" xml:space="preserve">
+    <value>Explica brevemente el motivo de la propuesta.</value>
+  </data>
+  <data name="RegistryProposal_InvalidRename" xml:space="preserve">
+    <value>Escribe un nombre de clave diferente, sin caracteres de control ni de formato.</value>
+  </data>
+  <data name="RegistryProposal_KeyAlreadyExists" xml:space="preserve">
+    <value>Ya existe una clave con el nombre propuesto.</value>
+  </data>
+  <data name="RegistryProposal_KeyOutsideScope" xml:space="preserve">
+    <value>La propuesta guardada contiene una clave fuera de la rama seleccionada.</value>
+  </data>
+  <data name="RegistryProposal_LocalUserKeyRequired" xml:space="preserve">
+    <value>Selecciona una clave local en HKEY_CURRENT_USER.</value>
+  </data>
+  <data name="RegistryProposal_MissingRenameSource" xml:space="preserve">
+    <value>El cambio de nombre guardado no identifica la clave de origen.</value>
+  </data>
+  <data name="RegistryProposal_MixedTargetMismatch" xml:space="preserve">
+    <value>Para editar valores y cambiar el nombre de una clave, usa la misma clave seleccionada y la misma vista del Registro.</value>
+  </data>
+  <data name="RegistryProposal_MovedAfterApply" xml:space="preserve">
+    <value>La clave {0} se movió después de que se empezaran a aplicar los cambios.</value>
+    <comment>While applying the proposed edits, the key at path {0} moved. If the action is named, use the app's localized Apply command.</comment>
+  </data>
+  <data name="RegistryProposal_NoChanges" xml:space="preserve">
+    <value>Los valores propuestos ya coinciden con los valores observados.</value>
+  </data>
+  <data name="RegistryProposal_RenameExportUnavailable" xml:space="preserve">
+    <value>Las propuestas de cambio de nombre de claves no se pueden exportar como archivos del Registro.</value>
+  </data>
+  <data name="RegistryProposal_SavedEditsMismatch" xml:space="preserve">
+    <value>La propuesta guardada no coincide con los cambios registrados en los valores.</value>
+  </data>
+  <data name="RegistryProposal_SavedKeysMismatch" xml:space="preserve">
+    <value>La propuesta guardada no coincide con las claves y los valores registrados.</value>
+  </data>
+  <data name="RegistryProposal_SourceChangedDuringPreparation" xml:space="preserve">
+    <value>La clave de origen cambió mientras se preparaba el cambio de nombre. Vuelve a intentarlo.</value>
+  </data>
+  <data name="RegistryProposal_SourceChangedSinceProposal" xml:space="preserve">
+    <value>La clave de origen ha cambiado desde que se preparó la propuesta.</value>
+  </data>
+  <data name="RegistryProposal_Title" xml:space="preserve">
+    <value>Propuesta de cambios en el Registro</value>
+  </data>
+  <data name="RegistryProposal_UnsupportedTarget" xml:space="preserve">
+    <value>Cada edición debe referirse a un valor admitido que haya devuelto read_key.</value>
+    <comment>An edit must target an eligible value returned by read_key. Eligibility depends on its name, type, data size and any anomalies. Preserve the tool name read_key.</comment>
+  </data>
+  <data name="RegistryProposal_ValueTooLarge" xml:space="preserve">
+    <value>Los datos del valor propuesto superan el tamaño máximo permitido.</value>
+  </data>
+  <data name="RegistryProposal_VerificationFailed" xml:space="preserve">
+    <value>El Editor del Registro no puede verificar si la clave ha cambiado desde que se guardó esta propuesta.</value>
+  </data>
+  <data name="RegistryProposal_VerifyAfterEditFailed" xml:space="preserve">
+    <value>No se pudo verificar la clave después de editar su valor.</value>
+  </data>
+  <data name="RegistryProposal_VerifyLastWriteFailed" xml:space="preserve">
+    <value>No se pudo comprobar la fecha y hora de la última escritura en la clave.</value>
+  </data>
+  <data name="RegistryProposal_ViewComment" xml:space="preserve">
+    <value>Vista del Registro de {0} bits</value>
+    <comment>Single-line comment in an exported registry proposal. {0} is 32 or 64 and identifies the registry view. Do not insert line breaks.</comment>
+  </data>
+  <data name="RegistryReader_LocalOnly" xml:space="preserve">
+    <value>Este lector del Registro solo permite leer datos locales.</value>
+  </data>
+  <data name="RegistryReader_LocalWithoutLinks" xml:space="preserve">
+    <value>Este lector del Registro solo permite lecturas locales sin seguir vínculos simbólicos.</value>
+  </data>
+  <data name="RegistryReader_SkipsLinks" xml:space="preserve">
+    <value>Este lector del Registro omite los vínculos simbólicos.</value>
+  </data>
+  <data name="RegistryReport_NoValues" xml:space="preserve">
+    <value>(Sin valores)</value>
+  </data>
+  <data name="RegistryReport_Unavailable" xml:space="preserve">
+    <value>[No disponible: {0}]</value>
+    <comment>Inline note in a registry report. {0} explains why the data could not be read. Keep the brackets.</comment>
+  </data>
+  <data name="RegistryScript_LosslessBatchUnavailable" xml:space="preserve">
+    <value>Este script por lotes de reg.exe no puede representar estos bytes, nombres o tipos sin pérdida de información. Usa «Copiar script de PowerShell» para conservar los bytes originales y todos los tipos de valor.</value>
+  </data>
+  <data name="RegistryScript_SelectChanges" xml:space="preserve">
+    <value>Selecciona los cambios que quieras copiar.</value>
+  </data>
+  <data name="RegistrySelection_LocalKeyRequired" xml:space="preserve">
+    <value>Selecciona una clave del Registro local.</value>
+  </data>
+  <data name="RegistryUtility_StartFailed" xml:space="preserve">
+    <value>No se pudo iniciar la utilidad del Registro de Windows.</value>
+  </data>
+  <data name="RegistryValue_CannotRenameDefault" xml:space="preserve">
+    <value>No se puede cambiar el nombre del valor predeterminado.</value>
+  </data>
+  <data name="RegistryValue_ChangedBeforeDelete" xml:space="preserve">
+    <value>El valor ha cambiado. Actualiza la vista antes de eliminarlo.</value>
+  </data>
+  <data name="RegistryValue_ChangedDuringEdit" xml:space="preserve">
+    <value>El valor ha cambiado. Actualiza la vista y vuelve a intentarlo.</value>
+  </data>
+  <data name="RegistryValue_ConcurrentWrite" xml:space="preserve">
+    <value>Este valor ya existe, se ha modificado o se ha eliminado. Actualiza la vista antes de editarlo.</value>
+  </data>
+  <data name="RegistryValue_DefaultName" xml:space="preserve">
+    <value>(Predeterminado)</value>
+  </data>
+  <data name="RegistryValue_EmbeddedNul" xml:space="preserve">
+    <value>Los datos no pueden contener caracteres nulos. Usa el editor binario para editar los datos en bruto.</value>
+  </data>
+  <data name="RegistryValue_EmptyMultiStringLine" xml:space="preserve">
+    <value>Los datos de un valor de cadena múltiple no pueden contener líneas vacías.</value>
+  </data>
+  <data name="RegistryValue_InvalidDwordLength" xml:space="preserve">
+    <value>{0} requiere 4 bytes. Número de bytes encontrado: {1:N0}.</value>
+    <comment>Malformed registry data. {0} is the registry type and {1:N0} is the actual length in bytes. Preserve the required size of 4 bytes.</comment>
+  </data>
+  <data name="RegistryValue_InvalidName" xml:space="preserve">
+    <value>El nombre del valor es demasiado largo o contiene un carácter nulo.</value>
+  </data>
+  <data name="RegistryValue_InvalidQwordLength" xml:space="preserve">
+    <value>REG_QWORD requiere 8 bytes. Número de bytes encontrado: {0:N0}.</value>
+    <comment>Malformed registry data. REG_QWORD needs exactly 8 bytes. {0:N0} is the number found. Preserve the literal type name and required size.</comment>
+  </data>
+  <data name="RegistryValue_KeepsChanging" xml:space="preserve">
+    <value>El valor cambia continuamente. Actualiza la vista y vuelve a intentarlo.</value>
+  </data>
+  <data name="RegistryValue_MissingMultiStringTerminator" xml:space="preserve">
+    <value>REG_MULTI_SZ no termina con dos caracteres NUL consecutivos.</value>
+  </data>
+  <data name="RegistryValue_MissingTerminatingNul" xml:space="preserve">
+    <value>Falta el carácter NUL final de {0}.</value>
+    <comment>Invalid string data. {0} is a Windows registry type name. NUL denotes the required zero character at the end.</comment>
+  </data>
+  <data name="RegistryValue_NameAlreadyExists" xml:space="preserve">
+    <value>Ya existe un valor con este nombre.</value>
+  </data>
+  <data name="RegistryValue_NameUnchanged" xml:space="preserve">
+    <value>Selecciona un nombre de valor diferente.</value>
+  </data>
+  <data name="RegistryValue_NonstandardSize" xml:space="preserve">
+    <value>Este valor tiene un tamaño no estándar. Usa «Modificar datos binarios» para conservarlo.</value>
+  </data>
+  <data name="RegistryValue_OddByteCount" xml:space="preserve">
+    <value>{0} contiene un número impar de bytes ({1:N0}).</value>
+    <comment>A registry string needs a whole number of two-byte units. {0} is the value type and {1:N0} the actual byte count.</comment>
+  </data>
+  <data name="RegistryValue_TrailingMultiStringData" xml:space="preserve">
+    <value>REG_MULTI_SZ contiene datos después de un elemento vacío.</value>
+  </data>
+  <data name="RegistryValue_UnknownType" xml:space="preserve">
+    <value>Tipo de valor del Registro desconocido ({0}).</value>
+    <comment>Unsupported type of stored registry data. {0} identifies the type.</comment>
+  </data>
+  <data name="RegistryWatch_KeyDeleted" xml:space="preserve">
+    <value>Se ha eliminado la clave supervisada y se ha detenido la supervisión. Si se vuelve a crear la clave, inicia una nueva supervisión.</value>
+  </data>
+  <data name="RegistryWatch_LocalOnly" xml:space="preserve">
+    <value>Solo se pueden supervisar en tiempo real las claves del Registro local.</value>
+  </data>
+  <data name="SavedSearch_MissingRequiredFields" xml:space="preserve">
+    <value>Una búsqueda guardada debe tener un nombre, opciones y un ámbito.</value>
+  </data>
+  <data name="SearchQuery_Anomalies" xml:space="preserve">
+    <value>Anomalías</value>
+  </data>
+  <data name="SearchResult_Data" xml:space="preserve">
+    <value>Datos</value>
+  </data>
+  <data name="SearchResult_Edited" xml:space="preserve">
+    <value>Editado</value>
+  </data>
+  <data name="SearchResult_EditedAndInspected" xml:space="preserve">
+    <value>Editado e inspeccionado</value>
+  </data>
+  <data name="SearchResult_Inspected" xml:space="preserve">
+    <value>Inspeccionado</value>
+  </data>
+  <data name="SearchResult_InspectionHistoryUnavailable" xml:space="preserve">
+    <value>El historial de inspecciones no está disponible.</value>
+  </data>
+  <data name="SearchResult_JournalUnavailable" xml:space="preserve">
+    <value>El diario de cambios no está disponible.</value>
+  </data>
+  <data name="SearchResult_KeyAnomaly" xml:space="preserve">
+    <value>Anomalía en la clave</value>
+  </data>
+  <data name="SearchResult_KeyName" xml:space="preserve">
+    <value>Nombre de la clave</value>
+  </data>
+  <data name="SearchResult_KeyNameAndNote" xml:space="preserve">
+    <value>Nombre y nota de la clave</value>
+  </data>
+  <data name="SearchResult_KeyNote" xml:space="preserve">
+    <value>Nota de la clave</value>
+  </data>
+  <data name="SearchResult_MatchWithNote" xml:space="preserve">
+    <value>{0} y nota</value>
+    <comment>A registry value matched a note and exactly one other field. {0} is the localized label for either the value name or the value data.</comment>
+  </data>
+  <data name="SearchResult_NotesUnavailable" xml:space="preserve">
+    <value>Las notas no están disponibles.</value>
+  </data>
+  <data name="SearchResult_Value" xml:space="preserve">
+    <value>Valor</value>
+  </data>
+  <data name="SearchResult_ValueAnomaly" xml:space="preserve">
+    <value>Anomalía en el valor</value>
+  </data>
+  <data name="SearchResult_ValueName" xml:space="preserve">
+    <value>Nombre del valor</value>
+  </data>
+  <data name="SearchResult_ValueNameAndData" xml:space="preserve">
+    <value>Nombre y datos del valor</value>
+  </data>
+  <data name="SearchResult_ValueNameDataAndNote" xml:space="preserve">
+    <value>Nombre, datos y nota del valor</value>
+  </data>
+  <data name="SearchResult_ValueNote" xml:space="preserve">
+    <value>Nota del valor</value>
+  </data>
+  <data name="SearchSyntax_InvalidActivity" xml:space="preserve">
+    <value>Usa activity:edited, activity:inspected o activity:either.</value>
+    <comment>Activity filter syntax help. Keep activity:edited, activity:inspected and activity:either unchanged.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidActivityFields" xml:space="preserve">
+    <value>Con un filtro de actividad, elige match:names, match:data o match:names,data.</value>
+    <comment>Only names and data are valid match fields when filtering by activity. Preserve the literal match: examples.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidDateRange" xml:space="preserve">
+    <value>Usa fechas en formato YYYY-MM-DD, por ejemplo, modified:2026-11-01..2026-11-22.</value>
+    <comment>Registry search date syntax. Preserve YYYY-MM-DD and the complete modified: date range example.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidMatchFields" xml:space="preserve">
+    <value>Elige los campos de la lista match:keys,names,data,notes. Sepáralos con comas, sin espacios.</value>
+    <comment>Registry search field list. Keep the example match:keys,names,data,notes literal, including ASCII commas. Spaces between fields are invalid.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidTimeWindow" xml:space="preserve">
+    <value>Introduce un número entero positivo de horas o días, por ejemplo, 12h o 7d.</value>
+  </data>
+  <data name="SearchSyntax_OneActivity" xml:space="preserve">
+    <value>Usa un solo filtro «activity:» por búsqueda.</value>
+  </data>
+  <data name="SearchSyntax_OneMatchList" xml:space="preserve">
+    <value>Usa una sola lista de campos match: por búsqueda.</value>
+    <comment>A query can contain at most one optional field list. Keep the literal prefix match: in the translation.</comment>
+  </data>
+  <data name="SearchSyntax_OneModifiedFilter" xml:space="preserve">
+    <value>Usa un solo filtro de última modificación de la clave por búsqueda.</value>
+  </data>
+  <data name="SearchSyntax_OneTimeWindow" xml:space="preserve">
+    <value>Usa un solo intervalo de actividad por búsqueda.</value>
+  </data>
+  <data name="SearchSyntax_UnknownValueType" xml:space="preserve">
+    <value>Tipo de valor desconocido: {0}. Usa REG_SZ, REG_DWORD o un código numérico de tipo. Separa los tipos con comas.</value>
+    <comment>Search filter validation. {0} is the unrecognized value type. Preserve REG_SZ and REG_DWORD. The only accepted separator is the ASCII comma (,). Use the same term as SearchFilter_ValueTypesHelp.</comment>
+  </data>
+  <data name="SearchSyntax_WithinRequiresActivity" xml:space="preserve">
+    <value>Usa within: con un filtro de actividad, por ejemplo, activity:edited within:7d.</value>
+    <comment>The literal within: filter requires an activity filter. Preserve the standalone prefix and the exact example activity:edited within:7d. The separate modified: filter does not require activity.</comment>
+  </data>
+  <data name="SearchValidation_ActivityExcludesNotes" xml:space="preserve">
+    <value>Para usar un filtro de actividad, desactiva la búsqueda en las notas.</value>
+  </data>
+  <data name="SearchValidation_ActivityRequiresValueFields" xml:space="preserve">
+    <value>Para buscar texto al filtrar por actividad, selecciona los nombres o los datos de los valores.</value>
+  </data>
+  <data name="SearchValidation_DateBefore1601" xml:space="preserve">
+    <value>Para la última modificación de la clave, usa fechas a partir del año 1601.</value>
+  </data>
+  <data name="SearchValidation_InvalidActivityWindow" xml:space="preserve">
+    <value>Elige una actividad y un intervalo de tiempo válidos.</value>
+  </data>
+  <data name="SearchValidation_InvalidAnomalyFilters" xml:space="preserve">
+    <value>Al buscar anomalías solo se tiene en cuenta el ámbito de búsqueda.</value>
+  </data>
+  <data name="SearchValidation_InvalidModifiedPreset" xml:space="preserve">
+    <value>Para la última modificación de la clave, elige 1h, 24h, 7d o 30d sin indicar una fecha de inicio ni de fin.</value>
+  </data>
+  <data name="SearchValidation_LocalBranchRequired" xml:space="preserve">
+    <value>Selecciona una rama del Registro de este equipo para buscar claves cuyo nombre contenga caracteres NUL.</value>
+  </data>
+  <data name="SearchValidation_MissingCriteria" xml:space="preserve">
+    <value>Escribe el texto de búsqueda o elige un filtro por actividad o por fecha de última modificación de la clave. Selecciona los campos en los que quieras buscar.</value>
+  </data>
+  <data name="SearchValidation_MissingModifiedDate" xml:space="preserve">
+    <value>Introduce una fecha de inicio o de fin para la última modificación de la clave.</value>
+  </data>
+  <data name="SearchValidation_ReversedDateRange" xml:space="preserve">
+    <value>La fecha de inicio no puede ser posterior a la fecha de fin.</value>
+  </data>
+  <data name="SnapshotCapture_SizeLimit" xml:space="preserve">
+    <value>Las instantáneas no pueden superar los 256 MiB. Captura una rama más pequeña.</value>
+  </data>
+  <data name="SnapshotChange_Absent" xml:space="preserve">
+    <value>Ausente</value>
+  </data>
+  <data name="SnapshotChange_DataChanged" xml:space="preserve">
+    <value>Datos modificados</value>
+  </data>
+  <data name="SnapshotChange_Key" xml:space="preserve">
+    <value>Clave</value>
+  </data>
+  <data name="SnapshotChange_KeyAdded" xml:space="preserve">
+    <value>Clave añadida</value>
+  </data>
+  <data name="SnapshotChange_KeyExists" xml:space="preserve">
+    <value>La clave existe</value>
+  </data>
+  <data name="SnapshotChange_KeyPlaceholder" xml:space="preserve">
+    <value>(Clave)</value>
+  </data>
+  <data name="SnapshotChange_KeyRemoved" xml:space="preserve">
+    <value>Clave eliminada</value>
+  </data>
+  <data name="SnapshotChange_TypeChanged" xml:space="preserve">
+    <value>Tipo modificado</value>
+  </data>
+  <data name="SnapshotChange_ValueAdded" xml:space="preserve">
+    <value>Valor añadido</value>
+  </data>
+  <data name="SnapshotChange_ValueRemoved" xml:space="preserve">
+    <value>Valor eliminado</value>
+  </data>
+  <data name="SnapshotComparison_LocationMismatch" xml:space="preserve">
+    <value>Compara instantáneas de la misma rama, del mismo equipo y de la misma vista del Registro.</value>
+  </data>
+  <data name="SnapshotComparison_SelectionMismatch" xml:space="preserve">
+    <value>La selección pertenece a otra comparación.</value>
+  </data>
+  <data name="SnapshotExport_CannotDeleteRoot" xml:space="preserve">
+    <value>No se puede eliminar un subárbol raíz.</value>
+  </data>
+  <data name="SnapshotExport_IncompleteKeyDeletion" xml:space="preserve">
+    <value>Selecciona todos los cambios de {0} y sus subclaves antes de exportar su eliminación. Al eliminar una clave mediante un archivo .reg se eliminan también todas sus subclaves y valores.</value>
+    <comment>Deleting a key also removes every descendant. {0} is the deleted key path. Keep .reg as the file extension.</comment>
+  </data>
+  <data name="SnapshotExport_SelectDifferences" xml:space="preserve">
+    <value>Selecciona las diferencias que quieras exportar.</value>
+  </data>
+  <data name="SnapshotValidation_DepthExceeded" xml:space="preserve">
+    <value>La instantánea supera la profundidad máxima del Registro.</value>
+  </data>
+  <data name="SnapshotValidation_Empty" xml:space="preserve">
+    <value>La instantánea está vacía.</value>
+  </data>
+  <data name="SnapshotValidation_FileTooLarge" xml:space="preserve">
+    <value>Esta instantánea supera el límite de 256 MiB por archivo.</value>
+  </data>
+  <data name="SnapshotValidation_InvalidMetadata" xml:space="preserve">
+    <value>Los metadatos de la instantánea no son válidos.</value>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateKey" xml:space="preserve">
+    <value>Falta una entrada de clave en la instantánea o hay una entrada incompleta o duplicada.</value>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateValue" xml:space="preserve">
+    <value>La instantánea contiene una entrada de valor incompleta o un nombre de valor duplicado.</value>
+  </data>
+  <data name="SnapshotValidation_MissingParent" xml:space="preserve">
+    <value>La instantánea contiene una clave sin su clave principal.</value>
+  </data>
+  <data name="SnapshotValidation_MissingRoot" xml:space="preserve">
+    <value>La instantánea no contiene la clave raíz.</value>
+  </data>
+  <data name="SnapshotValidation_UnsupportedVersion" xml:space="preserve">
+    <value>No se admite esta versión del formato de instantánea.</value>
+  </data>
+  <data name="ValueInspector_InvalidGuidLength" xml:space="preserve">
+    <value>Un GUID requiere exactamente 16 bytes.</value>
+  </data>
+  <data name="ValueInspector_InvalidTimestampLength" xml:space="preserve">
+    <value>Este formato de marca de tiempo requiere exactamente 8 bytes.</value>
+  </data>
+  <data name="ValueInspector_SelectionOutOfRange" xml:space="preserve">
+    <value>La selección de bytes se sale de los límites del valor.</value>
+  </data>
+  <data name="ValueInspector_SelectionTooLarge" xml:space="preserve">
+    <value>Interpreta como máximo 65 536 bytes a la vez.</value>
+  </data>
+  <data name="WorkspaceValidation_InvalidLocation" xml:space="preserve">
+    <value>La ubicación guardada del Registro no es válida.</value>
+  </data>
+  <data name="WorkspaceValidation_InvalidNameOrTabCount" xml:space="preserve">
+    <value>Un área de trabajo necesita un nombre y entre 1 y 64 pestañas, búsquedas o supervisiones del Registro.</value>
+  </data>
+  <data name="WorkspaceValidation_LocalWatchesOnly" xml:space="preserve">
+    <value>En las áreas de trabajo solo se pueden supervisar claves y valores del Registro de este equipo.</value>
+  </data>
+  <data name="WorkspaceValidation_MissingWatch" xml:space="preserve">
+    <value>Falta una supervisión guardada.</value>
+  </data>
+</root>

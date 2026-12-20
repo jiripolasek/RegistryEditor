@@ -34,45 +34,48 @@ public sealed partial class SettingsPage
 
     private void InitializeNavigation(AgentChatStore? agentStore, WindowDialogPresenter dialogs)
     {
-        var general = this.AddSection(SettingsTarget.General, AppStrings.SettingsGeneral, this.GeneralSection);
+        var general = this.AddSection(SettingsTarget.General, AppStrings.Settings_General, this.GeneralSection);
         general.AddGroup(
             SettingsTarget.AppearanceHeading, this.AppearanceHeading,
             this.Editor(
-                SettingsTarget.AppTheme, this.AppThemeCard, "ThemeSelector", AppStrings.SettingsThemeKeywords,
-                options: [AppStrings.UseWindowsSetting, AppStrings.Light, AppStrings.Dark]),
+                SettingsTarget.AppTheme, this.AppThemeCard, "ThemeSelector", AppStrings.SettingsSearch_ThemeKeywords,
+                options: [AppStrings.SettingsTheme_UseWindowsSetting, AppStrings.SettingsTheme_Light, AppStrings.SettingsTheme_Dark]),
             this.Editor(
-                SettingsTarget.AppLanguage, this.AppLanguageCard, "LanguageSelector", AppStrings.SettingsLanguageKeywords,
+                SettingsTarget.AppLanguage, this.AppLanguageCard, "LanguageSelector", AppStrings.SettingsSearch_LanguageKeywords,
                 options: this.ViewModel.LanguageNames),
             this.Editor(
-                SettingsTarget.WindowBackdrop, this.WindowBackdropCard, "BackdropSelector", AppStrings.SettingsBackdropKeywords,
-                options: [AppStrings.Mica, AppStrings.Acrylic]),
+                SettingsTarget.WindowBackdrop, this.WindowBackdropCard, "BackdropSelector", AppStrings.SettingsSearch_BackdropKeywords,
+                options: [AppStrings.SettingsBackdrop_Mica, AppStrings.SettingsBackdrop_Acrylic]),
             this.Editor(
                 SettingsTarget.ListSpacing, this.ListSpacingCard, "ListSpacingSlider",
-                $"{AppStrings.SettingsSpacingKeywords} {AppStrings.SettingsRegistryBrowser} {AppStrings.RegistryList}"));
+                $"{AppStrings.SettingsSearch_SpacingKeywords} {AppStrings.Settings_RegistryBrowser} {AppStrings.Settings_RegistryList}"));
         general.AddGroup(
             SettingsTarget.WindowsAndTabsHeading, this.WindowsAndTabsHeading,
             this.Editor(
                 SettingsTarget.ConfirmCloseMultipleTabs, this.ConfirmCloseMultipleTabsCard, "ConfirmCloseMultipleTabsSwitch",
-                AppStrings.SettingsCloseKeywords),
+                AppStrings.SettingsSearch_CloseKeywords),
             this.Editor(SettingsTarget.PanelTabsAtBottom, this.PanelTabsAtBottomCard, "PanelTabsAtBottomSwitch"));
 
-        var toolbar = this.AddSection(SettingsTarget.Toolbar, AppStrings.SettingsToolbar, this.ToolbarSection);
+        var toolbar = this.AddSection(SettingsTarget.Toolbar, AppStrings.Settings_Toolbar, this.ToolbarSection);
         toolbar.AddGroup(
             SettingsTarget.AddressAndSearchHeading, this.AddressAndSearchHeading,
-            this.Editor(SettingsTarget.AddressText, this.AddressTextCard, "AddressTextSwitch", AppStrings.SettingsAddressKeywords),
+            this.Editor(SettingsTarget.AddressText, this.AddressTextCard, "AddressTextSwitch", AppStrings.SettingsSearch_AddressKeywords),
             this.Editor(
-                SettingsTarget.SeparateSearchBox, this.SeparateSearchBoxCard, "ShowSearchBoxSwitch", AppStrings.SettingsSearchKeywords));
+                SettingsTarget.SeparateSearchBox, this.SeparateSearchBoxCard, "ShowSearchBoxSwitch",
+                AppStrings.SettingsSearch_SearchKeywords));
         toolbar.AddGroup(
             SettingsTarget.NavigationButtonsHeading, this.NavigationButtonsHeading,
-            this.Editor(SettingsTarget.BackButton, this.BackButtonCard, "ToolbarBackOption"),
-            this.Editor(
-                SettingsTarget.ForwardButton, this.ForwardButtonCard, "ToolbarForwardOption",
-                options: [AppStrings.Always, AppStrings.WhenAvailable, AppStrings.Never]),
-            this.Editor(SettingsTarget.UpButton, this.UpButtonCard, "ToolbarUpOption"),
+            this.Editor(SettingsTarget.BackButton, this.BackButtonCard, "ToolbarBackOption"), this.Editor(
+                SettingsTarget.ForwardButton, this.ForwardButtonCard, "ToolbarForwardOption", options:
+                [
+                    AppStrings.SettingsForwardButton_Always, AppStrings.SettingsForwardButton_WhenAvailable,
+                    AppStrings.SettingsForwardButton_Never
+                ]), this.Editor(SettingsTarget.UpButton, this.UpButtonCard, "ToolbarUpOption"),
             this.Editor(SettingsTarget.RefreshButton, this.RefreshButtonCard, "ToolbarRefreshOption"));
         toolbar.AddGroup(
             SettingsTarget.FavoritesHeading, this.FavoritesHeading,
-            this.Editor(SettingsTarget.FavoritesBar, this.FavoritesBarCard, "FavoritesBarOption", AppStrings.SettingsFavoritesKeywords),
+            this.Editor(
+                SettingsTarget.FavoritesBar, this.FavoritesBarCard, "FavoritesBarOption", AppStrings.SettingsSearch_FavoritesKeywords),
             this.Editor(SettingsTarget.FavoritesButton, this.FavoritesButtonCard, "ToolbarFavoritesOption"),
             this.Editor(SettingsTarget.FavoritesMenu, this.FavoritesMenuCard, "FavoritesMenuOption"));
         toolbar.AddGroup(
@@ -86,91 +89,97 @@ public sealed partial class SettingsPage
             this.Editor(SettingsTarget.SidebarButton, this.SidebarButtonCard, "ToolbarSidebarOption"),
             this.Editor(SettingsTarget.BottomPanelButton, this.BottomPanelButtonCard, "ToolbarBottomPanelOption"));
 
-        var registry = this.AddSection(SettingsTarget.RegistryView, AppStrings.SettingsRegistryBrowser, this.RegistrySection);
+        var registry = this.AddSection(SettingsTarget.RegistryView, AppStrings.Settings_RegistryBrowser, this.RegistrySection);
         registry.AddGroup(
             SettingsTarget.NavigationHeading, this.NavigationHeading,
-            this.Editor(SettingsTarget.AutoSyncTree, this.AutoSyncTreeCard, "AutoSyncTreeSwitch", AppStrings.SettingsTreeKeywords),
+            this.Editor(SettingsTarget.AutoSyncTree, this.AutoSyncTreeCard, "AutoSyncTreeSwitch", AppStrings.SettingsSearch_TreeKeywords),
             this.Editor(SettingsTarget.StatusBar, this.StatusBarCard, "StatusBarSwitch"));
         registry.AddGroup(
             SettingsTarget.RegistryListHeading, this.RegistryListHeading,
-            this.Editor(SettingsTarget.ListToolbar, this.ListToolbarCard, "ListToolbarSwitch", AppStrings.Filter),
+            this.Editor(SettingsTarget.ListToolbar, this.ListToolbarCard, "ListToolbarSwitch", AppStrings.RegistryFilter_Filter),
             this.Editor(SettingsTarget.ShowKeys, this.ShowKeysCard, "ShowKeysSwitch"),
             this.Editor(SettingsTarget.ShowParentKey, this.ShowParentKeyCard, "ParentKeySwitch", prerequisite: this.ShowKeysCard),
-            this.Editor(SettingsTarget.ValuePreview, this.ValuePreviewCard, "ValuePreviewSwitch", AppStrings.SettingsPreviewKeywords));
+            this.Editor(
+                SettingsTarget.ValuePreview, this.ValuePreviewCard, "ValuePreviewSwitch", AppStrings.SettingsSearch_PreviewKeywords));
         // Register the second placement for navigation only. General owns the search result and Reset action.
         registry.Items.Add(this.Editor(SettingsTarget.RegistryListSpacing, this.RegistryListSpacingCard, "RegistryListSpacingSlider"));
         registry.AddGroup(
             SettingsTarget.DataColumnFontHeading, this.DataColumnFontHeading,
             this.Editor(
-                SettingsTarget.CustomDataFont, this.CustomDataFontCard, "CustomDataFontSwitch", AppStrings.SettingsDataFontKeywords),
+                SettingsTarget.CustomDataFont, this.CustomDataFontCard, "CustomDataFontSwitch", AppStrings.SettingsSearch_DataFontKeywords),
             new(
-                SettingsTarget.DataFontFamily, AppStrings.FontFamily, this.DataFontSelector, AppStrings.SettingsDataFontKeywords,
-                this.CustomDataFontCard),
+                SettingsTarget.DataFontFamily, AppStrings.Settings_FontFamily, this.DataFontSelector,
+                AppStrings.SettingsSearch_DataFontKeywords, this.CustomDataFontCard),
             new(
-                SettingsTarget.DataFontSize, AppStrings.FontSize, this.DataFontSizeBox, AppStrings.SettingsDataFontKeywords,
+                SettingsTarget.DataFontSize, AppStrings.Settings_FontSize, this.DataFontSizeBox, AppStrings.SettingsSearch_DataFontKeywords,
                 this.CustomDataFontCard));
         registry.AddGroup(
             SettingsTarget.WebSearchHeading, this.WebSearchHeading,
             new(
-                SettingsTarget.WebSearch, AppStrings.SettingsSearchProvider, this.WebSearchExpander, AppStrings.SettingsWebKeywords,
+                SettingsTarget.WebSearch, AppStrings.Settings_SearchProvider, this.WebSearchExpander, AppStrings.SettingsSearch_WebKeywords,
                 Expander: this.WebSearchExpander, Description: this.WebSearchExpander.Description as string),
             new(
-                SettingsTarget.WebSearchUrl, AppStrings.WebSearchURL, this.WebSearchUrlBox,
-                $"{AppStrings.SettingsWebKeywords} {AppStrings.SettingsSearchProvider}", Expander: this.WebSearchExpander,
+                SettingsTarget.WebSearchUrl, AppStrings.Settings_WebSearchURL, this.WebSearchUrlBox,
+                $"{AppStrings.SettingsSearch_WebKeywords} {AppStrings.Settings_SearchProvider}", Expander: this.WebSearchExpander,
                 Description: this.WebSearchUrlCard.Description as string));
 
-        var editor = this.AddSection(SettingsTarget.FileEditor, AppStrings.RegistryFileEditor, this.EditorSection);
+        var editor = this.AddSection(SettingsTarget.FileEditor, AppStrings.Settings_RegistryFileEditor, this.EditorSection);
         editor.AddGroup(
-            SettingsTarget.RegistryFileEditorHeading, this.RegistryFileEditorHeading,
-            this.Editor(
-                SettingsTarget.EditorLayout, this.EditorLayoutCard, "EditorLayoutSelector", AppStrings.SettingsEditorKeywords,
-                options: [AppStrings.EditorOnly, AppStrings.EditorAndPreview, AppStrings.PreviewOnly, AppStrings.AllChanges]),
-            new(SettingsTarget.EditorFontFamily, AppStrings.FontFamily, this.EditorFontSelector),
+            SettingsTarget.RegistryFileEditorHeading, this.RegistryFileEditorHeading, this.Editor(
+                SettingsTarget.EditorLayout, this.EditorLayoutCard, "EditorLayoutSelector", AppStrings.SettingsSearch_EditorKeywords,
+                options:
+                [
+                    AppStrings.RegistryFileLayout_EditorOnly, AppStrings.RegistryFileLayout_EditorAndPreview,
+                    AppStrings.RegistryFileLayout_PreviewOnly, AppStrings.RegistryFileGrouping_AllChanges
+                ]), new(SettingsTarget.EditorFontFamily, AppStrings.Settings_FontFamily, this.EditorFontSelector),
             new(
-                SettingsTarget.EditorFontSize, AppStrings.FontSize, this.EditorFontSizeBox,
+                SettingsTarget.EditorFontSize, AppStrings.Settings_FontSize, this.EditorFontSizeBox,
                 Description: this.EditorFontSizeCard.Description as string));
 
-        var terminal = this.AddSection(SettingsTarget.Terminal, AppStrings.Terminal, this.TerminalSection);
+        var terminal = this.AddSection(SettingsTarget.Terminal, AppStrings.Settings_Terminal, this.TerminalSection);
         terminal.AddGroup(
             SettingsTarget.PowerShellHeading, this.PowerShellHeading,
             new(
-                SettingsTarget.EnableTerminal, AppStrings.EnableExperimentalTerminal, this.ExperimentalTerminalSwitch,
-                AppStrings.SettingsTerminalKeywords, Description: this.EnableTerminalCard.Description as string),
+                SettingsTarget.EnableTerminal, AppStrings.Settings_EnableExperimentalTerminal, this.ExperimentalTerminalSwitch,
+                AppStrings.SettingsSearch_TerminalKeywords, Description: this.EnableTerminalCard.Description as string),
             new(
-                SettingsTarget.PowerShellPath, AppStrings.PowerShell7Executable, this.PowerShellPathBox,
-                AppStrings.SettingsTerminalKeywords, Description: this.PowerShellPathCard.Description as string),
+                SettingsTarget.PowerShellPath, AppStrings.Settings_PowerShell7Executable, this.PowerShellPathBox,
+                AppStrings.SettingsSearch_TerminalKeywords, Description: this.PowerShellPathCard.Description as string),
             this.Editor(
                 SettingsTarget.PowerShellFallback, this.PowerShellFallbackCard, "PowerShellFallbackSwitch",
-                AppStrings.SettingsTerminalKeywords));
+                AppStrings.SettingsSearch_TerminalKeywords));
         terminal.AddGroup(
             SettingsTarget.TerminalAppearanceHeading, this.TerminalAppearanceHeading,
-            new(SettingsTarget.TerminalFontFamily, AppStrings.FontFamily, this.TerminalFontSelector, AppStrings.SettingsTerminalKeywords),
             new(
-                SettingsTarget.TerminalFontSize, AppStrings.FontSize, this.TerminalFontSizeBox, AppStrings.SettingsTerminalKeywords,
-                Description: this.TerminalFontSizeCard.Description as string));
+                SettingsTarget.TerminalFontFamily, AppStrings.Settings_FontFamily, this.TerminalFontSelector,
+                AppStrings.SettingsSearch_TerminalKeywords),
+            new(
+                SettingsTarget.TerminalFontSize, AppStrings.Settings_FontSize, this.TerminalFontSizeBox,
+                AppStrings.SettingsSearch_TerminalKeywords, Description: this.TerminalFontSizeCard.Description as string));
 
         if (agentStore is not null)
         {
-            var agents = this.AddSection(SettingsTarget.Agents, AppStrings.Agents, this.AgentSettingsSection);
+            var agents = this.AddSection(SettingsTarget.Agents, AppStrings.Settings_Agents, this.AgentSettingsSection);
             this.AddAgentSettings(agentStore, dialogs, agents);
         }
 
-        var help = this.AddSection(SettingsTarget.Help, AppStrings.HelpAndAbout, this.HelpSection);
+        var help = this.AddSection(SettingsTarget.Help, AppStrings.Settings_HelpAndAbout, this.HelpSection);
         help.Add(
             new SettingsSearchItem(help.Target, help.Title, "", "") { IsHeading = true },
             new(
-                SettingsTarget.ShortcutsButton, AppStrings.KeyboardShortcuts, this.KeyboardShortcutsButton,
-                AppStrings.SettingsShortcutsKeywords, Description: this.ShortcutsButtonCard.Description as string),
+                SettingsTarget.ShortcutsButton, AppStrings.Settings_KeyboardShortcuts, this.KeyboardShortcutsButton,
+                AppStrings.SettingsSearch_ShortcutsKeywords, Description: this.ShortcutsButtonCard.Description as string),
             new(
-                SettingsTarget.Logs, AppStrings.Logs, this.OpenLogsFolderButton, AppStrings.OpenLogsFolder,
+                SettingsTarget.Logs, AppStrings.Settings_Logs, this.OpenLogsFolderButton, AppStrings.Settings_OpenLogsFolder,
                 Description: this.LogsCard.Description as string),
             new(
-                SettingsTarget.JournalRecovery, AppStrings.JournalRecovery, this.JournalRecoveryCard,
+                SettingsTarget.JournalRecovery, AppStrings.Settings_JournalRecovery, this.JournalRecoveryCard,
                 Description: this.JournalRecoveryCard.Description as string),
             new(
-                SettingsTarget.About, AppStrings.ModernRegistryEditor, this.AboutExpander, AppStrings.SettingsAboutKeywords,
-                Expander: this.AboutExpander), new(SettingsTarget.GitHub, AppStrings.GitHub, this.GitHubLink, Expander: this.AboutExpander),
-            new(SettingsTarget.Homepage, AppStrings.Homepage, this.HomepageLink, Expander: this.AboutExpander));
+                SettingsTarget.About, AppStrings.AppTitle_ModernRegistryEditor, this.AboutExpander, AppStrings.SettingsSearch_AboutKeywords,
+                Expander: this.AboutExpander),
+            new(SettingsTarget.GitHub, AppStrings.Settings_GitHub, this.GitHubLink, Expander: this.AboutExpander),
+            new(SettingsTarget.Homepage, AppStrings.Settings_Homepage, this.HomepageLink, Expander: this.AboutExpander));
 
         this.SelectSection(general);
     }
@@ -178,18 +187,18 @@ public sealed partial class SettingsPage
     private Section AddSection(SettingsTarget target, string title, StackPanel panel)
     {
         var section = new Section(target, title, panel, this._searchIndex);
-        this._searchIndex.Add(new SettingsSearchItem(target, title, AppStrings.Settings, ""));
+        this._searchIndex.Add(new SettingsSearchItem(target, title, AppStrings.Settings_Title, ""));
         this._sections.Add(section);
+        var label = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(label, 1);
         var item = new ListViewItem
         {
-            Content = new StackPanel
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new Grid
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = 8,
-                Children =
-                {
-                    SettingsIcons.Create(target), new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center }
-                }
+                ColumnSpacing = 8,
+                ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() },
+                Children = { SettingsIcons.Create(target), label }
             }
         };
         AutomationProperties.SetName(item, title);

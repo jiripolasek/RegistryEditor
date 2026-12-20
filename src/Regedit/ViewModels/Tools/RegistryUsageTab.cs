@@ -7,13 +7,14 @@ using System.Security;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.ViewModels.Tools;
 
 internal sealed partial class RegistryUsageTab(RegistryService registry, RegistryLocation scope)
-    : WindowTab(AppStrings.RegistryUsage, "\uEB05")
+    : WindowTab(AppStrings.Tool_RegistryUsage, "\uEB05")
 {
     internal event Action<RegistryLocation>? SelectionRequested;
 
@@ -51,7 +52,7 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
     public RegistryLocation? Parent => this.Location.IsSameLocation(this.Scope) ? null : this.Location.Parent;
 
     public string Description => string.Format(
-        AppStrings.RegistryUsageTarget, this.Location.Address, (this.Location.View == RegistryView.Registry32 ? 32 : 64));
+        AppStrings.RegistryUsage_Target, this.Location.Address, (this.Location.View == RegistryView.Registry32 ? 32 : 64));
 
     public ScanTarget? BackTarget => this._history.CanGoBack ? new(this._history.BackTarget, ScanKind.Back) : null;
 
@@ -93,20 +94,24 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
     }
 
     internal static string FormatKeys(long count) =>
-        string.Format(count == 1 ? AppStrings.KeyCountSingular : AppStrings.KeyCountPlural, count);
+        string.Format(
+            AppLanguages.UseSingular(count) ? AppStrings.RegistryUsage_KeyCountSingular : AppStrings.RegistryUsage_KeyCountPlural, count);
 
     internal static string FormatValues(long count) =>
-        string.Format(count == 1 ? AppStrings.ValueCountSingular : AppStrings.ValueCountPlural, count);
+        string.Format(
+            AppLanguages.UseSingular(count) ? AppStrings.RegistryUsage_ValueCountSingular : AppStrings.RegistryUsage_ValueCountPlural,
+            count);
 
     internal static string FormatBytes(long count) =>
-        string.Format(count == 1 ? AppStrings.ByteCountSingular : AppStrings.BytesCount, count);
+        string.Format(
+            AppLanguages.UseSingular(count) ? AppStrings.RegistryUsage_ByteCountSingular : AppStrings.RegistryUsage_ByteCountPlural, count);
 
     internal static string DescribePartialResults(long skippedBranches)
     {
         var incomplete = skippedBranches == 1
-            ? AppStrings.RegistryUsageTabOneBranchCouldNotBe
-            : string.Format(AppStrings.IncompleteBranchCount, skippedBranches);
-        return string.Format(AppStrings.TheTotalsIncludeOnlyScannedDataFormat, incomplete);
+            ? AppStrings.RegistryUsage_IncompleteBranchSingular
+            : string.Format(AppStrings.RegistryUsage_IncompleteBranchPlural, skippedBranches);
+        return string.Format(AppStrings.RegistryUsage_PartialTotalsHint, incomplete);
     }
 
     private bool CanScan(ScanTarget? target)
@@ -164,7 +169,8 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
             token.ThrowIfCancellationRequested();
             var total = report.Total;
             this.Summary = string.Format(
-                AppStrings.UsageSummary, FormatKeys(total.KeyCount), FormatValues(total.ValueCount), FormatBytes(total.ValueDataBytes));
+                AppStrings.RegistryUsage_UsageSummary, FormatKeys(total.KeyCount), FormatValues(total.ValueCount),
+                FormatBytes(total.ValueDataBytes));
             this._subkeys = report.Subkeys;
             if (total.SkippedBranches > 0)
             {
@@ -173,16 +179,18 @@ internal sealed partial class RegistryUsageTab(RegistryService registry, Registr
 
             if (this._subkeys.Length == 0)
             {
-                this.EmptyMessage = total.SkippedBranches > 0 ? AppStrings.NoSubkeysCouldBeListed : AppStrings.ThisKeyHasNoSubkeys;
+                this.EmptyMessage = total.SkippedBranches > 0
+                    ? AppStrings.RegistryUsage_NoSubkeysCouldBeListed
+                    : AppStrings.RegistryUsage_NoSubkeys;
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            this.EmptyMessage = AppStrings.ScanCanceled;
+            this.EmptyMessage = AppStrings.RegistryUsage_ScanCanceled;
         }
         catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
         {
-            this.EmptyMessage = string.Format(AppStrings.CouldntScanThisBranchFormat, ex.Message);
+            this.EmptyMessage = string.Format(AppStrings.RegistryUsage_ScanFailed, ex.Message);
         }
         finally
         {

@@ -16,7 +16,7 @@ public sealed record OmniboxScope(
 
     public string? Footer { get; init; }
 
-    public string EmptyMessage { get; init; } = AppStrings.NoResultsFound;
+    public string EmptyMessage { get; init; } = AppStrings.AddressBar_NoResultsFound;
 
     /// <summary>Initial result counts by group ID or, when omitted, heading. Unlisted groups show all results.</summary>
     public IReadOnlyDictionary<string, int>? GroupPreviewCounts { get; init; }

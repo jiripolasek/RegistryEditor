@@ -202,19 +202,21 @@ internal static class WorkspaceRestoreTests
             check(shell.TryBeginDialog(), "An edit dialog can open while workspace staging is pending");
             pendingStage.Action();
             pendingStage.Done.SetResult();
-            var refusedForDialog = false;
+            InvalidOperationException? dialogError = null;
             try
             {
                 await dialogRestore;
             }
-            catch (InvalidOperationException ex) when (ex.Message.Contains("Close it and retry", StringComparison.Ordinal))
+            catch (InvalidOperationException ex)
             {
-                refusedForDialog = true;
+                dialogError = ex;
             }
 
             check(
-                refusedForDialog && shell.Tabs.SequenceEqual(beforeDialog) && ReferenceEquals(shell.ActiveTab, original) && note.IsDirty,
-                "A dialog opened during staging blocks workspace commit and keeps the original tab and edit state");
+                dialogError?.Message == AppStrings.Workspace_DialogOpened
+                && shell.Tabs.SequenceEqual(beforeDialog)
+                && ReferenceEquals(shell.ActiveTab, original)
+                && note.IsDirty, "A dialog opened during staging blocks workspace commit and keeps the original tab and edit state");
             shell.EndDialog();
             shell.DispatchWatchUpdate = directDispatch;
 

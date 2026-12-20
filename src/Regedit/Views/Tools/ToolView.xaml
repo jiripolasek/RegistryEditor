@@ -103,16 +103,17 @@
                         <StackPanel x:Name="PanelJournalFilters" Spacing="12">
                             <ComboBox
                                 HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{loc:Localize Key=JournalScope}"
-                                Header="{loc:Localize Key=Scope}"
+                                AutomationProperties.AutomationId="JournalScope"
+                                AutomationProperties.Name="{loc:Localize Key=JournalFilter_Scope}"
+                                Header="{loc:Localize Key=JournalFilter_ScopeLabel}"
                                 SelectedIndex="{x:Bind JournalSurface.ScopeIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="{loc:Localize Key=AllLocationsAndViews}" />
+                                <ComboBoxItem Content="{loc:Localize Key=JournalFilter_AllLocationsAndViews}" />
                                 <ComboBoxItem Content="{x:Bind JournalSurface.BranchScopeLabel, Mode=OneWay}" />
                             </ComboBox>
                             <ComboBox
                                 HorizontalAlignment="Stretch"
                                 AutomationProperties.AutomationId="JournalArchiveFilter"
-                                Header="{loc:Localize Key=History}"
+                                Header="{loc:Localize Key=JournalFilter_History}"
                                 ItemsSource="{x:Bind JournalSurface.ArchiveChoices}"
                                 SelectedItem="{x:Bind JournalSurface.ArchiveFilter, Mode=TwoWay}">
                                 <ComboBox.ItemTemplate>
@@ -124,7 +125,7 @@
                             <ComboBox
                                 HorizontalAlignment="Stretch"
                                 AutomationProperties.AutomationId="JournalOperationFilter"
-                                Header="{loc:Localize Key=Operation}"
+                                Header="{loc:Localize Key=JournalFilter_Operation}"
                                 ItemsSource="{x:Bind JournalSurface.OperationChoices}"
                                 SelectedItem="{x:Bind JournalSurface.OperationFilter, Mode=TwoWay}">
                                 <ComboBox.ItemTemplate>
@@ -137,8 +138,8 @@
                         <ComboBox
                             x:Name="PanelWatchPicker"
                             HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="{loc:Localize Key=ChooseCapture}"
-                            Header="{loc:Localize Key=Capture}"
+                            AutomationProperties.Name="{loc:Localize Key=WatchCommand_ChooseCapture}"
+                            Header="{loc:Localize Key=Watch_CaptureLabel}"
                             SelectionChanged="Watch_Changed">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="tools:WatchSession">
@@ -174,7 +175,7 @@
                                 Padding="0"
                                 AutomationProperties.AutomationId="WatchFollowLatest"
                                 Command="{x:Bind WatchSurface.FollowLatestCommand}"
-                                Content="{loc:Localize Key=FollowLatest}" />
+                                Content="{loc:Localize Key=WatchCommand_FollowLatest}" />
                         </Grid>
                     </StackPanel>
                 </Flyout>
@@ -188,7 +189,7 @@
                         VerticalAlignment="Center"
                         AutomationProperties.AutomationId="JournalFilters"
                         AutomationProperties.HelpText="{x:Bind JournalSurface.FilterSummary, Mode=OneWay}"
-                        AutomationProperties.Name="{loc:Localize Key=JournalHistoryFilters}"
+                        AutomationProperties.Name="{loc:Localize Key=JournalFilter_HistoryFilters}"
                         Style="{StaticResource SubtleButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind JournalSurface.FilterSummary, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -207,7 +208,7 @@
                                     <ComboBox
                                         HorizontalAlignment="Stretch"
                                         AutomationProperties.AutomationId="JournalArchiveFilter"
-                                        Header="{loc:Localize Key=History}"
+                                        Header="{loc:Localize Key=JournalFilter_History}"
                                         ItemsSource="{x:Bind JournalSurface.ArchiveChoices}"
                                         SelectedItem="{x:Bind JournalSurface.ArchiveFilter, Mode=TwoWay}">
                                         <ComboBox.ItemTemplate>
@@ -219,7 +220,7 @@
                                     <ComboBox
                                         HorizontalAlignment="Stretch"
                                         AutomationProperties.AutomationId="JournalOperationFilter"
-                                        Header="{loc:Localize Key=Operation}"
+                                        Header="{loc:Localize Key=JournalFilter_Operation}"
                                         ItemsSource="{x:Bind JournalSurface.OperationChoices}"
                                         SelectedItem="{x:Bind JournalSurface.OperationFilter, Mode=TwoWay}">
                                         <ComboBox.ItemTemplate>
@@ -269,15 +270,15 @@
                         <TextBlock
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="WatchCaptureLabel"
-                            Text="{loc:Localize Key=Capture}" />
+                            Text="{loc:Localize Key=Watch_CaptureLabel}" />
                         <ComboBox
                             x:Name="WatchPicker"
                             Grid.Column="1"
                             MinWidth="120"
                             MaxWidth="360"
                             HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="{loc:Localize Key=ChooseCapture}"
-                            PlaceholderText="{loc:Localize Key=ChooseCapture}"
+                            AutomationProperties.Name="{loc:Localize Key=WatchCommand_ChooseCapture}"
+                            PlaceholderText="{loc:Localize Key=WatchCommand_ChooseCapture}"
                             SelectionChanged="Watch_Changed">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="tools:WatchSession">
@@ -294,19 +295,19 @@
                             Padding="4"
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="WatchCaptureDetails"
-                            AutomationProperties.Name="{loc:Localize Key=CaptureDetails}"
+                            AutomationProperties.Name="{loc:Localize Key=Watch_CaptureDetails}"
                             Style="{StaticResource SubtleButtonStyle}"
-                            ToolTipService.ToolTip="{loc:Localize Key=CaptureDetails}">
+                            ToolTipService.ToolTip="{loc:Localize Key=Watch_CaptureDetails}">
                             <FontIcon FontSize="14" Glyph="&#xE946;" />
                             <Button.Flyout>
                                 <Flyout Placement="BottomEdgeAlignedLeft">
                                     <StackPanel MaxWidth="480" Spacing="8">
-                                        <TextBlock FontWeight="SemiBold" Text="{loc:Localize Key=CaptureDetails}" />
+                                        <TextBlock FontWeight="SemiBold" Text="{loc:Localize Key=Watch_CaptureDetails}" />
                                         <TextBlock Style="{StaticResource ToolSelectableTextStyle}" Text="{x:Bind WatchSurface.Target, Mode=OneWay}" />
                                         <TextBlock Style="{StaticResource ToolSelectableTextStyle}" Text="{x:Bind WatchSurface.Context, Mode=OneWay}" />
                                         <TextBlock
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="{loc:Localize Key=ToolObservationsAreRetainedUntilWindow}"
+                                            Text="{loc:Localize Key=Watch_RetentionHint}"
                                             TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Flyout>
@@ -361,7 +362,7 @@
                         Padding="4,0"
                         AutomationProperties.AutomationId="WatchFollowLatest"
                         Command="{x:Bind WatchSurface.FollowLatestCommand}"
-                        Content="{loc:Localize Key=FollowLatest}" />
+                        Content="{loc:Localize Key=WatchCommand_FollowLatest}" />
                 </Grid>
             </local:ToolContextRow.SecondaryContent>
         </local:ToolContextRow>
@@ -405,26 +406,26 @@
                                 MinWidth="64"
                                 CellTemplate="{StaticResource ToolTimeCell}"
                                 DefaultWidth="80"
-                                Header="{loc:Localize Key=Time}"
+                                Header="{loc:Localize Key=ToolColumn_Time}"
                                 Id="Time" />
                             <lists:ListColumn
                                 MinWidth="100"
                                 CanHide="False"
                                 CellTemplate="{StaticResource ToolSubjectCell}"
                                 FillWeight="2"
-                                Header="{loc:Localize Key=Item}"
+                                Header="{loc:Localize Key=ToolColumn_Item}"
                                 Id="Subject" />
                             <lists:ListColumn
                                 MinWidth="64"
                                 CellTemplate="{StaticResource ToolPathCell}"
                                 FillWeight="3"
-                                Header="{loc:Localize Key=RegistryPath}"
+                                Header="{loc:Localize Key=RegistryColumn_RegistryPath}"
                                 Id="Path" />
                             <lists:ListColumn
                                 MinWidth="64"
                                 CellTemplate="{StaticResource ToolSummaryCell}"
                                 FillWeight="2"
-                                Header="{loc:Localize Key=Change}"
+                                Header="{loc:Localize Key=JournalColumn_Change}"
                                 Id="Summary" />
                         </lists:ColumnListView.Columns>
                     </lists:ColumnListView>
@@ -541,16 +542,16 @@
                                 <HyperlinkButton
                                     Padding="0"
                                     AutomationProperties.AutomationId="UndoNoteDelete"
-                                    AutomationProperties.Name="{loc:Localize Key=UndoNoteDeletion}"
+                                    AutomationProperties.Name="{loc:Localize Key=NoteCommand_UndoNoteDeletion}"
                                     Command="{x:Bind Notes.UndoDeleteCommand}"
-                                    Content="{loc:Localize Key=Undo}"
+                                    Content="{loc:Localize Key=NoteCommand_Undo}"
                                     Visibility="{x:Bind Notes.CanUndoDelete, Mode=OneWay}" />
                                 <HyperlinkButton
                                     Padding="0"
                                     AutomationProperties.AutomationId="RetryNoteSave"
-                                    AutomationProperties.Name="{loc:Localize Key=RetrySavingNote}"
+                                    AutomationProperties.Name="{loc:Localize Key=NoteSave_RetrySavingNote}"
                                     Command="{x:Bind Notes.SaveCommand}"
-                                    Content="{loc:Localize Key=Retry}"
+                                    Content="{loc:Localize Key=Dialog_Retry}"
                                     Visibility="{x:Bind Notes.HasSaveError, Mode=OneWay}" />
                             </StackPanel>
                         </StackPanel>
@@ -565,7 +566,7 @@
                                 <AppBarButton
                                     Command="{x:Bind Notes.SaveCommand}"
                                     KeyboardAcceleratorTextOverride="Ctrl+S"
-                                    Label="{loc:Localize Key=SaveNow}">
+                                    Label="{loc:Localize Key=NoteCommand_SaveNow}">
                                     <AppBarButton.Icon>
                                         <local:CommandIcon Symbol="Save" />
                                     </AppBarButton.Icon>
@@ -582,7 +583,7 @@
                                 <AppBarButton
                                     AutomationProperties.AutomationId="DeleteNote"
                                     Command="{x:Bind Notes.DeleteCommand}"
-                                    Label="{loc:Localize Key=DeleteNote}">
+                                    Label="{loc:Localize Key=NoteCommand_DeleteNote}">
                                     <AppBarButton.Icon>
                                         <local:CommandIcon Symbol="Delete" />
                                     </AppBarButton.Icon>
@@ -613,7 +614,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource NoteMetadataLabelStyle}" Text="{loc:Localize Key=NoteType}" />
+                            <TextBlock Style="{StaticResource NoteMetadataLabelStyle}" Text="{loc:Localize Key=NoteScope_NoteType}" />
                             <Grid
                                 Grid.Column="1"
                                 HorizontalAlignment="Right"
@@ -636,7 +637,7 @@
                                 Grid.Row="1"
                                 Margin="0,4,0,0"
                                 Style="{StaticResource NoteMetadataLabelStyle}"
-                                Text="{loc:Localize Key=Registry}" />
+                                Text="{loc:Localize Key=NoteScope_Registry}" />
                             <Grid
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -660,7 +661,7 @@
                                 Grid.Row="2"
                                 Margin="0,4,0,0"
                                 Style="{StaticResource NoteMetadataLabelStyle}"
-                                Text="{loc:Localize Key=Matches}"
+                                Text="{loc:Localize Key=ToolColumn_Matches}"
                                 Visibility="{x:Bind tools1:ToolView.TextVisibility(Notes.MatchScope), Mode=OneWay}" />
                             <Grid
                                 Grid.Row="2"
@@ -690,10 +691,10 @@
                         MinHeight="60"
                         VerticalAlignment="Stretch"
                         AcceptsReturn="True"
-                        AutomationProperties.Name="{loc:Localize Key=LocalNote}"
+                        AutomationProperties.Name="{loc:Localize Key=ToolDetails_LocalNote}"
                         IsEnabled="{x:Bind Notes.HasNote, Mode=OneWay}"
                         MaxLength="100000"
-                        PlaceholderText="{loc:Localize Key=ToolWriteWhatControlsWhyYou}"
+                        PlaceholderText="{loc:Localize Key=Notes_Prompt}"
                         Text="{x:Bind Notes.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                         TextWrapping="Wrap"
                         Visibility="{x:Bind Notes.HasNote, Mode=OneWay}" />

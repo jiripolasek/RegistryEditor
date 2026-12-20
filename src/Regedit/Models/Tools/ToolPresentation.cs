@@ -7,7 +7,7 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Core.Snapshots;
 using JPSoftworks.Regedit.Core.Workspaces;
-
+using JPSoftworks.Regedit.Models.Settings;
 
 namespace JPSoftworks.Regedit.Models.Tools;
 
@@ -17,28 +17,39 @@ internal static class ToolPresentation
 
     internal static readonly ToolChoice[] Tools =
     [
-        new(ToolKind.Favorites, AppStrings.Favorites, AppStrings.Favorites, "\uE728"),
-        new(ToolKind.Watches, AppStrings.Watches, AppStrings.Watches, "\uE7B3"),
-        new(ToolKind.Journal, AppStrings.Journal, AppStrings.ChangeJournal, "\uE81C"),
-        new(ToolKind.Notes, AppStrings.Notes, AppStrings.Notes, "\uF56B"),
-        new(ToolKind.Agent, AppStrings.AgentChat, AppStrings.AgentChat, "\uE8BD")
+        new(ToolKind.Favorites, AppStrings.Tool_Favorites, AppStrings.Tool_Favorites, "\uE728"),
+        new(ToolKind.Watches, AppStrings.Tool_Watches, AppStrings.Tool_Watches, "\uE7B3"),
+        new(ToolKind.Journal, AppStrings.Tool_Journal, AppStrings.Tool_ChangeJournal, "\uE81C"),
+        new(ToolKind.Notes, AppStrings.Tool_Notes, AppStrings.Tool_Notes, "\uF56B"),
+        new(ToolKind.Agent, AppStrings.Tool_AgentChat, AppStrings.Tool_AgentChat, "\uE8BD")
     ];
 
-    internal static string AnomalyScanDescription => AppStrings.AnomalyScanDescription;
+    internal static string AnomalyScanDescription => AppStrings.AnomalyScan_Description;
 
-    internal static string RemoteKeyNameScanCoverage => AppStrings.RemoteKeyNameScanCoverage;
+    internal static string RemoteKeyNameScanCoverage => AppStrings.AnomalyScan_RemoteKeyNameScanCoverage;
 
     internal static ToolChoice Choice(this ToolKind kind)
     {
         return Tools.First(tool => tool.Kind == kind);
     }
 
+    internal static string ListCount(int count, int selected, bool notes = false)
+    {
+        var singular = AppLanguages.UseSingular(count);
+        var format = notes ? singular ? AppStrings.NoteCount_Singular : AppStrings.NoteCount_Plural :
+            singular ? AppStrings.Selection_ItemCountSingular : AppStrings.Selection_ItemCountPlural;
+        return string.Format(format, count)
+               + (selected > 0 ? string.Format(AppStrings.Selection_SelectedCountSuffix, selected) : string.Empty);
+    }
+
     internal static string Address(RegistryLocation? location)
     {
         return location is null
-            ? AppStrings.SelectARegistryTab
+            ? AppStrings.ToolPanel_SelectARegistryTab
             : location.Address
-              + (location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix);
+              + (location.View == Microsoft.Win32.RegistryView.Registry32
+                  ? AppStrings.RegistryView_View32BitSuffix
+                  : AppStrings.RegistryView_View64BitSuffix);
     }
 
     internal static string SearchOptionsText(SearchOptions options)
@@ -50,29 +61,31 @@ internal static class ToolPresentation
 
         var fields = new[]
         {
-            options.Keys ? AppStrings.KeyNames : null, options.Values ? AppStrings.ValueNames : null,
-            options.Data ? AppStrings.ValueData : null, options.Notes ? AppStrings.Notes : null
+            options.Keys ? AppStrings.SearchFilter_KeyNames : null, options.Values ? AppStrings.SearchFilter_ValueNames : null,
+            options.Data ? AppStrings.SearchFilter_ValueData : null, options.Notes ? AppStrings.SearchFilter_Notes : null
         };
         var types = options.Types is { Length: > 0 }
             ? string.Join(", ", options.Types.Select(type => new RegistryValue(string.Empty, type, []).TypeName))
-            : AppStrings.All;
+            : AppStrings.SearchFilter_AllTypes;
         var activity = options.Activity switch
         {
-            SearchActivity.Edited => AppStrings.Edited,
-            SearchActivity.Inspected => AppStrings.Inspected,
-            SearchActivity.Either => AppStrings.Either,
+            SearchActivity.Edited => AppStrings.SearchActivity_Edited,
+            SearchActivity.Inspected => AppStrings.SearchActivity_Inspected,
+            SearchActivity.Either => AppStrings.SearchActivity_Either,
             _ => string.Empty
         };
         var window = options.ActivityWithin is { } within
-            ? string.Format(AppStrings.SearchTimeWindow, SearchQueryText.FormatWindow(within))
+            ? string.Format(AppStrings.SearchActivity_SearchTimeWindow, SearchQueryText.FormatWindow(within))
             : string.Empty;
         return string.Format(
-            AppStrings.SearchOptionsSummary, string.Join(", ", fields.Where(field => field is not null)),
-            options.MatchCase ? AppStrings.CaseSensitive : AppStrings.IgnoreCase,
-            options.Whole ? AppStrings.WholeText : AppStrings.Substring, types,
-            options.Activity == SearchActivity.None ? string.Empty : string.Format(AppStrings.SearchActivitySummary, activity, window),
+            AppStrings.SearchResults_SearchOptionsSummary, string.Join(", ", fields.Where(field => field is not null)),
+            options.MatchCase ? AppStrings.SearchFilter_CaseSensitive : AppStrings.SearchFilter_IgnoreCase,
+            options.Whole ? AppStrings.SearchFilter_WholeText : AppStrings.SearchFilter_Substring, types,
+            options.Activity == SearchActivity.None
+                ? string.Empty
+                : string.Format(AppStrings.SearchResults_SearchActivitySummary, activity, window),
             options.KeyModified is { } modified
-                ? string.Format(AppStrings.SearchKeyModifiedSummary, SearchQueryText.FormatKeyModified(modified))
+                ? string.Format(AppStrings.SearchResults_SearchKeyModifiedSummary, SearchQueryText.FormatKeyModified(modified))
                 : string.Empty);
     }
 
@@ -80,13 +93,15 @@ internal static class ToolPresentation
     {
         if (workspace.Tabs.Length > 0)
         {
-            yield return new ToolComparison(string.Empty, string.Join("\n", workspace.Tabs.Select(Address)), string.Empty, AppStrings.Tabs);
+            yield return new ToolComparison(
+                string.Empty, string.Join("\n", workspace.Tabs.Select(Address)), string.Empty, AppStrings.Workspace_Tabs);
         }
 
         if (workspace.Searches.Length > 0)
         {
             yield return new ToolComparison(
-                string.Empty, string.Join("\n", workspace.Searches.Select(search => search.Name)), string.Empty, AppStrings.SavedSearches);
+                string.Empty, string.Join("\n", workspace.Searches.Select(search => search.Name)), string.Empty,
+                AppStrings.Tool_SavedSearches);
         }
 
         if (workspace.Watches.Length > 0)
@@ -98,8 +113,10 @@ internal static class ToolPresentation
                     workspace.Watches.Select(watch =>
                         Address(watch.Location)
                         + (watch.ValueName is { } name
-                            ? string.Format(AppStrings.WatchValueSuffix, (name.Length == 0 ? AppStrings.DefaultValueName : name))
-                            : AppStrings.WatchBranchSuffix))), string.Empty, AppStrings.Watches);
+                            ? string.Format(
+                                AppStrings.WatchScope_WatchValueSuffix,
+                                (name.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : name))
+                            : AppStrings.WatchScope_WatchBranchSuffix))), string.Empty, AppStrings.Tool_Watches);
         }
     }
 
@@ -107,14 +124,14 @@ internal static class ToolPresentation
     {
         if (searching)
         {
-            return (AppStrings.NoMatches, AppStrings.TryAnotherNameOrRegistryPath);
+            return (AppStrings.ToolList_NoMatches, AppStrings.ToolList_TryAnotherNameOrRegistryPath);
         }
 
         return tool switch
         {
-            ToolKind.Watches => (AppStrings.NoObservationsYet, AppStrings.ToolPresentationStartWatchSeeChangesBranch),
-            ToolKind.Notes => (AppStrings.NoNotesYet, AppStrings.ToolPresentationSelectRegistryKeyWriteFirst),
-            _ => (AppStrings.NoRecordedEdits, AppStrings.ToolPresentationEditsMadeByAppAppear)
+            ToolKind.Watches => (AppStrings.WatchStatus_NoObservationsYet, AppStrings.Watch_EmptyHint),
+            ToolKind.Notes => (AppStrings.Notes_NoNotesYet, AppStrings.Notes_FirstNoteHint),
+            _ => (AppStrings.Journal_NoRecordedEdits, AppStrings.Journal_EmptyHint)
         };
     }
 
@@ -152,20 +169,21 @@ internal static class ToolPresentation
     internal static string JournalTarget(JournalEntry entry)
     {
         var names = entry.Before.SelectMany(state => state.Scope.ValueNames ?? [])
-            .Select(name => name.Length == 0 ? AppStrings.DefaultValueName : name).ToArray();
+            .Select(name => name.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : name).ToArray();
         return entry.Path + (names.Length == 0 ? string.Empty : " · " + string.Join(", ", names));
     }
 
     public static string DayLabel(DateTimeOffset time, DateTime today)
     {
         var day = time.LocalDateTime.Date;
-        return day == today.Date ? AppStrings.Today : day == today.Date.AddDays(-1) ? AppStrings.Yesterday : day.ToString("D");
+        return day == today.Date ? AppStrings.Date_Today : day == today.Date.AddDays(-1) ? AppStrings.Date_Yesterday : day.ToString("D");
     }
 
     public static string JournalStatus(JournalEntry entry, bool reverted)
     {
         return entry.Status
-               + (reverted ? AppStrings.RevertedSuffix : entry.Reverts is not null ? AppStrings.RevertEditSuffix : string.Empty);
+               + (reverted ? AppStrings.JournalStatus_RevertedSuffix :
+                   entry.Reverts is not null ? AppStrings.JournalStatus_RevertEditSuffix : string.Empty);
     }
 
     public static ToolComparison Compare(RegistryDifference change)
@@ -174,19 +192,20 @@ internal static class ToolPresentation
             change.Location.Address + (change.Before is not null || change.After is not null ? "\n" + change.Name : string.Empty),
             ValuePreview(
                 change.Before,
-                change.Kind == RegistryChangeKind.KeyRemoved ? AppStrings.KeyExists :
-                change.Kind == RegistryChangeKind.KeyAdded ? AppStrings.KeyAbsent : AppStrings.ValueAbsent),
+                change.Kind == RegistryChangeKind.KeyRemoved ? AppStrings.ToolComparison_KeyExists :
+                change.Kind == RegistryChangeKind.KeyAdded ? AppStrings.ToolComparison_KeyAbsent : AppStrings.ToolComparison_ValueAbsent),
             ValuePreview(
                 change.After,
-                change.Kind == RegistryChangeKind.KeyAdded ? AppStrings.KeyExists :
-                change.Kind == RegistryChangeKind.KeyRemoved ? AppStrings.KeyAbsent : AppStrings.ValueAbsent), BeforeValue: change.Before,
-            AfterValue: change.After);
+                change.Kind == RegistryChangeKind.KeyAdded ? AppStrings.ToolComparison_KeyExists :
+                change.Kind == RegistryChangeKind.KeyRemoved ? AppStrings.ToolComparison_KeyAbsent : AppStrings.ToolComparison_ValueAbsent),
+            BeforeValue: change.Before, AfterValue: change.After);
     }
 
     public static string ValuePreview(RegistryValue? value, string? fallback = null)
     {
         return value is null
-            ? fallback ?? AppStrings.ValueAbsent
-            : string.Format(AppStrings.ValuePreview, value.DisplayName, value.TypeName, value.Data.Length, value.DisplayPreview);
+            ? fallback ?? AppStrings.ToolComparison_ValueAbsent
+            : string.Format(
+                AppStrings.ToolDetails_ValuePreview, value.DisplayName, value.TypeName, value.Data.Length, value.DisplayPreview);
     }
 }

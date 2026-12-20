@@ -132,7 +132,7 @@ internal sealed class RegistryAddressSuggestions(
                 {
                     Label = favorite.Name,
                     IconGlyph = FavoriteGlyph,
-                    Group = AppStrings.Favorites,
+                    Group = AppStrings.Tool_Favorites,
                     GroupId = nameof(Source.Favorites),
                     ActionsKey = favorite.Id
                 };
@@ -151,7 +151,7 @@ internal sealed class RegistryAddressSuggestions(
 
     private static IEnumerable<OmniboxItem> PromoteSuggestions(IEnumerable<OmniboxItem> ranked) =>
         ranked.Select((item, index) =>
-            index < 2 ? item with { Group = AppStrings.Suggestions, GroupId = nameof(AppStrings.Suggestions) } : item);
+            index < 2 ? item with { Group = AppStrings.AddressGroup_Suggestions, GroupId = "Suggestions" } : item);
 
     private static OmniboxItem DestinationItem(RegistryLocation location, Source source, string? label = null, string? favoriteId = null)
     {
@@ -160,9 +160,9 @@ internal sealed class RegistryAddressSuggestions(
             GroupId = source.ToString(),
             Group = source switch
             {
-                Source.Favorites => AppStrings.Favorites,
-                Source.History => AppStrings.History,
-                _ => AppStrings.Hives
+                Source.Favorites => AppStrings.Tool_Favorites,
+                Source.History => AppStrings.AddressGroup_History,
+                _ => AppStrings.AddressGroup_Hives
             },
             ActionsKey = favoriteId,
             IconGlyph = source switch { Source.Favorites => FavoriteGlyph, Source.History => HistoryGlyph, _ => FolderGlyph },

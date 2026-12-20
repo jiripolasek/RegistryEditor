@@ -27,14 +27,14 @@ internal sealed partial class RegistryAgentSession
         var (launch, notice) = provider.ResolveLaunch(settings);
         if (launch is null)
         {
-            return new(AgentConnectionIssue.Executable, AppStrings.CLIOrACPAdapterUnavailable, notice ?? provider.Setup);
+            return new(AgentConnectionIssue.Executable, AppStrings.AgentTest_CLIOrACPAdapterUnavailable, notice ?? provider.Setup);
         }
 
         if (launch.UseNpx && !settings.UseManagedAdapter)
         {
             return new(
-                AgentConnectionIssue.Executable, AppStrings.ACPAdapterSetupRequired,
-                string.Format(AppStrings.AgentAdapterSetupRequired, provider.Name));
+                AgentConnectionIssue.Executable, AppStrings.AgentTest_ACPAdapterSetupRequired,
+                string.Format(AppStrings.AgentTest_AgentAdapterSetupRequired, provider.Name));
         }
 
         var byok = provider.Id == AgentProvider.Custom ? null : settings.Byok;
@@ -47,12 +47,13 @@ internal sealed partial class RegistryAgentSession
             }
             catch (ArgumentException error)
             {
-                return new(AgentConnectionIssue.ApiEndpoint, AppStrings.CheckTheAPIEndpoint, error.Message);
+                return new(AgentConnectionIssue.ApiEndpoint, AppStrings.AgentTest_CheckTheAPIEndpoint, error.Message);
             }
 
             if (provider.Id == AgentProvider.Copilot && (string.IsNullOrWhiteSpace(requested) || requested.Any(char.IsControl)))
             {
-                return new(AgentConnectionIssue.Model, AppStrings.APIModelRequired, AppStrings.AgentProvidersEnterModelIDAPIEndpoint);
+                return new(
+                    AgentConnectionIssue.Model, AppStrings.AgentTest_APIModelRequired, AppStrings.AgentSetup_ModelAndEndpointRequired);
             }
 
             if (provider.Id == AgentProvider.Claude && byok.ProtectedKey is null)
@@ -94,21 +95,22 @@ internal sealed partial class RegistryAgentSession
                     {
                         ["sessionId"] = session._sessionId,
                         ["prompt"]
-                            = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = "Connection test. Reply with exactly OK." })
+                            = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = RegistryAgentInstructions.ConnectionTest })
                     }, timeout.Token, chunk => reply.Append(chunk.AsSpan(0, Math.Min(chunk.Length, ConnectionOutputLimit - reply.Length))))
                 .ConfigureAwait(false);
 
             var text = reply.ToString();
             if (AgentSessionOptions.ReadText(result, "stopReason") == "end_turn"
-                && text.Trim().Trim('`', '*', '.', '"').Equals("OK", StringComparison.OrdinalIgnoreCase))
+                && text.Trim().Trim('`', '*', '.', '"').Equals(
+                    RegistryAgentInstructions.ConnectionTestReply, StringComparison.OrdinalIgnoreCase))
             {
                 var model = session.Models?.Current?.Name;
-                var label = model is null ? AppStrings.TheAgentsDefaultModel : session.SafeModelLabel(model);
-                var authentication = byok is not null ? AppStrings.ThroughTheConfiguredAPIEndpoint :
-                    provider.Id == AgentProvider.Custom ? string.Empty : AppStrings.UsingTheCLIsCurrentCredentials;
+                var label = model is null ? AppStrings.AgentSettings_DefaultModelHint : session.SafeModelLabel(model);
+                var authentication = byok is not null ? AppStrings.AgentTest_ThroughTheConfiguredAPIEndpoint :
+                    provider.Id == AgentProvider.Custom ? string.Empty : AppStrings.AgentTest_UsingTheCLIsCurrentCredentials;
                 return new(
-                    AgentConnectionIssue.None, AppStrings.ConnectionWorks,
-                    string.Format(AppStrings.AgentTestSuccess, label, authentication));
+                    AgentConnectionIssue.None, AppStrings.AgentTest_ConnectionWorks,
+                    string.Format(AppStrings.AgentTest_Success, label, authentication));
             }
 
             var unavailable = AgentSessionOptions.ReadUnavailableModel(text);
@@ -121,10 +123,8 @@ internal sealed partial class RegistryAgentSession
             var issue = ClassifyConnectionError(details);
             return issue == AgentConnectionIssue.None
                 ? new(
-                    AgentConnectionIssue.Reply, AppStrings.ConnectionTestTimedOut,
-                    stage == AgentConnectionIssue.Executable
-                        ? AppStrings.RegistryAgentSessionCheckCLIACPAdapterThen
-                        : AppStrings.RegistryAgentSessionCheckProviderReachableThenTest)
+                    AgentConnectionIssue.Reply, AppStrings.AgentTest_ConnectionTestTimedOut,
+                    stage == AgentConnectionIssue.Executable ? AppStrings.AgentTest_CheckAdapter : AppStrings.AgentTest_CheckConnectivity)
                 : DescribeConnectionFailure(byok, issue, session, requested);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
@@ -144,8 +144,8 @@ internal sealed partial class RegistryAgentSession
     }
 
     private static AgentConnectionResult AuthenticationFailure(AgentByokSettings? byok) => byok is null
-        ? new(AgentConnectionIssue.Authentication, AppStrings.SignInRequired, AppStrings.RegistryAgentSessionSignAgentsCLIThenTest)
-        : new(AgentConnectionIssue.Authentication, AppStrings.APIAuthenticationFailed, AppStrings.RegistryAgentSessionCheckAPIKeyItsAccess);
+        ? new(AgentConnectionIssue.Authentication, AppStrings.AgentTest_SignInRequired, AppStrings.AgentTest_SignInToCli)
+        : new(AgentConnectionIssue.Authentication, AppStrings.AgentTest_APIAuthenticationFailed, AppStrings.AgentTest_CheckApiKey);
 
     private static AgentConnectionResult ModelFailure(RegistryAgentSession? session, string? requested)
     {
@@ -158,12 +158,10 @@ internal sealed partial class RegistryAgentSession
                 && (session._apiKey is not { Length: > 0 } key || !choice.Id.Contains(key, StringComparison.Ordinal)))
             .Select(choice => new AgentChoice(choice.Id, session.SafeModelLabel(choice.Name))).ToArray();
         var message = failed is null
-            ? AppStrings.RegistryAgentSessionAgentDidntConfirmUsableModel
-            : string.Format(AppStrings.AgentModelUnavailable, session?.SafeModelLabel(failed) ?? failed);
-        message += choices is { Length: > 0 }
-            ? AppStrings.RegistryAgentSessionChooseReportedModelTestAgain
-            : AppStrings.RegistryAgentSessionCheckModelIDTestAgain;
-        return new(AgentConnectionIssue.Model, AppStrings.ModelUnavailable, message, choices);
+            ? AppStrings.AgentTest_UnconfirmedModel
+            : string.Format(AppStrings.AgentSession_ModelUnavailable, session?.SafeModelLabel(failed) ?? failed);
+        message += choices is { Length: > 0 } ? AppStrings.AgentTest_ChooseReportedModel : AppStrings.AgentTest_CheckModelId;
+        return new(AgentConnectionIssue.Model, AppStrings.AgentTest_ModelUnavailable, message, choices);
     }
 
     private static AgentConnectionResult DescribeConnectionFailure(
@@ -174,14 +172,10 @@ internal sealed partial class RegistryAgentSession
     {
         AgentConnectionIssue.Authentication => AuthenticationFailure(byok),
         AgentConnectionIssue.Model => ModelFailure(session, requested),
-        AgentConnectionIssue.Executable => new(
-            issue, AppStrings.RegistryAgentSessionCouldntConnectCLIAdapter,
-            AppStrings.RegistryAgentSessionCheckExecutablePathLaunchArguments),
+        AgentConnectionIssue.Executable => new(issue, AppStrings.AgentTest_ConnectionFailed, AppStrings.AgentTest_CheckExecutable),
         _ => new(
-            AgentConnectionIssue.Reply, AppStrings.TheModelDidntCompleteTheTest,
-            byok is null
-                ? AppStrings.RegistryAgentSessionCheckProvidersAvailabilityTestAgain
-                : AppStrings.RegistryAgentSessionCheckAPIEndpointProviderAvailability)
+            AgentConnectionIssue.Reply, AppStrings.AgentTest_Incomplete,
+            byok is null ? AppStrings.AgentTest_CheckAvailability : AppStrings.AgentTest_CheckEndpoint)
     };
 
     internal static AgentConnectionIssue ClassifyConnectionError(Exception error, string diagnostics) => error switch
@@ -227,7 +221,7 @@ internal sealed partial class RegistryAgentSession
             : AgentConnectionIssue.None;
     }
 
-    private string SafeModelLabel(string value) => NoticeCaption(this.RedactApiKey(value)) ?? AppStrings.Model;
+    private string SafeModelLabel(string value) => NoticeCaption(this.RedactApiKey(value)) ?? AppStrings.AgentTest_Model;
 
     private string ConnectionDetails()
     {

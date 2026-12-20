@@ -213,13 +213,13 @@ internal static class UxMvpTests
         browser.SetSelection([new RegistryEntry(null, new RegistryValue(string.Empty, RegistryValueType.String, []))]);
         await browser.PendingPreview;
         check(
-            browser.Inspector is { Name: "(Default)", Heading: "REG_SZ · 0 bytes", Data: "", HasStoredValue: true }
+            browser.Inspector is { Name: "(Default)", Heading: "REG_SZ · 0 B", Data: "", HasStoredValue: true }
             && browser.Inspector.InterpretCommand.CanExecute(null)
             && browser.InspectCommand.CanExecute(null), "A stored empty default remains distinct from the unset placeholder");
         browser.SetSelection([new RegistryEntry(null, null, ParentLocation: RegistryLocation.Parse("Computer"))]);
         await browser.PendingPreview;
         check(
-            browser.Inspector is { Heading: "Parent key", KeyPath: "Computer", HasStoredValue: false }
+            browser.Inspector is { Heading: "Parent location", KeyPath: "Computer", HasStoredValue: false }
             && browser.Inspector.KeyLocation!.IsComputer,
             "The virtual parent previews its destination without pretending to contain value bytes");
         browser.SetSelection([]);

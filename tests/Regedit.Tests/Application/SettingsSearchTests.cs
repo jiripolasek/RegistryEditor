@@ -24,14 +24,16 @@ internal static class SettingsSearchTests
             new(SettingsTarget.TerminalAppearanceHeading, "Terminal appearance", "Terminal", ""),
             new(SettingsTarget.Terminal, "Terminal", "Settings", ""),
             new(SettingsTarget.FavoritesHeading, "Favorites", "Toolbar", ""),
-            new(SettingsTarget.AddressText, "Always show address as text", "Toolbar", AppStrings.SettingsAddressKeywords),
-            new(SettingsTarget.FavoritesBar, "Favorites bar", "Toolbar › Favorites", AppStrings.SettingsFavoritesKeywords),
+            new(SettingsTarget.AddressText, "Always show address as text", "Toolbar", AppStrings.SettingsSearch_AddressKeywords),
+            new(SettingsTarget.FavoritesBar, "Favorites bar", "Toolbar › Favorites", AppStrings.SettingsSearch_FavoritesKeywords),
             new(SettingsTarget.NotesButton, "Notes", "Toolbar › Tool buttons", ""),
-            new(SettingsTarget.AppTheme, "App theme", "General › Appearance", AppStrings.SettingsThemeKeywords),
-            new(SettingsTarget.AppLanguage, AppStrings.AppLanguage, "General › Appearance", AppStrings.SettingsLanguageKeywords),
+            new(SettingsTarget.AppTheme, "App theme", "General › Appearance", AppStrings.SettingsSearch_ThemeKeywords),
+            new(
+                SettingsTarget.AppLanguage, AppStrings.Settings_AppLanguage, "General › Appearance",
+                AppStrings.SettingsSearch_LanguageKeywords),
             new(
                 SettingsTarget.ConfirmCloseMultipleTabs, "Ask before closing a window with multiple tabs", "General",
-                AppStrings.SettingsCloseKeywords),
+                AppStrings.SettingsSearch_CloseKeywords),
             new(SettingsTarget.WebSearchUrl, "URL vyhledávání", "Zobrazení registru", "")
         ];
 
@@ -82,17 +84,17 @@ internal static class SettingsSearchTests
         SettingsSearchItem[] items =
         [
             new(
-                SettingsTarget.FavoritesBar, AppStrings.FavoritesBar, "Toolbar › Favorites", AppStrings.SettingsFavoritesKeywords,
-                AppStrings.SettingsShowBookmarksFoldersUnderAddress),
+                SettingsTarget.FavoritesBar, AppStrings.RegistryBrowser_FavoritesBar, "Toolbar › Favorites",
+                AppStrings.SettingsSearch_FavoritesKeywords, AppStrings.Settings_FavoritesBarDescription),
             new(
-                SettingsTarget.ListToolbar, AppStrings.ListToolbar, "Registry browser › Registry list", AppStrings.Filter,
-                AppStrings.SettingsShowCommandsAboveColumnHeaders),
+                SettingsTarget.ListToolbar, AppStrings.RegistryBrowser_ListToolbar, "Registry browser › Registry list",
+                AppStrings.RegistryFilter_Filter, AppStrings.Settings_ListToolbarDescription),
             new(
-                SettingsTarget.AddressText, AppStrings.AlwaysShowAddressAsText, "Toolbar › Address & search",
-                AppStrings.SettingsAddressKeywords, AppStrings.SettingsDisplayFullRegistryPathInstead),
+                SettingsTarget.AddressText, AppStrings.Settings_AlwaysShowAddressAsText, "Toolbar › Address & search",
+                AppStrings.SettingsSearch_AddressKeywords, AppStrings.Settings_AddressAsTextDescription),
             new(
-                SettingsTarget.SeparateSearchBox, AppStrings.SeparateSearchBox, "Toolbar › Address & search",
-                AppStrings.SettingsSearchKeywords, AppStrings.SettingsWhenHiddenCtrlFOpens)
+                SettingsTarget.SeparateSearchBox, AppStrings.Settings_SeparateSearchBox, "Toolbar › Address & search",
+                AppStrings.SettingsSearch_SearchKeywords, AppStrings.Settings_SeparateSearchBoxDescription)
         ];
 
         SettingsTarget First(string query) => SettingsSearchItem.Find(items, query).Items.First().Target;
@@ -116,8 +118,8 @@ internal static class SettingsSearchTests
         var font = new SettingsSearchItem(SettingsTarget.TerminalFontSize, "Font size", "Terminal", "PowerShell");
         var spacing = new SettingsSearchItem(SettingsTarget.ListSpacing, "List spacing", "General", "padding", "Adjust row height");
         var language = new SettingsSearchItem(
-            SettingsTarget.AppLanguage, AppStrings.AppLanguage, "General", AppStrings.SettingsLanguageKeywords,
-            AppStrings.AppLanguageDescription);
+            SettingsTarget.AppLanguage, AppStrings.Settings_AppLanguage, "General", AppStrings.SettingsSearch_LanguageKeywords,
+            AppStrings.Settings_AppLanguageDescription);
         SettingsSearchItem[] items = [font, theme, terminal, spacing, language];
 
         SettingsSearchItem[] Find(string query) => SettingsSearchItem.Find(items, query).Items;
@@ -167,10 +169,11 @@ internal static class SettingsSearchTests
     {
         var chat = new SettingsSearchItem(
             SettingsTarget.AgentEnterKey, "Enter key", "Agents", "", "Ctrl+Enter sends. Shift+Enter inserts a new line.",
-            ["New line", "Send message"]);
+            ["Insert a line break", "Send message"]);
         var otherChat = new SettingsSearchItem(SettingsTarget.AgentInstructions, "Message prompt", "Agents", "", "Send messages");
         check(
             SettingsSearchItem.Find([chat], "shift enter").Items.Single() == chat
+            && SettingsSearchItem.Find([chat], "line break").Items.Single() == chat
             && SettingsSearchItem.Find([chat], "agents send message").Items.Single() == chat,
             "Search combines localized descriptions, choices and section names");
         check(

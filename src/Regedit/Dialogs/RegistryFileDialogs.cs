@@ -33,15 +33,18 @@ internal sealed class RegistryFileDialogs : IRegistryFileDialogs
     {
         var picker = new FileSavePicker { SuggestedFileName = Path.GetFileNameWithoutExtension(currentFile) };
         WinRT.Interop.InitializeWithWindow.Initialize(picker, this._handle);
-        picker.FileTypeChoices.Add(AppStrings.RegistryFile, new List<string> { ".reg" });
+        picker.FileTypeChoices.Add(AppStrings.FileType_RegistryFile, new List<string> { ".reg" });
         return (await picker.PickSaveFileAsync())?.Path;
     }
 
     public async Task<RegistryFileSaveChoice> ConfirmChangesAsync(string fileName)
     {
         var dialog = new AppDialog(
-            AppStrings.UnsavedRegistryFile, string.Format(AppStrings.ConfirmSaveFile, fileName), AppStrings.Save,
-            defaultButton: ContentDialogButton.Close) { SecondaryButtonText = AppStrings.Discard };
+            AppStrings.Window_UnsavedRegistryFile, string.Format(AppStrings.RegistryFileDialog_ConfirmSaveFile, fileName),
+            AppStrings.Dialog_Save, defaultButton: ContentDialogButton.Close)
+        {
+            SecondaryButtonText = AppStrings.RegistryFileDialog_Discard
+        };
         return await this.ShowAsync(dialog) switch
         {
             ContentDialogResult.Primary => RegistryFileSaveChoice.Save,
@@ -53,27 +56,28 @@ internal sealed class RegistryFileDialogs : IRegistryFileDialogs
     public async Task<bool> ConfirmImportAsync(string fileName, RegistryView view)
     {
         var dialog = new AppDialog(
-            AppStrings.ImportRegistryFileQuestion,
-            string.Format(AppStrings.ConfirmImportFile, fileName, (view == RegistryView.Registry32 ? "32" : "64")), AppStrings.Import,
-            defaultButton: ContentDialogButton.Close);
+            AppStrings.RegistryFileImport_ImportRegistryFileQuestion,
+            string.Format(AppStrings.RegistryFileImport_ConfirmImportFile, fileName, (view == RegistryView.Registry32 ? "32" : "64")),
+            AppStrings.RegistryFileDialog_Import, defaultButton: ContentDialogButton.Close);
         return await this.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
     public async Task<bool> ConfirmProposalAsync(RegistryProposal proposal)
     {
-        var view = proposal.Target.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit;
+        var view = proposal.Target.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64;
         var count = proposal.Edits.Count;
         var usesSubkeys = proposal.Edits.Any(edit => !edit.Key.IsSameLocation(proposal.Target));
-        var editCount = string.Format(count == 1 ? AppStrings.ValueEditCountSingular : AppStrings.ValueEditCountPlural, count);
-        var scope = usesSubkeys ? AppStrings.WithinTheBranch : AppStrings.RegistryFileIn;
+        var editCount = string.Format(
+            count == 1 ? AppStrings.AgentProposal_ValueEditCountSingular : AppStrings.AgentProposal_ValueEditCountPlural, count);
+        var scope = usesSubkeys ? AppStrings.RegistryFileDialog_WithinTheBranch : AppStrings.RegistryFileDialog_RegistryFileIn;
         var renameIntro = count == 0
-            ? AppStrings.RenameThisKey
-            : string.Format(AppStrings.ApplyEditsThenRename, editCount, proposal.Target.Name);
+            ? AppStrings.AgentProposal_RenameThisKey
+            : string.Format(AppStrings.AgentProposal_ApplyEditsThenRename, editCount, proposal.Target.Name);
         var message = proposal.RenameDestination is { } destination
-            ? string.Format(AppStrings.ConfirmProposalRename, renameIntro, view, proposal.Target.Address, destination.Address)
-            : string.Format(AppStrings.ConfirmProposalApply, editCount, scope, proposal.Target.Address, view);
+            ? string.Format(AppStrings.AgentProposal_ConfirmProposalRename, renameIntro, view, proposal.Target.Address, destination.Address)
+            : string.Format(AppStrings.AgentProposal_ConfirmProposalApply, editCount, scope, proposal.Target.Address, view);
         var dialog = new AppDialog(
-            AppStrings.ApplyRegistryProposalQuestion, message, AppStrings.Apply, defaultButton: ContentDialogButton.Close);
+            AppStrings.AgentProposal_ApplyQuestion, message, AppStrings.RegistryFileDialog_Apply, defaultButton: ContentDialogButton.Close);
         return await this.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 

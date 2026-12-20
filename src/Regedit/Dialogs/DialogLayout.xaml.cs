@@ -71,7 +71,7 @@ public sealed partial class DialogLayout : UserControl
 
         this.AcceptButton.Content = primary;
         this.AcceptButton.Visibility = string.IsNullOrEmpty(primary) ? Visibility.Collapsed : Visibility.Visible;
-        close ??= AppStrings.Cancel;
+        close ??= AppStrings.Dialog_Cancel;
         this.FooterCloseButton.Content = close;
         this.FooterCloseButton.Visibility = string.IsNullOrEmpty(close) ? Visibility.Collapsed : Visibility.Visible;
         if (defaultButton != ContentDialogButton.None)

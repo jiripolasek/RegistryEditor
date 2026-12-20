@@ -33,7 +33,7 @@ internal sealed class WindowsJumpListBackend : IJumpListBackend
             var item = JumpListItem.CreateWithArguments(entry.Arguments, entry.Title);
             if (entry.FavoriteId is not null)
             {
-                item.GroupName = AppStrings.Favorites;
+                item.GroupName = AppStrings.Tool_Favorites;
             }
 
             list.Items.Add(item);

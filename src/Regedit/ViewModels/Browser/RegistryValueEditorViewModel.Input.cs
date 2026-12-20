@@ -55,7 +55,7 @@ public sealed partial class RegistryValueEditorViewModel
             if (this.IsRaw)
             {
                 this.PreviewBytes = bytes;
-                this.DataHelp = string.Format(AppStrings.ByteCount, bytes.Length);
+                this.DataHelp = string.Format(AppStrings.ValueEditor_ByteCount, bytes.Length);
             }
             else
             {
@@ -74,7 +74,7 @@ public sealed partial class RegistryValueEditorViewModel
 
             if (this.IsRaw)
             {
-                this.DataHelp += AppStrings.RegistryValueEditorPreviewShowsLastValidBytes;
+                this.DataHelp += AppStrings.ValueEditor_PreviewLastValidBytes;
             }
         }
         finally
@@ -87,7 +87,7 @@ public sealed partial class RegistryValueEditorViewModel
     private string NumberHelp(byte[] bytes)
     {
         var value = new RegistryValue(this.Name, this._type, bytes);
-        return string.Format(AppStrings.NumericPreview, value.EditText(false), value.EditText(true));
+        return string.Format(AppStrings.ValueEditor_NumericPreview, value.EditText(false), value.EditText(true));
     }
 
     private string DataError(Exception error)
@@ -95,18 +95,18 @@ public sealed partial class RegistryValueEditorViewModel
         if (this.IsNumeric)
         {
             var maximum = this._type == RegistryValueType.QWord ? ulong.MaxValue : uint.MaxValue;
-            return error is OverflowException ? string.Format(AppStrings.NumericValueRange, this.TypeName, maximum, maximum) :
-                this.BaseIndex == 0 ? string.Format(AppStrings.HexadecimalInputRange, maximum) :
-                string.Format(AppStrings.DecimalInputRange, maximum);
+            return error is OverflowException ? string.Format(AppStrings.ValueEditor_NumericValueRange, this.TypeName, maximum, maximum) :
+                this.BaseIndex == 0 ? string.Format(AppStrings.ValueEditor_HexadecimalInputRange, maximum) :
+                string.Format(AppStrings.ValueEditor_DecimalInputRange, maximum);
         }
 
         return this.Data.Any(character => !char.IsWhiteSpace(character) && !char.IsAsciiHexDigit(character))
-            ? AppStrings.RegistryValueEditorEnterHexadecimalBytePairsSuch
-            : AppStrings.RegistryValueEditorCompleteFinalByteEachByte;
+            ? AppStrings.ValueEditor_HexInputHint
+            : AppStrings.ValueEditor_IncompleteByte;
     }
 
     internal static string ByteConversionHelp(int count) =>
-        string.Format(AppStrings.RecognizedByteData, count);
+        string.Format(AppStrings.ValueEditor_RecognizedByteData, count);
 
     internal int ReadRegistryHex(string input, Span<byte> destination)
     {
@@ -224,7 +224,9 @@ public sealed partial class RegistryValueEditorViewModel
             // Check the proposed representation with the same parser used by Save.
             _ = RegistryValue.ParseData(this._type, correction, this.BaseIndex == 0, this.IsRaw);
             return (correction,
-                this.IsRaw ? ByteConversionHelp(bytes.Length) : string.Format(AppStrings.RecognizedNumericData, this.NumberHelp(bytes)));
+                this.IsRaw
+                    ? ByteConversionHelp(bytes.Length)
+                    : string.Format(AppStrings.ValueEditor_RecognizedNumericData, this.NumberHelp(bytes)));
         }
         catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException)
         {

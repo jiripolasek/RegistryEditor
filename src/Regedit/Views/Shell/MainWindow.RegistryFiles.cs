@@ -118,7 +118,7 @@ public sealed partial class MainWindow
             }
             else
             {
-                args.DragUIOverride.Caption = AppStrings.OpenRegistryFilePreview;
+                args.DragUIOverride.Caption = AppStrings.RegistryFileMenu_OpenRegistryFilePreview;
                 args.DragUIOverride.IsCaptionVisible = true;
             }
         }
@@ -127,7 +127,7 @@ public sealed partial class MainWindow
             this.Logger.LogFailure(LogLevel.Warning, "Open dropped registry file", ex);
             if (openPreview)
             {
-                this.ShowApplicationNotice(AppStrings.CouldntOpenRegistryFile, ex.Message, NoticeKind.Error);
+                this.ShowApplicationNotice(AppStrings.RegistryFile_OpenWindowFailed, ex.Message, NoticeKind.Error);
             }
         }
         finally

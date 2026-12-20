@@ -13,9 +13,9 @@ internal sealed record RegistryEditTarget(RegistryLocation Location, string? Val
                                    + (this.ValueName is null
                                        ? string.Empty
                                        : string.Format(
-                                           AppStrings.ValueFormat,
-                                           (this.ValueName.Length == 0 ? AppStrings.DefaultValueName : this.ValueName)))
+                                           AppStrings.RegistryEditDialog_ValueFormat,
+                                           (this.ValueName.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : this.ValueName)))
                                    + (this.Location.View == RegistryView.Registry32
-                                       ? AppStrings.RegistryEditTarget32BitRegistryView
-                                       : AppStrings.RegistryEditTarget64BitRegistryView);
+                                       ? AppStrings.RegistryView_EditTarget32Bit
+                                       : AppStrings.RegistryView_EditTarget64Bit);
 }

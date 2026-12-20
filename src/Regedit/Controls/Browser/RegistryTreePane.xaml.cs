@@ -276,7 +276,7 @@ public sealed partial class RegistryTreePane : UserControl
 
     public static string TreeHelpText(object? content)
     {
-        return content is EmbeddedNulTreeKey ? AppStrings.KeyNameContainsEmbeddedNULs : string.Empty;
+        return content is EmbeddedNulTreeKey ? AppStrings.RegistryAnomaly_KeyNameContainsEmbeddedNULs : string.Empty;
     }
 
     public static bool IsTreeComputer(object? content)
@@ -918,7 +918,7 @@ public sealed partial class RegistryTreePane : UserControl
 
         public override string ToString()
         {
-            return string.Format(AppStrings.EmbeddedNulKeyName, this.DisplayName);
+            return string.Format(AppStrings.RegistryAnomaly_EmbeddedNulKeyName, this.DisplayName);
         }
     }
 }

@@ -16,10 +16,10 @@ internal sealed partial class AgentChat
     internal string ExportMarkdown()
     {
         var text = new StringBuilder().AppendLine($"# {this.Title.ReplaceLineEndings(" ")}").AppendLine();
-        Data(string.Format(AppStrings.AgentFormat, this.ProviderInfo.Name));
+        Data(string.Format(AppStrings.ChatExport_Agent, this.ProviderInfo.Name));
         if (this.Target is { } target)
         {
-            Data(string.Format(AppStrings.StartingKeyFormat, Key(target)));
+            Data(string.Format(AppStrings.ChatExport_StartingKeyFormat, Key(target)));
         }
 
         foreach (var entry in this.History.Entries)
@@ -34,7 +34,7 @@ internal sealed partial class AgentChat
                     text.AppendLine().AppendLine("---").AppendLine().AppendLine(divider.Text);
                     break;
                 case ConversationReferences references:
-                    Heading(references.Summary ?? AppStrings.ReferencedKeys, references);
+                    Heading(references.Summary ?? AppStrings.ChatMessage_ReferencedKeys, references);
                     if (references.Data is ReadActivityData activity)
                     {
                         // The sidebar groups successful reads by branch. Keep each recorded path in the transcript.
@@ -46,7 +46,7 @@ internal sealed partial class AgentChat
                         foreach (var key in activity.References.Where(key =>
                                      !activity.Report.Entries.Any(read => read.Key.IsSameLocation(key))))
                         {
-                            Data(string.Format(AppStrings.ReferencedFormat, Key(key)));
+                            Data(string.Format(AppStrings.ChatExport_ReferencedFormat, Key(key)));
                         }
                     }
                     else
@@ -65,7 +65,7 @@ internal sealed partial class AgentChat
                     break;
                 case ConversationArtifact { Data: RegistryProposal proposal } artifact:
                     Heading(artifact.Title, artifact);
-                    Data(proposal.Outcome is null ? AppStrings.NotApplied : artifact.Detail);
+                    Data(proposal.Outcome is null ? AppStrings.AgentProposalStatus_NotApplied : artifact.Detail);
                     if (proposal.Edits.Count > 0
                         && RegistryFileDocument.Parse(proposal.Source).Metadata.Description is { Length: > 0 } reason)
                     {
@@ -80,7 +80,7 @@ internal sealed partial class AgentChat
 
                     if (proposal.RenameDestination is { } destination)
                     {
-                        Data(string.Format(AppStrings.RenameKeyFormat, Key(proposal.Target), destination.Path));
+                        Data(string.Format(AppStrings.ChatExport_RenameKeyFormat, Key(proposal.Target), destination.Path));
                     }
 
                     break;
@@ -89,7 +89,7 @@ internal sealed partial class AgentChat
                     Data(Key(draft.Note.Location));
                     if (draft.Note.ValueName is not null)
                     {
-                        Data(string.Format(AppStrings.AgentChatValueFormat, note.Detail));
+                        Data(string.Format(AppStrings.ChatExport_Value, note.Detail));
                     }
 
                     text.AppendLine().AppendLine(draft.Note.Text);
@@ -108,6 +108,6 @@ internal sealed partial class AgentChat
         void Data(string value) => text.Append("    ").AppendLine(value.ReplaceLineEndings("\r\n    "));
 
         static string Key(RegistryLocation key) =>
-            $"{key.Path} · {(key.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)}";
+            $"{key.Path} · {(key.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64)}";
     }
 }

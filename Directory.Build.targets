@@ -17,8 +17,14 @@
   </Target>
   <Target Name="LimitPublishResourceLanguages" AfterTargets="ComputeFilesToPublish" Condition="'$(MSBuildProjectName)' == 'Regedit'">
     <ItemGroup>
-      <!-- Windows App SDK MUI files bypass SatelliteResourceLanguages. -->
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Extension)' == '.mui' and $([System.IO.Path]::GetDirectoryName('%(ResolvedFileToPublish.RelativePath)')) != 'en-US'" />
+      <!-- Windows App SDK MUI files bypass SatelliteResourceLanguages and use fr-FR for French. -->
+      <_MuiLanguage Include="$(SatelliteResourceLanguages);fr-FR" />
+      <_MuiLanguage Language="%(Identity)" />
+      <_UnsupportedMui Include="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Extension)' == '.mui'">
+        <Language>$([System.IO.Path]::GetDirectoryName('%(ResolvedFileToPublish.RelativePath)'))</Language>
+      </_UnsupportedMui>
+      <_UnsupportedMui Remove="@(_MuiLanguage)" MatchOnMetadata="Language" MatchOnMetadataOptions="CaseInsensitive" />
+      <ResolvedFileToPublish Remove="@(_UnsupportedMui)" />
     </ItemGroup>
   </Target>
 </Project>

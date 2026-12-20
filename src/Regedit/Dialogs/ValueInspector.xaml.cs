@@ -48,7 +48,7 @@ public sealed partial class ValueInspector : UserControl
         {
             openByteDialog = null;
             var inspector = new ValueInspector(viewModel, dialogs);
-            var dialog = new AppDialog(AppStrings.ValueInspector, inspector, AppStrings.Close, string.Empty);
+            var dialog = new AppDialog(AppStrings.Tool_ValueInspector, inspector, AppStrings.Dialog_Close, string.Empty);
             configure?.Invoke(inspector, dialog);
             inspector._requestByteDialog = open =>
             {
@@ -90,8 +90,8 @@ public sealed partial class ValueInspector : UserControl
     {
         var view = new ByteInterpreter(this.ViewModel);
         var layout = new DialogLayout(
-            AppStrings.InterpretBytes, view, close: AppStrings.Close, subject: this.ViewModel.Name, subtitle: this.ViewModel.Heading,
-            defaultButton: ContentDialogButton.None) { OnOpened = view.FocusOffset };
+            AppStrings.ByteInterpreter_InterpretBytes, view, close: AppStrings.Dialog_Close, subject: this.ViewModel.Name,
+            subtitle: this.ViewModel.Heading, defaultButton: ContentDialogButton.None) { OnOpened = view.FocusOffset };
         return this._dialogs.ShowWindowAsync(layout, new((int)HexView.DialogWidth + 64, 704));
     }
 
@@ -134,11 +134,11 @@ public sealed partial class ValueInspector : UserControl
     {
         var view = new HexView { Bytes = this.ViewModel.Bytes };
         AutomationProperties.SetAutomationId(view, "ExpandedValueHexView");
-        AutomationProperties.SetName(view, AppStrings.RawBytes);
+        AutomationProperties.SetName(view, AppStrings.ValueInspector_RawBytes);
         view.Loaded += (_, _) => HighlightBytes(this.ViewModel, view);
         var layout = new DialogLayout(
-            AppStrings.RawBytes, view, close: AppStrings.Close, subject: this.ViewModel.Name, subtitle: this.ViewModel.Heading,
-            fillBody: true);
+            AppStrings.ValueInspector_RawBytes, view, close: AppStrings.Dialog_Close, subject: this.ViewModel.Name,
+            subtitle: this.ViewModel.Heading, fillBody: true);
         return this._dialogs.ShowWindowAsync(layout, new((int)HexView.DialogWidth + 16, 588));
     }
 

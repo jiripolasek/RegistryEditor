@@ -58,7 +58,7 @@ public sealed class RegistryJournal
 
     private static IOException StorageDenied(UnauthorizedAccessException failure)
     {
-        return new IOException(CoreStrings.JournalStorageUnavailable, failure);
+        return new IOException(CoreStrings.JournalStorage_Unavailable, failure);
     }
 
     private AdministratorJournalDirectory? PrepareStorage()
@@ -81,7 +81,7 @@ public sealed class RegistryJournal
 
     private static IOException WriterBusy(Exception? inner = null)
     {
-        return new IOException(CoreStrings.JournalBusy, inner);
+        return new IOException(CoreStrings.JournalStorage_Busy, inner);
     }
 
     private void EnterGate(long started, CancellationToken cancellationToken)
@@ -225,20 +225,20 @@ public sealed class RegistryJournal
 
                         if (stream.Length > MaximumFileBytes)
                         {
-                            throw new InvalidDataException(CoreStrings.RegistryJournalJournalEntryExceedsSizeLimit);
+                            throw new InvalidDataException(CoreStrings.JournalValidation_EntryTooLarge);
                         }
 
                         var entry = reader?.Find(file, stream);
                         if (entry is null)
                         {
                             entry = JsonSerializer.Deserialize(stream, JournalJsonContext.Default.JournalEntry)
-                                    ?? throw new InvalidDataException(CoreStrings.AJournalEntryIsEmpty);
+                                    ?? throw new InvalidDataException(CoreStrings.JournalValidation_EmptyEntry);
                             Validate(entry);
                         }
 
                         if (!ids.Add(entry.Id))
                         {
-                            throw new InvalidDataException(CoreStrings.RegistryJournalJournalEntryIDOccursMore);
+                            throw new InvalidDataException(CoreStrings.JournalValidation_DuplicateId);
                         }
 
                         reader?.Keep(file, entry);
@@ -284,7 +284,7 @@ public sealed class RegistryJournal
                 {
                     if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out var id) || id == Guid.Empty)
                     {
-                        throw new InvalidDataException(CoreStrings.InvalidJournalArchiveMarkerName);
+                        throw new InvalidDataException(CoreStrings.JournalValidation_InvalidArchiveMarkerName);
                     }
 
                     using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
@@ -295,13 +295,13 @@ public sealed class RegistryJournal
 
                     if (stream.Length != 1)
                     {
-                        throw new InvalidDataException(CoreStrings.InvalidJournalArchiveMarker);
+                        throw new InvalidDataException(CoreStrings.JournalValidation_InvalidArchiveMarker);
                     }
 
                     var value = stream.ReadByte();
                     if (value is not (0 or 1))
                     {
-                        throw new InvalidDataException(CoreStrings.InvalidJournalArchiveMarker);
+                        throw new InvalidDataException(CoreStrings.JournalValidation_InvalidArchiveMarker);
                     }
 
                     if (value == 1)
@@ -324,7 +324,7 @@ public sealed class RegistryJournal
     {
         if (id == Guid.Empty)
         {
-            throw new ArgumentException(CoreStrings.SelectAJournalEntryToArchive, nameof(id));
+            throw new ArgumentException(CoreStrings.JournalArchive_SelectEntry, nameof(id));
         }
 
         var started = Stopwatch.GetTimestamp();
@@ -462,9 +462,9 @@ public sealed class RegistryJournal
         {
             throw new IOException(
                 string.Format(
-                    CoreStrings.FinalJournalWriteFailed,
-                    (failure is null ? string.Empty : string.Format(CoreStrings.MutationFailed, failure.Message)), ex.Message),
-                failure is null ? ex : new AggregateException(failure, ex));
+                    CoreStrings.JournalStorage_FinalWriteFailed,
+                    (failure is null ? string.Empty : string.Format(CoreStrings.JournalStatus_MutationFailed, failure.Message)),
+                    ex.Message), failure is null ? ex : new AggregateException(failure, ex));
         }
 
         if (failure is not null)
@@ -499,7 +499,7 @@ public sealed class RegistryJournal
     {
         if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
         {
-            throw new ArgumentException(CoreStrings.RegistryJournalSelectOneMoreDistinctJournal, nameof(ids));
+            throw new ArgumentException(CoreStrings.JournalRevert_SelectDistinctEdits, nameof(ids));
         }
 
         var started = Stopwatch.GetTimestamp();
@@ -513,7 +513,7 @@ public sealed class RegistryJournal
             var selected = ids.Reverse()
                 .Select(id => byId.TryGetValue(id, out var entry)
                     ? entry
-                    : throw new InvalidOperationException(CoreStrings.RegistryJournalEditMissingFromJournalInspect))
+                    : throw new InvalidOperationException(CoreStrings.JournalRevert_MissingEdit))
                 .Select(entry => (Entry: entry, UndoRename: RenameDirection(entry, byId))).ToArray();
             var reverted = JournalEntry.GetRevertedIds(entries);
             var ignored = reverted.Concat(ids).ToHashSet();
@@ -614,7 +614,7 @@ public sealed class RegistryJournal
         {
             if (!visited.Add(original.Id) || !entries.TryGetValue(parent, out var previous))
             {
-                throw new InvalidDataException(CoreStrings.RegistryJournalRevertsOriginalEditMissingCyclic);
+                throw new InvalidDataException(CoreStrings.JournalRevert_BrokenHistory);
             }
 
             reverse = !reverse;
@@ -630,7 +630,7 @@ public sealed class RegistryJournal
             || entry.Before.Any(state => state.Scope.ValueNames is not null)
             || !entry.Before.Select(state => state.Scope.Location).SequenceEqual(original.Before.Select(state => state.Scope.Location)))
         {
-            throw new InvalidDataException(CoreStrings.RegistryJournalRevertDoesNotCoverIts);
+            throw new InvalidDataException(CoreStrings.JournalRevert_RenameMismatch);
         }
 
         return reverse;
@@ -641,7 +641,7 @@ public sealed class RegistryJournal
         if (!Same(expected, current)
             || expected.Scope.KeyPaths is { } paths && !paths.SequenceEqual(current.Scope.KeyPaths!, StringComparer.OrdinalIgnoreCase))
         {
-            throw new IOException(CoreStrings.RegistryJournalConflictRegistryNoLongerMatches);
+            throw new IOException(CoreStrings.JournalRevert_AfterStateMismatch);
         }
     }
 
@@ -674,13 +674,10 @@ public sealed class RegistryJournal
             {
                 if (protectedStates.Any(state => !RegistryKeyIdentity.IsLocal(state.Scope.Location.Machine)))
                 {
-                    return Conflict(CoreStrings.RegistryJournalLaterJournalEntryMayTouch);
+                    return Conflict(CoreStrings.JournalRevert_PossibleRemoteConflict);
                 }
 
-                return Conflict(
-                    activity
-                        ? CoreStrings.RegistryJournalLaterJournalEntryRecordsExternal
-                        : CoreStrings.RegistryJournalLaterJournalEntryTouchesKey);
+                return Conflict(activity ? CoreStrings.JournalRevert_ExternalConflict : CoreStrings.JournalRevert_TargetConflict);
 
                 JournalConflict Conflict(string reason)
                 {
@@ -691,11 +688,13 @@ public sealed class RegistryJournal
                                      ? string.Empty
                                      : " · "
                                        + string.Join(
-                                           ", ", names.Take(3).Select(name => name.Length == 0 ? CoreStrings.DefaultValueName : name))
+                                           ", ",
+                                           names.Take(3).Select(name => name.Length == 0 ? CoreStrings.RegistryValue_DefaultName : name))
                                        + (names.Length > 3 ? ", …" : string.Empty));
                     return new JournalConflict(
                         later,
-                        string.Format(CoreStrings.LaterEditConflict, reason, later.DisplayOperation, later.Time.ToLocalTime(), target));
+                        string.Format(
+                            CoreStrings.JournalRevert_LaterEditConflict, reason, later.DisplayOperation, later.Time.ToLocalTime(), target));
                 }
             }
         }
@@ -844,13 +843,14 @@ public sealed class RegistryJournal
 
         if (after.Snapshot.Keys.Length != 0)
         {
-            throw new InvalidOperationException(CoreStrings.RegistryJournalBranchOperationCannotBeSafely);
+            throw new InvalidOperationException(CoreStrings.JournalRevert_UnsafeBranchOperation);
         }
 
         foreach (var key in before.Snapshot.Keys.OrderBy(key => key.Path.Count(c => c == '\\')).ThenBy(key => key.Path.Length))
         {
             var target = At(location, key.Path);
-            this._registry.CreateKey(target.Parent ?? throw new InvalidOperationException(CoreStrings.CannotRestoreARootHive), target.Name);
+            this._registry.CreateKey(
+                target.Parent ?? throw new InvalidOperationException(CoreStrings.JournalRevert_CannotRestoreRoot), target.Name);
             foreach (var value in key.Values)
             {
                 this._registry.Write(target, value, null);
@@ -864,7 +864,7 @@ public sealed class RegistryJournal
                 ? RegistryKey.OpenBaseKey(target.Hive!.Value, target.View)
                 : RemoteRegistryCredentials.OpenBaseKey(target.Hive!.Value, target.Machine, target.View);
             using var key = root.OpenSubKey(target.SubKey, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.FullControl)
-                            ?? throw new IOException(CoreStrings.RegistryJournalRestoredKeyDisappearedBeforeIts);
+                            ?? throw new IOException(CoreStrings.JournalRevert_RestoredKeyMissing);
             var descriptor = new RegistrySecurity();
             descriptor.SetSecurityDescriptorSddlForm(
                 security.Descriptor, AccessControlSections.Access | AccessControlSections.Owner | AccessControlSections.Group);
@@ -935,7 +935,7 @@ public sealed class RegistryJournal
             || entry.Before.Length == 0 && entry.Activity is null
             || entry.After is not null && entry.After.Length != entry.Before.Length)
         {
-            throw new InvalidDataException(CoreStrings.InvalidJournalEntry);
+            throw new InvalidDataException(CoreStrings.JournalValidation_InvalidEntry);
         }
 
         if (entry.Activity is not null)
@@ -954,7 +954,7 @@ public sealed class RegistryJournal
                     || paths.Any(path =>
                         string.IsNullOrEmpty(path) || !path.StartsWith(@"\REGISTRY\", StringComparison.OrdinalIgnoreCase))))
             {
-                throw new InvalidDataException(CoreStrings.InvalidJournalScope);
+                throw new InvalidDataException(CoreStrings.JournalValidation_InvalidScope);
             }
 
             state.Snapshot.Validate();
@@ -971,7 +971,7 @@ public sealed class RegistryJournal
             {
                 if (security?.Path is null || string.IsNullOrEmpty(security.Descriptor) || !securityPaths.Add(security.Path))
                 {
-                    throw new InvalidDataException(CoreStrings.InvalidJournalSecurityDescriptor);
+                    throw new InvalidDataException(CoreStrings.JournalValidation_InvalidSecurityDescriptor);
                 }
 
                 var descriptor = new RegistrySecurity();
@@ -985,7 +985,7 @@ public sealed class RegistryJournal
                 || entry.Before[0].Scope.Location.Parent is not { } parent
                 || parent != entry.Before[1].Scope.Location.Parent))
         {
-            throw new InvalidDataException(CoreStrings.InvalidJournalKeyRename);
+            throw new InvalidDataException(CoreStrings.JournalValidation_InvalidKeyRename);
         }
 
         if (entry.After is not null)
@@ -998,7 +998,7 @@ public sealed class RegistryJournal
                         ? afterNames is not null
                         : afterNames is null || !beforeNames.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(afterNames))
                 {
-                    throw new InvalidDataException(CoreStrings.RegistryJournalBeforeAfterStatesCoverDifferent);
+                    throw new InvalidDataException(CoreStrings.JournalValidation_TargetMismatch);
                 }
 
                 RegistryComparison.ValidateRoots(pair.First.Snapshot, pair.Second.Snapshot);

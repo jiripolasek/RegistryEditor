@@ -136,7 +136,7 @@ internal static class JournalArchiveTests
                 panel.SelectedEntry = later;
                 tab.SelectedEntry = revert;
                 check(
-                    panel.Links.Any(link => link.Target.Id == revert.Id && link.Label.StartsWith("Revert edit"))
+                    panel.Links.Any(link => link.Target.Id == revert.Id && link.Label.StartsWith("Successful reversal"))
                     && tab.Links.Any(link => link.Target.Id == later.Id && link.Label.StartsWith("Original edit")),
                     "Original edits and their Revert entries expose links in both directions");
                 panel.SelectedEntry = unknown;
@@ -180,6 +180,15 @@ internal static class JournalArchiveTests
                         "Canceled archive writes leave presentation metadata and journal history untouched");
                 }
 
+                var archiveNotices = new List<(string Title, string Message)>();
+                model.Notice += (title, message, kind) =>
+                {
+                    if (kind == NoticeKind.Success)
+                    {
+                        archiveNotices.Add((title, message));
+                    }
+                };
+
                 panel.Query = "No matching edit";
                 panel.ScopeIndex = 1;
                 panel.OperationFilter = panel.OperationChoices.Single(choice => choice.Operation == JournalOperation.Unknown);
@@ -211,6 +220,13 @@ internal static class JournalArchiveTests
                     panel.VisibleEntries.Single().Id == next.Id && model.ArchiveAllCommand.CanExecute(null),
                     "New edits remain active after archiving and re-enable Archive all");
                 await model.ArchiveAllCommand.ExecuteAsync(null);
+
+                check(
+                    archiveNotices.SequenceEqual(
+                    [
+                        (AppStrings.JournalStatus_AllEditsArchived, AppStrings.JournalStatus_ArchivedEntriesHint),
+                        (AppStrings.JournalStatus_AllEditsArchived, AppStrings.JournalStatus_ArchivedEntryHint)
+                    ]), "Archive all describes the number of newly archived entries even when filters hide them");
 
                 journal.SetArchived(first.Id, false);
                 journal.SetArchived(later.Id, false);

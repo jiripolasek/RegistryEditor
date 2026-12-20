@@ -239,10 +239,25 @@ internal static class WatchSurfaceTests
                 !ReferenceEquals(branch, original) && shell.Watches.Count == 2 && shell.RunningWatchCount == 2,
                 "The branch and unnamed value are distinct window-owned targets");
             check(!tab.RemoveCommand.CanExecute(null) && !shell.RemoveWatch(branch), "A running watch cannot be removed");
+            branch.Observations.Add(first);
+            check(tab.CaptureStatus == AppStrings.WatchStatus_OneObservation, "The active watch reports one observation");
+            branch.Observations.Add(Observation("Other", 2));
+            check(tab.CaptureStatus == string.Format(AppStrings.WatchStatus_Observations, 2), "The watch reports both observations");
+            tab.ClearCommand.Execute(null);
+            check(
+                branch.Observations.Count == 0
+                && tab.CaptureStatus == AppStrings.WatchStatus_Watching
+                && tab.Context
+                == string.Format(AppStrings.WatchStatus_WatchStarted, branch.Status, branch.Started.ToLocalTime().ToString("G")),
+                "Clearing a running watch resets the status and capture details immediately");
+
             var failures = new List<WatchSession>();
             shell.WatchFailed += failures.Add;
             tab.StopCommand.Execute(null);
             await branch.Completion.WaitAsync(TimeSpan.FromSeconds(10));
+            branch.Observations.Add(first);
+            tab.ClearCommand.Execute(null);
+            check(tab.CaptureStatus == AppStrings.WatchStatus_Stopped, "Clearing a stopped watch preserves its final status");
             panel.PauseViewingCommand.Execute(null);
             tab.Selected = original;
             tab.PauseViewingCommand.Execute(null);

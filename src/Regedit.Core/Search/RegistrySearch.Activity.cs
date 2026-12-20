@@ -28,7 +28,7 @@ public static partial class RegistrySearch
         if (search.Options.Activity is SearchActivity.Edited or SearchActivity.Either)
         {
             var history = registry.Journal?.ReadHistory(token)
-                          ?? throw new InvalidOperationException(CoreStrings.TheChangeJournalIsUnavailable);
+                          ?? throw new InvalidOperationException(CoreStrings.SearchResult_JournalUnavailable);
             skippedJournalEntries = history.DamagedFiles.Length;
             foreach (var entry in history.Entries.Reverse())
             {
@@ -53,7 +53,8 @@ public static partial class RegistrySearch
 
         if (search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either)
         {
-            foreach (var inspection in inspections ?? throw new InvalidOperationException(CoreStrings.InspectionHistoryIsUnavailable))
+            foreach (var inspection in inspections
+                                       ?? throw new InvalidOperationException(CoreStrings.SearchResult_InspectionHistoryUnavailable))
             {
                 token.ThrowIfCancellationRequested();
                 if (InWindow(inspection.Time))
@@ -144,8 +145,8 @@ public static partial class RegistrySearch
 
     private static string ActivityLabel(SearchActivity activity) => activity switch
     {
-        SearchActivity.Edited => CoreStrings.Edited,
-        SearchActivity.Inspected => CoreStrings.Inspected,
-        _ => CoreStrings.EditedAndInspected
+        SearchActivity.Edited => CoreStrings.SearchResult_Edited,
+        SearchActivity.Inspected => CoreStrings.SearchResult_Inspected,
+        _ => CoreStrings.SearchResult_EditedAndInspected
     };
 }

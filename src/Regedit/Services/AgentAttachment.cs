@@ -58,7 +58,7 @@ internal sealed record AgentAttachment(
         var length = await stream.ReadAtLeastAsync(bytes, bytes.Length, false, token).ConfigureAwait(false);
         if (length > MaximumFileBytes)
         {
-            throw new IOException(string.Format(AppStrings.AgentAttachmentTooLarge, label));
+            throw new IOException(string.Format(AppStrings.ChatAttachment_TooLarge, label));
         }
 
         using var buffer = new MemoryStream(bytes, 0, length, writable: false);
@@ -68,14 +68,14 @@ internal sealed record AgentAttachment(
             var text = await reader.ReadToEndAsync(token).ConfigureAwait(false);
             if (text.Any(character => char.IsControl(character) && character is not ('\r' or '\n' or '\t')))
             {
-                throw new IOException(string.Format(AppStrings.AgentAttachmentNotText, label));
+                throw new IOException(string.Format(AppStrings.ChatAttachment_NotText, label));
             }
 
             return text;
         }
         catch (DecoderFallbackException error)
         {
-            throw new IOException(string.Format(AppStrings.AgentUnsupportedAttachment, label), error);
+            throw new IOException(string.Format(AppStrings.ChatAttachment_Unsupported, label), error);
         }
     }
 

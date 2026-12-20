@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using System.Text;
+using JPSoftworks.Regedit.Core;
 using JPSoftworks.Regedit.Core.Import;
 using JPSoftworks.Regedit.Core.Registry;
 using Microsoft.Win32;
@@ -106,11 +107,12 @@ internal static class RegistryFileTests
                     await buffer.SaveAsync(file);
                     check(false, "External file change must prevent overwriting");
                 }
-                catch (IOException)
+                catch (IOException ex)
                 {
                     check(
-                        await File.ReadAllTextAsync(file) == "external change" && buffer.IsDirty,
-                        "Registry file detects an external change and retains unsaved edits");
+                        ex.Message == CoreStrings.RegistryFile_ChangedExternally
+                        && await File.ReadAllTextAsync(file) == "external change"
+                        && buffer.IsDirty, "Registry file detects an external change and retains unsaved edits");
                 }
 
                 var copy = Path.Combine(folder.FullName, "copy.reg");
@@ -128,7 +130,7 @@ internal static class RegistryFileTests
                 catch (IOException ex)
                 {
                     check(
-                        ex.Message == "The file changed outside Registry Editor. Reload it or use Save as to keep your changes."
+                        ex.Message == CoreStrings.RegistryFile_ChangedExternally
                         && ex.InnerException is FileNotFoundException
                         && !File.Exists(copy)
                         && buffer.IsDirty,

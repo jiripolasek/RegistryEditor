@@ -46,19 +46,19 @@ public sealed class NoteDraft : ObservableObject
     public string Title => this.ValueName switch
     {
         null => this.Location.Name,
-        "" => AppStrings.DefaultValueName,
+        "" => AppStrings.RegistryValue_DefaultValueName,
         var name => name
     };
 
-    public string Kind => this.Target.MatchRule is not null ? AppStrings.MatchRule :
-        this.ValueName is null ? AppStrings.KeyNote : AppStrings.ValueNote;
+    public string Kind => this.Target.MatchRule is not null ? AppStrings.NoteScope_MatchRule :
+        this.ValueName is null ? AppStrings.InspectorNote_KeyNote : AppStrings.InspectorNote_ValueNote;
 
     internal string DeleteConfirmation => string.Format(
-        this.Target.MatchRule is not null ? AppStrings.ConfirmDeleteMatchRule :
-        this.ValueName is null ? AppStrings.ConfirmDeleteKeyNote : AppStrings.ConfirmDeleteValueNote, this.Title);
+        this.Target.MatchRule is not null ? AppStrings.NoteDelete_ConfirmDeleteMatchRule :
+        this.ValueName is null ? AppStrings.NoteDelete_ConfirmDeleteKeyNote : AppStrings.NoteDelete_ConfirmDeleteValueNote, this.Title);
 
     internal string RuleSummary => this.Target.MatchRule is { } rule
-        ? string.Format(AppStrings.KeyAndSubkeys, this.Location.Name, rule.Describe())
+        ? string.Format(AppStrings.NoteScope_KeyAndSubkeys, this.Location.Name, rule.Describe())
         : string.Empty;
 
     public string Text

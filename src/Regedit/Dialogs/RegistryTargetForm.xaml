@@ -7,35 +7,35 @@
         <TextBox
             x:Name="AddressInput"
             AutomationProperties.AutomationId="RegistryTargetAddress"
-            Header="{loc:Localize Key=RegistryKey}"
-            PlaceholderText="{loc:Localize Key=HKCUSoftwareExample}"
+            Header="{loc:Localize Key=RegistryTarget_RegistryKey}"
+            PlaceholderText="{loc:Localize Key=RegistryTarget_HKCUSoftwareExample}"
             Text="{x:Bind ViewModel.Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <ComboBox
             HorizontalAlignment="Stretch"
             AutomationProperties.AutomationId="RegistryTargetView"
-            Header="{loc:Localize Key=RegistryView}"
+            Header="{loc:Localize Key=RegistryField_RegistryView}"
             SelectedIndex="{x:Bind ViewModel.ViewIndex, Mode=TwoWay}">
-            <ComboBoxItem Content="{loc:Localize Key=View64Bit}" />
-            <ComboBoxItem Content="{loc:Localize Key=View32Bit}" />
+            <ComboBoxItem Content="{loc:Localize Key=RegistryView_Bits64}" />
+            <ComboBoxItem Content="{loc:Localize Key=RegistryView_Bits32}" />
         </ComboBox>
         <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsWatch}">
             <CheckBox
                 AutomationProperties.AutomationId="WatchOneValue"
-                Content="{loc:Localize Key=RegistryTargetWatchOneValueInsteadEntire}"
+                Content="{loc:Localize Key=RegistryTarget_WatchValueHint}"
                 IsChecked="{x:Bind ViewModel.WatchValue, Mode=TwoWay}" />
             <CheckBox
                 AutomationProperties.AutomationId="WatchDefaultValue"
-                Content="{loc:Localize Key=WatchTheDefaultValue}"
+                Content="{loc:Localize Key=RegistryTarget_WatchTheDefaultValue}"
                 IsChecked="{x:Bind ViewModel.DefaultValue, Mode=TwoWay}"
                 Visibility="{x:Bind ViewModel.WatchValue, Mode=OneWay}" />
             <TextBox
                 AutomationProperties.AutomationId="WatchValueName"
-                Header="{loc:Localize Key=ValueName}"
+                Header="{loc:Localize Key=RegistryTarget_ValueName}"
                 Text="{x:Bind ViewModel.ValueName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 Visibility="{x:Bind ViewModel.ShowValueName, Mode=OneWay}" />
             <TextBlock
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{loc:Localize Key=RegistryTargetLocalKeysOnlyRapidWrites}"
+                Text="{loc:Localize Key=RegistryTarget_WatchLimitations}"
                 TextWrapping="Wrap" />
         </StackPanel>
     </StackPanel>

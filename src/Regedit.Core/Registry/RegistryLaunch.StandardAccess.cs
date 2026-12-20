@@ -20,7 +20,7 @@ public static partial class RegistryLaunch
         var shell = GetShellWindow();
         if (shell == 0 || GetWindowThreadProcessId(shell, out var processId) == 0)
         {
-            throw new InvalidOperationException(CoreStrings.RegistryLaunchStandardAccessRequiresRunningWindows);
+            throw new InvalidOperationException(CoreStrings.RegistryLaunch_ShellRequired);
         }
 
         using var process = OpenProcess(0x1000, 0, processId); // PROCESS_QUERY_LIMITED_INFORMATION
@@ -39,7 +39,7 @@ public static partial class RegistryLaunch
             using var identity = new WindowsIdentity(token.DangerousGetHandle());
             if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
             {
-                throw new InvalidOperationException(CoreStrings.RegistryLaunchWindowsDesktopShellElevatedStandard);
+                throw new InvalidOperationException(CoreStrings.RegistryLaunch_ElevatedShell);
             }
 
             var startup = new StartupInfo { Size = (uint)sizeof(StartupInfo) };
@@ -73,7 +73,7 @@ public static partial class RegistryLaunch
                       + (location.View == RegistryView.Registry32 ? " --32" : string.Empty);
         if (command.Length >= 1024)
         {
-            throw new ArgumentException(CoreStrings.RegistryLaunchRegistryPathTooLongOpen);
+            throw new ArgumentException(CoreStrings.RegistryLaunch_PathTooLong);
         }
 
         return command + '\0';

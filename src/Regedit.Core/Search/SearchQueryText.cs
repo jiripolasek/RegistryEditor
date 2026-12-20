@@ -56,7 +56,7 @@ public static class SearchQueryText
                 {
                     if (activity != SearchActivity.None)
                     {
-                        throw new ArgumentException(CoreStrings.UseOneActivityFilterPerSearch);
+                        throw new ArgumentException(CoreStrings.SearchSyntax_OneActivity);
                     }
 
                     activity = word[9..].ToString().ToUpperInvariant() switch
@@ -64,14 +64,14 @@ public static class SearchQueryText
                         "EDITED" => SearchActivity.Edited,
                         "INSPECTED" => SearchActivity.Inspected,
                         "ANY" or "EITHER" => SearchActivity.Either,
-                        _ => throw new ArgumentException(CoreStrings.SearchQueryTextUseActivityEditedActivityInspected)
+                        _ => throw new ArgumentException(CoreStrings.SearchSyntax_InvalidActivity)
                     };
                 }
                 else if (word.StartsWith("within:", StringComparison.OrdinalIgnoreCase))
                 {
                     if (within is not null)
                     {
-                        throw new ArgumentException(CoreStrings.SearchQueryTextUseOneActivityTimeWindow);
+                        throw new ArgumentException(CoreStrings.SearchSyntax_OneTimeWindow);
                     }
 
                     within = ParseWindow(word[7..]);
@@ -80,7 +80,7 @@ public static class SearchQueryText
                 {
                     if (modified is not null)
                     {
-                        throw new ArgumentException(CoreStrings.SearchQueryTextUseOneKeyLastModified);
+                        throw new ArgumentException(CoreStrings.SearchSyntax_OneModifiedFilter);
                     }
 
                     modified = ParseKeyModified(word[9..]);
@@ -89,7 +89,7 @@ public static class SearchQueryText
                 {
                     if (matchFields is not null)
                     {
-                        throw new ArgumentException(CoreStrings.SearchQueryTextUseOneMatchFieldList);
+                        throw new ArgumentException(CoreStrings.SearchSyntax_OneMatchList);
                     }
 
                     matchFields = ParseMatchFields(word[6..]);
@@ -111,11 +111,11 @@ public static class SearchQueryText
         string? validationError = null;
         if (activity == SearchActivity.None && within is not null)
         {
-            validationError = CoreStrings.SearchQueryTextUseWithinActivityFilterExample;
+            validationError = CoreStrings.SearchSyntax_WithinRequiresActivity;
         }
         else if (activity != SearchActivity.None && (matchFields.GetValueOrDefault() & (MatchFields.KeyNames | MatchFields.Notes)) != 0)
         {
-            validationError = CoreStrings.SearchQueryTextActivityFilterChooseMatchNames;
+            validationError = CoreStrings.SearchSyntax_InvalidActivityFields;
         }
 
         if (validationError is not null)
@@ -166,7 +166,7 @@ public static class SearchQueryText
                 "NAMES" => MatchFields.ValueNames,
                 "DATA" => MatchFields.ValueData,
                 "NOTES" => MatchFields.Notes,
-                _ => throw new ArgumentException(CoreStrings.SearchQueryTextChooseFieldsFromMatchKeys)
+                _ => throw new ArgumentException(CoreStrings.SearchSyntax_InvalidMatchFields)
             };
         }
 
@@ -191,7 +191,7 @@ public static class SearchQueryText
 
             return DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
                 ? parsed
-                : throw new ArgumentException(CoreStrings.SearchQueryTextUseYYYYMMDDDates);
+                : throw new ArgumentException(CoreStrings.SearchSyntax_InvalidDateRange);
         }
     }
 
@@ -203,7 +203,7 @@ public static class SearchQueryText
             || count <= 0
             || (long)count * hoursPerUnit > TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerHour)
         {
-            throw new ArgumentException(CoreStrings.SearchQueryTextEnterPositiveTimeWindowHours);
+            throw new ArgumentException(CoreStrings.SearchSyntax_InvalidTimeWindow);
         }
 
         return TimeSpan.FromTicks((long)count * hoursPerUnit * TimeSpan.TicksPerHour);
@@ -215,7 +215,7 @@ public static class SearchQueryText
     {
         if (options.FindAnomalies)
         {
-            return quotePlainText ? AnomaliesQuery : CoreStrings.Anomalies;
+            return quotePlainText ? AnomaliesQuery : CoreStrings.SearchQuery_Anomalies;
         }
 
         var text = options.Text;

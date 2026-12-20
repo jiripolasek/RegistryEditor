@@ -165,8 +165,7 @@ public sealed partial class BrowserViewModel
         try
         {
             var start = await Task.Run(() => RegistryFileReveal.CreateStartInfo(
-                RegistryFileReveal.Resolve(location, value)
-                ?? throw new FileNotFoundException(AppStrings.RegistryFileRevealFileFolderNoLongerExists)));
+                RegistryFileReveal.Resolve(location, value) ?? throw new FileNotFoundException(AppStrings.FileExplorer_TargetMissing)));
             using var process = Process.Start(start);
         }
         catch (Exception ex)

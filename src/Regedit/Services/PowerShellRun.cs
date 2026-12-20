@@ -53,7 +53,7 @@ internal sealed class PowerShellRun(string script, IReadOnlyList<RegistryLocatio
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                throw new IOException(AppStrings.PowerShellRunPowerShellDidNotConnectReceive);
+                throw new IOException(AppStrings.ScriptPreview_ConnectionFailed);
             }
         }
 
@@ -72,7 +72,7 @@ internal sealed class PowerShellRun(string script, IReadOnlyList<RegistryLocatio
             1 when reply[0] == 0 => new PowerShellRunResult(targets, true, null),
             > 0 when length < reply.Length && reply[0] == 1 => new PowerShellRunResult(
                 targets, false, Encoding.UTF8.GetString(reply.AsSpan(1, length - 1))),
-            _ => throw new IOException(AppStrings.PowerShellRunPowerShellEndedWithoutReturningScript)
+            _ => throw new IOException(AppStrings.ScriptPreview_NoResult)
         };
     }
 }

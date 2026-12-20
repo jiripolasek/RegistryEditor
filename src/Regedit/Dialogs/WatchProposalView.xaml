@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources">
     <StackPanel MaxWidth="420" Style="{StaticResource DialogFieldsPanelStyle}">
-        <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="{loc:Localize Key=StartALocalWatch}" />
+        <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="{loc:Localize Key=WatchCommand_StartALocalWatch}" />
         <TextBlock
             x:Name="TargetText"
             AutomationProperties.AutomationId="WatchProposalTarget"
@@ -12,11 +12,11 @@
             TextWrapping="Wrap" />
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="{loc:Localize Key=WatchProposalLocalKeysOnlyIntermediateValues}"
+            Text="{loc:Localize Key=WatchProposal_LocalKeysHint}"
             TextWrapping="Wrap" />
         <Button
             x:Name="StartButton"
             AutomationProperties.AutomationId="WatchProposalStart"
-            Content="{loc:Localize Key=StartWatch}" />
+            Content="{loc:Localize Key=WatchCommand_StartWatch}" />
     </StackPanel>
 </UserControl>

@@ -55,7 +55,7 @@ internal static class NetworkRegistryConnection
         using var token = PromptForCredentials(owner, computer);
         if (token is null)
         {
-            throw new OperationCanceledException(AppStrings.TheConnectionWasCanceled);
+            throw new OperationCanceledException(AppStrings.RemoteRegistry_ConnectionCanceledMessage);
         }
 
         await RemoteRegistryCredentials.AuthenticateAsync(computer, token, connect);
@@ -67,8 +67,8 @@ internal static class NetworkRegistryConnection
         uint authenticationSize = 0;
         try
         {
-            fixed (char* message = string.Format(AppStrings.NetworkRegistryCredentials, computer))
-            fixed (char* caption = AppStrings.ConnectNetworkRegistry)
+            fixed (char* message = string.Format(AppStrings.RemoteRegistry_NetworkRegistryCredentials, computer))
+            fixed (char* caption = AppStrings.RemoteRegistry_ConnectNetworkRegistry)
             {
                 var info = new CREDUI_INFOW
                 {

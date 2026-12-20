@@ -67,8 +67,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     public string RunningWatchText =>
         string.Format(
-            AppStrings.RunningWatchCount, this.RunningWatchCount,
-            (this.RunningWatchCount == 1 ? AppStrings.MainWindowWatch : AppStrings.MainWindowWatches));
+            AppStrings.Window_RunningWatchCount, this.RunningWatchCount,
+            (AppLanguages.UseSingular(this.RunningWatchCount) ? AppStrings.Window_WatchSingular : AppStrings.Window_WatchPlural));
 
     public bool HasRunningWatches => this.RunningWatchCount > 0;
 
@@ -731,7 +731,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             token.ThrowIfCancellationRequested();
             if (this.IsClosing || this.CanCloseWindow)
             {
-                throw new InvalidOperationException(AppStrings.MainWindowWindowClosingItsCurrentTabs);
+                throw new InvalidOperationException(AppStrings.Window_RemainingTabs);
             }
         }
 
@@ -760,7 +760,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 }
                 catch (Exception error)
                 {
-                    errors.Add(string.Format(AppStrings.WorkspaceTabFailure, WorkspacesViewModel.Target(location), error.Message));
+                    errors.Add(string.Format(AppStrings.Workspace_TabFailure, WorkspacesViewModel.Target(location), error.Message));
                 }
                 finally
                 {
@@ -796,7 +796,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 {
                     errors.Add(
                         string.Format(
-                            AppStrings.WorkspaceSearchFailure, search.Name,
+                            AppStrings.Workspace_SearchFailure, search.Name,
                             string.Join(", ", search.Roots.Select(WorkspacesViewModel.Target)), error.Message));
                 }
             }
@@ -817,7 +817,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
                         if (!await watch.BaselineReady.WaitAsync(token) || !watch.IsRunning)
                         {
-                            throw watch.Error ?? new IOException(AppStrings.MainWindowWatchStoppedBeforeItsBaseline);
+                            throw watch.Error ?? new IOException(AppStrings.WatchStatus_StoppedBeforeBaseline);
                         }
 
                         CheckCurrent();
@@ -831,7 +831,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                     {
                         errors.Add(
                             string.Format(
-                                AppStrings.WorkspaceWatchFailure,
+                                AppStrings.Workspace_WatchFailure,
                                 WatchSurfaceViewModel.FormatTarget(definition.Location, definition.ValueName), error.Message));
                     }
                 }
@@ -840,15 +840,15 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             CheckCurrent();
             if (this.IsDialogOpen)
             {
-                throw new InvalidOperationException(AppStrings.MainWindowAnotherDialogOpenedWhileWorkspace);
+                throw new InvalidOperationException(AppStrings.Workspace_DialogOpened);
             }
 
             foreach (var watch in preparedWatches.Where(watch => !watch.IsRunning))
             {
                 errors.Add(
                     string.Format(
-                        AppStrings.WorkspaceWatchFailure, watch.Target,
-                        (watch.Error?.Message ?? AppStrings.TheWatchStoppedDuringPreparation)));
+                        AppStrings.Workspace_WatchFailure, watch.Target,
+                        (watch.Error?.Message ?? AppStrings.WatchStatus_StoppedDuringPreparation)));
             }
 
             foreach (var browser in stagedBrowsers)
@@ -1046,7 +1046,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     {
         if (this.IsClosing || this.CanCloseWindow)
         {
-            throw new InvalidOperationException(AppStrings.MainWindowWaitUntilWindowHasFinished);
+            throw new InvalidOperationException(AppStrings.Window_WaitForOperation);
         }
 
         var existing = this.Watches.FirstOrDefault(watch => MatchesWatch(watch, location, valueName));
@@ -1141,7 +1141,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             while (this.Notes.Any(note => note.IsDirty))
             {
                 var error = this.Notes.FirstOrDefault(note => note.SaveError is not null)?.SaveError;
-                var choice = await confirmDirtyNotes(error is null ? null : string.Format(AppStrings.CouldNotSaveNotesFormat, error));
+                var choice = await confirmDirtyNotes(error is null ? null : string.Format(AppStrings.NoteSave_FailedDetails, error));
                 if (choice == NoteCloseChoice.Cancel)
                 {
                     return false;
@@ -1160,17 +1160,17 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 if (this.OpenTabCount > tabLimit)
                 {
-                    throw new InvalidOperationException(AppStrings.MainWindowAnotherTabOpenedWhileClosing);
+                    throw new InvalidOperationException(AppStrings.Window_TabOpened);
                 }
 
                 if (files.Any(model => !model.CanCompleteClose))
                 {
-                    throw new InvalidOperationException(AppStrings.MainWindowRegistryFileChangedWhileClosing);
+                    throw new InvalidOperationException(AppStrings.Window_FileChanged);
                 }
 
                 if (this.Notes.Any(note => note.IsDirty && (!discarded.TryGetValue(note, out var text) || text != note.Text)))
                 {
-                    throw new InvalidOperationException(AppStrings.MainWindowNotesChangedWhileClosingReview);
+                    throw new InvalidOperationException(AppStrings.Window_NotesChanged);
                 }
             }
 

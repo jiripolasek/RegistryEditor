@@ -7,7 +7,7 @@
     xmlns:notifications="using:JPSoftworks.Notifications.WinUI"
     xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:vm="using:JPSoftworks.Regedit.ViewModels.Shell"
-    Title="{loc:Localize Key=RegistryEditor}">
+    Title="{loc:Localize Key=AppTitle_RegistryEditor}">
     <Grid
         x:Name="Shell"
         AllowDrop="True"
@@ -21,7 +21,7 @@
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.NewTabCommand}"
                     KeyboardAcceleratorTextOverride="Ctrl+T"
-                    Text="{loc:Localize Key=NewTab}">
+                    Text="{loc:Localize Key=TabCommand_NewTab}">
                     <MenuFlyoutItem.Icon>
                         <FontIcon FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular" Glyph="&#xEBE9;" />
                     </MenuFlyoutItem.Icon>
@@ -30,14 +30,14 @@
                     Command="{x:Bind ViewModel.CloseCurrentTabCommand}"
                     Icon="Cancel"
                     KeyboardAcceleratorTextOverride="Ctrl+W"
-                    Text="{loc:Localize Key=CloseTab}" />
+                    Text="{loc:Localize Key=TabCommand_CloseTab}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.ReopenClosedTabCommand}"
                     Icon="Undo"
                     KeyboardAcceleratorTextOverride="Ctrl+Shift+T"
-                    Text="{loc:Localize Key=ReopenClosedTab}" />
+                    Text="{loc:Localize Key=TabCommand_ReopenClosedTab}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutSubItem x:Name="ApplicationTools" Text="{loc:Localize Key=Tools}">
+                <MenuFlyoutSubItem x:Name="ApplicationTools" Text="{loc:Localize Key=Shell_Tools}">
                     <MenuFlyoutSubItem.Icon>
                         <FontIcon
                             FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
@@ -49,22 +49,22 @@
                 <MenuFlyoutItem
                     Command="{x:Bind RegistryMenu.ImportCommand}"
                     Icon="OpenFile"
-                    Text="{loc:Localize Key=ImportRegistryFileEllipsis}" />
+                    Text="{loc:Localize Key=RegistryCommand_ImportRegistryFileEllipsis}" />
                 <MenuFlyoutItem
                     Command="{x:Bind RegistryMenu.ExportAllCommand}"
                     Icon="Save"
-                    Text="{loc:Localize Key=ExportEntireRegistryEllipsis}" />
-                <MenuFlyoutSubItem Icon="World" Text="{loc:Localize Key=NetworkRegistry}">
+                    Text="{loc:Localize Key=RegistryCommand_ExportEntireRegistryEllipsis}" />
+                <MenuFlyoutSubItem Icon="World" Text="{loc:Localize Key=RemoteRegistry_NetworkRegistry}">
                     <MenuFlyoutItem
                         Command="{x:Bind RegistryMenu.ConnectCommand}"
                         Icon="Link"
-                        Text="{loc:Localize Key=ConnectNetworkRegistryEllipsis}" />
+                        Text="{loc:Localize Key=RemoteRegistry_ConnectNetworkRegistryEllipsis}" />
                     <MenuFlyoutItem
                         Command="{x:Bind ViewModel.DisconnectCommand}"
                         Icon="DisconnectDrive"
-                        Text="{loc:Localize Key=DisconnectNetworkRegistry}" />
+                        Text="{loc:Localize Key=RemoteRegistry_DisconnectNetworkRegistry}" />
                 </MenuFlyoutSubItem>
-                <MenuFlyoutItem Command="{x:Bind RegistryMenu.ElevateCommand}" Text="{loc:Localize Key=OpenAsAdministrator}">
+                <MenuFlyoutItem Command="{x:Bind RegistryMenu.ElevateCommand}" Text="{loc:Localize Key=WindowAccess_OpenAsAdministrator}">
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xEA18;" />
                     </MenuFlyoutItem.Icon>
@@ -74,24 +74,24 @@
                     AutomationProperties.AutomationId="RecentNotifications"
                     Click="NotificationHistory_Click"
                     Icon="Message"
-                    Text="{loc:Localize Key=RecentNotifications}" />
+                    Text="{loc:Localize Key=NotificationHistory_RecentNotifications}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.OpenSettingsCommand}"
                     Icon="Setting"
                     KeyboardAcceleratorTextOverride="Ctrl+,"
-                    Text="{loc:Localize Key=Settings}" />
+                    Text="{loc:Localize Key=Settings_Title}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.OpenShortcutsCommand}"
                     Icon="Keyboard"
                     KeyboardAcceleratorTextOverride="Ctrl+/"
-                    Text="{loc:Localize Key=KeyboardShortcuts}" />
+                    Text="{loc:Localize Key=Settings_KeyboardShortcuts}" />
                 <MenuFlyoutItem
                     Click="HelpAndAbout_Click"
                     Icon="Help"
                     KeyboardAcceleratorTextOverride="F1"
-                    Text="{loc:Localize Key=HelpAndAbout}" />
+                    Text="{loc:Localize Key=Settings_HelpAndAbout}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Command="{x:Bind ViewModel.ExitCommand}" Text="{loc:Localize Key=CloseApplication}" />
+                <MenuFlyoutItem Command="{x:Bind ViewModel.ExitCommand}" Text="{loc:Localize Key=Window_CloseWindow}" />
             </MenuFlyout>
         </FlyoutBase.AttachedFlyout>
         <Grid.Resources>
@@ -181,7 +181,7 @@
             x:Name="Tabs"
             VerticalAlignment="Stretch"
             AddTabButtonClick="AddTab_Click"
-            AutomationProperties.Name="{loc:Localize Key=RegistryTabs}"
+            AutomationProperties.Name="{loc:Localize Key=Window_RegistryTabs}"
             CanReorderTabs="True"
             CloseButtonOverlayMode="Always"
             SelectionChanged="Tabs_SelectionChanged"
@@ -219,20 +219,20 @@
                             Width="16"
                             Height="16"
                             VerticalAlignment="Center"
-                            AutomationProperties.Name="{loc:Localize Key=ModernRegistryEditor}"
+                            AutomationProperties.Name="{loc:Localize Key=AppTitle_ModernRegistryEditor}"
                             Source="ms-appx:///Assets/TitleBarIcon.png"
-                            ToolTipService.ToolTip="{loc:Localize Key=ModernRegistryEditor}" />
+                            ToolTipService.ToolTip="{loc:Localize Key=AppTitle_ModernRegistryEditor}" />
                     </Border>
                     <FontIcon
                         x:Name="AdministratorShield"
                         Width="24"
                         VerticalAlignment="Center"
                         AutomationProperties.AccessibilityView="Content"
-                        AutomationProperties.Name="{loc:Localize Key=RunningAsAdministrator}"
+                        AutomationProperties.Name="{loc:Localize Key=WindowAccess_RunningAsAdministrator}"
                         FontSize="16"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Glyph="&#xEA18;"
-                        ToolTipService.ToolTip="{loc:Localize Key=RunningAsAdministrator}"
+                        ToolTipService.ToolTip="{loc:Localize Key=WindowAccess_RunningAsAdministrator}"
                         Visibility="Collapsed" />
                     <Button
                         VerticalAlignment="Center"
@@ -240,7 +240,7 @@
                         Command="{x:Bind ViewModel.ShowRunningWatchCommand}"
                         Content="{x:Bind ViewModel.RunningWatchText, Mode=OneWay}"
                         Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="{loc:Localize Key=MainWindowOpenMostRecentlyStartedRunning}"
+                        ToolTipService.ToolTip="{loc:Localize Key=Toolbar_WatchTooltip}"
                         Visibility="{x:Bind RunningWatchVisibility(ViewModel.RunningWatchCount), Mode=OneWay}" />
                 </StackPanel>
             </TabView.TabStripHeader>
@@ -317,7 +317,7 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         AutomationProperties.AutomationId="ToolResize"
-                        AutomationProperties.Name="{loc:Localize Key=ResizeToolPanel}"
+                        AutomationProperties.Name="{loc:Localize Key=Splitter_ResizeToolPanel}"
                         Background="Transparent"
                         DragCompleted="ToolResize_DragCompleted"
                         DragDelta="ToolResize_DragDelta"
@@ -346,7 +346,7 @@
                                 Height="32"
                                 MinHeight="32"
                                 HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{loc:Localize Key=Tool}"
+                                AutomationProperties.Name="{loc:Localize Key=ToolPanel_Tool}"
                                 SelectionChanged="ToolSelector_Changed">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:ToolChoice">
@@ -405,19 +405,19 @@
                             <Button
                                 x:Name="ExpandToolButton"
                                 Grid.Column="2"
-                                AutomationProperties.Name="{loc:Localize Key=OpenToolInTab}"
+                                AutomationProperties.Name="{loc:Localize Key=TabCommand_OpenToolInTab}"
                                 Click="OpenToolTab_Click"
                                 Style="{StaticResource ToolHeaderButton}"
-                                ToolTipService.ToolTip="{loc:Localize Key=OpenInTab}">
+                                ToolTipService.ToolTip="{loc:Localize Key=TabCommand_OpenInTab}">
                                 <FontIcon FontSize="16" Glyph="&#xE8A7;" />
                             </Button>
                             <Button
                                 x:Name="PinTools"
                                 Grid.Column="3"
-                                AutomationProperties.Name="{loc:Localize Key=PinToolPanel}"
+                                AutomationProperties.Name="{loc:Localize Key=ToolPanel_PinToolPanel}"
                                 Click="PinTools_Click"
                                 Style="{StaticResource ToolHeaderButton}"
-                                ToolTipService.ToolTip="{loc:Localize Key=PinToolPanel}">
+                                ToolTipService.ToolTip="{loc:Localize Key=ToolPanel_PinToolPanel}">
                                 <FontIcon
                                     x:Name="PinToolsIcon"
                                     FontSize="14"
@@ -426,10 +426,10 @@
                             <Button
                                 x:Name="CloseToolButton"
                                 Grid.Column="4"
-                                AutomationProperties.Name="{loc:Localize Key=CloseToolPanel}"
+                                AutomationProperties.Name="{loc:Localize Key=ToolPanel_CloseToolPanel}"
                                 Click="CloseTools_Click"
                                 Style="{StaticResource ToolHeaderButton}"
-                                ToolTipService.ToolTip="{loc:Localize Key=CloseToolPanelEsc}">
+                                ToolTipService.ToolTip="{loc:Localize Key=ToolPanel_CloseToolPanelEsc}">
                                 <FontIcon FontSize="16" Glyph="&#xE711;" />
                             </Button>
                         </Grid>
@@ -464,7 +464,7 @@
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Top"
                 AutomationProperties.AutomationId="BottomPanelResize"
-                AutomationProperties.Name="{loc:Localize Key=ResizeBottomPanel}"
+                AutomationProperties.Name="{loc:Localize Key=Splitter_ResizeBottomPanel}"
                 Background="Transparent"
                 Canvas.ZIndex="1"
                 DragCompleted="ToolResize_DragCompleted"
@@ -476,7 +476,7 @@
             <TabView
                 x:Name="BottomTabs"
                 AutomationProperties.AutomationId="BottomTabs"
-                AutomationProperties.Name="{loc:Localize Key=ToolAndSearchTabs}"
+                AutomationProperties.Name="{loc:Localize Key=ToolPanel_ToolAndSearchTabs}"
                 CanReorderTabs="True"
                 CloseButtonOverlayMode="Always"
                 Loaded="BottomTabs_Loaded"
@@ -490,11 +490,11 @@
                             Command="{x:Bind ViewModel.OpenToolCommand}"
                             CommandParameter="{x:Bind models:ToolKind.Journal}"
                             Icon="Clock"
-                            Text="{loc:Localize Key=ChangeJournal}" />
+                            Text="{loc:Localize Key=Tool_ChangeJournal}" />
                         <MenuFlyoutItem
                             Command="{x:Bind ViewModel.OpenToolCommand}"
                             CommandParameter="{x:Bind models:ToolKind.Watches}"
-                            Text="{loc:Localize Key=Watches}">
+                            Text="{loc:Localize Key=Tool_Watches}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE7B3;" />
                             </MenuFlyoutItem.Icon>
@@ -609,7 +609,7 @@
                                 Width="Auto"
                                 Padding="8,0"
                                 Style="{StaticResource ToolHeaderButton}"
-                                ToolTipService.ToolTip="{loc:Localize Key=ShellDetails}"
+                                ToolTipService.ToolTip="{loc:Localize Key=Terminal_ShellDetails}"
                                 Visibility="Collapsed">
                                 <Button.Flyout>
                                     <Flyout Placement="TopEdgeAlignedRight" ShouldConstrainToRootBounds="False">
@@ -625,17 +625,17 @@
                             </Button>
                             <Button
                                 x:Name="PromoteBottomTabButton"
-                                AutomationProperties.Name="{loc:Localize Key=OpenPanelTabInMainTab}"
+                                AutomationProperties.Name="{loc:Localize Key=TabCommand_OpenPanelTabInMainTab}"
                                 Click="PromoteBottomTab_Click"
                                 Style="{StaticResource ToolHeaderButton}"
-                                ToolTipService.ToolTip="{loc:Localize Key=OpenInMainTab}">
+                                ToolTipService.ToolTip="{loc:Localize Key=TabCommand_OpenInMainTab}">
                                 <FontIcon FontSize="16" Glyph="&#xE8A7;" />
                             </Button>
                             <Button
-                                AutomationProperties.Name="{loc:Localize Key=HideBottomPanel}"
+                                AutomationProperties.Name="{loc:Localize Key=ToolPanel_HideBottomPanel}"
                                 Click="HideBottomPane_Click"
                                 Style="{StaticResource ToolHeaderButton}"
-                                ToolTipService.ToolTip="{loc:Localize Key=HidePanelEsc}">
+                                ToolTipService.ToolTip="{loc:Localize Key=ToolPanel_HidePanelEsc}">
                                 <FontIcon FontSize="16" Glyph="&#xE711;" />
                             </Button>
                         </StackPanel>

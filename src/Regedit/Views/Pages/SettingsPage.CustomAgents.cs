@@ -21,18 +21,18 @@ public sealed partial class SettingsPage
         WindowDialogPresenter dialogs,
         List<Item> items)
     {
-        var add = new Button { Content = AppStrings.AddAgent };
+        var add = new Button { Content = AppStrings.CustomAgent_AddAgent };
         items.Add(
             new Item(
-                SettingsTarget.CustomAgents, AppStrings.CustomAgents, add, AppStrings.AddCustomAgent,
-                Description: AppStrings.SettingsConnectLocalAgentSupportsACP));
+                SettingsTarget.CustomAgents, AppStrings.Settings_CustomAgents, add, AppStrings.CustomAgent_AddCustomAgent,
+                Description: AppStrings.AgentSettings_CustomAgentDescription));
         AutomationProperties.SetAutomationId(add, "AddCustomAgent");
-        AutomationProperties.SetName(add, AppStrings.AddCustomAgent);
+        AutomationProperties.SetName(add, AppStrings.CustomAgent_AddCustomAgent);
         add.Click += async (_, _) => await ShowCustomAgentEditorAsync(store, workspace, dialogs, existing: null);
         var list = new StackPanel { Spacing = 4 };
         var card = new SettingsCard
         {
-            Header = AppStrings.CustomAgents, Description = AppStrings.SettingsConnectLocalAgentSupportsACP, Content = add
+            Header = AppStrings.Settings_CustomAgents, Description = AppStrings.AgentSettings_CustomAgentDescription, Content = add
         };
         AutomationProperties.SetAutomationId(card, "CustomAgentsCard");
         var panel = new StackPanel { Spacing = 4, Children = { card, list } };
@@ -49,11 +49,11 @@ public sealed partial class SettingsPage
             list.Children.Clear();
             foreach (var provider in workspace.Providers.Where(provider => provider.CustomId is not null))
             {
-                var edit = new Button { Content = AppStrings.Edit };
-                AutomationProperties.SetName(edit, string.Format(AppStrings.EditFormat, provider.Name));
+                var edit = new Button { Content = AppStrings.CustomAgent_Edit };
+                AutomationProperties.SetName(edit, string.Format(AppStrings.CustomAgent_EditFormat, provider.Name));
                 edit.Click += async (_, _) => await ShowCustomAgentEditorAsync(store, workspace, dialogs, provider);
-                var remove = new Button { Content = AppStrings.Remove };
-                AutomationProperties.SetName(remove, string.Format(AppStrings.RemoveFormat, provider.Name));
+                var remove = new Button { Content = AppStrings.CustomAgent_Remove };
+                AutomationProperties.SetName(remove, string.Format(AppStrings.CustomAgent_RemoveFormat, provider.Name));
                 remove.Click += async (_, _) => await ConfirmRemoveCustomAgentAsync(store, workspace, dialogs, provider);
                 var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { edit, remove } };
                 var providerCard = new SettingsCard { Header = provider.Name, Content = actions };
@@ -70,8 +70,8 @@ public sealed partial class SettingsPage
         AgentProviderInfo provider)
     {
         var dialog = new AppDialog(
-            string.Format(AppStrings.ConfirmRemoveAgent, provider.Name), AppStrings.SettingsDeletesAgentsConfigurationYouCan,
-            AppStrings.Remove, defaultButton: ContentDialogButton.Close);
+            string.Format(AppStrings.CustomAgent_ConfirmRemoveAgent, provider.Name), AppStrings.CustomAgent_RemovalWarning,
+            AppStrings.CustomAgent_Remove, defaultButton: ContentDialogButton.Close);
         if (provider.CustomId is not { } id || await dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
@@ -86,7 +86,8 @@ public sealed partial class SettingsPage
         {
             await dialogs.ShowAsync(
                 new AppDialog(
-                    AppStrings.CouldNotRemoveTheAgent, ex.Message, close: AppStrings.Close, defaultButton: ContentDialogButton.Close));
+                    AppStrings.CustomAgent_RemoveFailed, ex.Message, close: AppStrings.Dialog_Close,
+                    defaultButton: ContentDialogButton.Close));
         }
     }
 
@@ -107,18 +108,22 @@ public sealed partial class SettingsPage
         {
             await dialogs.ShowAsync(
                 new AppDialog(
-                    AppStrings.CouldNotReadAgentSettings, ex.Message, close: AppStrings.Close, defaultButton: ContentDialogButton.Close));
+                    AppStrings.AgentSettings_ReadFailed, ex.Message, close: AppStrings.Dialog_Close,
+                    defaultButton: ContentDialogButton.Close));
             return;
         }
 
-        var name = Field("CustomAgentName", AppStrings.Name, original.Name, 64);
-        var executable = Field("CustomAgentExecutable", AppStrings.ACPExecutablePath, original.Executable, 1024);
-        var arguments = Field("CustomAgentArguments", AppStrings.LaunchArgumentsOptional, original.Arguments, 4096);
-        var model = Field("CustomAgentModel", AppStrings.DefaultModelID, original.Model, 128);
-        model.PlaceholderText = original.LastModelId is { } last ? string.Format(AppStrings.LastUsedModel, last) : AppStrings.AgentDefault;
-        var effort = Field("CustomAgentEffort", AppStrings.DefaultReasoningEffortID, original.Effort, 64);
-        effort.PlaceholderText = AppStrings.ModelDefault;
-        var instructions = CreateInstructionsEditor("CustomAgentInstructions", AppStrings.AdditionalInstructions, original.Instructions);
+        var name = Field("CustomAgentName", AppStrings.CustomAgent_Name, original.Name, 64);
+        var executable = Field("CustomAgentExecutable", AppStrings.AgentSettings_ACPExecutablePath, original.Executable, 1024);
+        var arguments = Field("CustomAgentArguments", AppStrings.CustomAgent_LaunchArgumentsOptional, original.Arguments, 4096);
+        var model = Field("CustomAgentModel", AppStrings.AgentSettings_DefaultModelID, original.Model, 128);
+        model.PlaceholderText = original.LastModelId is { } last
+            ? string.Format(AppStrings.AgentSettings_LastUsedModel, last)
+            : AppStrings.AgentSettings_Default;
+        var effort = Field("CustomAgentEffort", AppStrings.AgentSettings_DefaultReasoningEffortID, original.Effort, 64);
+        effort.PlaceholderText = AppStrings.AgentSettings_ModelDefault;
+        var instructions = CreateInstructionsEditor(
+            "CustomAgentInstructions", AppStrings.AgentSettings_AdditionalInstructions, original.Instructions);
         var error = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
         var connection = CreateAgentConnectionTest(
             provider, "CustomAgent",
@@ -145,8 +150,8 @@ public sealed partial class SettingsPage
             }
         };
         var dialog = new AppDialog(
-            existing is null ? AppStrings.AddCustomAgent : AppStrings.EditCustomAgent, form,
-            existing is null ? AppStrings.Add : AppStrings.Save);
+            existing is null ? AppStrings.CustomAgent_AddCustomAgent : AppStrings.CustomAgent_EditCustomAgent, form,
+            existing is null ? AppStrings.CustomAgent_Add : AppStrings.Dialog_Save);
         dialog.FocusOnOpen(name);
         name.TextChanged += (_, _) => UpdateSaveState();
         executable.TextChanged += (_, _) =>

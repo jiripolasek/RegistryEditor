@@ -37,7 +37,8 @@ internal sealed record SavedAgentEntry(
     AgentNoteDraft? NoteDraft = null,
     RegistryReadReport? ReadReport = null,
     string? DividerBefore = null,
-    bool IsProposalRefresh = false);
+    bool IsProposalRefresh = false,
+    string? OriginalRequest = null);
 
 internal sealed record SavedAgentChat(
     Guid Id,
@@ -254,7 +255,7 @@ internal sealed class AgentChatStore(string folder, ILogger<AgentChatStore> logg
         var previous = this.ReadSettings(provider);
         if (provider.CustomId is not null && !allowCustomCreation && string.IsNullOrWhiteSpace(previous.Name))
         {
-            throw new FileNotFoundException(AppStrings.ThisCustomAgentWasRemoved);
+            throw new FileNotFoundException(AppStrings.CustomAgent_Removed);
         }
 
         var settings = update(previous);
@@ -270,7 +271,7 @@ internal sealed class AgentChatStore(string folder, ILogger<AgentChatStore> logg
     {
         if (provider.CustomId is null)
         {
-            throw new ArgumentException(AppStrings.ChooseACustomAgentToRemove, nameof(provider));
+            throw new ArgumentException(AppStrings.CustomAgent_RemoveSelectionRequired, nameof(provider));
         }
 
         if (Directory.Exists(folder))
@@ -320,7 +321,7 @@ internal sealed class AgentChatStore(string folder, ILogger<AgentChatStore> logg
     private string ChatPath(Guid id) => Path.Combine(folder, id.ToString("N") + ".json");
 
     private FileStream Acquire() =>
-        ProfileFileLock.Acquire(Path.Combine(folder, "chats.lock"), AppStrings.AgentChatStoreAnotherWindowUpdatingChatsTry);
+        ProfileFileLock.Acquire(Path.Combine(folder, "chats.lock"), AppStrings.ChatStore_Busy);
 
     private static SavedAgentChat Read(string path, Guid id)
     {
@@ -328,7 +329,7 @@ internal sealed class AgentChatStore(string folder, ILogger<AgentChatStore> logg
         var saved = JsonSerializer.Deserialize(stream, AgentChatJsonContext.Default.SavedAgentChat);
         return saved is { Revision: var revision } && saved.Id == id && revision != Guid.Empty
             ? saved
-            : throw new JsonException(AppStrings.AgentChatStoreSavedChatHasInvalidIdentity);
+            : throw new JsonException(AppStrings.ChatValidation_InvalidIdentity);
     }
 
     private static void CheckRevision(string path, AgentChat chat)
@@ -336,7 +337,7 @@ internal sealed class AgentChatStore(string folder, ILogger<AgentChatStore> logg
         var revision = File.Exists(path) ? Read(path, chat.Id).Revision : (Guid?)null;
         if (revision != chat.Revision)
         {
-            throw new IOException(AppStrings.AgentChatStoreAnotherRegeditInstanceChangedChat);
+            throw new IOException(AppStrings.ChatStore_ConcurrentEdit);
         }
     }
 }

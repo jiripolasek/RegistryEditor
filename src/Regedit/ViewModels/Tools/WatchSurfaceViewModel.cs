@@ -10,6 +10,7 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Watching;
 using JPSoftworks.Regedit.Infrastructure.Collections;
 using JPSoftworks.Regedit.Models.Registry;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.ViewModels.Browser;
 using JPSoftworks.Regedit.ViewModels.Shell;
@@ -51,7 +52,7 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
 
     public IReadOnlyList<WatchObservation> SelectedObservations { get; set; } = [];
 
-    public string PauseLabel => this.IsViewingPaused ? AppStrings.ResumeViewing : AppStrings.PauseViewing;
+    public string PauseLabel => this.IsViewingPaused ? AppStrings.WatchCommand_ResumeViewing : AppStrings.WatchCommand_PauseViewing;
 
     public int PendingCount => Math.Max(0, (this.Selected?.Observations.Count ?? 0) - this._seenCount);
 
@@ -67,19 +68,21 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
         ? string.Empty
         :
         !this.IsCapturing
-            ? AppStrings.CaptureStoppedObservationsRetained
+            ? AppStrings.WatchStatus_StoppedWithObservations
             :
             this.IsViewingPaused
                 ?
                 string.Format(
-                    this.PendingCount == 1 ? AppStrings.PausedObservationSingular : AppStrings.PausedObservationPlural, this.PendingCount)
+                    AppLanguages.UseSingular(this.PendingCount)
+                        ? AppStrings.WatchStatus_PausedObservationSingular
+                        : AppStrings.WatchStatus_PausedObservationPlural, this.PendingCount)
                 : this.IsFollowing
-                    ? AppStrings.FollowingLatestObservations
-                    : AppStrings.WatchSurfaceReadingEarlierObservationsFollowLatest;
+                    ? AppStrings.WatchStatus_FollowingLatestObservations
+                    : AppStrings.WatchStatus_ViewingEarlier;
 
     public string Context => this.Selected is { } session
-        ? string.Format(AppStrings.WatchStarted, session.Status, session.Started.ToLocalTime().ToString("G"))
-        : AppStrings.WatchSurfaceChooseExplicitLocalRegistryTarget;
+        ? string.Format(AppStrings.WatchStatus_WatchStarted, session.Status, session.Started.ToLocalTime().ToString("G"))
+        : AppStrings.Watch_LocalTargetRequired;
 
     public string CaptureStatus => this.Selected?.Status ?? string.Empty;
 
@@ -93,7 +96,7 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
 
     public string ValueTarget => this.CurrentValue is { } row
         ? FormatTarget(this._window.ContextLocation, row.Value?.Name ?? string.Empty)
-        : AppStrings.WatchSurfaceSelectOneValueRegistryTab;
+        : AppStrings.Watch_SelectValueHint;
 
     private bool CanStartBranch =>
         this.CurrentLocation is not null && !this._window.IsClosing && !this._window.CanCloseWindow;
@@ -130,14 +133,18 @@ internal sealed partial class WatchSurfaceViewModel : ObservableObject
     internal static string FormatTarget(RegistryLocation? location, string? valueName)
     {
         return location is null
-            ? AppStrings.WatchSurfaceSelectRegistryKeyFirstLive
+            ? AppStrings.Watch_SelectLocalKeyHint
             : (location.Machine ?? Environment.MachineName)
               + " · "
               + location.Address
-              + (location.View == RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix)
+              + (location.View == RegistryView.Registry32
+                  ? AppStrings.RegistryView_View32BitSuffix
+                  : AppStrings.RegistryView_View64BitSuffix)
               + (valueName is null
-                  ? AppStrings.WatchBranchSuffix
-                  : string.Format(AppStrings.WatchValueSuffix, (valueName.Length == 0 ? AppStrings.DefaultValueName : valueName)));
+                  ? AppStrings.WatchScope_WatchBranchSuffix
+                  : string.Format(
+                      AppStrings.WatchScope_WatchValueSuffix,
+                      (valueName.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : valueName)));
     }
 
     partial void OnSelectedChanging(WatchSession? value) { this.DetachSession(); }

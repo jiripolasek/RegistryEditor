@@ -450,7 +450,7 @@ function Select-Row([string] $Text) {
 }
 function Copy-DetailBytes([ValidateSet('Before','After')][string] $Side) {
     Ui @('invoke', ($Side + 'ValueActions'), '--action', 'invoke') | Out-Null
-    $menu = Read-ContextMenu 'Copy exact bytes'
+    $menu = Read-ContextMenu 'Copy bytes as hexadecimal text'
     $item = @($menu.Items | Where-Object automationId -eq ('Copy' + $Side + 'ValueBytes'))[0]
     if (-not $item) { throw "Missing exact-byte action for $Side." }
     Ui @('invoke', $item.selector, '--action', 'invoke') -Window $menu.Window | Out-Null
@@ -1288,7 +1288,7 @@ try {
         View-Option 'Show keys in list'
     }
 
-    Test-Ui 'Parent key inspector shows the parent heading and destination path' {
+    Test-Ui 'Parent row inspector shows the parent heading and destination path' {
         Browser
         $root = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$mainWindow)
         $windowPattern = [System.Windows.Automation.WindowPattern]$root.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
@@ -1296,9 +1296,9 @@ try {
         Activate-Editor
         [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
         View-Option 'Show keys in list'
-        View-Option 'Show parent key ..'
-        Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -eq '.., Parent key, HKEY_CURRENT_USER\Software' }).Count -eq 1 }
-        $parent = Pick 'ListItem' '.., Parent key, HKEY_CURRENT_USER\Software'
+        View-Option 'Show parent location (..)'
+        Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -eq '.., Parent location, HKEY_CURRENT_USER\Software' }).Count -eq 1 }
+        $parent = Pick 'ListItem' '.., Parent location, HKEY_CURRENT_USER\Software'
         Ui @('invoke', $parent.selector, '--action', 'select') | Out-Null
         Ui @('invoke', 'ToggleValueInspector', '--action', 'invoke') | Out-Null
         Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'InspectorKeyPath' -and $_.value -eq 'HKEY_CURRENT_USER\Software' }).Count -eq 1 }
@@ -1307,7 +1307,7 @@ try {
         Ui @('hover', 'ValueNameHeading') | Out-Null
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'inspector-parent-key.png')) | Out-Null
         Ui @('invoke', 'ToggleValueInspector', '--action', 'invoke') | Out-Null
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         View-Option 'Show keys in list'
     }
 
@@ -1907,7 +1907,7 @@ try {
         Browser
         $original = Get-Content $settingsFile -Raw | ConvertFrom-Json
         if (-not $original.ShowKeysInList) { View-Option 'Show keys in list' }
-        if (-not $original.ShowParentKeyInList) { View-Option 'Show parent key ..' }
+        if (-not $original.ShowParentKeyInList) { View-Option 'Show parent location (..)' }
         Header-Command 'Name' 'Children' -Keyboard
         Wait-Ui { param($items) $items.automationId -contains 'ChildrenSortButton' -and $items.name -contains '0 keys · 0 values' } -All
         Header-Command 'Name' 'Type'
@@ -1944,7 +1944,7 @@ try {
         Header-Command 'Name' 'Children'
         Header-Command 'Name' 'Type'
         Header-Command 'Type' 'Move column left'
-        if (-not $original.ShowParentKeyInList) { View-Option 'Show parent key ..' }
+        if (-not $original.ShowParentKeyInList) { View-Option 'Show parent location (..)' }
         if (-not $original.ShowKeysInList) { View-Option 'Show keys in list' }
     }
 
@@ -2876,7 +2876,7 @@ try {
         Wait-Ui { param($items) $items.name -contains 'Bytes: 18' -and $items.name -like '00000000   00 DE AD 01 A4 FF FF *' }
         Set-Clipboard -Value 'hex(2):55,66'
         Editor-Keys 'ctrl+v'
-        Wait-Ui { param($items) $items.name -contains 'Paste complete hexadecimal byte pairs.' -and $items.name -like '00000000   00 DE AD 01 A4 FF FF *' }
+        Wait-Ui { param($items) $items.name -contains 'Paste complete pairs of hexadecimal digits.' -and $items.name -like '00000000   00 DE AD 01 A4 FF FF *' }
         Press 'Cancel'
         Wait-Ui { param($items) $items.automationId -notcontains 'PrimaryButton' }
     }
@@ -3189,7 +3189,7 @@ try {
         Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
         $showKeys = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowKeysInList
         if (-not $showKeys) { View-Option 'Show keys in list' }
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         Open-Menu 'Registry Usage' 'Tools'
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Drill,*' }).Count -eq 1 }
         Ui @('send-keys', 'f6 enter', '--via', 'send-input', '--target', 'RegistryUsageRefresh') | Out-Null
@@ -3200,7 +3200,7 @@ try {
         Assert-UsageRowFocus 'Drill,*'
         Open-Menu 'Close tab'
         Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         if (-not $showKeys) { View-Option 'Show keys in list' }
         Go-ToKey $address
     }
@@ -3881,13 +3881,13 @@ try {
     Test-Ui 'Optional parent row navigates without becoming a registry item' {
         Browser
         View-Option 'Show keys in list'
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name.StartsWith('..,') }).Count -eq 1 }
         $rows = @(Read-Ui | Where-Object type -eq 'ListItem')
         if (-not $rows[0].name.StartsWith('..,')) { throw 'Parent row is not first.' }
         $parent = $rows[0]
         $menu = Context-Menu $parent.selector
-        if ($menu.Items.name -notcontains 'Open parent key' -or $menu.Items.name -contains 'Watch value') { throw 'Parent row has incorrect navigation actions.' }
+        if ($menu.Items.name -notcontains 'Go up one level' -or $menu.Items.name -contains 'Watch value') { throw 'Parent row has incorrect navigation actions.' }
         foreach ($name in @('Rename…', 'Delete', 'Copy', 'Export…', 'Permissions…')) {
             if ($menu.Items.name -contains $name) { throw "Parent row exposes $name." }
         }
@@ -3909,12 +3909,12 @@ try {
         View-Option 'Show keys in list'
         $child = Select-Row 'Child, Key,'
         Ui @('click', $child.selector, '--double') | Out-Null
-        Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -eq ".., Parent key, $address" }).Count -eq 1 }
-        $parent = Pick 'ListItem' ".., Parent key, $address"
+        Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -eq ".., Parent location, $address" }).Count -eq 1 }
+        $parent = Pick 'ListItem' ".., Parent location, $address"
         Ui @('invoke', $parent.selector, '--action', 'select') | Out-Null
         Ui @('send-keys', 'enter', '--via', 'send-input', '--target', $parent.selector) | Out-Null
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Counter,*' }).Count -eq 1 }
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         View-Option 'Show keys in list'
     }
 
@@ -3924,7 +3924,7 @@ try {
         Expect-HistoryLocation $address
         Close-MiddleTab $tab; Browser
         View-Option 'Show keys in list'
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         $row = Select-Row 'Counter'
         Ui @('send-keys', 'shift+down', '--via', 'send-input', '--target', $row.selector) | Out-Null
         $child = @(Read-Ui | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Child,*' })[0]
@@ -3958,7 +3958,7 @@ try {
         Ui @('invoke', $tab.selector, '--action', 'select') | Out-Null
         Expect-HistoryLocation 'HKEY_CURRENT_USER\Software'
         Open-Menu 'Close tab'; Browser
-        View-Option 'Show parent key ..'
+        View-Option 'Show parent location (..)'
         View-Option 'Show keys in list'
     }
 
@@ -4685,6 +4685,14 @@ try {
         Wait-Ui { param($items) $items.automationId -contains 'BeforeText' } -All
         Press 'Filter and scope' -CommandBarId 'Commands'
         if ((Pick 'Edit' 'Search tool items').value -ne $target) { throw 'Returning journal to the panel lost its query.' }
+        Wait-Ui { param($items) $items.automationId -contains 'JournalScope' }
+        Ui @('invoke', 'JournalScope', '--action', 'expand') | Out-Null
+        $branchLabel = "Branch: $address · 64-bit"
+        $options = Read-ContextMenu $branchLabel -Types @('ListItem')
+        $branchOption = @($options.Items | Where-Object name -eq $branchLabel)[0]
+        Ui @('invoke', $branchOption.selector, '--action', 'select') -Window $options.Window | Out-Null
+        $historyLabels = @("Standard-access history · $address · 64-bit", "Administrator-only history · $address · 64-bit")
+        Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'PanelContext' -and $_.name -in $historyLabels }).Count -eq 1 } -All
         Ui @('send-keys', 'esc', '--via', 'send-input') | Out-Null
         $details = Read-Details
         if ($details -notlike '*0x00000001*' -or $details -notlike '*0x00000002*') { throw 'Journal selection did not survive the panel handoff.' }
@@ -4782,7 +4790,9 @@ try {
         Primary
         Wait-Ui { param($items) $items.name -notcontains 'Value inspector' -and $items.automationId -contains 'BeforeText' }
         if ((Read-Details) -cne $selectedDetails) { throw 'Closing the full inspector lost the exact selected journal comparison.' }
-        Press 'Revert edit…'; Primary
+        Press 'Revert edit…'
+        Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'PrimaryButton' -and $_.isEnabled }).Count -eq 1 }
+        Primary
         Wait-Ui { param($items) $items.name -contains 'Edit reverted' }
         $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($subKey)
         try { if ($key.GetValue('Counter') -ne 1) { throw 'Revert did not restore the previous DWORD.' } } finally { $key.Dispose() }
@@ -4793,13 +4803,12 @@ try {
         if ((Pick 'Button' 'Revert edit…').isEnabled -or (Read-Ui).automationId -contains 'BeforeText') { throw 'Journal multi-selection shows a single-edit inspector or incorrect actions.' }
         Press 'Copy script'
         $menu = Read-ContextMenu
-        if ($menu.Items.name -notcontains 'Copy PowerShell' -or $menu.Items.name -notcontains 'Copy reg.exe (.cmd)') { throw 'The script menu lost an existing format.' }
-        Ui @('invoke', ($menu.Items | Where-Object name -eq 'Copy reg.exe (.cmd)').selector, '--action', 'invoke') -Window $menu.Window | Out-Null
+        if ($menu.Items.name -notcontains 'Copy PowerShell script' -or $menu.Items.name -notcontains 'Copy reg.exe script (.cmd)') { throw 'The script menu lost an existing format.' }
+        Ui @('invoke', ($menu.Items | Where-Object name -eq 'Copy reg.exe script (.cmd)').selector, '--action', 'invoke') -Window $menu.Window | Out-Null
         Wait-Ui { param($items) $items.name -contains 'Script copied' }
         $script = Get-Clipboard -Raw
         if ($script -notlike '*0x00000002*0x00000001*' -or ([regex]::Matches($script, '/v "Counter"')).Count -ne 2) { throw 'Journal script copy lost selected changes or their chronological order.' }
-        Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'JournalScope') | Out-Null
-        $historyLabels = @("User-profile history · $address · 64-bit", "Administrator-only history · $address · 64-bit")
+        $historyLabels = @('Standard-access history · All locations', 'Administrator-only history · All locations')
         Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'Context' -and $_.name -in $historyLabels }).Count -eq 1 }
         Open-Menu 'Close tab'; Browser
         foreach ($value in @(3, 4)) {
@@ -4818,7 +4827,7 @@ try {
         Ui @('invoke', $original.selector, '--action', 'select') | Out-Null
         Press 'Copy script'
         $menu = Read-ContextMenu
-        Ui @('invoke', ($menu.Items | Where-Object name -eq 'Copy PowerShell').selector, '--action', 'invoke') -Window $menu.Window | Out-Null
+        Ui @('invoke', ($menu.Items | Where-Object name -eq 'Copy PowerShell script').selector, '--action', 'invoke') -Window $menu.Window | Out-Null
         Wait-Ui { param($items) $items.name -contains 'Script copied' }
         $scaleKey = $null
         try {
@@ -4834,7 +4843,7 @@ try {
             Wait-Ui { param($items) $items.automationId -contains 'InspectDetails' -and $items.automationId -contains 'Count' }
             $items = Read-Ui
             $rows = @($items | Where-Object type -eq 'ListItem')
-            $items | Where-Object { $_.automationId -in 'Results','Count','ApplicationNotifications' -or $_.type -eq 'ListItem' } |
+            $items | Where-Object { $_.automationId -in 'Items','Count','ApplicationNotifications' -or $_.type -eq 'ListItem' } |
                 Select-Object type,automationId,name,x,y,width,height | ConvertTo-Json |
                 Set-Content (Join-Path $ArtifactDirectory 'compact-journal.json')
             if ($rows.Count -lt 3) { throw "The collapsed 820x900 Journal shows only $($rows.Count) rows at 150% text scale." }
@@ -4845,8 +4854,9 @@ try {
             if ($items.automationId -contains 'ApplicationNotice') {
                 throw 'Operation feedback still inserts an application status row above the Journal.'
             }
-            $journalList = @($items | Where-Object automationId -eq 'Results')[0]
-            if ($journalList.height -lt 200) { throw 'The narrow Journal lost its usable list area.' }
+            $journalList = @($items | Where-Object { $_.type -eq 'List' -and $_.automationId -eq 'Items' })
+            if ($journalList.Count -ne 1) { throw 'Expected one journal list in the narrow layout.' }
+            if ($journalList[0].height -lt 200) { throw 'The narrow Journal lost its usable list area.' }
             Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'journal-narrow-150.png')) | Out-Null
             $selectedRow = @($rows | Where-Object name -ceq $original.name)
             if ($selectedRow.Count -ne 1) { throw 'The selected edit is missing from the narrow Journal list.' }
@@ -4916,8 +4926,8 @@ try {
         Set-ArchiveView 'end'
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Archive fixture edit,*' }).Count -eq 1 }
         Select-Row 'Archive fixture edit' | Out-Null
-        Wait-Ui { param($items) $items.name -contains 'Revert edit' }
-        $link = @(Read-Ui | Where-Object name -eq 'Revert edit')[0]
+        Wait-Ui { param($items) $items.name -contains 'Successful reversal' }
+        $link = @(Read-Ui | Where-Object name -eq 'Successful reversal')[0]
         Ui @('invoke', $link.selector, '--action', 'invoke') | Out-Null
         Wait-Ui { param($items) $items.name -contains 'Original edit · Archived' }
         $link = @(Read-Ui | Where-Object name -eq 'Original edit · Archived')[0]
@@ -5075,7 +5085,7 @@ try {
         if ($details -notlike '*0x00000001*' -or $details -notlike '*0x00000003*') { throw 'Watch details do not contain both values.' }
         Press 'Copy script'
         $menu = Read-ContextMenu
-        Ui @('invoke', ($menu.Items | Where-Object name -eq 'Copy PowerShell').selector, '--action', 'invoke') -Window $menu.Window | Out-Null
+        Ui @('invoke', ($menu.Items | Where-Object name -eq 'Copy PowerShell script').selector, '--action', 'invoke') -Window $menu.Window | Out-Null
         Wait-Ui { param($items) $items.name -contains 'Script copied' }
         Press 'Stop watching'
         Wait-Ui { param($items) @($items | Where-Object name -like '*Stopped*').Count -gt 0 }
@@ -5089,7 +5099,7 @@ try {
         try {
             $key.SetValue('BinaryTail', $payload, [Microsoft.Win32.RegistryValueKind]::Binary)
             Browser; Go-ToKey "$address\LargeWatch"; Press 'Watch this branch'; Start-WatchPreview "$address\LargeWatch"
-            Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'Context' -and $_.name -like 'Watching · *' }).Count -eq 1 } -All
+            Wait-Ui { param($items) @($items | Where-Object { $_.automationId -eq 'Context' -and $_.name -eq 'Watching' }).Count -eq 1 } -All
             Fill 'Search tool items' 'BinaryTail'
             $payload[$offset] = 255
             $key.SetValue('BinaryTail', $payload, [Microsoft.Win32.RegistryValueKind]::Binary)
@@ -5307,7 +5317,7 @@ try {
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*Panel activity*' }).Count -eq 1 }
         $row = Select-Row 'Panel activity'
         $menu = Context-Menu $row.selector -Keyboard
-        foreach ($action in 'Show details','Open key','Copy path','Copy PowerShell','Select all') {
+        foreach ($action in 'Show details','Open key','Copy path','Copy PowerShell script','Select all') {
             if ($menu.Items.name -notcontains $action) { throw "Missing journal context action: $action" }
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'journal-context-menu.png')) -Window $mainWindow | Out-Null
@@ -5324,10 +5334,10 @@ try {
         $row = @(Elements (Pick 'List' 'Tool items').children | Where-Object { $_.type -eq 'ListItem' -and $_.name -like '*Counter*' })[0]
         Ui @('invoke', $row.selector, '--action', 'select') | Out-Null
         $menu = Context-Menu $row.selector
-        foreach ($action in 'Show details','Open key','Copy path','Copy PowerShell','Select all') {
+        foreach ($action in 'Show details','Open key','Copy path','Copy PowerShell script','Select all') {
             if ($menu.Items.name -notcontains $action) { throw "Missing watch context action: $action" }
         }
-        $copy = @($menu.Items | Where-Object name -eq 'Copy PowerShell')[0]
+        $copy = @($menu.Items | Where-Object name -eq 'Copy PowerShell script')[0]
         Ui @('invoke', $copy.selector, '--action', 'invoke') -Window $menu.Window | Out-Null
         if ((Get-Clipboard -Raw) -notlike '*Counter*') { throw 'Watch context menu did not copy the selected observation script.' }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'watch-panel.png')) | Out-Null
@@ -6444,17 +6454,18 @@ try {
 
     Test-Ui 'Live snapshot comparison stays responsive when resized and reopened' {
         Browser
+        $noDifferences = 'No differences. Key paths and value names match regardless of case. Value types match and raw data is identical byte for byte.'
         $snapshotFile = Join-Path $ArtifactDirectory 'snapshot-layout.regsnap'
         Snapshot-Action 'Capture branch snapshot…'
         File-Picker 'Save' $snapshotFile
         Wait-Ui { param($items) $items.name -contains 'Snapshot saved' }
-        Snapshot-Action 'Compare last capture with registry'
+        Snapshot-Action 'Compare last used snapshot with registry'
         Wait-Ui { param($items) $items.name -contains 'Snapshot comparison' }
         foreach ($width in 760, 1380) {
             if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, $width, 900, 0x16)) {
                 throw 'Could not resize the snapshot comparison window.'
             }
-            Wait-Ui { param($items) $items.name -contains 'No differences. Keys, types, and raw value bytes match.' }
+            Wait-Ui { param($items) $items.name -contains $noDifferences }
             if ((Pick 'Button' 'Export selected').isEnabled) { throw 'An unchanged snapshot enabled export.' }
         }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'snapshot-layout.png')) | Out-Null
@@ -6463,7 +6474,7 @@ try {
         Ui @('invoke', $close.selector, '--action', 'invoke') | Out-Null
         Wait-Ui { param($items) $items.name -notcontains 'Snapshot comparison' }
         Snapshot-Action 'Reopen last comparison'
-        Wait-Ui { param($items) $items.name -contains 'No differences. Keys, types, and raw value bytes match.' }
+        Wait-Ui { param($items) $items.name -contains $noDifferences }
         $comparison = Pick 'Window' 'Snapshot comparison'
         $close = @($comparison.children | Where-Object automationId -eq 'CloseButton')[0]
         Ui @('invoke', $close.selector, '--action', 'invoke') | Out-Null
@@ -6521,7 +6532,9 @@ try {
             $focused = Ui @('get-focused', '--json') | ConvertFrom-Json
             $items.automationId -contains 'PrimaryButton' -and $focused.hasFocus -and $focused.element.name -eq 'Computer name'
         }
-        if (@(Read-Ui | Where-Object name -like 'Uses your Windows credentials.*').Count -ne 1) { throw 'Connection guidance is missing.' }
+        if (@(Read-Ui | Where-Object name -like '*Windows credentials. Windows may ask*Remote Registry connections.').Count -ne 1) {
+            throw 'Connection guidance is missing.'
+        }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'connection-dialog.png')) | Out-Null
         Ui @('send-keys', 'enter', '--via', 'send-input') | Out-Null
         Wait-Ui { param($items) $items.automationId -notcontains 'PrimaryButton' }
@@ -6996,7 +7009,7 @@ try {
             throw 'The saved state is not on the right side of the note count in the status bar.'
         }
         if ($items.name -notcontains 'Note type' -or $items.name -notcontains 'Key note' -or
-            $items.name -notcontains 'Registry' -or $items.name -contains 'Matches') {
+            $items.name -notcontains 'Registry' -or $items.name -contains 'Scope and conditions') {
             throw 'The selected key note metadata is missing or includes a matching rule.'
         }
         $registry = $items | Where-Object name -eq 'This computer · 64-bit registry'
@@ -7626,7 +7639,7 @@ try {
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesBarEditor' -and $items.name -contains 'Search results (3)' }
         $results = Read-Ui -All
         $ids = $results.automationId
-        if ($results.name -notcontains 'Show bookmarks and folders under the address bar.') {
+        if ($results.name -notcontains 'Show favorites and folders below the address bar.') {
             throw 'The Favorites bar description should remain visible next to its editor.'
         }
         if (@($ids -eq 'SettingsResultFavoritesHeading').Count -ne 1 -or $ids -contains 'SettingsResultFavoritesHeadingCard') {
@@ -7714,7 +7727,8 @@ try {
         Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).ShowFavoritesBar -eq $original }
         Ui @('set-value', 'SettingsSearchBox', 'app language') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' }
-        Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
+        Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
+        Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'SettingsResultAppLanguageEditor') | Out-Null
         Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppLanguageEditor' -and
             (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
         Ui @('set-value', 'SettingsSearchBox', 'appearance') | Out-Null
@@ -7933,14 +7947,14 @@ try {
         Wait-Ui { param($items) $items.automationId -notcontains 'DialogDismissButton' }
         $saved = Get-Content $settingsFile -Raw | ConvertFrom-Json
         if (-not $saved.ShowKeysInList) { View-Option 'Show keys in list' }
-        if (-not $saved.ShowParentKeyInList) { View-Option 'Show parent key ..' }
+        if (-not $saved.ShowParentKeyInList) { View-Option 'Show parent location (..)' }
         Press 'Filter'
         Wait-Ui { param($items) $items.automationId -contains 'FilterBox' }
         $child = Select-Row 'Child, Key,'
         Ui @('send-keys', 'enter', '--via', 'send-input', '--target', $child.selector) | Out-Null
-        Wait-Ui { param($items) $items.name -contains ".., Parent key, $address" }
+        Wait-Ui { param($items) $items.name -contains ".., Parent location, $address" }
         if ((Read-Ui).automationId -contains 'FilterBox') { throw 'Navigating to another key left its empty filter open.' }
-        $parent = Select-Row ".., Parent key, $address"
+        $parent = Select-Row ".., Parent location, $address"
         Ui @('send-keys', 'enter', '--via', 'send-input', '--target', $parent.selector) | Out-Null
         Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Counter,*' }).Count -eq 1 }
         $value = Select-Row 'Counter'
@@ -7952,7 +7966,7 @@ try {
         Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'FilterBox') | Out-Null
         if ((Read-Ui).automationId -contains 'PrimaryButton') { throw 'Enter in the filter activated a registry value.' }
         Ui @('send-keys', 'esc', '--via', 'send-input', '--target', 'FilterBox') | Out-Null
-        if (-not $saved.ShowParentKeyInList) { View-Option 'Show parent key ..' }
+        if (-not $saved.ShowParentKeyInList) { View-Option 'Show parent location (..)' }
         if (-not $saved.ShowKeysInList) { View-Option 'Show keys in list' }
     }
 
@@ -8477,7 +8491,8 @@ try {
             Wait-Ui { param($items) $items.automationId -notcontains 'SettingsResultsScroll' }
             Select-SettingsSection 'General'
             Set-TestWindowForeground
-            Ui @('send-keys', 'end', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+            Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+            Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
             Ui @('wait-for', 'LanguageSelector', '--value', 'English (United States)', '-t', '5000') -Window $other | Out-Null
             Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
             Use-TestEditorWindow $other

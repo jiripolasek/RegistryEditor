@@ -63,8 +63,8 @@ internal sealed partial class FindOptionsViewModel(
                                       + (this.HasKeyModified ? 1 : 0);
 
     public string MoreFiltersHeader => this.ActiveFilterCount is 0
-        ? AppStrings.MoreFilters
-        : string.Format(AppStrings.ActiveFilterCount, this.ActiveFilterCount);
+        ? AppStrings.SearchFilter_MoreFilters
+        : string.Format(AppStrings.SearchFilter_ActiveFilterCount, this.ActiveFilterCount);
 
     public DateTimeOffset? ModifiedFrom { get; set; } = PickerDate((typed ?? previous)?.KeyModified?.From);
 
@@ -103,7 +103,7 @@ internal sealed partial class FindOptionsViewModel(
     public string AllHivesLabel { get; } = FormatAllHivesLabel(location);
 
     internal static string FormatAllHivesLabel(RegistryLocation location) => string.Format(
-        AppStrings.AllHivesScope, location.Machine ?? AppStrings.FindOptionsThisComputer,
+        AppStrings.SearchScope_AllHives, location.Machine ?? AppStrings.SearchScope_ThisComputer,
         (location.View == RegistryView.Registry32 ? "32" : "64"));
 
     internal SavedSearch CreateSearch()
@@ -122,7 +122,7 @@ internal sealed partial class FindOptionsViewModel(
             this.Query, this.MatchKeyNames, this.Values, this.Data, this.MatchCase, this.Whole, RegistrySearch.ParseTypes(this.Types),
             activity, within, modified, Notes: this.MatchNotes);
         var name = string.IsNullOrWhiteSpace(this.Query) && !this.HasActivity && modified is null
-            ? AppStrings.RegistrySearch
+            ? AppStrings.SearchCommand_RegistrySearch
             : SearchQueryText.Format(options);
         var roots = location.GetScopeRoots(this.ScopeIndex == 1, includeAliases: this.HasActivity);
         var search = new SavedSearch(name, roots, options);

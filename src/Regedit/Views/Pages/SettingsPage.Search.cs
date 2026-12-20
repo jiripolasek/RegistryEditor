@@ -123,7 +123,7 @@ public sealed partial class SettingsPage
         this.AllSettingsFilter.IsChecked = !modified;
         this.ModifiedFilter.IsChecked = modified;
         this.ModifiedScopeLabel.Visibility = modified ? Visibility.Visible : Visibility.Collapsed;
-        var label = string.Format(AppStrings.SettingsSearchScopeFormat, modified ? this.ModifiedFilter.Text : this.AllSettingsFilter.Text);
+        var label = string.Format(AppStrings.SettingsSearch_ScopeFormat, modified ? this.ModifiedFilter.Text : this.AllSettingsFilter.Text);
         AutomationProperties.SetName(this.SearchScopeButton, label);
         ToolTipService.SetToolTip(this.SearchScopeButton, label);
     }
@@ -190,9 +190,10 @@ public sealed partial class SettingsPage
         var count = matches.Count(item => !item.IsHeading);
         var emptyQuery = string.IsNullOrWhiteSpace(query);
         this.ResultCount.Text = items.Length == 0
-            ? emptyQuery ? AppStrings.SettingsNoModified : AppStrings.SettingsNoMatches
+            ? emptyQuery ? AppStrings.SettingsSearch_NoModified : AppStrings.SettingsSearch_NoMatches
             : string.Format(
-                emptyQuery ? AppStrings.SettingsModifiedFormat : AppStrings.SettingsMatchesFormat, count == 0 ? matches.Length : count);
+                emptyQuery ? AppStrings.SettingsSearch_ModifiedFormat : AppStrings.SettingsSearch_MatchesFormat,
+                count == 0 ? matches.Length : count);
 
         // A live edit should not recreate a slider or combo box while it's in use.
         bool CanRestore(SettingsSearchItem item) => modified && !item.IsHeading && Include(item.Target);
@@ -217,7 +218,7 @@ public sealed partial class SettingsPage
         }
 
         this.NoMatchesHint.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        this.NoMatchesHint.Text = modified ? AppStrings.SettingsModifiedHint : AppStrings.SettingsNoMatchesHint;
+        this.NoMatchesHint.Text = modified ? AppStrings.SettingsSearch_ModifiedHint : AppStrings.SettingsSearch_NoMatchesHint;
         this.ResultRepeater.ItemsSource = this._results;
         this.ResultScroll.ChangeView(null, offset, null, true);
     }

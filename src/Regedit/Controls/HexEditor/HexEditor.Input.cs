@@ -227,7 +227,7 @@ public partial class HexEditor
     {
         if (offset < 0 || offset > this._buffer.LastPosition || this.RowCount == 0)
         {
-            this.ShowStatus(string.Format(AppStrings.HexOffsetRange, this._buffer.LastPosition));
+            this.ShowStatus(string.Format(AppStrings.HexEditor_OffsetRange, this._buffer.LastPosition));
             return;
         }
 
@@ -455,7 +455,7 @@ public partial class HexEditor
 
         if (this.SelectionLength > MaxClipboardBytes)
         {
-            this.ShowStatus(AppStrings.HexEditorSelectUp1MiBCopy);
+            this.ShowStatus(AppStrings.HexEditor_CopyLimit);
             return;
         }
 
@@ -596,12 +596,12 @@ public partial class HexEditor
         {
             if (!this._editor.IsEnabled || this.IsReadOnly)
             {
-                throw new InvalidOperationException(AppStrings.TheByteIsReadOnly);
+                throw new InvalidOperationException(AppStrings.HexEditor_ReadOnlyByte);
             }
 
             if (value.Length != 2 || !byte.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var parsed))
             {
-                throw new ArgumentException(AppStrings.EnterTwoHexadecimalDigits, nameof(value));
+                throw new ArgumentException(AppStrings.HexEditor_EnterTwoHexadecimalDigits, nameof(value));
             }
 
             var buffer = this._editor._buffer;
@@ -617,6 +617,6 @@ public partial class HexEditor
         protected override string GetClassNameCore() => nameof(HexEditor);
 
         protected override string GetLocalizedControlTypeCore() =>
-            this._editor.IsReadOnly ? AppStrings.HexEditorHexViewer : AppStrings.HexEditorHexEditor;
+            this._editor.IsReadOnly ? AppStrings.HexEditor_ViewerRole : AppStrings.HexEditor_EditorRole;
     }
 }

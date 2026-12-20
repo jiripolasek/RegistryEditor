@@ -101,7 +101,7 @@ function Start-Case([string] $Name, [bool] $Dirty = $true) {
 }
 function Request-Close([string] $Route) {
     switch ($Route) {
-        'Exit' { Open-Menu 'Close application' }
+        'Exit' { Open-Menu 'Close window' }
         'CtrlW' { Keys 'ctrl+w' }
         'TabButton' {
             $tab = Pick 'TabItem' 'Software'
@@ -142,7 +142,7 @@ function Expect-Draft {
 }
 function Finish-Case([bool] $Save) {
     if ($noteSaveLease) { $noteSaveLease.Dispose(); $script:noteSaveLease = $null }
-    Press $(if ($Save) { 'Save notes' } else { 'Discard notes' })
+    Press $(if ($Save) { 'Save notes' } else { 'Discard note changes' })
     if (-not $appProcess.WaitForExit(15000)) { throw 'Accepted close did not finish.' }
     $expected = if ($Save) { $draftText } else { $savedText }
     if ((Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Notes[0].Text -ne $expected) { throw 'Accepted close persisted the wrong note text.' }
@@ -252,26 +252,26 @@ try {
     }
     Test-Ui 'Failed close-save retains the dialog and draft, then retries successfully' {
         Start-Case 'SaveFailure'
-        Open-Menu 'Close application'
+        Open-Menu 'Close window'
         Wait-Ui { param($items) $items.name -contains 'Unsaved notes' }
         Press 'Save notes'
         Wait-Ui { param($items) @($items | Where-Object name -like 'Could not save notes:*').Count -gt 0 -and $items.name -contains 'Unsaved notes' }
         if ($appProcess.HasExited) { throw 'A failed save closed the window.' }
         Press 'Cancel'
         Expect-Draft
-        Open-Menu 'Close application'
+        Open-Menu 'Close window'
         Wait-Ui { param($items) $items.name -contains 'Unsaved notes' }
         Finish-Case $true
     }
     Test-Ui 'Failed session save keeps the last tab and discarded draft available for retry' {
         Start-Case 'SessionFailure'
-        Open-Menu 'Close application'
+        Open-Menu 'Close window'
         Wait-Ui { param($items) $items.name -contains 'Unsaved notes' }
-        Press 'Discard notes'
+        Press 'Discard note changes'
         Wait-Ui { param($items) $items.name -contains "Couldn't close the window" }
         Expect-Draft
         if ((Pick 'TabItem' 'Software').isOffscreen) { throw 'The registry tab was lost after the failed session save.' }
-        Open-Menu 'Close application'
+        Open-Menu 'Close window'
         Wait-Ui { param($items) $items.name -contains 'Unsaved notes' }
         Finish-Case $false
     }
@@ -311,7 +311,7 @@ try {
         Wait-Ui { param($items) $items.name -contains 'Add favorite' -and $items.name -contains "Can't close yet" }
         Press 'Cancel'
         Expect-Draft
-        Open-Menu 'Close application'
+        Open-Menu 'Close window'
         Wait-Ui { param($items) $items.name -contains 'Unsaved notes' }
         Finish-Case $false
     }

@@ -16,7 +16,7 @@ public sealed partial class AppSettings
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException(AppStrings.EnterANameForTheFavorite);
+            throw new ArgumentException(AppStrings.FavoritesValidation_EnterANameForTheFavorite);
         }
 
         this.RequireFavoriteFolder(folderId);
@@ -43,7 +43,7 @@ public sealed partial class AppSettings
 
     public string FavoriteFolderPath(string? id)
     {
-        return string.Join(" / ", new[] { AppStrings.Favorites }.Concat(this.FavoriteFolderTrail(id).Select(folder => folder.Name)));
+        return string.Join(" / ", new[] { AppStrings.Tool_Favorites }.Concat(this.FavoriteFolderTrail(id).Select(folder => folder.Name)));
     }
 
     public FavoriteFolder[] FavoriteFolderChoices(IReadOnlySet<string>? excluded = null)
@@ -51,7 +51,7 @@ public sealed partial class AppSettings
         return this.FavoriteFolders.Where(folder => excluded?.Contains(folder.Id) != true)
             .Select(folder => folder with { Name = this.FavoriteFolderPath(folder.Id) })
             .OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Prepend(new FavoriteFolder(string.Empty, AppStrings.Favorites)).ToArray();
+            .Prepend(new FavoriteFolder(string.Empty, AppStrings.Tool_Favorites)).ToArray();
     }
 
     public FavoriteFolder AddFavoriteFolder(string name, string? parentId)
@@ -102,7 +102,7 @@ public sealed partial class AppSettings
         var descendants = this.FavoriteFolderSubtree(folderIds);
         if (destination is not null && descendants.Contains(destination))
         {
-            throw new ArgumentException(AppStrings.AppSettingsFolderCannotBeMovedInto);
+            throw new ArgumentException(AppStrings.FavoritesValidation_FolderCycle);
         }
 
         var roots = this.FavoriteFolders.Where(folder =>
@@ -113,7 +113,7 @@ public sealed partial class AppSettings
         {
             if (!names.Add(folder.Name))
             {
-                throw new ArgumentException(string.Format(AppStrings.DuplicateFolderInDestination, folder.Name));
+                throw new ArgumentException(string.Format(AppStrings.Favorites_DuplicateFolderInDestination, folder.Name));
             }
         }
 
@@ -190,7 +190,7 @@ public sealed partial class AppSettings
             }
         }
 
-        throw new ArgumentException(AppStrings.ThisFavoriteNoLongerExists);
+        throw new ArgumentException(AppStrings.Favorites_MissingFavorite);
     }
 
     private FavoriteFolder? RequireFavoriteFolder(string? id)
@@ -198,21 +198,21 @@ public sealed partial class AppSettings
         return id is null
             ? null
             : this.FavoriteFolders.FirstOrDefault(folder => folder.Id == id)
-              ?? throw new ArgumentException(AppStrings.ThisFavoritesFolderNoLongerExists);
+              ?? throw new ArgumentException(AppStrings.Favorites_MissingFolder);
     }
 
     private string ValidateFolderName(string name, string? parentId, string? currentId = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException(AppStrings.EnterANameForTheFolder);
+            throw new ArgumentException(AppStrings.FavoritesValidation_EnterANameForTheFolder);
         }
 
         name = name.Trim();
         if (this.FavoriteFolders.Any(folder =>
                 folder.ParentId == parentId && folder.Id != currentId && folder.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ArgumentException(AppStrings.AppSettingsFolderNameAlreadyExistsHere);
+            throw new ArgumentException(AppStrings.FavoritesValidation_FolderNameConflict);
         }
 
         return name;
@@ -225,12 +225,12 @@ public sealed partial class AppSettings
         {
             if (folder is null || string.IsNullOrWhiteSpace(folder.Id) || string.IsNullOrWhiteSpace(folder.Name))
             {
-                throw new ArgumentException(AppStrings.AppSettingsFavoritesFolderMissingItsIdentifier);
+                throw new ArgumentException(AppStrings.FavoritesValidation_MissingFolderId);
             }
 
             if (!byId.TryAdd(folder.Id, folder))
             {
-                throw new ArgumentException(AppStrings.AppSettingsFavoritesFoldersHaveDuplicateIdentifiers);
+                throw new ArgumentException(AppStrings.FavoritesValidation_DuplicateFolderIds);
             }
         }
 
@@ -238,7 +238,7 @@ public sealed partial class AppSettings
         {
             if (siblings.Select(folder => folder.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != siblings.Count())
             {
-                throw new ArgumentException(AppStrings.AppSettingsFavoritesFoldersHaveDuplicateNames);
+                throw new ArgumentException(AppStrings.FavoritesValidation_DuplicateFolderNames);
             }
         }
 
@@ -250,12 +250,12 @@ public sealed partial class AppSettings
             {
                 if (!byId.TryGetValue(id, out var ancestor))
                 {
-                    throw new ArgumentException(AppStrings.AppSettingsFavoritesFolderHasMissingParent);
+                    throw new ArgumentException(AppStrings.FavoritesValidation_MissingParent);
                 }
 
                 if (!trail.Add(id))
                 {
-                    throw new ArgumentException(AppStrings.FavoritesFoldersContainACycle);
+                    throw new ArgumentException(AppStrings.FavoritesValidation_CyclicFolders);
                 }
 
                 id = ancestor.ParentId;
@@ -269,18 +269,18 @@ public sealed partial class AppSettings
         {
             if (favorite is null || string.IsNullOrWhiteSpace(favorite.Name) || string.IsNullOrWhiteSpace(favorite.Address))
             {
-                throw new ArgumentException(AppStrings.AppSettingsSavedFavoriteMissingItsName);
+                throw new ArgumentException(AppStrings.FavoritesValidation_MissingFavoriteName);
             }
 
             if (string.IsNullOrWhiteSpace(favorite.Id) || !favoriteIds.Add(favorite.Id))
             {
-                throw new ArgumentException(AppStrings.AppSettingsSavedFavoritesHaveMissingDuplicate);
+                throw new ArgumentException(AppStrings.FavoritesValidation_InvalidFavoriteIds);
             }
 
             _ = RegistryLocation.Parse(favorite.Address);
             if (favorite.FolderId is not null && !byId.ContainsKey(favorite.FolderId))
             {
-                throw new ArgumentException(AppStrings.AppSettingsFavoriteRefersMissingFolder);
+                throw new ArgumentException(AppStrings.FavoritesValidation_MissingFolder);
             }
         }
     }

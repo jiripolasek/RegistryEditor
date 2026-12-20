@@ -24,7 +24,7 @@ public sealed partial class RegistryService
     {
         if (root.IsComputer || root.SubKey.Contains('\0'))
         {
-            throw new ArgumentException(CoreStrings.RegistryLocationSelectRegistryHiveKeyFirst, nameof(root));
+            throw new ArgumentException(CoreStrings.RegistryLocation_HiveOrKeyRequired, nameof(root));
         }
 
         return RemoteRegistryCredentials.Run(
@@ -36,7 +36,7 @@ public sealed partial class RegistryService
                 var access = (uint)read | (uint)root.View;
                 using var hive = OpenRoot(root);
                 using var localRoot = root.Machine is null
-                    ? hive.OpenSubKey(string.Empty, read) ?? throw new UnauthorizedAccessException(CoreStrings.CouldNotReadTheRegistryHive)
+                    ? hive.OpenSubKey(string.Empty, read) ?? throw new UnauthorizedAccessException(CoreStrings.RegistryHive_ReadFailed)
                     : null;
                 var parent = (localRoot ?? hive).Handle;
                 using var opened = root.SubKey.Length == 0 ? null : Open(parent, root.SubKey);

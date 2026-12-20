@@ -21,7 +21,7 @@ internal sealed record AgentNoteDraft(KeyNote Note, string? BaselineHash, bool R
             || string.IsNullOrWhiteSpace(this.Note.Text)
             || this.BaselineHash is { } hash && (hash.Length != 64 || !hash.All(Uri.IsHexDigit)))
         {
-            throw new ArgumentException(AppStrings.TheSavedNoteDraftIsInvalid);
+            throw new ArgumentException(AppStrings.ChatValidation_InvalidNoteDraft);
         }
 
         this.Note.Validate();
@@ -34,7 +34,7 @@ internal sealed record AgentNoteDraft(KeyNote Note, string? BaselineHash, bool R
     {
         if (!string.Equals(Hash(currentText), this.BaselineHash, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException(AppStrings.AgentNoteDraftSavedNoteChangedSinceDraft);
+            throw new InvalidOperationException(AppStrings.AgentNoteDraft_NoteChanged);
         }
 
         return this.Replace || currentText is null ? this.Note.Text : currentText + "\n\n" + this.Note.Text;

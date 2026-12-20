@@ -4,4 +4,4 @@
 
 namespace JPSoftworks.Regedit.ViewModels.Shell;
 
-internal sealed class SettingsTab() : WindowTab(AppStrings.Settings, "\uE713");
+internal sealed class SettingsTab() : WindowTab(AppStrings.Settings_Title, "\uE713");

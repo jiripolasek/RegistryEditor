@@ -5,6 +5,7 @@
 using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Workspaces;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 
@@ -32,8 +33,8 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
         Func<string, RegistryWorkspace> capture,
         Func<RegistryWorkspace, WorkspaceRestoreOptions, CancellationToken, Task<WorkspaceRestoreResult>> restore)
         : base(
-            AppStrings.Workspaces, AppStrings.WorkspacesSaveGroupsRegistryTabsSearch, AppStrings.NoSavedWorkspaces,
-            AppStrings.WorkspacesSaveCurrentTabsSearchesWatches)
+            AppStrings.Tool_Workspaces, AppStrings.Workspace_Description, AppStrings.Workspace_NoSavedWorkspaces,
+            AppStrings.Workspace_SaveHint)
     {
         this._store = store;
         this._capture = capture;
@@ -47,17 +48,21 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
         return (location.Machine ?? Environment.MachineName)
                + " · "
                + location.Address
-               + (location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix);
+               + (location.View == Microsoft.Win32.RegistryView.Registry32
+                   ? AppStrings.RegistryView_View32BitSuffix
+                   : AppStrings.RegistryView_View64BitSuffix);
     }
 
     private static string TabsLabel(int count) =>
-        string.Format(count == 1 ? AppStrings.WorkspaceTabCountSingular : AppStrings.WorkspaceTabCountPlural, count);
+        string.Format(AppLanguages.UseSingular(count) ? AppStrings.Workspace_TabCountSingular : AppStrings.Workspace_TabCountPlural, count);
 
     private static string SearchesLabel(int count) =>
-        string.Format(count == 1 ? AppStrings.WorkspaceSearchCountSingular : AppStrings.WorkspaceSearchCountPlural, count);
+        string.Format(
+            AppLanguages.UseSingular(count) ? AppStrings.Workspace_SearchCountSingular : AppStrings.Workspace_SearchCountPlural, count);
 
     private static string WatchesLabel(int count) =>
-        string.Format(count == 1 ? AppStrings.WorkspaceWatchCountSingular : AppStrings.WorkspaceWatchCountPlural, count);
+        string.Format(
+            AppLanguages.UseSingular(count) ? AppStrings.Workspace_WatchCountSingular : AppStrings.Workspace_WatchCountPlural, count);
 
     internal static string CountSummary(int tabs, int searches, int watches)
     {
@@ -70,28 +75,28 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
     {
         var summary
             = string.Format(
-                  AppStrings.WorkspaceRestoreSummary, TabsLabel(result.Tabs), SearchesLabel(result.Searches), WatchesLabel(result.Watches))
+                  AppStrings.Workspace_RestoreSummary, TabsLabel(result.Tabs), SearchesLabel(result.Searches), WatchesLabel(result.Watches))
               + (options.ReplaceTabs
-                  ? result.Replaced ? AppStrings.PreviousBrowserSearchTabsReplaced : AppStrings.ExistingTabsKept
+                  ? result.Replaced ? AppStrings.Workspace_PreviousBrowserSearchTabsReplaced : AppStrings.Workspace_ExistingTabsKept
                   : string.Empty)
-              + (!options.StartInvestigations ? AppStrings.WorkspacesSavedSearchesAreReadyRun : string.Empty);
+              + (!options.StartInvestigations ? AppStrings.Workspace_SearchReadyHint : string.Empty);
         return result.Errors.Length == 0
-            ? (AppStrings.WorkspaceOpened, summary, NoticeKind.Success)
-            : (AppStrings.SomeWorkspaceItemsCouldntBeOpened, summary + "\n\n" + string.Join("\n", result.Errors), NoticeKind.Warning);
+            ? (AppStrings.Workspace_Opened, summary, NoticeKind.Success)
+            : (AppStrings.Workspace_PartialOpen, summary + "\n\n" + string.Join("\n", result.Errors), NoticeKind.Warning);
     }
 
     private void Refresh()
     {
         this.ReplaceNamedRows(
             this._store.Workspaces.Select(workspace => new InvestigationRow(
-                AppStrings.Workspace, workspace.Name,
+                AppStrings.Workspace_Title, workspace.Name,
                 CountSummary(workspace.Tabs.Length, workspace.Searches.Length, workspace.Watches.Length), string.Empty,
                 string.Join("\n", workspace.Tabs.Select(tab => tab.Address)),
                 string.Join(
                     "\n",
-                    workspace.Searches.Select(search => string.Format(AppStrings.SearchFormat, search.Name)).Concat(
+                    workspace.Searches.Select(search => string.Format(AppStrings.Workspace_SearchFormat, search.Name)).Concat(
                         workspace.Watches.Select(watch => string.Format(
-                            AppStrings.WorkspacesWatchFormat, watch.Location.Address,
+                            AppStrings.Workspace_WatchFormat, watch.Location.Address,
                             (watch.ValueName is null ? string.Empty : " · " + watch.ValueName))))), workspace)));
     }
 
@@ -110,12 +115,12 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
             {
                 var workspace = this._capture(name.Trim());
                 this._store.SaveWorkspace(workspace);
-                this.Report(AppStrings.WorkspaceSaved, workspace.Name, NoticeKind.Success);
+                this.Report(AppStrings.Workspace_Saved, workspace.Name, NoticeKind.Success);
             }
         }
         catch (Exception ex)
         {
-            this.Report(AppStrings.CouldNotSaveWorkspace, ex.Message, NoticeKind.Error);
+            this.Report(AppStrings.Workspace_SaveFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -154,7 +159,7 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
             if (options.OpenInNewWindow)
             {
                 var openInNewWindow = this.OpenInNewWindowRequested
-                                      ?? throw new InvalidOperationException(AppStrings.ANewWindowIsUnavailable);
+                                      ?? throw new InvalidOperationException(AppStrings.Workspace_WindowUnavailable);
                 await openInNewWindow(workspace, options, token);
                 return;
             }
@@ -175,7 +180,7 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
         {
             if (open == this._open)
             {
-                this.Report(AppStrings.CouldNotOpenWorkspace, ex.Message, NoticeKind.Error);
+                this.Report(AppStrings.Workspace_OpenFailed, ex.Message, NoticeKind.Error);
             }
         }
     }
@@ -192,7 +197,7 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
         }
         catch (Exception ex)
         {
-            this.Report(AppStrings.CouldNotRemoveWorkspaces, ex.Message, NoticeKind.Error);
+            this.Report(AppStrings.Workspace_RemoveFailed, ex.Message, NoticeKind.Error);
         }
     }
 

@@ -94,12 +94,14 @@ internal static class NotesViewModelTests
             check(
                 panel.Selected?.Matches(key64) == true && tab.Selected?.Matches(key32) == true,
                 "The panel follows browser context while the standalone tab retains its selected note");
-            check(!tab.UseCurrentKeyCommand.CanExecute(null) && !tab.ShowContextNavigation,
+            check(
+                !tab.UseCurrentKeyCommand.CanExecute(null) && !tab.ShowContextNavigation,
                 "The standalone page offers no current-key navigation");
             tab.UseCurrentKeyCommand.Execute(null);
             check(tab.Selected?.Matches(key32) == true, "Current-key commands cannot change the standalone selection");
-            check(tab.VisibleRows(notes.Notes, string.Empty).Count() == 2 &&
-                  tab.VisibleRows(notes.Notes, "Changed 32-bit note").Any(row => ReferenceEquals(row.Source, tab.Selected)),
+            check(
+                tab.VisibleRows(notes.Notes, string.Empty).Count() == 2
+                && tab.VisibleRows(notes.Notes, "Changed 32-bit note").Any(row => ReferenceEquals(row.Source, tab.Selected)),
                 "The organizer lists and searches notes outside the browser context");
             tab.Selected = notes.Get(key32);
             panel.Selected = tab.Selected;
@@ -139,8 +141,7 @@ internal static class NotesViewModelTests
             panel.Selected = notes.Get(key32);
             check(panel.ShowContextNavigation, "A detached sidebar keeps its route back to the note and current key");
             panel.UseCurrentKeyCommand.Execute(null);
-            check(panel.Selected?.Matches(key64) == true && !panel.ShowContextNavigation,
-                "The sidebar can return to the current key");
+            check(panel.Selected?.Matches(key64) == true && !panel.ShowContextNavigation, "The sidebar can return to the current key");
             var empty = notes.Get(key32.Child("Empty"));
             tab.Selected = empty;
             check(
@@ -149,8 +150,10 @@ internal static class NotesViewModelTests
             tab.Text = "New note " + new string('x', 300) + " searchable tail";
             var row = tab.VisibleRows(notes.Notes, "searchable tail").Single();
             check(
-                row.Time == "Unsaved" && row.Status == "Unsaved changes" && row.Subtitle.Length < tab.Text.Length &&
-                row.NoteTextMatches?.Select(position => row.Subtitle[position]).SequenceEqual("searchable tail") == true,
+                row.Time == "Unsaved"
+                && row.Status == "Unsaved changes"
+                && row.Subtitle.Length < tab.Text.Length
+                && row.NoteTextMatches?.Select(position => row.Subtitle[position]).SequenceEqual("searchable tail") == true,
                 "Notes show an unsaved label and highlight a substring in the full text after shortening the preview");
             tab.CopyPathCommand.Execute(null);
             tab.CopyNoteCommand.Execute(null);
@@ -180,10 +183,8 @@ internal static class NotesViewModelTests
                 && AppSettings.Load(file).Notes.Any(note => note.Matches(empty.Location) && note.Text == beforeDelete),
                 "Undo restores and saves the complete deleted note");
             var confirmation = new TaskCompletionSource<bool>();
-            var guarded = new NotesViewModel(notes, Navigate, (location, _) => background.Add(location), false, copied.Add, _ => confirmation.Task)
-            {
-                Selected = empty
-            };
+            var guarded = new NotesViewModel(
+                notes, Navigate, (location, _) => background.Add(location), false, copied.Add, _ => confirmation.Task) { Selected = empty };
             var deleting = guarded.DeleteCommand.ExecuteAsync(null);
             tab.Text = "A newer edit while confirming";
             confirmation.SetResult(true);
@@ -200,7 +201,8 @@ internal static class NotesViewModelTests
             value.Text = "Number of events buffered per upload.";
             tab.Selected = value;
             var match = tab.VisibleRows(notes.Notes, "btchsz").Single();
-            check(match.Source == value && match.NoteTitleMatches?.SequenceEqual([0, 2, 3, 4, 5, 7]) == true,
+            check(
+                match.Source == value && match.NoteTitleMatches?.SequenceEqual([0, 2, 3, 4, 5, 7]) == true,
                 "The organizer finds abbreviations and highlights the matching name characters");
             var bodyOnly = new NoteDraft(new KeyNote(key64, "Review uninstalled drivers for BatchSize.") { ValueName = "Drivers" });
             var view32 = new NoteDraft(key32, "Same text");
@@ -208,7 +210,8 @@ internal static class NotesViewModelTests
             foreach (var (label, expected) in new[] { ("32-bit", view32), ("64-bit", view64) })
             {
                 var viewRow = tab.VisibleRows([view32, view64], label).Single();
-                check(viewRow.Source == expected && viewRow.NotePathMatches!.Select(i => viewRow.Path[i]).SequenceEqual(label),
+                check(
+                    viewRow.Source == expected && viewRow.NotePathMatches!.Select(i => viewRow.Path[i]).SequenceEqual(label),
                     $"The organizer filters and highlights the displayed {label} registry view");
             }
 
@@ -216,9 +219,12 @@ internal static class NotesViewModelTests
             var longName = longPrefix + "B-C";
             var matcher = new FuzzyStringMatcher(longPrefix + "bc");
             var longMatch = matcher.Match(longName);
-            check(longMatch.Score > 0 && longMatch.Positions.Length == longName.Length - 1 &&
-                  longMatch.Positions[^2] == longName.Length - 3 && longMatch.Positions[^1] == longName.Length - 1 &&
-                  matcher.Match(longPrefix + "C-B").Score == 0,
+            check(
+                longMatch.Score > 0
+                && longMatch.Positions.Length == longName.Length - 1
+                && longMatch.Positions[^2] == longName.Length - 3
+                && longMatch.Positions[^1] == longName.Length - 1
+                && matcher.Match(longPrefix + "C-B").Score == 0,
                 "A long value name retains ordered fuzzy matches and their original highlight positions");
 
             const string word = "trace";
@@ -226,52 +232,64 @@ internal static class NotesViewModelTests
             var contiguous = new NoteDraft(new KeyNote(key64, "Setting") { ValueName = longTitle });
             var partialRun = new NoteDraft(new KeyNote(key64, "Setting") { ValueName = "trac-e" });
             var ranked = tab.VisibleRows([partialRun, contiguous], word).ToArray();
-            check(ranked.Select(item => item.Source).SequenceEqual([contiguous, partialRun]) &&
-                  ranked[0].NoteTitleMatches!.SequenceEqual(Enumerable.Range(longTitle.Length - word.Length, word.Length)),
+            check(
+                ranked.Select(item => item.Source).SequenceEqual([contiguous, partialRun])
+                && ranked[0].NoteTitleMatches!.SequenceEqual(Enumerable.Range(longTitle.Length - word.Length, word.Length)),
                 "A contiguous word in a long value name outranks a shorter partial run and highlights the whole word");
             var wordMatcher = new FuzzyStringMatcher(word);
-            check(wordMatcher.Match(longTitle).Score == wordMatcher.Match("x.Trace").Score,
+            check(
+                wordMatcher.Match(longTitle).Score == wordMatcher.Match("x.Trace").Score,
                 "The same word boundary and casing earn the same contiguous score on both scoring paths");
 
             var literal = new NoteDraft(new KeyNote(key64, "The scheduled RUN completed.") { ValueName = "Schedule" });
             var bodyMatches = tab.VisibleRows([bodyOnly, literal], "run").ToArray();
-            check(bodyMatches.Length == 1 && bodyMatches[0].Source == literal &&
-                  bodyMatches[0].NoteTextMatches?.Select(position => bodyMatches[0].Subtitle[position]).SequenceEqual("RUN") == true,
+            check(
+                bodyMatches.Length == 1
+                && bodyMatches[0].Source == literal
+                && bodyMatches[0].NoteTextMatches?.Select(position => bodyMatches[0].Subtitle[position]).SequenceEqual("RUN") == true,
                 "Body search highlights contiguous case-insensitive text and skips scattered letters");
-            check(tab.VisibleRows([bodyOnly, value], "BatchSize").Select(row => row.Source).SequenceEqual([value, bodyOnly]),
+            check(
+                tab.VisibleRows([bodyOnly, value], "BatchSize").Select(row => row.Source).SequenceEqual([value, bodyOnly]),
                 "A fuzzy name match ranks ahead of a body substring match");
             var accentedPath = RegistryLocation.Parse(@"HKCU\Software\CaféOptions");
             var pathNote = new NoteDraft(new KeyNote(accentedPath, "Empty preview.") { ValueName = "Telemetry" });
             var pathMatch = tab.VisibleRows([pathNote], "CAFÉopt").Single();
-            check(!tab.VisibleRows([pathNote], "cafeopt").Any() &&
-                  pathMatch.NotePathMatches?.Select(position => accentedPath.Address[position]).SequenceEqual("CaféOpt") == true,
+            check(
+                !tab.VisibleRows([pathNote], "cafeopt").Any()
+                && pathMatch.NotePathMatches?.Select(position => accentedPath.Address[position]).SequenceEqual("CaféOpt") == true,
                 "Path matching preserves accents and highlights the original characters regardless of case");
             var accentedName = new NoteDraft(new KeyNote(key64, "Empty preview.") { ValueName = "CaféOptions" });
-            check(!tab.VisibleRows([accentedName], "cafeopt").Any() &&
-                  tab.VisibleRows([accentedName], "CAFÉopt").Single().Source == accentedName &&
-                  new FuzzyStringMatcher("cafeopt", foldDiacritics: true).Match("CaféOptions").Score > 0,
+            check(
+                !tab.VisibleRows([accentedName], "cafeopt").Any()
+                && tab.VisibleRows([accentedName], "CAFÉopt").Single().Source == accentedName
+                && new FuzzyStringMatcher("cafeopt", foldDiacritics: true).Match("CaféOptions").Score > 0,
                 "Regedit preserves accents in value names and the matcher can still fold them when enabled");
-            var crossSegment = new NoteDraft(new KeyNote(
-                RegistryLocation.Parse(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer"),
-                "Registry settings.") { ValueName = "Telemetry" });
+            var crossSegment = new NoteDraft(
+                new KeyNote(RegistryLocation.Parse(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer"), "Registry settings.")
+                {
+                    ValueName = "Telemetry"
+                });
             var pathOnly = new NoteDraft(new KeyNote(key64.Child("Runtime"), "Empty preview.") { ValueName = "Telemetry" });
-            check(tab.VisibleRows([crossSegment, pathOnly, literal], "run").Select(row => row.Source)
-                    .SequenceEqual([literal, pathOnly]),
+            check(
+                tab.VisibleRows([crossSegment, pathOnly, literal], "run").Select(row => row.Source).SequenceEqual([literal, pathOnly]),
                 "A body hit ranks above a fuzzy path hit, and fuzzy letters cannot cross path segment boundaries");
             var qualified = tab.VisibleRows([pathNote], @"sftwr\caféopt").Single();
-            check(qualified.NotePathMatches?.Select(position => accentedPath.Address[position]).SequenceEqual("SftwrCaféOpt") == true,
+            check(
+                qualified.NotePathMatches?.Select(position => accentedPath.Address[position]).SequenceEqual("SftwrCaféOpt") == true,
                 "A qualified fuzzy query matches adjacent path segments and preserves their highlight offsets");
-            var slashPath = new NoteDraft(new KeyNote(
-                RegistryLocation.Parse(@"HKCU\Software\Café/Options"), "Empty preview.") { ValueName = "Telemetry" });
-            var nestedPath = new NoteDraft(new KeyNote(
-                RegistryLocation.Parse(@"HKCU\Software\Café\Options"), "Empty preview.") { ValueName = "Telemetry" });
-            check(tab.VisibleRows([slashPath, nestedPath], "café/opt").Single().Source == slashPath &&
-                  tab.VisibleRows([slashPath, nestedPath], @"café\opt").Single().Source == nestedPath,
+            var slashPath = new NoteDraft(
+                new KeyNote(RegistryLocation.Parse(@"HKCU\Software\Café/Options"), "Empty preview.") { ValueName = "Telemetry" });
+            var nestedPath = new NoteDraft(
+                new KeyNote(RegistryLocation.Parse(@"HKCU\Software\Café\Options"), "Empty preview.") { ValueName = "Telemetry" });
+            check(
+                tab.VisibleRows([slashPath, nestedPath], "café/opt").Single().Source == slashPath
+                && tab.VisibleRows([slashPath, nestedPath], @"café\opt").Single().Source == nestedPath,
                 "Notes search treats forward slash as part of a key name and backslash as the path delimiter");
             var slashName = new NoteDraft(new KeyNote(key64, "Empty preview.") { ValueName = "Alpha/Beta" });
-            check(tab.VisibleRows([slashName], @"Alpha\Beta").Count() == 0 &&
-                  tab.VisibleRows([slashName], "Alpha/Beta").Single().Source == slashName &&
-                  new FuzzyStringMatcher(@"Alpha\Beta", foldSlashes: true).Match("Alpha/Beta").Score > 0,
+            check(
+                tab.VisibleRows([slashName], @"Alpha\Beta").Count() == 0
+                && tab.VisibleRows([slashName], "Alpha/Beta").Single().Source == slashName
+                && new FuzzyStringMatcher(@"Alpha\Beta", foldSlashes: true).Match("Alpha/Beta").Score > 0,
                 "Regedit keeps slashes distinct in value names and the matcher can still fold them when enabled");
             await tab.OpenCommand.ExecuteAsync(null);
             check(opened[^1] == (key64, "BatchSize", true), "Open value carries the exact registry value name");
@@ -279,19 +297,20 @@ internal static class NotesViewModelTests
             var registryValue = new RegistryValue("BatchSize", RegistryValueType.DWord, [1, 0, 0, 0]);
             var editor = tab.CreateScopeEditor(key64, registryValue)!;
             var occupied = key64.Child("ExistingRule");
-            var existingRule = notes.Get(value.Target with
-            {
-                Location = occupied, MatchRule = new ValueNoteRule(RegistryValueType.String, 10)
-            });
+            var existingRule = notes.Get(
+                value.Target with { Location = occupied, MatchRule = new ValueNoteRule(RegistryValueType.String, 10) });
             existingRule.Text = "A rule for string values in this branch.";
             notes.Save(existingRule);
             editor.Address = occupied.Address;
-            check(!editor.CanSave && editor.Summary.Contains("A matching rule already exists", StringComparison.Ordinal) &&
-                  editor.Save() is null,
+            check(
+                !editor.CanSave
+                && editor.Summary.Contains("A matching rule already exists", StringComparison.Ordinal)
+                && editor.Save() is null,
                 "A rule with different conditions for the same value and branch blocks Save in the scope preview");
             editor.Address = key64.Address;
             editor.ByteLength = "-1";
-            check(!editor.CanSave && editor.Summary.Contains("nonnegative", StringComparison.Ordinal),
+            check(
+                !editor.CanSave && editor.Summary.Contains("nonnegative", StringComparison.Ordinal),
                 "The scope editor rejects an invalid byte length before saving");
             var cultureBefore = System.Globalization.CultureInfo.CurrentCulture;
             try
@@ -299,7 +318,8 @@ internal static class NotesViewModelTests
                 var culture = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
                 System.Globalization.CultureInfo.CurrentCulture = culture;
                 editor.ByteLength = "1,024";
-                check(editor.CanSave && editor.Summary.Contains("1,024 bytes", StringComparison.Ordinal),
+                check(
+                    editor.CanSave && editor.Summary.Contains("1,024 B", StringComparison.Ordinal),
                     "The byte-length editor accepts the same localized grouped number shown in its summary");
             }
             finally
@@ -308,34 +328,51 @@ internal static class NotesViewModelTests
             }
 
             editor.ByteLength = "4";
-            check(editor.CanSave && editor.Summary.Contains("The selected value matches.", StringComparison.Ordinal),
+            check(
+                editor.CanSave && editor.Summary.Contains("The selected value matches.", StringComparison.Ordinal),
                 "The scope editor previews matching conditions for the inspected value");
             failSave = true;
-            check(!tab.SaveScope(editor) && editor.HasError && tab.SaveState == NoteSaveState.Saved && tab.Error is null
-                  && value.Target.MatchRule is null,
+            check(
+                !tab.SaveScope(editor)
+                && editor.HasError
+                && tab.SaveState == NoteSaveState.Saved
+                && tab.Error is null
+                && value.Target.MatchRule is null,
                 "A failed scope save is reported in the scope editor while the original note remains saved");
             failSave = false;
             tab.Deactivate();
             editor.Address = key64.Child("Rules").Address;
-            check(tab.SaveScope(editor) && !editor.HasError && value.Target.MatchRule is { ByteLength: 4 },
+            check(
+                tab.SaveScope(editor) && !editor.HasError && value.Target.MatchRule is { ByteLength: 4 },
                 "Retrying in the scope editor saves the selected branch and conditions");
             changes.Clear();
             tab.Activate();
-            check(changes.Contains(nameof(NotesViewModel.SaveState)) && changes.Contains(nameof(NotesViewModel.Path))
-                  && changes.Contains(nameof(NotesViewModel.NoteType)) && changes.Contains(nameof(NotesViewModel.MatchScope))
-                  && tab.Path == key64.Child("Rules").Address && tab.NoteType == "Match rule",
-                "Reactivating a Notes surface republishes the save state, path, and matching metadata");
+            check(
+                changes.Contains(nameof(NotesViewModel.SaveState))
+                && changes.Contains(nameof(NotesViewModel.Path))
+                && changes.Contains(nameof(NotesViewModel.NoteType))
+                && changes.Contains(nameof(NotesViewModel.MatchScope))
+                && tab.Path == key64.Child("Rules").Address
+                && tab.NoteType == "Match rule", "Reactivating a Notes surface republishes the save state, path, and matching metadata");
 
             var exactTarget = value.Target with { MatchRule = null };
             var blank = notes.Get(exactTarget);
             panel.Selected = blank;
-            var hiddenEditor = new NotesViewModel(notes, Navigate, (location, _) => background.Add(location),
-                false, copied.Add, _ => Task.FromResult(true)) { Selected = blank };
+            var hiddenEditor = new NotesViewModel(
+                notes, Navigate, (location, _) => background.Add(location), false, copied.Add, _ => Task.FromResult(true))
+            {
+                Selected = blank
+            };
             hiddenEditor.Deactivate();
             notes.ChangeScope(value, exactTarget);
             hiddenEditor.Activate();
-            check(panel.Selected == value && tab.Selected == value && hiddenEditor.Selected == value &&
-                  panel.Text == tab.Text && hiddenEditor.Text == tab.Text && tab.NoteType == "Value note",
+            check(
+                panel.Selected == value
+                && tab.Selected == value
+                && hiddenEditor.Selected == value
+                && panel.Text == tab.Text
+                && hiddenEditor.Text == tab.Text
+                && tab.NoteType == "Value note",
                 "Active and reopened editors on the blank destination follow the original draft to its new scope");
             hiddenEditor.Deactivate();
 

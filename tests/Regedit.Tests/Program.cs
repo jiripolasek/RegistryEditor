@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using JPSoftworks.Regedit.Controls.Omnibox;
@@ -16,6 +17,9 @@ using JPSoftworks.Regedit.Tests.Infrastructure;
 using JPSoftworks.Regedit.ViewModels.Browser;
 using Microsoft.Win32;
 using Registry = Microsoft.Win32.Registry;
+
+// The test fixtures assert English UI text regardless of the Windows display language.
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
 if (args.FirstOrDefault() == "--model-selection-agent")
 {
@@ -348,7 +352,6 @@ if (args.Contains("--registry"))
                     Check(value.SameData(service.ReadValue(fixture, value.Name)), $"Native byte and type round trip {type}");
                 }
 
-                SearchContinuationTests.Run(service, fixture, Check);
                 var original = new RegistryValue(
                     "quoted\\\"name", RegistryValueType.String, RegistryValue.ParseData(RegistryValueType.String, "Unicode český 🐈"));
                 service.Write(fixture, original, null);
@@ -370,13 +373,12 @@ if (args.Contains("--registry"))
                 Throws<IOException>(() => service.CreateKey(fixture, "Child"), "Existing key creation rejected");
                 service.RenameKey(fixture.Child("Child"), "RenamedChild");
                 Check(service.SubKeys(fixture).Contains("RenamedChild"), "Native key rename");
-                var hit = service.FindNext(fixture, new SearchOptions("needle"), null, default).Hit;
-                Check(hit?.ValueName == "needle" && hit.Location.Name == "RenamedChild", "Recursive search");
-                Check(service.FindNext(fixture, new SearchOptions("needle"), hit, default).Hit is null, "Find next skips previous match");
-                using var canceled = new CancellationTokenSource();
-                canceled.Cancel();
+                var search = new SavedSearch("Recursive search", [fixture], new SearchOptions("needle"));
+                Check(
+                    RegistrySearch.FindAll(service, search, default).Matches is [{ ValueName: "needle", Location.Name: "RenamedChild" }],
+                    "Recursive search");
                 Throws<OperationCanceledException>(
-                    () => service.FindNext(fixture, new SearchOptions("not found"), null, canceled.Token), "Cancelable search");
+                    () => RegistrySearch.FindAll(service, search, new CancellationToken(canceled: true)), "Cancelable search");
                 service.CopyKey(fixture.Child("RenamedChild"), fixture, "Copy");
                 Check(service.ReadValue(fixture.Child("Copy"), "needle")!.Data.SequenceEqual(new byte[] { 1, 2, 3 }), "Recursive copy");
                 Throws<InvalidOperationException>(() => service.CopyKey(fixture, fixture, "Loop"), "Reject copying key into itself");
@@ -405,9 +407,11 @@ if (args.Contains("--registry"))
                 service.Write(fixture, new RegistryValue("wrapped export", RegistryValueType.Binary, wrapped), null);
                 service.Write(fixture, new RegistryValue("empty export", RegistryValueType.Binary, []), null);
                 before = service.Read(fixture).Values;
+                var dataSearch = new SavedSearch(
+                    "Value data", [fixture], new SearchOptions("0102", Keys: false, Values: false, Whole: true));
                 Check(
-                    service.FindNext(fixture, new SearchOptions("0102", false, false, true, Whole: true), null, default).Hit?.ValueName
-                    == "malformed number", "Search preserves malformed numeric data");
+                    RegistrySearch.FindAll(service, dataSearch, default).Matches is [{ ValueName: "malformed number" }],
+                    "Search preserves malformed numeric data");
                 await RegistryExport.ExportAsync(service, [fixture], export);
                 var exportedText = File.ReadAllText(export);
                 Check(exportedText.Contains("Windows Registry Editor Version 5.00"), "Export header");

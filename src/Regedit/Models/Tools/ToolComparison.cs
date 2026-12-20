@@ -16,15 +16,15 @@ public sealed record ToolComparison(
     RegistryValue? BeforeValue = null,
     RegistryValue? AfterValue = null)
 {
-    public string BeforeLabel { get; init; } = BeforeLabel ?? AppStrings.Before;
+    public string BeforeLabel { get; init; } = BeforeLabel ?? AppStrings.SnapshotComparison_Before;
 
-    public string AfterLabel { get; init; } = AfterLabel ?? AppStrings.After;
+    public string AfterLabel { get; init; } = AfterLabel ?? AppStrings.SnapshotComparison_After;
 
     public string DescribeByteDifference()
     {
         if (this.BeforeValue is null && this.AfterValue is null)
         {
-            return AppStrings.NoValueData;
+            return AppStrings.ValueComparison_NoValueData;
         }
 
         ReadOnlySpan<byte> before = this.BeforeValue?.Data;
@@ -32,30 +32,31 @@ public sealed record ToolComparison(
         var offset = before.CommonPrefixLength(after);
         if (this.BeforeValue is not null && this.AfterValue is not null && offset == before.Length && offset == after.Length)
         {
-            return AppStrings.RawByteDataIsIdentical;
+            return AppStrings.ValueComparison_RawByteDataIsIdentical;
         }
 
         if (offset == before.Length && offset == after.Length)
         {
-            return this.BeforeValue is null ? AppStrings.AnEmptyValueWasAdded : AppStrings.AnEmptyValueWasRemoved;
+            return this.BeforeValue is null ? AppStrings.ValueComparison_EmptyValueAdded : AppStrings.ValueComparison_EmptyValueRemoved;
         }
 
         static string BytesAt(RegistryValue? value, int index)
         {
             if (value is null)
             {
-                return AppStrings.ValueAbsent;
+                return AppStrings.ToolComparison_ValueAbsent;
             }
 
             if (index == value.Data.Length)
             {
-                return AppStrings.EndOfValue;
+                return AppStrings.ValueComparison_EndOfValue;
             }
 
             return BitConverter.ToString(value.Data, index, Math.Min(16, value.Data.Length - index)).Replace('-', ' ');
         }
 
         return string.Format(
-            AppStrings.FirstByteDifference, offset, offset, BytesAt(this.BeforeValue, offset), BytesAt(this.AfterValue, offset));
+            AppStrings.ValueComparison_FirstByteDifference, offset, offset, BytesAt(this.BeforeValue, offset),
+            BytesAt(this.AfterValue, offset));
     }
 }

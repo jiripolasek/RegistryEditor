@@ -78,7 +78,7 @@
                         Loaded="SuggestionActions_Loaded"
                         Style="{StaticResource SubtleButtonStyle}"
                         Tag="{x:Bind}"
-                        ToolTipService.ToolTip="{loc:Localize Key=MoreActionsShiftF10}"
+                        ToolTipService.ToolTip="{loc:Localize Key=AddressBar_MoreActionsShortcut}"
                         Visibility="Collapsed">
                         <FontIcon FontSize="16" Glyph="&#xE712;" />
                     </Button>
@@ -113,7 +113,7 @@
                         VerticalAlignment="Center"
                         FontSize="12"
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        Text="{loc:Localize Key=ShowMore}" />
+                        Text="{loc:Localize Key=AddressBar_ShowMore}" />
                 </Grid>
             </Button>
         </DataTemplate>
@@ -247,11 +247,11 @@
                 <MenuFlyoutItem
                     Click="CopyAddress_Click"
                     Icon="Copy"
-                    Text="{loc:Localize Key=CopyAddress}" />
+                    Text="{loc:Localize Key=AddressBar_CopyAddress}" />
                 <MenuFlyoutItem
                     Click="EditAddress_Click"
                     Icon="Edit"
-                    Text="{loc:Localize Key=EditAddress}" />
+                    Text="{loc:Localize Key=AddressBar_EditAddress}" />
             </MenuFlyout>
         </Grid.ContextFlyout>
         <Grid
@@ -283,10 +283,10 @@
                 Height="32"
                 Padding="8,4"
                 VerticalAlignment="Center"
-                AutomationProperties.Name="{loc:Localize Key=ChooseLocation}"
+                AutomationProperties.Name="{loc:Localize Key=AddressBar_ChooseLocation}"
                 Click="BreadcrumbMenuButton_Click"
                 Style="{StaticResource SubtleButtonStyle}"
-                ToolTipService.ToolTip="{loc:Localize Key=ChooseLocation}"
+                ToolTipService.ToolTip="{loc:Localize Key=AddressBar_ChooseLocation}"
                 Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon FontSize="14" Glyph="&#xE8B7;" />
@@ -307,15 +307,15 @@
                     Height="32"
                     Padding="4"
                     VerticalAlignment="Center"
-                    AutomationProperties.Name="{loc:Localize Key=ShowAncestors}"
+                    AutomationProperties.Name="{loc:Localize Key=AddressBar_ShowAncestors}"
                     Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{loc:Localize Key=ShowAncestors}"
+                    ToolTipService.ToolTip="{loc:Localize Key=AddressBar_ShowAncestors}"
                     Visibility="Collapsed">
                     <Button.Flyout>
                         <toolkit:SearchableMenuFlyout
                             x:Name="OverflowMenu"
-                            FilterBoxAutomationName="{loc:Localize Key=FilterAncestors}"
-                            FilterPlaceholderText="{loc:Localize Key=FilterAncestors}"
+                            FilterBoxAutomationName="{loc:Localize Key=AddressBar_FilterAncestors}"
+                            FilterPlaceholderText="{loc:Localize Key=AddressBar_FilterAncestors}"
                             Opening="OverflowMenu_Opening"
                             Placement="BottomEdgeAlignedLeft" />
                     </Button.Flyout>
@@ -325,7 +325,7 @@
                     x:Name="Trail"
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    AutomationProperties.Name="{loc:Localize Key=AddressBreadcrumbs}"
+                    AutomationProperties.Name="{loc:Localize Key=AddressBar_Breadcrumbs}"
                     Orientation="Horizontal" />
             </Grid>
             <TextBlock
@@ -346,11 +346,11 @@
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
                 AccessKey="E"
-                AutomationProperties.Name="{loc:Localize Key=EditAddress}"
+                AutomationProperties.Name="{loc:Localize Key=AddressBar_EditAddress}"
                 Canvas.ZIndex="-1"
                 Click="EditAddress_Click"
                 Style="{StaticResource SubtleButtonStyle}"
-                ToolTipService.ToolTip="{loc:Localize Key=EditAddressCtrlL}" />
+                ToolTipService.ToolTip="{loc:Localize Key=AddressBar_EditAddressCtrlL}" />
             <ContentPresenter
                 x:Name="TrailingPresenter"
                 Grid.Column="3"
@@ -367,7 +367,7 @@
                     MinHeight="{StaticResource InputMinHeight}"
                     VerticalAlignment="Stretch"
                     VerticalContentAlignment="Center"
-                    AutomationProperties.Name="{loc:Localize Key=Address}"
+                    AutomationProperties.Name="{loc:Localize Key=AddressBar_Address}"
                     BorderThickness="0"
                     CornerRadius="4"
                     ItemContainerStyle="{StaticResource SuggestionItemStyle}"
@@ -435,7 +435,7 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         AllowFocusOnInteraction="False"
-                        AutomationProperties.Name="{loc:Localize Key=ClearText}"
+                        AutomationProperties.Name="{loc:Localize Key=AddressBar_ClearText}"
                         Click="ClearInputButton_Click"
                         IsTabStop="False"
                         LostFocus="Editor_LostFocus"

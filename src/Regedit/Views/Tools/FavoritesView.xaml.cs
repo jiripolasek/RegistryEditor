@@ -61,7 +61,7 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
         this.ViewModel.ActionFailed += (operation, error) => logger.LogFailure(LogLevel.Warning, operation, error);
         this.InitializeComponent();
         this.Results.ItemContainerStyle = (Style)Application.Current.Resources["ToolListItemStyle"];
-        AutomationProperties.SetName(this.Results, AppStrings.ToolItems);
+        AutomationProperties.SetName(this.Results, AppStrings.ToolList_ToolItems);
         AutomationProperties.SetAutomationId(this.Results, "Results");
         this.Results.DoubleTapped += this.Results_DoubleTapped;
         this.Results.AllowDrop = true;
@@ -79,13 +79,13 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
             ToolTip = this.ViewModel.AddHelp,
             IconSource = (IconSource)Application.Current.Resources["AddFavoriteIcon"]
         };
-        this._searchCommand = new ToolCommand(AppStrings.SearchFavorites, Symbol.Find)
+        this._searchCommand = new ToolCommand(AppStrings.Favorites_SearchFavorites, Symbol.Find)
         {
             IsToggle = true, AutomationId = "FavoritesSearchButton", ShortcutText = "Ctrl+F"
         };
         this._searchCommand.Command = new RelayCommand(() => this.ShowSearch(this._searchCommand.IsChecked));
-        this._folderActionsCommand = new ToolCommand(AppStrings.FolderActions, Symbol.More) { Flyout = this.ItemMenu };
-        this._previewCommand = new ToolCommand(AppStrings.ShowDetails, Symbol.View)
+        this._folderActionsCommand = new ToolCommand(AppStrings.Favorites_FolderActions, Symbol.More) { Flyout = this.ItemMenu };
+        this._previewCommand = new ToolCommand(AppStrings.ToolPanel_ShowDetails, Symbol.View)
         {
             Command = this.ViewModel.ToggleDetailsCommand, IsToggle = true
         };
@@ -93,12 +93,12 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
         this.PanelCommands = (ToolCommand[])
         [
             this._addCommand,
-            new ToolCommand(AppStrings.NewFolder, Symbol.NewFolder) { Command = this.ViewModel.NewFolderCommand },
+            new ToolCommand(AppStrings.Favorites_NewFolder, Symbol.NewFolder) { Command = this.ViewModel.NewFolderCommand },
             this._searchCommand,
             this._folderActionsCommand
         ];
         this.PageHeader.Title = this.Tool.Choice().Title;
-        this.PageHeader.Description = AppStrings.OrganizeSavedRegistryLocations;
+        this.PageHeader.Description = AppStrings.Favorites_OrganizeSavedRegistryLocations;
         this.PageHeader.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         if (compact)
         {
@@ -110,7 +110,7 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
         else
         {
             this.Layout.Style = (Style)Application.Current.Resources["ToolPageSurfaceStyle"];
-            this.PageHeader.SetAction(AppStrings.ShowInPanel, "ShowInPanelButton", _ => showInPanel(this), Symbol.DockRight);
+            this.PageHeader.SetAction(AppStrings.ToolPanel_ShowInPanel, "ShowInPanelButton", _ => showInPanel(this), Symbol.DockRight);
         }
 
         this.Results.ContextFlyout = this.BackgroundMenu;
@@ -256,7 +256,7 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
     private void ShowError()
     {
         this._errorNotice = StatusNotifications.UpdateError(
-            this._notifications, this._errorNotice, AppStrings.CouldNotCompleteTheAction, this.ViewModel.Error, this._errorKey);
+            this._notifications, this._errorNotice, AppStrings.Tool_ActionFailed, this.ViewModel.Error, this._errorKey);
     }
 
     private static bool TryExecute(ICommand? command)
@@ -331,24 +331,20 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
 
         var searching = this.ViewModel.Query.Length > 0;
         var rows = this.ViewModel.Rows.Count;
-        this.CollectionTitle.Text = searching ? AppStrings.SearchResults : this.ViewModel.FolderTitle;
+        this.CollectionTitle.Text = searching ? AppStrings.Favorites_SearchResults : this.ViewModel.FolderTitle;
         this.RootFavorites.Visibility = this.ViewModel.FolderId is not null || searching ? Visibility.Visible : Visibility.Collapsed;
         this.Empty.Visibility = rows == 0 ? Visibility.Visible : Visibility.Collapsed;
         this.TreeEmpty.Visibility = this.ViewModel.Root.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        this.EmptyTitle.Text = searching ? AppStrings.NoMatches : AppStrings.NoFavoritesYet;
-        this.TreeEmptyTitle.Text = this.ViewModel.Compact ? this.EmptyTitle.Text : AppStrings.NoFolders;
-        this.TreeEmptyDescription.Text = !this.ViewModel.Compact ? AppStrings.CreateAFolderToOrganizeFavorites :
-            searching ? AppStrings.TryAnotherNameOrSavedLocation : AppStrings.FavoritesAddCurrentKeyCreateFolder;
-        this.EmptyDescription.Text = searching
-            ? AppStrings.TryAnotherNameOrRegistryPath
-            : AppStrings.FavoritesAddFavoriteCreateFolderOrganize;
+        this.EmptyTitle.Text = searching ? AppStrings.ToolList_NoMatches : AppStrings.Favorites_NoFavoritesYet;
+        this.TreeEmptyTitle.Text = this.ViewModel.Compact ? this.EmptyTitle.Text : AppStrings.Favorites_NoFolders;
+        this.TreeEmptyDescription.Text = !this.ViewModel.Compact ? AppStrings.Favorites_CreateAFolderToOrganizeFavorites :
+            searching ? AppStrings.Favorites_TryOtherNameOrLocation : AppStrings.Favorites_AddKeyOrFolderHint;
+        this.EmptyDescription.Text = searching ? AppStrings.ToolList_TryAnotherNameOrRegistryPath : AppStrings.Favorites_OrganizeHint;
         if (!searching && rows == 0 && (this.ViewModel.Store.Favorites.Count > 0 || this.ViewModel.Store.Folders.Count > 0))
         {
             var hasChildren = this.ViewModel.Store.Folders.Any(folder => folder.ParentId == this.ViewModel.FolderId);
-            this.EmptyTitle.Text = hasChildren ? AppStrings.NoFavoritesInThisFolder : AppStrings.ThisFolderIsEmpty;
-            this.EmptyDescription.Text = hasChildren
-                ? AppStrings.FavoritesChooseSubfolderTreeAddFavorite
-                : AppStrings.FavoritesAddFavoriteCreateSubfolderHere;
+            this.EmptyTitle.Text = hasChildren ? AppStrings.Favorites_NoFavoritesInThisFolder : AppStrings.Favorites_EmptyFolder;
+            this.EmptyDescription.Text = hasChildren ? AppStrings.Favorites_SelectSubfolderHint : AppStrings.Favorites_AddInFolderHint;
         }
 
         this.UpdateDetails();
@@ -440,8 +436,7 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
     private void UpdateDetails()
     {
         var model = this.ViewModel;
-        this.Count.Text = string.Format(model.Rows.Count == 1 ? AppStrings.ItemCountSingular : AppStrings.ItemCountPlural, model.Rows.Count)
-                          + (model.Selected.Count > 0 ? string.Format(AppStrings.SelectedCountSuffix, model.Selected.Count) : string.Empty);
+        this.Count.Text = ToolPresentation.ListCount(model.Rows.Count, model.Selected.Count);
         this.Details.Visibility = model.ShowDetails ? Visibility.Visible : Visibility.Collapsed;
         if (this._previewCommand is { } preview)
         {
@@ -456,7 +451,8 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
                 this.Details.Show(
                     bookmark.Name, bookmark.Address,
                     string.Format(
-                        AppStrings.FavoriteFolderDetails, (bookmark.Is32Bit ? AppStrings.View32Bit : AppStrings.View64Bit),
+                        AppStrings.Favorites_FavoriteFolderDetails,
+                        (bookmark.Is32Bit ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64),
                         model.Store.FolderPath(bookmark.FolderId)));
             }
             else if (model.Selected is [var folder])
@@ -466,17 +462,17 @@ public sealed partial class FavoritesView : UserControl, IToolSurface
             else if (model.Selected.Count > 1)
             {
                 this.Details.Show(
-                    string.Format(AppStrings.ItemsSelected, model.Selected.Count), string.Empty,
-                    AppStrings.FavoritesUseCollectionActionsOrganizeThese);
+                    string.Format(AppStrings.Selection_ItemsSelected, model.Selected.Count), string.Empty,
+                    AppStrings.Favorites_CollectionActionsHint);
             }
             else
             {
-                this.Details.Show(AppStrings.SelectAnItem, string.Empty, AppStrings.SavedLocationDetailsAppearHere);
+                this.Details.Show(AppStrings.ToolList_SelectAnItem, string.Empty, AppStrings.Favorites_SavedLocationDetailsAppearHere);
             }
         }
 
         this.UpdateSurfaceLayout();
-        var label = model.Compact && model.HasSelectedBookmark ? AppStrings.FavoriteActions : AppStrings.FolderActions;
+        var label = model.Compact && model.HasSelectedBookmark ? AppStrings.Favorites_FavoriteActions : AppStrings.Favorites_FolderActions;
         AutomationProperties.SetName(this.FolderActions, label);
         ToolTipService.SetToolTip(this.FolderActions, label);
         this._folderActionsCommand.Label = label;

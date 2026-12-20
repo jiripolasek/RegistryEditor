@@ -120,10 +120,11 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         }
     }
 
-    public string FilePath => this._proposal?.Target.Address ?? this._buffer?.FilePath ?? AppStrings.OpenARegistryFile;
+    public string FilePath => this._proposal?.Target.Address ?? this._buffer?.FilePath ?? AppStrings.RegistryFileDialog_OpenARegistryFile;
 
     public string Title => this.IsProposal ? RegistryProposal.DisplayTitle :
-        this._buffer is null ? AppStrings.OpenARegFile : Path.GetFileName(this._buffer.FilePath) + (this.IsDirty ? " *" : string.Empty);
+        this._buffer is null ? AppStrings.RegistryFilePreview_OpenARegFile :
+        Path.GetFileName(this._buffer.FilePath) + (this.IsDirty ? " *" : string.Empty);
 
     public bool IsProposal => this._proposal is not null;
 
@@ -133,7 +134,9 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     internal bool IsAllChanges => this.Layout == RegistryFileLayout.AllChanges;
 
-    public string PreviewRowsHeading => this.IsKeyRename || this.IsAllChanges ? AppStrings.Changes : AppStrings.Values;
+    public string PreviewRowsHeading => this.IsKeyRename || this.IsAllChanges
+        ? AppStrings.RegistryFilePreview_Changes
+        : AppStrings.RegistryFilePreview_Values;
 
     internal bool ShowsEditKeys => this._proposal is { } proposal && proposal.Edits.Any(edit => !edit.Key.IsSameLocation(proposal.Target));
 
@@ -155,7 +158,8 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         _ => string.Empty
     };
 
-    public string ImportLabel => this.IsProposal ? AppStrings.ApplyProposalEllipsis : AppStrings.ImportEllipsis;
+    public string ImportLabel =>
+        this.IsProposal ? AppStrings.AgentProposal_ApplyProposalEllipsis : AppStrings.RegistryCommand_ImportEllipsis;
 
     public string EncodingName => this._buffer?.EncodingName ?? string.Empty;
 
@@ -165,10 +169,10 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     public bool CanPreview => this.CanInteract && (this.IsKeyRename || this.Document is not null);
 
-    public string TargetViewLabel => this.IsRegistry32 ? AppStrings.View32Bit : AppStrings.View64Bit;
+    public string TargetViewLabel => this.IsRegistry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64;
 
     public string TargetViewHelp =>
-        (this.IsProposal ? AppStrings.ProposalRegistryView : AppStrings.ImportRegistryView) + this.TargetViewLabel;
+        (this.IsProposal ? AppStrings.AgentProposal_RegistryView : AppStrings.RegistryFileImport_ImportRegistryView) + this.TargetViewLabel;
 
     public bool IsRegistry32 => this.TargetRegistryView == RegistryView.Registry32;
 
@@ -181,24 +185,28 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
             if (this._proposal is { Rename: not null } proposal)
             {
                 return proposal.ChangeCount == 1
-                    ? AppStrings.RenameKey
-                    : string.Format(AppStrings.ProposalChangesCount, proposal.ChangeCount);
+                    ? AppStrings.RegistryFileOperation_RenameKey
+                    : string.Format(AppStrings.AgentProposal_ChangeCount, proposal.ChangeCount);
             }
 
             if (this.IsParsing)
             {
-                return AppStrings.UpdatingFilePreviewEllipsis;
+                return AppStrings.RegistryFilePreview_UpdatingFilePreviewEllipsis;
             }
 
             var keys = this.Document?.Sections.Count ?? 0;
             var values = this.Document?.Sections.Sum(section => section.Values.Count) ?? 0;
             var errors = this.Document?.Diagnostics.Count ?? 0;
             return errors > 0
-                ? string.Format(AppStrings.FileErrorCount, errors)
+                ? string.Format(AppStrings.RegistryFilePreview_FileErrorCount, errors)
                 : string.Format(
-                    AppStrings.FileSummary, keys,
-                    (keys == 1 ? AppStrings.RegistryFilePreviewSection : AppStrings.RegistryFilePreviewSections), values,
-                    (values == 1 ? AppStrings.ValueSingular : AppStrings.ValuePlural));
+                    AppStrings.RegistryFilePreview_FileSummary, keys,
+                    AppLanguages.UseSingular(keys)
+                        ? AppStrings.RegistryFilePreview_SectionSingular
+                        : AppStrings.RegistryFilePreview_SectionPlural, values,
+                    AppLanguages.UseSingular(values)
+                        ? AppStrings.RegistryFilePreview_ValueSingular
+                        : AppStrings.RegistryFilePreview_ValuePlural);
         }
     }
 
@@ -207,7 +215,10 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     public bool HasNoDiagnostics => !this.HasDiagnostics;
 
     public string DiagnosticsSummary =>
-        string.Format(this.Diagnostics.Count == 1 ? AppStrings.ErrorCountSingular : AppStrings.ErrorCountPlural, this.Diagnostics.Count);
+        string.Format(
+            AppLanguages.UseSingular(this.Diagnostics.Count)
+                ? AppStrings.RegistryFilePreview_ErrorCountSingular
+                : AppStrings.RegistryFilePreview_ErrorCountPlural, this.Diagnostics.Count);
 
     public bool CanNavigateDiagnostics => this.CanInteract && !this.IsParsing && this.HasDiagnostics;
 
@@ -293,7 +304,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     internal bool IsForProposal(RegistryProposal proposal) => ReferenceEquals(this._proposal, proposal);
 
     internal Task OpenProposalAsync() => this.RunAsync(
-        AppStrings.CouldntOpenTheRegistryProposal, async () =>
+        AppStrings.AgentProposal_OpenFailed, async () =>
         {
             if (this.HasFileLayout)
             {
@@ -310,7 +321,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     internal Task OpenAsync(string file)
     {
         return this.RunAsync(
-            AppStrings.CouldntOpenTheRegistryFile, async () =>
+            AppStrings.RegistryFile_OpenFailed, async () =>
             {
                 if (await this.ConfirmChangesAsync())
                 {
@@ -377,7 +388,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         {
             if (revision == this._revision && !this.IsClosed)
             {
-                this.ReportFailure(ex, AppStrings.CouldntReadTheRegistryFile);
+                this.ReportFailure(ex, AppStrings.RegistryFile_ReadFailed);
             }
         }
         finally
@@ -441,13 +452,16 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
             rows.AddRange(
                 proposal.Edits.Where(edit => ShowsPath(edit.Key.Path)).Select(edit =>
                     new RegistryFilePreviewRow(
-                        AppStrings.UpdateValue, edit.After.DisplayName, edit.After.TypeName, DescribeProposalValue(edit.After), 0,
-                        new RegistryEntry(null, edit.After), edit.Key) { PreviousData = DescribeProposalValue(edit.Before) }));
+                        AppStrings.RegistryFileOperation_UpdateValue, edit.After.DisplayName, edit.After.TypeName,
+                        DescribeProposalValue(edit.After), 0, new RegistryEntry(null, edit.After), edit.Key)
+                    {
+                        PreviousData = DescribeProposalValue(edit.Before)
+                    }));
             if (ShowsPath(proposal.Target.Path))
             {
                 rows.Add(
                     new(
-                        AppStrings.RenameKey, proposal.Target.Name, string.Empty, destination.Address, 0,
+                        AppStrings.RegistryFileOperation_RenameKey, proposal.Target.Name, string.Empty, destination.Address, 0,
                         new RegistryEntry(proposal.Target, null), proposal.Target) { PreviousData = proposal.Target.Address });
             }
         }
@@ -459,9 +473,11 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
                 var target = allChanges ? key : null;
                 rows.Add(
                     new(
-                        this.IsProposal ? AppStrings.ExistingKey : section.IsDeletion ? AppStrings.DeleteKey : AppStrings.CreateOpenKey,
-                        AppStrings.KeyPlaceholder, string.Empty, section.IsDeletion ? AppStrings.RemovesTheEntireSubtree : string.Empty,
-                        section.Line, new RegistryEntry(key, null), target) { IsDeletion = section.IsDeletion });
+                        this.IsProposal ? AppStrings.RegistryFileOperation_ExistingKey :
+                        section.IsDeletion ? AppStrings.RegistryFileOperation_DeleteKey : AppStrings.RegistryFileOperation_CreateOpenKey,
+                        AppStrings.RegistryFilePreview_KeyPlaceholder, string.Empty,
+                        section.IsDeletion ? AppStrings.RegistryFilePreview_DeleteSubtreeWarning : string.Empty, section.Line,
+                        new RegistryEntry(key, null), target) { IsDeletion = section.IsDeletion });
                 rows.AddRange(
                     section.Values.Select(value => new RegistryFilePreviewRow(
                         value.Operation, value.DisplayName, value.Value?.TypeName ?? string.Empty,
@@ -611,7 +627,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         }
 
         this.NotifyFileChanged();
-        this.ShowNotice(AppStrings.FileSaved, this.FilePath, NoticeKind.Success);
+        this.ShowNotice(AppStrings.RegistryFileEditor_FileSaved, this.FilePath, NoticeKind.Success);
         return true;
     }
 
@@ -645,7 +661,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
         var approved = false;
         await this.RunAsync(
-            AppStrings.CouldntCloseTheFile, async () =>
+            AppStrings.RegistryFile_CloseFailed, async () =>
             {
                 if (await this.ConfirmChangesAsync())
                 {
@@ -671,7 +687,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
         if (!this.CanCompleteClose)
         {
-            throw new InvalidOperationException(AppStrings.RegistryFilePreviewRegistryFileChangedWhileClosing);
+            throw new InvalidOperationException(AppStrings.RegistryFilePreview_ChangedWhileClosing);
         }
 
         this.IsClosed = true;
@@ -710,7 +726,8 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
         if (!this.CanCompleteClose)
         {
             this.CancelPendingClose();
-            this.ShowNotice(AppStrings.CantCloseYet, AppStrings.RegistryFilePreviewRegistryFileChangedWhileClosing, NoticeKind.Warning);
+            this.ShowNotice(
+                AppStrings.RegistryFilePreview_CantCloseYet, AppStrings.RegistryFilePreview_ChangedWhileClosing, NoticeKind.Warning);
             return false;
         }
 
@@ -720,7 +737,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
     private void ShowCloseBlocked()
     {
-        this.ShowNotice(AppStrings.CantCloseYet, AppStrings.RegistryFilePreviewFinishCurrentOperationBeforeClosing, NoticeKind.Information);
+        this.ShowNotice(AppStrings.RegistryFilePreview_CantCloseYet, AppStrings.RegistryFilePreview_BusyClosing, NoticeKind.Information);
         this.ActivationRequested?.Invoke();
     }
 
@@ -734,7 +751,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     private Task OpenAsync()
     {
         return this.RunAsync(
-            AppStrings.CouldntOpenTheRegistryFile, async () =>
+            AppStrings.RegistryFile_OpenFailed, async () =>
             {
                 if (!this.IsProposal && await this.ConfirmChangesAsync() && await this._dialogs.PickOpenAsync() is { } file)
                 {
@@ -747,7 +764,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     private Task ReloadAsync()
     {
         return this.RunAsync(
-            AppStrings.CouldntReloadTheRegistryFile, async () =>
+            AppStrings.RegistryFile_ReloadFailed, async () =>
             {
                 if (this._buffer is not null && await this.ConfirmChangesAsync())
                 {
@@ -759,20 +776,20 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasFile))]
     private Task SaveAsync()
     {
-        return this.RunAsync(AppStrings.CouldntSaveTheRegistryFile, async () => await this.SaveFileAsync(false));
+        return this.RunAsync(AppStrings.RegistryFile_SaveFailed, async () => await this.SaveFileAsync(false));
     }
 
     [RelayCommand(CanExecute = nameof(HasFile))]
     private Task SaveAsAsync()
     {
-        return this.RunAsync(AppStrings.CouldntSaveTheRegistryFile, async () => await this.SaveFileAsync(true));
+        return this.RunAsync(AppStrings.RegistryFile_SaveFailed, async () => await this.SaveFileAsync(true));
     }
 
     [RelayCommand(CanExecute = nameof(CanImport))]
     private Task ImportAsync()
     {
         return this.RunAsync(
-            this.IsProposal ? AppStrings.CouldntApplyTheRegistryProposal : AppStrings.CouldntImportTheRegistryFile, async () =>
+            this.IsProposal ? AppStrings.AgentProposal_ApplyFailed : AppStrings.RegistryFile_ImportFailed, async () =>
             {
                 if (this._proposal is { } proposal && this._applyProposal is { } apply)
                 {
@@ -806,10 +823,10 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
                     var message = Path.GetFileName(source);
                     if (metadata.FollowUp != RegistryFileFollowUp.None)
                     {
-                        message += string.Format(AppStrings.FileRecommendsFormat, metadata.FollowUpText);
+                        message += string.Format(AppStrings.RegistryFilePreview_FileRecommendsFormat, metadata.FollowUpText);
                     }
 
-                    this.ShowNotice(AppStrings.ImportComplete, message, NoticeKind.Success);
+                    this.ShowNotice(AppStrings.RegistryFileImport_ImportComplete, message, NoticeKind.Success);
                 }
                 finally
                 {
@@ -918,7 +935,7 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
     internal void ReportFailure(Exception ex, string? title = null)
     {
         this._logger.LogFailure(LogLevel.Warning, "Registry file preview", ex);
-        this.ShowNotice(title ?? AppStrings.CouldntUpdateTheFilePreview, ex.Message, NoticeKind.Error);
+        this.ShowNotice(title ?? AppStrings.RegistryFilePreview_UpdateFailed, ex.Message, NoticeKind.Error);
     }
 
     private void ProposalOutcome_Changed(object? sender, EventArgs args)
@@ -936,14 +953,15 @@ internal sealed partial class RegistryFilePreviewViewModel : ObservableObject
 
         var (title, message, kind) = outcome.Status switch
         {
-            RegistryProposal.ApplyStatus.Applied => (AppStrings.ProposalApplied, AppStrings.RegistryFilePreviewYouCanReviewEditsChange,
+            RegistryProposal.ApplyStatus.Applied => (AppStrings.AgentProposal_ProposalApplied, AppStrings.AgentProposal_ReviewJournalHint,
                 NoticeKind.Success),
-            RegistryProposal.ApplyStatus.OutOfDate => (AppStrings.ProposalOutOfDate,
-                string.Format(AppStrings.RequestFreshProposal, outcome.Detail), NoticeKind.Warning),
-            RegistryProposal.ApplyStatus.LinkedTarget => (AppStrings.ProposalPathContainsARegistryLink, outcome.Detail ?? string.Empty,
+            RegistryProposal.ApplyStatus.OutOfDate => (AppStrings.AgentProposal_ProposalOutOfDate,
+                string.Format(AppStrings.AgentProposal_RefreshRequest, outcome.Detail), NoticeKind.Warning),
+            RegistryProposal.ApplyStatus.LinkedTarget => (AppStrings.AgentProposal_PathContainsLink, outcome.Detail ?? string.Empty,
                 NoticeKind.Warning),
-            _ => (AppStrings.ProposalApplyIncomplete,
-                string.Format(AppStrings.ConfirmedEdits, outcome.AppliedCount, proposal.ChangeCount, outcome.Detail), NoticeKind.Warning)
+            _ => (AppStrings.AgentProposal_ProposalApplyIncomplete,
+                string.Format(AppStrings.AgentProposal_ConfirmedEdits, outcome.AppliedCount, proposal.ChangeCount, outcome.Detail),
+                NoticeKind.Warning)
         };
         this.ShowNotice(title, message, kind);
     }

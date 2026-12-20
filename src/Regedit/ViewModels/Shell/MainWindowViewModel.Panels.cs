@@ -56,7 +56,8 @@ internal sealed partial class MainWindowViewModel
         if (search.SelectNext() is not { } match)
         {
             browser.Search.ReportStatus(
-                $"{search.Title} · " + (search.IsBusy ? AppStrings.SearchingForMoreMatchesEllipsis : AppStrings.NoMoreResults));
+                $"{search.Title} · "
+                + (search.IsBusy ? AppStrings.SearchResults_SearchingForMoreMatchesEllipsis : AppStrings.SearchResults_NoMoreResults));
             return;
         }
 

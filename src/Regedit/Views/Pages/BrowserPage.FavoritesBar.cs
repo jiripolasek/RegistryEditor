@@ -61,7 +61,8 @@ public sealed partial class BrowserPage
         {
             var button = this.CreateFavoriteBarButton(
                 favorite.Name, SymbolGlyphs.Get(Symbol.Favorite), new FavoriteItemId(favorite.Id, false));
-            var path = favorite.Address + (favorite.Is32Bit ? AppStrings.View32BitParenthetical : AppStrings.View64BitParenthetical);
+            var path = favorite.Address
+                       + (favorite.Is32Bit ? AppStrings.RegistryView_Parenthetical32Bit : AppStrings.RegistryView_Parenthetical64Bit);
             AutomationProperties.SetHelpText(button, path);
             ToolTipService.SetToolTip(button, favorite.Name + Environment.NewLine + path);
             button.Click += async (_, _) => await this._window.OpenFavoriteAsync(favorite);
@@ -70,7 +71,7 @@ public sealed partial class BrowserPage
 
         if (items.Count == 0)
         {
-            var button = this.CreateFavoriteBarButton(AppStrings.ShowFavorites, "\uE728");
+            var button = this.CreateFavoriteBarButton(AppStrings.Favorites_ShowFavorites, "\uE728");
             AutomationProperties.SetAutomationId(button, "FavoriteBarOpenSidebar");
             button.Click += (_, _) => this._window.ShowFavorites();
             items.Add(button);
@@ -265,32 +266,36 @@ public sealed partial class BrowserPage
         var dialogs = new FavoriteDialogs(this._window.Dialogs);
         if (item is { IsFolder: false } bookmark)
         {
-            Add(AppStrings.Open, Symbol.OpenFile, () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id)));
-            Add(AppStrings.OpenInNewTab, Symbol.NewWindow, () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id), true));
+            Add(AppStrings.Favorites_Open, Symbol.OpenFile, () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id)));
+            Add(
+                AppStrings.Navigation_OpenInNewTab, Symbol.NewWindow,
+                () => this._window.OpenFavoriteAsync(store.Bookmark(bookmark.Id), true));
         }
         else
         {
             Add(
-                AppStrings.AddFavoriteEllipsis, Symbol.Add,
+                AppStrings.Favorites_AddFavoriteEllipsis, Symbol.Add,
                 () => FavoritesViewModel.AddFavoriteAsync(
                     store, dialogs, this.ViewModel.Location.IsComputer ? null : this.ViewModel.Location, item?.Id));
-            Add(AppStrings.NewFolderEllipsis, Symbol.NewFolder, () => FavoritesViewModel.CreateFolderAsync(store, dialogs, item?.Id));
+            Add(
+                AppStrings.Favorites_NewFolderEllipsis, Symbol.NewFolder,
+                () => FavoritesViewModel.CreateFolderAsync(store, dialogs, item?.Id));
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
         if (item is { } entry)
         {
-            Add(AppStrings.RenameEllipsis, Symbol.Rename, () => FavoritesViewModel.RenameItemAsync(store, dialogs, entry));
+            Add(AppStrings.Favorites_RenameEllipsis, Symbol.Rename, () => FavoritesViewModel.RenameItemAsync(store, dialogs, entry));
             Add(
-                AppStrings.MoveToFolderEllipsis, Symbol.MoveToFolder,
+                AppStrings.Favorites_MoveToFolderEllipsis, Symbol.MoveToFolder,
                 () => FavoritesViewModel.MoveItemsToFolderAsync(store, dialogs, (FavoriteItemId[])[entry], null));
             var siblings = store.SiblingIds(entry);
             var index = Array.IndexOf(siblings, entry.Id);
-            Add(AppStrings.MoveEarlier, Symbol.Back, () => Reorder(-1), index > 0);
-            Add(AppStrings.MoveLater, Symbol.Forward, () => Reorder(1), index >= 0 && index < siblings.Length - 1);
+            Add(AppStrings.Favorites_MoveEarlier, Symbol.Back, () => Reorder(-1), index > 0);
+            Add(AppStrings.Favorites_MoveLater, Symbol.Forward, () => Reorder(1), index >= 0 && index < siblings.Length - 1);
             menu.Items.Add(new MenuFlyoutSeparator());
             Add(
-                entry.IsFolder ? AppStrings.RemoveFolderEllipsis : AppStrings.RemoveFavoriteEllipsis, Symbol.Delete,
+                entry.IsFolder ? AppStrings.Favorites_RemoveFolderEllipsis : AppStrings.Favorites_RemoveFavoriteEllipsis, Symbol.Delete,
                 () => FavoritesViewModel.RemoveItemsAsync(store, dialogs, (FavoriteItemId[])[entry]));
 
             Task Reorder(int offset)
@@ -302,7 +307,7 @@ public sealed partial class BrowserPage
         else
         {
             Add(
-                AppStrings.ShowFavorites, Symbol.Favorite, () =>
+                AppStrings.Favorites_ShowFavorites, Symbol.Favorite, () =>
                 {
                     this._window.ShowFavorites();
                     return Task.CompletedTask;
@@ -359,7 +364,7 @@ public sealed partial class BrowserPage
             args.AcceptedOperation = DataPackageOperation.Move;
             if (preview)
             {
-                args.DragUIOverride.Caption = string.Format(AppStrings.MoveIntoFormat, AutomationProperties.GetName(button));
+                args.DragUIOverride.Caption = string.Format(AppStrings.Favorites_MoveIntoFormat, AutomationProperties.GetName(button));
             }
 
             return (source, target.Id, 0);
@@ -377,7 +382,9 @@ public sealed partial class BrowserPage
         {
             var title = AutomationProperties.GetName(button);
             args.DragUIOverride.Caption
-                = after ? string.Format(AppStrings.MoveAfterFormat, title) : string.Format(AppStrings.MoveBeforeFormat, title);
+                = after
+                    ? string.Format(AppStrings.Favorites_MoveAfterFormat, title)
+                    : string.Format(AppStrings.Favorites_MoveBeforeFormat, title);
         }
 
         return (source, null, offset);

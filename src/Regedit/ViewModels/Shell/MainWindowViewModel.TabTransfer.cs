@@ -129,7 +129,7 @@ internal sealed partial class MainWindowViewModel
                                     SavedSearchesViewModel => destination.CreateSavedSearches(),
                                     WorkspacesViewModel => destination.CreateWorkspaces(),
                                     RegistryUsageTab usage => usage.CopyForWindow(destination._registry),
-                                    _ => throw new InvalidOperationException(AppStrings.ThisToolCannotBeMoved)
+                                    _ => throw new InvalidOperationException(AppStrings.ToolPanel_MoveUnavailable)
                                 });
         var destinationActive = destination.ActiveTab;
         var destinationContext = destination._contextTab;

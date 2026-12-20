@@ -62,7 +62,7 @@ internal static class StatusNotifications
             Actions = (NotificationAction[])
             [
                 new NotificationAction(
-                    AppStrings.Cancel, _ =>
+                    AppStrings.Dialog_Cancel, _ =>
                     {
                         cancel();
                         return Task.CompletedTask;
@@ -80,7 +80,7 @@ internal static class StatusNotifications
             Actions = (NotificationAction[])
             [
                 new NotificationAction(
-                    AppStrings.OpenFolder, token => Task.Run(
+                    AppStrings.Notification_OpenFolder, token => Task.Run(
                         () =>
                         {
                             var start = RegistryFileReveal.CreateStartInfo(exportedFile);

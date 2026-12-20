@@ -325,8 +325,8 @@ internal sealed class AgentWorkspace : IDisposable
             }
 
             chat.History.Status = chat.NeedsAdapterSetup
-                ? string.Format(AppStrings.AgentSettingUpAdapter, provider.Name)
-                : string.Format(AppStrings.ConnectingToFormatEllipsis, provider.Name);
+                ? string.Format(AppStrings.AgentSetup_InstallingAdapter, provider.Name)
+                : string.Format(AppStrings.AgentSession_Connecting, provider.Name);
             if (chat.NeedsAdapterSetup)
             {
                 this._store.UpdateSettings(provider, latest => latest with { UseManagedAdapter = true });
@@ -365,11 +365,11 @@ internal sealed class AgentWorkspace : IDisposable
             {
                 if (session.Models is { Current: null })
                 {
-                    chat.History.Status = string.Format(AppStrings.ChooseAnotherModelToContinueFormat, ex.Message);
+                    chat.History.Status = string.Format(AppStrings.AgentSession_ChooseAnotherModel, ex.Message);
                     return false;
                 }
 
-                chat.History.Status = string.Format(AppStrings.CouldntApplyTheAgentOptionsFormat, ex.Message);
+                chat.History.Status = string.Format(AppStrings.AgentSession_ApplyOptionsFailed, ex.Message);
                 return true;
             }
 
@@ -381,7 +381,7 @@ internal sealed class AgentWorkspace : IDisposable
             if (!this._lifetime.IsCancellationRequested)
             {
                 chat.History.Status = ex is OperationCanceledException
-                    ? string.Format(AppStrings.AgentTimedOut, provider.Name)
+                    ? string.Format(AppStrings.AgentSession_Timeout, provider.Name)
                     : ex.Message;
                 await CloseSessionAsync(chat);
             }
@@ -404,7 +404,7 @@ internal sealed class AgentWorkspace : IDisposable
                 return;
             }
 
-            current.History.Status = string.Format(AppStrings.SelectingFormatEllipsis, choice.Name);
+            current.History.Status = string.Format(AppStrings.AgentSession_SelectingFormatEllipsis, choice.Name);
             using var request = CancellationTokenSource.CreateLinkedTokenSource(this._lifetime.Token);
             request.CancelAfter(TimeSpan.FromSeconds(15));
             if (effort)
@@ -437,10 +437,10 @@ internal sealed class AgentWorkspace : IDisposable
             {
                 current.History.Status = ex is OperationCanceledException
                     ?
-                    string.Format(AppStrings.AgentResponseTimedOut, current.ProviderInfo.Name)
+                    string.Format(AppStrings.AgentSession_ResponseTimeout, current.ProviderInfo.Name)
                     : !effort && ex is InvalidOperationException
-                        ? string.Format(AppStrings.ChooseAnotherModelToContinueFormat, ex.Message)
-                        : string.Format(AppStrings.CouldntChangeTheAgentOptionFormat, ex.Message);
+                        ? string.Format(AppStrings.AgentSession_ChooseAnotherModel, ex.Message)
+                        : string.Format(AppStrings.AgentSession_ChangeOptionFailed, ex.Message);
                 if (ex is not InvalidOperationException)
                 {
                     await CloseSessionAsync(current);
@@ -455,9 +455,9 @@ internal sealed class AgentWorkspace : IDisposable
 
     internal async Task SubmitAsync(AgentChat chat, AgentRetryRequest request, NotesStore notes, bool retry)
     {
-        var (prompt, target, sourceTabId, isProposalRefresh) = request;
+        var target = request.Target;
         if (target is not null && !RegistryProposal.SupportsReadTarget(target)
-            || string.IsNullOrWhiteSpace(prompt)
+            || string.IsNullOrWhiteSpace(request.Prompt)
             || this.BeginOperation(chat) is not { } current)
         {
             return;
@@ -484,17 +484,17 @@ internal sealed class AgentWorkspace : IDisposable
             if (current.Target is null && target is not null)
             {
                 current.Target = target;
-                current.SourceTabId = sourceTabId;
+                current.SourceTabId = request.SourceTabId;
             }
 
             if (current.History.Entries.Count == 0)
             {
-                current.SetTitleFromPrompt(prompt);
+                current.SetTitleFromPrompt(request.DisplayText);
                 this.ChatsChanged?.Invoke(this, EventArgs.Empty);
             }
 
             string? submittedDraft = null;
-            if (!isProposalRefresh && (!retry || current.RetryRequest == request) && current.History.Draft.Trim() == prompt)
+            if (!request.IsProposalRefresh && (!retry || current.RetryRequest == request) && current.History.Draft.Trim() == request.Prompt)
             {
                 submittedDraft = current.History.Draft;
                 current.History.Draft = string.Empty;
@@ -502,7 +502,7 @@ internal sealed class AgentWorkspace : IDisposable
 
             current.RetryRequest = null;
             current.UseSessionForTurn(session.SessionId, session.LaunchId, session.ByokRevision);
-            current.History.AddMessage(AppStrings.You, prompt, isUser: true, isGenerated: isProposalRefresh);
+            current.AddRequest(request);
             // Reserve the reply's position before its first chunk, even if a proposal arrives first.
             var reply = current.History.AddMessage(current.ProviderInfo.Name, string.Empty, isUser: false);
             this.QueueSave(current);
@@ -511,7 +511,7 @@ internal sealed class AgentWorkspace : IDisposable
             current.History.Status = string.Empty;
             this.ChatChanged?.Invoke(this, current);
             var result = await session.PromptAsync(
-                target, prompt, sharedInstructions, agentInstructions, current.Attachments, fullRegistryRead,
+                target, request.Prompt, sharedInstructions, agentInstructions, current.Attachments, fullRegistryRead,
                 current.GrantedRegistryScopes.ToArray(),
                 askBeforeExpanding && !fullRegistryRead ? approval => this.RequestRegistryReadAsync(current, approval, turn) : null,
                 current.UseNotes ? notes.SavedNotes : null, chunk => this._dispatcher.TryEnqueue(() =>
@@ -587,9 +587,9 @@ internal sealed class AgentWorkspace : IDisposable
                     current.RetryRequest = request;
                 }
 
-                current.History.Status = session.Models is { Current: null } ? AppStrings.AgentWorkspaceChooseAvailableModelBeforeSending :
+                current.History.Status = session.Models is { Current: null } ? AppStrings.AgentWorkspace_ModelRequired :
                     hasReply ? session.Notice ?? string.Empty :
-                    string.Format(AppStrings.AgentNoAnswer, current.ProviderInfo.Name, session.Notice).TrimEnd();
+                    string.Format(AppStrings.AgentSession_NoAnswer, current.ProviderInfo.Name, session.Notice).TrimEnd();
             }
         }
         catch (Exception ex)
@@ -603,7 +603,7 @@ internal sealed class AgentWorkspace : IDisposable
                 }
 
                 current.RetryRequest = request;
-                current.History.Status = ex is OperationCanceledException ? AppStrings.AgentStoppedRetryWhenReady : ex.Message;
+                current.History.Status = ex is OperationCanceledException ? AppStrings.AgentSession_Stopped : ex.Message;
                 await CloseSessionAsync(current);
             }
         }
@@ -633,12 +633,12 @@ internal sealed class AgentWorkspace : IDisposable
         var latestChat = this._chats.FirstOrDefault(item => item.Id == chat.Id);
         if (index < 0 || latestChat is null)
         {
-            throw new InvalidOperationException(AppStrings.AgentWorkspaceReopenProposalFromItsChat);
+            throw new InvalidOperationException(AppStrings.AgentWorkspace_ReopenProposal);
         }
 
         if (this.BeginOperation(latestChat) is not { } current)
         {
-            throw new InvalidOperationException(AppStrings.AgentWorkspaceChatUnavailableWaitAnyActive);
+            throw new InvalidOperationException(AppStrings.AgentWorkspace_ChatUnavailable);
         }
 
         try
@@ -653,7 +653,7 @@ internal sealed class AgentWorkspace : IDisposable
                 || !reviewed.Edits.Zip(proposal.Edits).All(edits => edits.First.Key.IsSameLocation(edits.Second.Key)
                                                                     && edits.First.Before.SameData(edits.Second.Before)))
             {
-                throw new InvalidOperationException(AppStrings.AgentWorkspaceSavedProposalChangedReopenFrom);
+                throw new InvalidOperationException(AppStrings.AgentWorkspace_ProposalChanged);
             }
 
             if (reviewed.Outcome is { } savedOutcome)
@@ -751,7 +751,7 @@ internal sealed class AgentWorkspace : IDisposable
         {
             if (!this._lifetime.IsCancellationRequested)
             {
-                current.History.Status = ex is OperationCanceledException ? AppStrings.TheContextReportTimedOut : ex.Message;
+                current.History.Status = ex is OperationCanceledException ? AppStrings.AgentSession_ContextReportTimeout : ex.Message;
                 if (ex is not InvalidOperationException)
                 {
                     await CloseSessionAsync(current);
@@ -774,13 +774,15 @@ internal sealed class AgentWorkspace : IDisposable
     {
         chat.History.Status = chat.Session?.Models switch
         {
-            { Choices.Length: > 0 } when chat.UnavailableModel is { } model => string.Format(AppStrings.ChooseAnotherModel, model),
-            _ when chat.UnavailableModel is { } model => string.Format(AppStrings.CheckModelSettings, model, chat.ProviderInfo.Name),
-            { Choices.Length: 0 } => string.Format(AppStrings.AgentNoAvailableModels, chat.ProviderInfo.Name),
-            { Current: null } => AppStrings.AgentWorkspaceDefaultModelUnavailableChooseModel,
-            _ when chat.RetryRequest is not null => AppStrings.ReadyToRetryTheLastRequest,
+            { Choices.Length: > 0 } when chat.UnavailableModel is { } model => string.Format(
+                AppStrings.AgentSession_ChooseModelAfterFailure, model),
+            _ when chat.UnavailableModel is { } model => string.Format(
+                AppStrings.AgentTest_CheckModelSettings, model, chat.ProviderInfo.Name),
+            { Choices.Length: 0 } => string.Format(AppStrings.AgentSession_NoAvailableModels, chat.ProviderInfo.Name),
+            { Current: null } => AppStrings.AgentWorkspace_DefaultModelUnavailable,
+            _ when chat.RetryRequest is not null => AppStrings.AgentChat_ReadyToRetryTheLastRequest,
             _ when chat.AgentSessionId is not null && chat.Session is { ResumedPreviousSession: false } => string.Format(
-                AppStrings.AgentNewSession, chat.ProviderInfo.Name),
+                AppStrings.AgentSession_NewSession, chat.ProviderInfo.Name),
             _ => chat.Session?.Notice ?? string.Empty
         };
     }
@@ -863,7 +865,7 @@ internal sealed class AgentWorkspace : IDisposable
         }
     }
 
-    private void ReportBusy(AgentChat chat) => chat.History.Status = AppStrings.AgentWorkspaceChatBusyAnotherRegeditInstance;
+    private void ReportBusy(AgentChat chat) => chat.History.Status = AppStrings.AgentWorkspace_ChatBusy;
 
     private void Attach(AgentChat chat)
     {
@@ -965,12 +967,12 @@ internal sealed class AgentWorkspace : IDisposable
 
         if (requireAll && failure is not null)
         {
-            throw new IOException(string.Format(AppStrings.CouldNotSaveAgentChatsFormat, failure.Message), failure);
+            throw new IOException(string.Format(AppStrings.AgentChat_SaveFailedDetails, failure.Message), failure);
         }
 
         if (requireAll && retry)
         {
-            throw new IOException(AppStrings.AgentWorkspaceCouldNotSaveAgentChats);
+            throw new IOException(AppStrings.AgentWorkspace_SaveFailed);
         }
 
         if (failure is not null)
@@ -1157,9 +1159,7 @@ internal sealed class AgentWorkspace : IDisposable
                 {
                     _ = CloseSessionAsync(chat);
                     chat.UnavailableModel = null;
-                    chat.History.Status = launch is null
-                        ? notice ?? provider.Setup
-                        : AppStrings.AgentWorkspaceAgentSettingsChangedConnectContinue;
+                    chat.History.Status = launch is null ? notice ?? provider.Setup : AppStrings.AgentWorkspace_SettingsChanged;
                     if (completedChat is null)
                     {
                         this.ChatChanged?.Invoke(this, chat);

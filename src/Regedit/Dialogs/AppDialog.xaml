@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
-    CloseButtonText="{loc:Localize Key=Cancel}"
+    CloseButtonText="{loc:Localize Key=Dialog_Cancel}"
     DefaultButton="Primary"
     Style="{StaticResource AppDialogStyle}">
     <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">

@@ -23,12 +23,12 @@
     <StackPanel Spacing="20">
         <TextBox
             x:Name="NameBox"
-            Header="{loc:Localize Key=ValueName}"
-            PlaceholderText="{loc:Localize Key=DefaultValueName}"
+            Header="{loc:Localize Key=ValueEditor_ValueName}"
+            PlaceholderText="{loc:Localize Key=RegistryValue_DefaultValueName}"
             Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             Visibility="{x:Bind ViewModel.IsCreating}" />
         <InfoBar
-            Title="{loc:Localize Key=OpenedInBinaryEditor}"
+            Title="{loc:Localize Key=ValueEditor_OpenedInBinaryEditor}"
             AutomationProperties.AutomationId="ValueRawFallbackNotice"
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.HasRawFallback}"
@@ -45,7 +45,7 @@
                 x:Name="ByteEditor"
                 Height="188"
                 AutomationProperties.AutomationId="ValueHexPreview"
-                AutomationProperties.Name="{loc:Localize Key=Bytes}"
+                AutomationProperties.Name="{loc:Localize Key=ValueEditor_Bytes}"
                 Bytes="{x:Bind ViewModel.PreviewBytes, Mode=OneWay}"
                 BytesEdited="HexView_BytesEdited"
                 IsReadOnly="False" />
@@ -68,7 +68,7 @@
                     AutomationProperties.AutomationId="ValueDataEditor"
                     AutomationProperties.HelpText="{x:Bind ViewModel.DataHelp, Mode=OneWay}"
                     BorderThickness="1,1,1,2"
-                    Header="{loc:Localize Key=ValueData}"
+                    Header="{loc:Localize Key=ValueEditor_ValueData}"
                     Paste="DataBox_Paste"
                     Style="{x:Bind GetDataEditorStyle(ViewModel.IsMultiline), Mode=OneWay}"
                     Text="{x:Bind ViewModel.Data, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -76,21 +76,21 @@
                     x:Name="BaseButtons"
                     Grid.Column="1"
                     Margin="24,0,0,0"
-                    Header="{loc:Localize Key=Base}"
+                    Header="{loc:Localize Key=ValueEditor_Base}"
                     SelectedIndex="{x:Bind ViewModel.BaseIndex}"
                     SelectionChanged="Base_SelectionChanged"
                     Visibility="{x:Bind ViewModel.IsNumeric}">
-                    <RadioButton AutomationProperties.AutomationId="HexadecimalBaseOption" Content="{loc:Localize Key=Hexadecimal}" />
-                    <RadioButton AutomationProperties.AutomationId="DecimalBaseOption" Content="{loc:Localize Key=Decimal}" />
+                    <RadioButton AutomationProperties.AutomationId="HexadecimalBaseOption" Content="{loc:Localize Key=NumericBase_Hexadecimal}" />
+                    <RadioButton AutomationProperties.AutomationId="DecimalBaseOption" Content="{loc:Localize Key=ValueEditor_Decimal}" />
                 </RadioButtons>
             </Grid>
             <CheckBox
                 AutomationProperties.AutomationId="AllowValueLineBreaks"
-                AutomationProperties.HelpText="{loc:Localize Key=RegistryValueEditorRemoveExistingLineBreaksBefore}"
-                Content="{loc:Localize Key=AllowLineBreaks}"
+                AutomationProperties.HelpText="{loc:Localize Key=ValueEditor_RemoveLineBreaks}"
+                Content="{loc:Localize Key=ValueEditor_AllowLineBreaks}"
                 IsChecked="{x:Bind ViewModel.IsMultiline, Mode=TwoWay}"
                 IsEnabled="{x:Bind ViewModel.CanToggleMultiline, Mode=OneWay}"
-                ToolTipService.ToolTip="{loc:Localize Key=RegistryValueEditorRemoveExistingLineBreaksBefore}"
+                ToolTipService.ToolTip="{loc:Localize Key=ValueEditor_RemoveLineBreaks}"
                 Visibility="{x:Bind ViewModel.IsString}" />
         </StackPanel>
         <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.IsNumeric}">
@@ -103,12 +103,12 @@
             <Button
                 AutomationProperties.AutomationId="ApplyValueDataCorrection"
                 Command="{x:Bind ViewModel.ApplyDataCorrectionCommand}"
-                Content="{loc:Localize Key=ApplyConversion}"
+                Content="{loc:Localize Key=ValueEditor_ApplyConversion}"
                 Visibility="{x:Bind ViewModel.CanApplyDataCorrection, Mode=OneWay}" />
         </StackPanel>
         <TextBlock
             MaxWidth="420"
-            Text="{loc:Localize Key=RegistryValueEditorEnterOneStringPerLine}"
+            Text="{loc:Localize Key=ValueEditor_MultiStringHint}"
             TextWrapping="Wrap"
             Visibility="{x:Bind ViewModel.IsMultiString}" />
     </StackPanel>

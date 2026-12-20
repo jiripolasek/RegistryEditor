@@ -173,9 +173,10 @@ internal static class RegistryPathTests
             check(
                 found.Matches.Select(match => match.Location).SequenceEqual(ordered.Skip(1)),
                 "Find all visits exact whitespace paths in sorted depth-first order");
+            var exactKey = new SavedSearch("Exact key", [root], new SearchOptions("Target ", Values: false, Data: false, Whole: true));
             check(
-                registry.FindNext(root, new SearchOptions("Target ", Values: false, Data: false, Whole: true), null, default).Hit?.Location
-                == locations[1], "Find next retains a trailing-space key identity");
+                RegistrySearch.FindAll(registry, exactKey, default).Matches.Single().Location == locations[1],
+                "Whole-key search preserves the trailing space in the key name");
             var report = RegistryReport.Create(registry, [root], true);
             check(
                 locations.All(location => report.Contains(location.Address + Environment.NewLine)),
