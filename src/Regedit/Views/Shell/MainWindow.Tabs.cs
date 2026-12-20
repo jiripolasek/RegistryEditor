@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Collections.Specialized;
 using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Infrastructure;
@@ -22,6 +23,36 @@ namespace JPSoftworks.Regedit.Views.Shell;
 
 public sealed partial class MainWindow
 {
+    internal static FontIconSource CreateTabIcon(string family, string glyph)
+    {
+        return new FontIconSource { FontFamily = new(family), Glyph = glyph };
+    }
+
+    private void TabRowChanged(object? sender, NotifyCollectionChangedEventArgs args)
+    {
+        if (args.Action != NotifyCollectionChangedAction.Move)
+        {
+            return;
+        }
+
+        // TabView can clear its selection while processing a move without changing the active page.
+        var bottom = sender == this.ViewModel.BottomTabs;
+        this.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (this.IsClosed)
+            {
+                return;
+            }
+
+            var strip = bottom ? this.BottomTabs : this.Tabs;
+            var active = bottom ? this.ViewModel.ActiveBottomTab : this.ViewModel.ActiveTab;
+            if (active is not null)
+            {
+                strip.SelectedItem = active;
+            }
+        });
+    }
+
     private void ReopenTab_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         if (!this.Dialogs.IsOpen && this.ViewModel.ReopenClosedTabCommand.CanExecute(null))
@@ -160,7 +191,7 @@ public sealed partial class MainWindow
     private async Task MoveTabToWindowAsync(
         WindowTab tab,
         MainWindow? destination,
-        int? destinationIndex = null,
+        TabPlacement? placement = null,
         PointInt32? newWindowPosition = null)
     {
         if (!this.CanMoveTab(tab) || destination is not null && !destination.CanReceiveTab(tab))
@@ -168,23 +199,22 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (tab is ToolTab { Tool: ToolKind.Favorites })
-        {
-            this.MoveFavoritesToWindow(this._views.GetValueOrDefault(tab) as FavoritesView, destination);
-            return;
-        }
-
         var newWindow = destination is null;
         var moved = false;
         try
         {
-            if (tab is BrowserTab
-                && newWindow
+            if (newWindow
                 && newWindowPosition is { } position
                 && this.ViewModel.Tabs.Count == 1
                 && this.ViewModel.BottomTabs.Count == 0)
             {
                 this._windowPlacement.MoveToDropPoint(position);
+                return;
+            }
+
+            if (tab is ToolTab { Tool: ToolKind.Favorites })
+            {
+                this.MoveFavoritesToWindow(this._views.GetValueOrDefault(tab) as FavoritesView, destination, placement, newWindowPosition);
                 return;
             }
 
@@ -215,11 +245,12 @@ public sealed partial class MainWindow
                     browser, destination.ViewModel,
                     model => destination._views.Add(
                         tab, new BrowserPage(destination, model, model.HasSnapshot ? null : browser.InitialValue, restoreSelection: true)),
-                    destinationIndex);
+                    placement?.Index);
                 if (moved)
                 {
                     this.ReleaseView(tab);
                     destination.ActivateTabWindow();
+                    destination.RevealActiveTab(bottom: false);
                 }
 
                 return;
@@ -248,10 +279,14 @@ public sealed partial class MainWindow
                         case (InvestigationPage from, InvestigationPage to):
                             to.CopyContextFrom(from);
                             break;
+                        case (SettingsPage from, SettingsPage to):
+                            to.CopyContextFrom(from);
+                            break;
                     }
 
                     destination.ActivateTabWindow();
-                });
+                    destination.RevealActiveTab(destination.ViewModel.BottomTabs.Contains(replacement));
+                }, placement);
         }
         catch (Exception error)
         {

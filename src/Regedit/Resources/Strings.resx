@@ -7306,6 +7306,38 @@
     <value>Reopen closed tab</value>
     <comment>Restore a previously closed tab. Also used in the keyboard shortcut reference.</comment>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Move to end of main row</value>
+    <comment>Drag preview. The tab will become the last tab in the main tab row.</comment>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Drop anywhere to move this tab</value>
+    <comment>Overlay on the destination window. Any point in the highlighted area accepts the tab.</comment>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Keep current position</value>
+    <comment>Drag preview. The tab is already in this position in the row.</comment>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Move after {0}</value>
+    <comment>Drag preview when reordering bottom panel tabs. The dragged tab will go immediately after the tab titled {0}, for example Watches.</comment>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Move before {0}</value>
+    <comment>Drag preview on a tab strip. The dragged tab will go immediately before the tab titled {0}, for example Settings.</comment>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Move to bottom panel</value>
+    <comment>Drag preview when the tab will move into the bottom panel of the window under the pointer. The tab may come from another window.</comment>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Move to new window</value>
+    <comment>Drag preview when releasing here will give the tab its own window.</comment>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Replace Settings in this window</value>
+    <comment>Drag preview. The incoming Settings tab replaces the destination window’s Settings tab.</comment>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>The configured pwsh.exe could not be found. Update the path in Terminal settings.</value>
     <comment>PowerShell 7 executable validation. Keep pwsh.exe as the literal file name where shown.</comment>

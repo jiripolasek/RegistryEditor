@@ -5823,6 +5823,30 @@
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>重新打开已关闭的选项卡</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>移至主选项卡栏末尾</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>拖放到此区域的任意位置即可移动此选项卡</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>保留当前位置</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>移到“{0}”之后</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>移到“{0}”之前</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>移至底部面板</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>移至新窗口</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>替换此窗口中的“设置”选项卡</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>找不到配置的 pwsh.exe。请在终端设置中更新路径。</value>
   </data>

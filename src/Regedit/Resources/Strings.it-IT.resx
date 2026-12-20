@@ -5823,6 +5823,30 @@ La lettura del ramo richiede tempo. Sospendi le altre scritture durante l’acqu
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Riapri scheda chiusa</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Sposta alla fine della riga principale</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Rilascia la scheda in un punto qualsiasi per spostarla</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Mantieni la posizione attuale</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Sposta dopo «{0}»</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Sposta prima di «{0}»</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Sposta nel pannello inferiore</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Sposta in una nuova finestra</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Sostituisci la scheda Impostazioni in questa finestra</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Impossibile trovare pwsh.exe nel percorso configurato. Aggiorna il percorso nelle impostazioni del terminale.</value>
   </data>

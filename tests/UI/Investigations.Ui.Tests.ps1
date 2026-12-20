@@ -8596,6 +8596,87 @@ try {
         }
     }
 
+    function Get-SettingsScroll([string] $Id = 'SettingsScroll') {
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$mainWindow)
+        $viewer = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id))
+        $viewer.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+    }
+
+    Test-Ui 'Moving Settings preserves section scroll and filtered search when replacing a tab' {
+        $source = $mainWindow
+        $other = 0
+        try {
+            Browser
+            Open-Menu 'Settings'
+            Select-SettingsSection 'Toolbar'
+            Wait-Ui { param($items) $items.automationId -contains 'AddressTextSwitch' }
+            (Get-SettingsScroll).SetScrollPercent(-1, 50)
+            Wait-Ui { param($items) [Math]::Abs((Get-SettingsScroll).Current.VerticalScrollPercent - 50) -lt 2 }
+            Move-Tab (Pick 'TabItem' 'Settings').selector
+            $other = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $other
+            Wait-Ui { param($items) $items.automationId -contains 'ToolbarFavoritesOption' -and
+                [Math]::Abs((Get-SettingsScroll).Current.VerticalScrollPercent - 50) -lt 2 }
+
+            Use-TestEditorWindow $source
+            Open-Menu 'Settings'
+            Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeading' }
+            Use-TestEditorWindow $other
+            Set-TestWindowForeground
+            Select-SettingsScope 'Modified settings'
+            Ui @('set-value', 'SettingsSearchBox', 'app theme') | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'No matching settings' -or $items.automationId -contains 'SettingsResultAppThemeRestore' }
+            Move-Tab (Pick 'TabItem' 'Settings').selector 'Settings (Window 1)'
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.name -contains 'Search scope: Modified settings' -and
+                ($items | Where-Object automationId -eq 'SettingsSearchBox').value -eq 'app theme' -and
+                @(Get-TestEditorWindows).Count -eq 1 }
+            $other = 0
+            $null = Pick 'TabItem' 'Settings' -All
+            Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ToolbarFavoritesOption' -and
+                [Math]::Abs((Get-SettingsScroll).Current.VerticalScrollPercent - 50) -lt 2 }
+            Browser
+        } finally {
+            Use-TestEditorWindow $source
+            if ($other) { [UxTestWindow]::CloseWindow($other) }
+        }
+    }
+
+    Test-Ui 'Moving Settings keeps scrolled search results and Back to results' {
+        $source = $mainWindow
+        $other = 0
+        try {
+            Browser
+            Open-Menu 'Settings'
+            Ui @('set-value', 'SettingsSearchBox', 'show') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultsScroll' }
+            (Get-SettingsScroll 'SettingsResultsScroll').SetScrollPercent(-1, 50)
+            Wait-Ui { param($items) [Math]::Abs((Get-SettingsScroll 'SettingsResultsScroll').Current.VerticalScrollPercent - 50) -lt 3 }
+            Move-Tab (Pick 'TabItem' 'Settings').selector
+            $other = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $other
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultsScroll' -and
+                [Math]::Abs((Get-SettingsScroll 'SettingsResultsScroll').Current.VerticalScrollPercent - 50) -lt 3 }
+            Ui @('set-value', 'SettingsSearchBox', 'web search url') | Out-Null
+            Ui @('send-keys', 'enter', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'WebSearchUrlBox' }
+            Move-Tab (Pick 'TabItem' 'Settings').selector "$fixtureName (Window 1)"
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -contains 'WebSearchUrlBox' -and
+                $items.automationId -contains 'ResultsBackButton' -and @(Get-TestEditorWindows).Count -eq 1 }
+            $other = 0
+            Ui @('invoke', 'ResultsBackButton', '--action', 'invoke') | Out-Null
+            Ui @('wait-for', 'SettingsSearchBox', '--value', 'web search url', '-t', '5000') | Out-Null
+            Browser
+        } finally {
+            Use-TestEditorWindow $source
+            if ($other) { [UxTestWindow]::CloseWindow($other) }
+        }
+    }
+
     Test-Ui 'Moving Favorites reuses the destination tab and keeps the incoming view' {
         $source = $mainWindow
         $childAddress = "$address\Child"
@@ -8790,6 +8871,298 @@ try {
         Go-ToKey $address
     }
 
+    function Save-TabDragPreview([long] $Window, [string] $File) {
+        # Capture the composited window so the separate drag popup is included.
+        Add-Type -AssemblyName System.Drawing
+        $bounds = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$Window).Current.BoundingRectangle
+        $bitmap = [Drawing.Bitmap]::new([int]$bounds.Width, [int]$bounds.Height)
+        try {
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            try { $graphics.CopyFromScreen([int]$bounds.X, [int]$bounds.Y, 0, 0, $bitmap.Size) }
+            finally { $graphics.Dispose() }
+            $bitmap.Save((Join-Path $ArtifactDirectory $File), [Drawing.Imaging.ImageFormat]::Png)
+        } finally { $bitmap.Dispose() }
+    }
+
+    function Invoke-ToolTabDrag([string] $Name, [long] $Destination, [string] $Before, [switch] $Cancel, [string] $Over, [string] $ExpectedAction) {
+        Set-TestWindowForeground
+        $tab = Pick 'TabItem' $Name
+        $x = [int]($tab.x + $tab.width / 3)
+        $y = [int]($tab.y + $tab.height / 2)
+        $insertionX = $null
+        if ($Over) {
+            $target = @(Read-Ui -Window $Destination | Where-Object automationId -eq $Over)[0]
+            if (-not $target) { throw "Missing drop surface '$Over'." }
+            $toX = [int]($target.x + $target.width / 2)
+            $toY = [int]($target.y + $target.height / 2)
+        } elseif ($Before) {
+            $target = Pick 'TabItem' $Before -Window $Destination
+            $insertionX = [int]$target.x
+            $toX = [int]($target.x + $target.width / 4)
+            $toY = [int]($target.y + $target.height / 2)
+        } else {
+            $toX = 260
+            $toY = 180
+        }
+        $checkTarget = {
+            if ($Over) {
+                Wait-Ui { param($items) $items.automationId -contains 'TabContentDropHint' } -Window $Destination
+                if ($Cancel) { Save-TabDragPreview $Destination 'tab-content-drop.png' }
+            } elseif ((Read-Ui -Window $Destination).automationId -contains 'TabContentDropHint') {
+                throw 'A tab row or a tear-out showed the window content drop hint.'
+            }
+            if ($Cancel -and $Before) { Save-TabDragPreview $Destination 'tab-row-drop.png' }
+            if ($ExpectedAction -eq 'Move to bottom panel') { Save-TabDragPreview $Destination 'bottom-tab-drop.png' }
+            if ($ExpectedAction) {
+                $popup = Read-ContextMenu $ExpectedAction -Types @('Text')
+                if (($popup.Items | Where-Object automationId -eq 'TabDragPreviewAction').name -ne $ExpectedAction) {
+                    throw "Expected drag preview '$ExpectedAction'."
+                }
+            }
+        }
+        [UxTestWindow]::DragAt($x, $y, $toX, $toY, $Destination, [bool]$Cancel, $true, $null, $checkTarget, $insertionX)
+        if ($Over) {
+            Wait-Ui { param($items) $items.automationId -notcontains 'TabContentDropHint' } -Window $Destination
+        }
+    }
+
+    function Split-ToolTab([string] $Name) {
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 40, 80, 800, 630, 0x14)) { throw 'Could not position source.' }
+        Invoke-ToolTabDrag $Name $mainWindow -ExpectedAction 'Move to new window'
+        $other = Wait-TestEditorWindow @($mainWindow)
+        [UxTestWindow]::AssertWindowAtDropPoint($other, 260, 180)
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 40, 80, 620, 630, 0x14) -or
+            -not [UxTestWindow]::SetWindowPos($other, 0, 680, 80, 630, 630, 0x14)) { throw 'Could not arrange the editor windows.' }
+        $other
+    }
+
+    Test-Ui 'Dropping tabs over another window content appends to its main row' {
+        $source = $mainWindow
+        try {
+            Browser
+            Open-Menu 'Settings'
+            Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeading' }
+            $other = Split-ToolTab 'Settings'
+            Open-Menu 'New tab'
+            Go-ToKey "$address\Child"
+            Invoke-ToolTabDrag 'Child' $other -Over 'SettingsSearchBox' -Cancel -ExpectedAction 'Move to end of main row'
+            $null = Pick 'TabItem' 'Child'
+            Ui @('wait-for', 'SettingsSearchBox', '--value', 'favorites', '-t', '5000') -Window $other | Out-Null
+            Invoke-ToolTabDrag 'Child' $other -Over 'SettingsSearchBox'
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq 'Settings,Child' -and
+                $items.automationId -contains 'EntriesList' } -Window $other -All
+            Use-TestEditorWindow $other
+            Invoke-ToolTabDrag 'Settings' $source -Over 'EntriesList'
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq 'Child' } -All
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Settings" -and
+                $items.automationId -contains 'SettingsResultFavoritesHeading' } -All
+            if (@(Get-TestEditorWindows).Count -ne 2) { throw 'A content drop opened an extra window.' }
+            Close-MiddleTab (Pick 'TabItem' 'Settings')
+        } finally {
+            Use-TestEditorWindow $source
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Dragging Settings cancels with Escape and replaces the destination tab at the drop index' {
+        $source = $mainWindow
+        try {
+            Browser
+            Open-Menu 'Settings'
+            Ui @('set-value', 'SettingsSearchBox', 'favorites') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeading' }
+            $other = Split-ToolTab 'Settings'
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeading' } -Window $other
+            Open-Menu 'Settings'
+            Ui @('set-value', 'SettingsSearchBox', 'app theme') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultAppThemeEditor' }
+            Use-TestEditorWindow $other
+            Invoke-ToolTabDrag 'Settings' $source 'Settings' -Cancel -ExpectedAction 'Replace Settings in this window'
+            $null = Pick 'TabItem' 'Settings'
+            Ui @('wait-for', 'SettingsSearchBox', '--value', 'favorites', '-t', '5000') | Out-Null
+            Ui @('wait-for', 'SettingsSearchBox', '--value', 'app theme', '-t', '5000') -Window $source | Out-Null
+            Invoke-ToolTabDrag 'Settings' $source $fixtureName
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsResultFavoritesHeading' -and
+                (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "Settings,$fixtureName" -and
+                @(Get-TestEditorWindows).Count -eq 1 } -All
+            Close-MiddleTab (Pick 'TabItem' 'Settings')
+        } finally {
+            Use-TestEditorWindow $source
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Dragging Favorites and Change journal preserves filters across main and bottom rows' {
+        $source = $mainWindow
+        try {
+            Browser
+            Open-Menu 'Favorites' -Group 'Tools' -MainTab
+            Fill 'Search tool items' 'Favorite drag'
+            $other = Split-ToolTab 'Favorites'
+            if ((Pick 'Edit' 'Search tool items' -Window $other).value -ne 'Favorite drag') { throw 'Lost Favorites search.' }
+            Open-Menu 'Change journal' -Group 'Tools'
+            Fill 'Search tool items' 'Journal drag'
+            Invoke-ToolTabDrag 'Change journal' $other 'Favorites' -ExpectedAction 'Move before Favorites'
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq 'Change journal,Favorites' } -Window $other
+            if ((Pick 'Edit' 'Search tool items' -Window $other).value -ne 'Journal drag') { throw 'Lost journal search.' }
+            Open-Menu 'Watches' -Group 'Tools'
+            Use-TestEditorWindow $other
+            Invoke-ToolTabDrag 'Change journal' $source 'Watches' -ExpectedAction 'Move to bottom panel'
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and
+                (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Change journal,Watches" } -All
+            if ((Pick 'Edit' 'Search tool items').value -ne 'Journal drag') { throw 'Lost docked journal search.' }
+            Close-MiddleTab (Pick 'TabItem' 'Change journal')
+            Close-MiddleTab (Pick 'TabItem' 'Watches')
+            Use-TestEditorWindow $other
+            Invoke-ToolTabDrag 'Favorites' $source $fixtureName
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "Favorites,$fixtureName" -and
+                @(Get-TestEditorWindows).Count -eq 1 } -All
+            if ((Pick 'Edit' 'Search tool items').value -ne 'Favorite drag') { throw 'Lost Favorites search on return.' }
+            Close-MiddleTab (Pick 'TabItem' 'Favorites')
+        } finally {
+            Use-TestEditorWindow $source
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Dragging Notes, Watches, Saved searches, Workspaces and Registry Usage between windows' {
+        $source = $mainWindow
+        try {
+            Browser
+            Open-Menu 'New tab'
+            Go-ToKey "$address\Child"
+            $other = Split-ToolTab 'Child'
+            foreach ($name in 'Notes', 'Watches', 'Saved searches', 'Workspaces', 'Registry Usage') {
+                Use-TestEditorWindow $source
+                Browser
+                Open-Menu $name -Group 'Tools' -MainTab:($name -eq 'Notes')
+                Wait-Ui { param($items) ($items | Where-Object type -eq 'TabItem').name -contains $name }
+                Invoke-ToolTabDrag $name $other 'Child'
+                Wait-Ui { param($items) ($items | Where-Object type -eq 'TabItem').name -notcontains $name } -All
+                Use-TestEditorWindow $other
+                Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$name,Child" } -All
+                Close-MiddleTab (Pick 'TabItem' $name)
+            }
+        } finally {
+            Use-TestEditorWindow $source
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    function Assert-TabSelection([string] $Active, [string] $Inactive) {
+        $headers = @(Read-Ui -All | Where-Object { $_.type -eq 'TabItem' -and $_.name -in $Active, $Inactive })
+        if ($headers.Count -ne 2) { throw "Expected tabs '$Active' and '$Inactive'." }
+        foreach ($header in $headers) {
+            if ($header.name -eq $Active -and ($header.isOffscreen -or $header.width -lt 100)) {
+                throw "Reordering scrolled the active '$Active' tab out of view."
+            }
+            $state = Ui @('get-property', $header.selector, '--property', 'IsSelected', '--json') | ConvertFrom-Json
+            if (($state.properties.IsSelected -eq 'True') -ne ($header.name -eq $Active)) {
+                throw "Expected '$Active' to remain selected after reordering. '$($header.name)' IsSelected = $($state.properties.IsSelected)."
+            }
+        }
+    }
+
+    Test-Ui 'Tab drag scrolls both edges of an overflowing row while the pointer rests' {
+        Browser
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 40, 80, 620, 630, 0x14)) { throw 'Could not narrow the tab row.' }
+        Open-Menu 'Settings'
+        foreach ($left in $true, $false) {
+            $tab = Pick 'TabItem' 'Settings'
+            $clipped = Pick 'TabItem' $fixtureName
+            if ($clipped.width -ge 180) { throw 'The target header must start partially hidden.' }
+            $x = [int]($tab.x + $tab.width / 3)
+            $y = [int]($tab.y + $tab.height / 2)
+            $edge = if ($left) { $clipped.x + 5 } else { $clipped.x + $clipped.width - 5 }
+            $direction = if ($left) { 'left' } else { 'right' }
+            $checkScroll = {
+                Wait-Ui {
+                    param($items)
+                    ($items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $fixtureName }).width -gt 220
+                }
+                Save-TabDragPreview $mainWindow "tab-scroll-$direction.png"
+            }
+            [UxTestWindow]::DragAt($x, $y, [int]$edge, $y, $mainWindow, $false, $true, $null, $checkScroll)
+            $expected = if ($left) { "Settings,$fixtureName" } else { "$fixtureName,Settings" }
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq $expected } -All
+            Assert-TabSelection 'Settings' $fixtureName
+        }
+        Close-MiddleTab (Pick 'TabItem' 'Settings')
+    }
+
+    Test-Ui 'Tab drag scrolls the bottom row in another window before docking' {
+        $destination = $mainWindow
+        try {
+            Browser
+            Open-Menu 'Change journal' -Group 'Tools'
+            $source = Split-ToolTab 'Change journal'
+            Open-Menu 'Change journal' -Group 'Tools'
+            Open-Menu 'Watches' -Group 'Tools'
+            $clipped = Pick 'TabItem' 'Change journal'
+            $edge = [int]($clipped.x + $clipped.width - 5)
+            $rowY = [int]($clipped.y + $clipped.height / 2)
+            Use-TestEditorWindow $source
+            Set-TestWindowForeground
+            $tab = Pick 'TabItem' 'Change journal'
+            $checkScroll = {
+                Wait-Ui {
+                    param($items)
+                    $visible = @($items | Where-Object type -eq 'TabItem')
+                    $visible.name -contains 'Watches' -and $visible.name -notcontains 'Change journal'
+                } -Window $destination
+                Save-TabDragPreview $destination 'bottom-tab-scroll.png'
+            }
+            [UxTestWindow]::DragAt([int]($tab.x + $tab.width / 3), [int]($tab.y + $tab.height / 2),
+                $edge, $rowY, $destination, $false, $true, $null, $checkScroll)
+            Use-TestEditorWindow $destination
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Watches,Change journal" -and
+                @(Get-TestEditorWindows).Count -eq 1 } -All
+            if (-not [UxTestWindow]::SetWindowPos($destination, 0, 40, 80, 980, 650, 0x14)) { throw 'Could not show both bottom headers.' }
+            Assert-TabSelection 'Change journal' 'Watches'
+            Close-MiddleTab (Pick 'TabItem' 'Change journal')
+            Close-MiddleTab (Pick 'TabItem' 'Watches')
+        } finally {
+            Use-TestEditorWindow $destination
+            Get-TestEditorWindows | Where-Object hwnd -ne $destination | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Unhandled tab drops over a non-editor window tear off unless canceled' {
+        $source = $mainWindow
+        Add-Type -AssemblyName System.Windows.Forms
+        $other = [System.Windows.Forms.Form]::new()
+        try {
+            Browser
+            if (-not [UxTestWindow]::SetWindowPos($source, 0, 40, 80, 800, 630, 0x14)) { throw 'Could not position source.' }
+            Open-Menu 'Settings'
+            $other.StartPosition = 'Manual'
+            $other.SetBounds(860, 80, 380, 360)
+            $other.Show()
+            [System.Windows.Forms.Application]::DoEvents()
+            Set-TestWindowForeground
+            $tab = Pick 'TabItem' 'Settings'
+            $x = [int]($tab.x + $tab.width / 3)
+            $y = [int]($tab.y + $tab.height / 2)
+            $checkPreview = { $null = Read-ContextMenu 'Move to new window' -Types @('Text') }
+            [UxTestWindow]::DragAt($x, $y, 920, 180, $other.Handle, $true, $true, $null, $checkPreview)
+            if (@(Get-TestEditorWindows).Count -ne 1) { throw 'Escape unexpectedly tore off the tab.' }
+            $null = Pick 'TabItem' 'Settings'
+            [UxTestWindow]::DragAt($x, $y, 920, 180, $other.Handle, $false, $true)
+            $detached = Wait-TestEditorWindow @($source)
+            [UxTestWindow]::AssertWindowAtDropPoint($detached, 920, 180)
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsSearchBox' } -Window $detached
+            Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq $fixtureName } -All
+        } finally {
+            $other.Dispose()
+            Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
     Test-Ui 'Dragging the only registry tab moves the existing window' {
         $original = $mainWindow
         if (-not [UxTestWindow]::SetWindowPos($original, 0, 40, 80, 620, 540, 0x14)) {
@@ -8820,6 +9193,35 @@ try {
         }
     }
 
+    Test-Ui 'Reordering tabs keeps the active page selected on the main and bottom rows' {
+        Browser
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 40, 80, 620, 630, 0x14)) { throw 'Could not size the window for tab overflow.' }
+        Open-Menu 'Settings'
+        Invoke-ToolTabDrag 'Settings' $mainWindow $fixtureName
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsSearchBox' -and
+            (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "Settings,$fixtureName" }
+        Assert-TabSelection 'Settings' $fixtureName
+        Save-TabDragPreview $mainWindow 'settings-reordered.png'
+        Invoke-ToolTabDrag $fixtureName $mainWindow 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsSearchBox' -and
+            (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Settings" }
+        Assert-TabSelection 'Settings' $fixtureName
+        Save-TabDragPreview $mainWindow 'background-reordered.png'
+        Close-MiddleTab (Pick 'TabItem' 'Settings')
+
+        # Leave space for both bottom headers next to the panel toolbar.
+        if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 40, 80, 980, 650, 0x14)) { throw 'Could not show both bottom headers.' }
+        Open-Menu 'Change journal' -Group 'Tools'
+        Open-Menu 'Watches' -Group 'Tools'
+        Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Change journal,Watches" }
+        Invoke-ToolTabDrag 'Watches' $mainWindow 'Change journal'
+        Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "$fixtureName,Watches,Change journal" }
+        Assert-TabSelection 'Watches' 'Change journal'
+        Save-TabDragPreview $mainWindow 'watches-reordered.png'
+        Close-MiddleTab (Pick 'TabItem' 'Watches')
+        Close-MiddleTab (Pick 'TabItem' 'Change journal')
+    }
+
     Test-Ui 'Dragging a registry tab over the source content tears it out and allows dropping it back on the title bar' {
         $original = $mainWindow
         try {
@@ -8834,8 +9236,10 @@ try {
             $fromX = [int]($tab.x + $tab.width / 3)
             $fromY = [int]($tab.y + $tab.height / 2)
             [UxTestWindow]::ActivateAt($fromX, $fromY)
-            [UxTestWindow]::DragAt($fromX, $fromY, [int]($first.x + $first.width / 4), $fromY, $original, $false)
+            [UxTestWindow]::DragAt($fromX, $fromY, [int]($first.x + $first.width / 4), $fromY, $original, $false, $true, $null, $null, [int]$first.x)
             Wait-Ui { param($items) (@(($items | Where-Object type -eq 'TabItem').name) -join ',') -ceq "Computer,$fixtureName" }
+            Save-TabDragPreview $original 'after-reorder.png'
+            Assert-TabSelection 'Computer' $fixtureName
 
             $tab = Pick 'TabItem' 'Computer'
             $fromX = [int]($tab.x + $tab.width / 3)
@@ -8852,6 +9256,7 @@ try {
             }
 
             $drop = Get-TestActivationPoint
+            $last = Pick 'TabItem' $fixtureName
             Use-TestEditorWindow $detached
             Wait-Ui { param($items) $items.name -like 'HKEY_CURRENT_USER, Hive,*' }
             $tab = Pick 'TabItem' 'Computer'
@@ -8860,7 +9265,9 @@ try {
             $fromX = [int](($tab.x + $label.x) / 2)
             $fromY = [int]($label.y + $label.height / 2)
             [UxTestWindow]::ActivateAt($fromX, $fromY)
-            [UxTestWindow]::DragAt($fromX, $fromY, $drop.X, $drop.Y, $original, $true, $true)
+            $atEnd = { Save-TabDragPreview $original 'tab-end-drop.png' }
+            $rowY = [int]($last.y + $last.height / 2)
+            [UxTestWindow]::DragAt($fromX, $fromY, $drop.X, $rowY, $original, $true, $true, $null, $atEnd, [int]($last.x + $last.width))
             $null = Pick 'TabItem' 'Computer' -Window $detached
             if ((Read-Ui -Window $original -All | Where-Object type -eq 'TabItem').name -contains 'Computer') {
                 throw 'Escape did not keep the tab in the source window.'

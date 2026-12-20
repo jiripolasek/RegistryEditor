@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using CommunityToolkit.WinUI.Controls;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Settings;
 using Microsoft.UI.Xaml;
@@ -18,6 +19,50 @@ public sealed partial class SettingsPage
     private (string Query, bool Modified, double Offset)? _previousSearch;
     private int _navigationVersion;
     private (Control Target, RoutedEventHandler Loaded)? _pendingFocus;
+
+    internal void CopyContextFrom(SettingsPage source)
+    {
+        this._previousSearch = source._previousSearch;
+
+        var current = this._sections.First(section => section.Target == source._currentSection?.Target);
+        this.SelectSection(current);
+        foreach (var (section, original) in this._sections.Zip(source._sections))
+        {
+            section.Offset = original.Offset;
+        }
+
+        foreach (var (expander, original) in this.Expanders().Zip(source.Expanders()))
+        {
+            expander.IsExpanded = original.IsExpanded;
+        }
+
+        var shortcuts = source.ShortcutsScroll.Visibility == Visibility.Visible;
+        this.ShowSettingsPage(shortcuts);
+        if (shortcuts)
+        {
+            this.FocusWhenReady(this.PageBackButton, this.ShortcutsScroll, source.ShortcutsScroll.VerticalOffset);
+            return;
+        }
+
+        this.SetSearchScope(source.ModifiedOnly);
+        this.SettingsSearchBox.Text = source.SettingsSearchBox.Text;
+        this.RefreshSearch();
+        current.Offset = source.SearchResults.Visibility == Visibility.Visible
+            ? source._currentSection!.Offset
+            : source.SettingsScroll.VerticalOffset;
+        if (this.SearchResults.Visibility == Visibility.Visible)
+        {
+            this.FocusWhenReady(this.SettingsSearchBox, this.ResultScroll, source.IsCurrentSearch ? source.ResultScroll.VerticalOffset : 0);
+        }
+        else
+        {
+            this.FocusWhenReady(this.SettingsSearchBox, this.SettingsScroll, current.Offset);
+        }
+    }
+
+    private IEnumerable<SettingsExpander> Expanders() =>
+        this._sections.SelectMany(section => section.Items).Select(item => item.Expander).OfType<SettingsExpander>().Distinct()
+            .Concat(this.ShortcutGroups.Children.OfType<SettingsExpander>());
 
     internal void NavigateTo(SettingsTarget target, bool fromSearch = false)
     {

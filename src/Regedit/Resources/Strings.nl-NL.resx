@@ -5823,6 +5823,30 @@ Het lezen van de vertakking kost tijd. Onderbreek andere schrijfbewerkingen tijd
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Gesloten tabblad opnieuw openen</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Naar het einde van de hoofdtabbalk verplaatsen</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Laat dit tabblad hier ergens los om het te verplaatsen</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Huidige positie behouden</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Na ‘{0}’ plaatsen</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Vóór ‘{0}’ plaatsen</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Naar onderste deelvenster verplaatsen</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Naar nieuw venster verplaatsen</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Het tabblad Instellingen in dit venster vervangen</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Kan pwsh.exe niet vinden op het ingestelde pad. Werk het pad bij in de terminalinstellingen.</value>
   </data>

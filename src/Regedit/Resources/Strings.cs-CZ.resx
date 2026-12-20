@@ -5823,6 +5823,30 @@ Při pořizování snímku se větev čte postupně. Pro spolehlivé porovnání
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Znovu otevřít zavřenou kartu</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Přesunout na konec hlavní řady karet</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Přetažením kamkoli sem kartu přesunete</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Ponechat na současné pozici</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Přesunout za kartu „{0}“</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Přesunout před kartu „{0}“</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Přesunout na dolní panel</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Přesunout do nového okna</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Nahradit kartu Nastavení v tomto okně</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Soubor pwsh.exe se v zadaném umístění nepodařilo najít. Aktualizujte cestu v nastavení terminálu.</value>
   </data>

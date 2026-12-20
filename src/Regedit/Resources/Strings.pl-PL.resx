@@ -5823,6 +5823,30 @@ Odczyt gałęzi podczas tworzenia migawki trwa pewien czas. Aby uzyskać miaroda
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Otwórz ponownie zamkniętą kartę</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Przenieś na koniec głównego paska kart</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Upuść kartę w dowolnym miejscu, aby ją przenieść</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Zachowaj bieżącą pozycję</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Przenieś za kartę „{0}”</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Przenieś przed kartę „{0}”</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Przenieś do dolnego panelu</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Przenieś do nowego okna</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Zastąp kartę Ustawienia w tym oknie</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Nie znaleziono pliku pwsh.exe w skonfigurowanej lokalizacji. Zaktualizuj ścieżkę w ustawieniach terminala.</value>
   </data>

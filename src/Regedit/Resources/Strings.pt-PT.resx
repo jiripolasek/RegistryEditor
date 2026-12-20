@@ -5823,6 +5823,30 @@ A leitura da ramificação leva algum tempo. Suspenda as restantes escritas dura
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Reabrir separador fechado</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Mover para o fim da linha principal de separadores</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Largue o separador em qualquer ponto para o mover</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Manter a posição atual</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Mover após o separador «{0}»</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Mover antes do separador «{0}»</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>Mover para o painel inferior</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>Mover para uma nova janela</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Substituir o separador Definições desta janela</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Não foi possível encontrar pwsh.exe no caminho configurado. Atualize o caminho nas definições do terminal.</value>
   </data>

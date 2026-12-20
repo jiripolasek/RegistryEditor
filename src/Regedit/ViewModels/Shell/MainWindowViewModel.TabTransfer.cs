@@ -9,6 +9,8 @@ using JPSoftworks.Regedit.ViewModels.Tools;
 
 namespace JPSoftworks.Regedit.ViewModels.Shell;
 
+internal readonly record struct TabPlacement(int Index, bool Bottom = false);
+
 internal sealed partial class MainWindowViewModel
 {
     internal bool CanReceiveTab => !this.IsClosing && !this.CanCloseWindow && !this.IsDialogOpen;
@@ -94,7 +96,7 @@ internal sealed partial class MainWindowViewModel
 
     internal static bool IsMovableToolTab(WindowTab tab) =>
         tab is ToolTab { Tool: ToolKind.Notes or ToolKind.Journal or ToolKind.Watches } or SavedSearchesViewModel or WorkspacesViewModel
-            or RegistryUsageTab;
+            or RegistryUsageTab or SettingsTab;
 
     internal bool CanMoveToolTab(WindowTab tab) =>
         IsMovableToolTab(tab)
@@ -108,21 +110,68 @@ internal sealed partial class MainWindowViewModel
         ToolTab tool => this.Tabs.Concat(this.BottomTabs).OfType<ToolTab>().FirstOrDefault(candidate => candidate.Tool == tool.Tool),
         SavedSearchesViewModel => this.Tabs.OfType<SavedSearchesViewModel>().FirstOrDefault(),
         WorkspacesViewModel => this.Tabs.OfType<WorkspacesViewModel>().FirstOrDefault(),
+        SettingsTab => this.Tabs.OfType<SettingsTab>().FirstOrDefault(),
         _ => null
     };
 
-    internal bool TryMoveToolTabTo(WindowTab tab, MainWindowViewModel destination, Action<WindowTab> prepare)
+    internal static bool CanDockToolTab(WindowTab tab) => tab is ToolTab { Tool: ToolKind.Journal or ToolKind.Watches };
+
+    internal void PlaceTab(WindowTab tab, TabPlacement placement)
+    {
+        var tabs = placement.Bottom ? this.BottomTabs : this.Tabs;
+        var from = tabs.IndexOf(tab);
+        // The drop index is a gap in the row before removing the dragged header.
+        var index = from >= 0 && placement.Index > from ? placement.Index - 1 : placement.Index;
+        this.PlaceTabAtIndex(tab, index, placement.Bottom);
+    }
+
+    private void PlaceTabAtIndex(WindowTab tab, int index, bool bottom)
+    {
+        var tabs = bottom ? this.BottomTabs : this.Tabs;
+        if (!tabs.Contains(tab))
+        {
+            if (!this.Tabs.Contains(tab) && !this.BottomTabs.Contains(tab))
+            {
+                tabs.Insert(Math.Clamp(index, 0, tabs.Count), tab);
+                return;
+            }
+
+            if (bottom)
+            {
+                this.DockTab(tab);
+            }
+            else
+            {
+                this.ActiveBottomTab = tab;
+                this.PromoteBottomTab();
+            }
+        }
+
+        var to = Math.Clamp(index, 0, tabs.Count - 1);
+        var from = tabs.IndexOf(tab);
+        if (from != to)
+        {
+            tabs.Move(from, to);
+        }
+    }
+
+    internal bool TryMoveToolTabTo(
+        WindowTab tab,
+        MainWindowViewModel destination,
+        Action<WindowTab> prepare,
+        TabPlacement? placement = null)
     {
         var existing = destination.FindMatchingToolTab(tab);
         if (destination == this
             || !this.CanMoveToolTab(tab)
             || !destination.CanReceiveTab
+            || placement is { Bottom: true } && !CanDockToolTab(tab)
             || existing is not null && !destination.CanMoveToolTab(existing))
         {
             return false;
         }
 
-        WindowTab replacement = existing
+        WindowTab replacement = tab as SettingsTab ?? existing
                                 ?? (tab switch
                                 {
                                     ToolTab tool => new ToolTab(tool.Tool),
@@ -135,6 +184,8 @@ internal sealed partial class MainWindowViewModel
         var destinationContext = destination._contextTab;
         var destinationBottomTab = destination.ActiveBottomTab;
         var destinationBottomOpen = destination.IsBottomPaneOpen;
+        var wasDocked = destination.BottomTabs.Contains(replacement);
+        var originalIndex = (wasDocked ? destination.BottomTabs : destination.Tabs).IndexOf(existing ?? replacement);
         var watches = tab is ToolTab { Tool: ToolKind.Watches } ? this.Watches.ToArray() : [];
         try
         {
@@ -148,6 +199,17 @@ internal sealed partial class MainWindowViewModel
                 destination.AttachWatch(watch);
             }
 
+            // Replace the header in place, keeping the old page alive until the transfer succeeds.
+            if (existing is SettingsTab)
+            {
+                destination.Tabs[originalIndex] = replacement;
+            }
+
+            if (placement is { } move)
+            {
+                destination.PlaceTab(replacement, move);
+            }
+
             destination.SelectTab(replacement);
             prepare(replacement);
             this.RemoveMovedToolTab(tab);
@@ -159,7 +221,22 @@ internal sealed partial class MainWindowViewModel
                 destination.DetachWatch(watch);
             }
 
-            if (existing is null)
+            if (existing is SettingsTab)
+            {
+                var index = destination.Tabs.IndexOf(replacement);
+                if (index >= 0)
+                {
+                    destination.Tabs[index] = existing;
+                    destination.PlaceTabAtIndex(existing, originalIndex, false);
+                }
+
+                destination.CancelTab(replacement);
+            }
+            else if (existing is null && destination.BottomTabs.Contains(replacement))
+            {
+                destination.CloseBottomTab(replacement);
+            }
+            else if (existing is null)
             {
                 var index = destination.Tabs.IndexOf(replacement);
                 if (index >= 0)
@@ -169,12 +246,21 @@ internal sealed partial class MainWindowViewModel
 
                 destination.CancelTab(replacement);
             }
+            else if (placement is not null)
+            {
+                destination.PlaceTabAtIndex(existing, originalIndex, wasDocked);
+            }
 
             destination.ActiveTab = destinationActive;
             destination.SetContextTab(destinationContext);
             destination.ActiveBottomTab = destinationBottomTab;
             destination.IsBottomPaneOpen = destinationBottomOpen;
             throw;
+        }
+
+        if (existing is SettingsTab)
+        {
+            destination.CancelTab(existing);
         }
 
         foreach (var watch in watches)

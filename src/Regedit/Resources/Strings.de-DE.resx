@@ -5823,6 +5823,30 @@ Das Einlesen des Zweigs dauert einige Zeit. Unterbrechen Sie für einen zuverlä
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Geschlossene Registerkarte erneut öffnen</value>
   </data>
+  <data name="TabDrop_Append" xml:space="preserve">
+    <value>Ans Ende der Hauptleiste verschieben</value>
+  </data>
+  <data name="TabDrop_ContentHint" xml:space="preserve">
+    <value>Zum Verschieben die Registerkarte hier an beliebiger Stelle ablegen</value>
+  </data>
+  <data name="TabDrop_KeepPosition" xml:space="preserve">
+    <value>Aktuelle Position beibehalten</value>
+  </data>
+  <data name="TabDrop_MoveAfterFormat" xml:space="preserve">
+    <value>Hinter „{0}“ verschieben</value>
+  </data>
+  <data name="TabDrop_MoveBeforeFormat" xml:space="preserve">
+    <value>Vor „{0}“ verschieben</value>
+  </data>
+  <data name="TabDrop_MoveToBottomPanel" xml:space="preserve">
+    <value>In den unteren Bereich verschieben</value>
+  </data>
+  <data name="TabDrop_NewWindow" xml:space="preserve">
+    <value>In neues Fenster verschieben</value>
+  </data>
+  <data name="TabDrop_ReplaceSettings" xml:space="preserve">
+    <value>Registerkarte „Einstellungen“ in diesem Fenster ersetzen</value>
+  </data>
   <data name="Terminal_ConfiguredExecutableMissing" xml:space="preserve">
     <value>Die konfigurierte pwsh.exe konnte nicht gefunden werden. Aktualisieren Sie den Pfad in den Terminaleinstellungen.</value>
   </data>
