@@ -307,7 +307,7 @@ public sealed partial class AppSettings
             {
                 if (note is null || note.Text is null)
                 {
-                    throw new JsonException(AppStrings.ANoteHasNoText);
+                    throw new JsonException(AppStrings.Preferences_EmptyNote);
                 }
 
                 note.Validate();
@@ -318,7 +318,7 @@ public sealed partial class AppSettings
             {
                 if (workspace is null)
                 {
-                    throw new JsonException(AppStrings.AWorkspaceIsMissing);
+                    throw new JsonException(AppStrings.Preferences_MissingWorkspace);
                 }
 
                 workspace.Validate();
@@ -335,7 +335,7 @@ public sealed partial class AppSettings
             {
                 _loadedContent = content,
                 _failure = new LoadFailure(
-                    string.Format(AppStrings.SettingsReadError, ex.Message), loader, loader?.RecordFailure() ?? 0)
+                    string.Format(AppStrings.Preferences_ReadError, ex.Message), loader, loader?.RecordFailure() ?? 0)
             };
         }
 

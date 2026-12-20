@@ -1,0 +1,883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="JournalArchive_SelectEntry" xml:space="preserve">
+    <value>请在更改日志中选择一个条目。</value>
+  </data>
+  <data name="JournalOperation_ChangePermissions" xml:space="preserve">
+    <value>更改权限</value>
+  </data>
+  <data name="JournalOperation_CopyKey" xml:space="preserve">
+    <value>复制项</value>
+  </data>
+  <data name="JournalOperation_CreateKey" xml:space="preserve">
+    <value>创建项</value>
+  </data>
+  <data name="JournalOperation_CreateValue" xml:space="preserve">
+    <value>创建值</value>
+  </data>
+  <data name="JournalOperation_DeleteKey" xml:space="preserve">
+    <value>删除项</value>
+  </data>
+  <data name="JournalOperation_DeleteValue" xml:space="preserve">
+    <value>删除值</value>
+  </data>
+  <data name="JournalOperation_EditValue" xml:space="preserve">
+    <value>编辑值</value>
+  </data>
+  <data name="JournalOperation_ImportRegistryFile" xml:space="preserve">
+    <value>导入注册表文件</value>
+  </data>
+  <data name="JournalOperation_LoadHive" xml:space="preserve">
+    <value>加载配置单元</value>
+  </data>
+  <data name="JournalOperation_RenameKey" xml:space="preserve">
+    <value>重命名项</value>
+  </data>
+  <data name="JournalOperation_RenameValue" xml:space="preserve">
+    <value>重命名值</value>
+  </data>
+  <data name="JournalOperation_RevertOperation" xml:space="preserve">
+    <value>撤销：{0}</value>
+    <comment>Journal label for an attempt to reverse an earlier edit. {0} identifies the original operation. The recorded status gives the outcome.</comment>
+  </data>
+  <data name="JournalOperation_UnloadHive" xml:space="preserve">
+    <value>卸载配置单元</value>
+  </data>
+  <data name="JournalRevert_AfterStateMismatch" xml:space="preserve">
+    <value>冲突：注册表的当前状态与此次更改后记录的状态不符。未撤销此次更改。</value>
+  </data>
+  <data name="JournalRevert_AlreadyReverted" xml:space="preserve">
+    <value>此更改已撤销。</value>
+  </data>
+  <data name="JournalRevert_BrokenHistory" xml:space="preserve">
+    <value>追溯原始更改时发现更改日志中缺少条目或存在循环引用。请先检查更改日志再继续。</value>
+  </data>
+  <data name="JournalRevert_CannotRestoreRoot" xml:space="preserve">
+    <value>无法还原根配置单元。</value>
+  </data>
+  <data name="JournalRevert_ExternalConflict" xml:space="preserve">
+    <value>更改日志的后续条目中记录了此计算机上的外部操作。</value>
+  </data>
+  <data name="JournalRevert_ExternalOperation" xml:space="preserve">
+    <value>此 Windows 外部操作已记录为活动。由于缺少操作前的数据，无法自动撤销此操作。</value>
+  </data>
+  <data name="JournalRevert_IncompleteOperation" xml:space="preserve">
+    <value>如果未记录操作的最终状态，或记录了错误，则需要手动检查该操作。</value>
+  </data>
+  <data name="JournalRevert_LaterEditConflict" xml:space="preserve">
+    <value>{0}后续操作“{1}”（{2:G}）的目标为 {3}。请先撤销或检查此操作。</value>
+    <comment>Conflict blocking rollback. {0} is a complete reason sentence. {1} is the later operation, {2:G} its local date and time, and {3} its target.</comment>
+  </data>
+  <data name="JournalRevert_MissingEdit" xml:space="preserve">
+    <value>更改日志中没有此更改的记录。请先检查历史记录再继续。</value>
+  </data>
+  <data name="JournalRevert_PossibleRemoteConflict" xml:space="preserve">
+    <value>更改日志中的后续记录可能涉及远程计算机上的同一项或值。无法验证其实际对应的项。</value>
+  </data>
+  <data name="JournalRevert_RenameMismatch" xml:space="preserve">
+    <value>此次撤销的范围与原注册表项重命名操作的范围不一致。未进行任何更改。</value>
+  </data>
+  <data name="JournalRevert_RestoredKeyMissing" xml:space="preserve">
+    <value>尝试还原权限时，刚还原的项已不存在。</value>
+  </data>
+  <data name="JournalRevert_SelectDistinctEdits" xml:space="preserve">
+    <value>请至少选择一条更改日志记录，不能重复选择同一条记录。</value>
+  </data>
+  <data name="JournalRevert_TargetConflict" xml:space="preserve">
+    <value>更改日志中的后续记录涉及此项或值。</value>
+  </data>
+  <data name="JournalRevert_UnknownOperation" xml:space="preserve">
+    <value>无法识别此更改日志条目中的操作。请先检查记录的更改再继续。</value>
+  </data>
+  <data name="JournalRevert_UnsafeBranchOperation" xml:space="preserve">
+    <value>无法安全地自动撤销对此分支执行的操作。</value>
+  </data>
+  <data name="JournalStatus_ActivityOnly" xml:space="preserve">
+    <value>已记录活动。无法自动撤销此操作。</value>
+  </data>
+  <data name="JournalStatus_Completed" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="JournalStatus_Failure" xml:space="preserve">
+    <value>更改未能应用或仅部分应用：{0}</value>
+    <comment>Journal status when the operation reported an error. {0} is that error. Some changes may already have taken effect.</comment>
+  </data>
+  <data name="JournalStatus_Incomplete" xml:space="preserve">
+    <value>更改日志条目不完整。请先检查注册表再继续。</value>
+  </data>
+  <data name="JournalStatus_MutationFailed" xml:space="preserve">
+    <value>更改注册表失败：{0} </value>
+    <comment>Optional failure detail before a separate journal error. {0} is the original registry write error. Keep the trailing space.</comment>
+  </data>
+  <data name="JournalStorage_Busy" xml:space="preserve">
+    <value>注册表编辑器中的另一项操作正在使用更改日志。请等待该操作完成后重试。如果日志仍被占用，请关闭注册表编辑器的其他窗口，然后重试。</value>
+  </data>
+  <data name="JournalStorage_CaptureLimit" xml:space="preserve">
+    <value>此次更改需要记录的数据量超出了更改日志的限制。请选择较小的项或减少所选值的数量，然后重试。</value>
+  </data>
+  <data name="JournalStorage_EntryFileLimit" xml:space="preserve">
+    <value>此次更改超出了单个更改日志条目的文件大小限制。请选择较小的项或减少所选值的数量，然后重试。</value>
+  </data>
+  <data name="JournalStorage_FinalWriteFailed" xml:space="preserve">
+    <value>此操作可能已更改注册表，但无法将操作后的状态保存到更改日志。操作前的状态已保留。{0}{1}</value>
+    <comment>Journal write error after a possible registry change. Only the original state was saved. {0} is an optional failure detail with a trailing space and {1} is the journal error. Keep both in that order.</comment>
+  </data>
+  <data name="JournalStorage_SecureDirectoryFailed" xml:space="preserve">
+    <value>无法安全地打开管理员更改日志文件夹。</value>
+  </data>
+  <data name="JournalStorage_Unavailable" xml:space="preserve">
+    <value>无法访问更改日志的存储位置。请检查更改日志文件夹的权限，然后重试。</value>
+  </data>
+  <data name="JournalStorage_UnsafeJournal" xml:space="preserve">
+    <value>管理员更改日志的所有者或权限设置不安全，或日志路径已被重定向。编辑注册表需要安全的更改日志。请使用管理员帐户修复或移动日志。无法改用用户配置文件中的日志。</value>
+  </data>
+  <data name="JournalValidation_DuplicateId" xml:space="preserve">
+    <value>更改日志条目 ID 重复出现。</value>
+  </data>
+  <data name="JournalValidation_EmptyEntry" xml:space="preserve">
+    <value>更改日志条目为空。</value>
+  </data>
+  <data name="JournalValidation_EntryTooLarge" xml:space="preserve">
+    <value>更改日志条目超出大小限制。</value>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarker" xml:space="preserve">
+    <value>无效的更改日志归档标记。</value>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarkerName" xml:space="preserve">
+    <value>无效的更改日志归档标记名称。</value>
+  </data>
+  <data name="JournalValidation_InvalidEntry" xml:space="preserve">
+    <value>更改日志条目无效。</value>
+  </data>
+  <data name="JournalValidation_InvalidKeyRename" xml:space="preserve">
+    <value>更改日志中有关项重命名的记录无效。</value>
+  </data>
+  <data name="JournalValidation_InvalidScope" xml:space="preserve">
+    <value>更改日志条目的范围无效。</value>
+  </data>
+  <data name="JournalValidation_InvalidSecurityDescriptor" xml:space="preserve">
+    <value>更改日志条目中某个注册表项的安全信息无效。</value>
+  </data>
+  <data name="JournalValidation_TargetMismatch" xml:space="preserve">
+    <value>更改前和更改后的记录所涵盖的注册表值列表不一致。</value>
+  </data>
+  <data name="NoteRule_ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0} 字节</value>
+    <comment>Suffix appended to a note rule. {0:N0} is the required data length in bytes and can be one. Keep the leading space and a space after the middle dot.</comment>
+  </data>
+  <data name="NoteRule_InvalidMatch" xml:space="preserve">
+    <value>备注匹配规则必须指定值名称。如果指定长度，字节数不能为负数。</value>
+  </data>
+  <data name="Permission_ChangePermissions" xml:space="preserve">
+    <value>更改权限</value>
+  </data>
+  <data name="Permission_CreateLink" xml:space="preserve">
+    <value>创建链接</value>
+  </data>
+  <data name="Permission_CreateSubkey" xml:space="preserve">
+    <value>创建子项</value>
+  </data>
+  <data name="Permission_Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Permission_EnumerateSubkeys" xml:space="preserve">
+    <value>枚举子项</value>
+  </data>
+  <data name="Permission_FullControl" xml:space="preserve">
+    <value>完全控制</value>
+  </data>
+  <data name="Permission_Notify" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="Permission_QueryValue" xml:space="preserve">
+    <value>查询值</value>
+  </data>
+  <data name="Permission_Read" xml:space="preserve">
+    <value>读取</value>
+  </data>
+  <data name="Permission_ReadPermissions" xml:space="preserve">
+    <value>读取权限</value>
+  </data>
+  <data name="Permission_SetValue" xml:space="preserve">
+    <value>设置值</value>
+  </data>
+  <data name="Permission_TakeOwnership" xml:space="preserve">
+    <value>获取所有权</value>
+  </data>
+  <data name="PermissionEditor_ChangeDetails" xml:space="preserve">
+    <value>Windows 权限对话框中的权限更改（标志 0x{0:X}）。更改日志不保存原访问规则，因此无法自动撤销此更改。</value>
+    <comment>Journal description saved before a permission change is attempted in Windows. The separate status shows the outcome. {0:X} contains hexadecimal security flags. Keep 0x. The journal omits prior access rules, preventing automatic reversal.</comment>
+  </data>
+  <data name="PermissionEditor_KeyMissing" xml:space="preserve">
+    <value>注册表项已不存在。</value>
+  </data>
+  <data name="PermissionScope_SubkeysOnly" xml:space="preserve">
+    <value>仅子项</value>
+  </data>
+  <data name="PermissionScope_ThisKeyAndSubkeys" xml:space="preserve">
+    <value>此项及其子项</value>
+  </data>
+  <data name="PermissionScope_ThisKeyOnly" xml:space="preserve">
+    <value>仅此项</value>
+  </data>
+  <data name="RegistryAnomaly_ControlCharacters" xml:space="preserve">
+    <value>名称包含控制字符。</value>
+  </data>
+  <data name="RegistryAnomaly_LeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>名称开头或结尾有空白字符。</value>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetMissing" xml:space="preserve">
+    <value>注册表符号链接指向不存在的项（{0}）。</value>
+    <comment>Anomaly result for a broken registry symbolic link. {0} is the missing destination key's display path.</comment>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetNotFound" xml:space="preserve">
+    <value>在此注册表视图中找不到符号链接的目标（{0}）。</value>
+    <comment>Anomaly result for a registry symbolic link. {0} is the display path of the destination. It could not be found in this registry view and may exist in a different view.</comment>
+  </data>
+  <data name="RegistryAnomaly_NulInKeyName" xml:space="preserve">
+    <value>项名中嵌有 NUL 字符。</value>
+  </data>
+  <data name="RegistryAnomaly_NulInValueName" xml:space="preserve">
+    <value>值名称中嵌有 NUL 字符。</value>
+  </data>
+  <data name="RegistryAnomaly_NulInValueNameWithFinding" xml:space="preserve">
+    <value>值名称中嵌有 NUL 字符。{0}</value>
+    <comment>Name contains a zero character. {0} gives an additional finding about the same name. Keep NUL.</comment>
+  </data>
+  <data name="RegistryAnomaly_VirtualStoreCopy" xml:space="preserve">
+    <value>{0} 在 VirtualStore 中的副本。</value>
+    <comment>Anomaly result for a virtualized copy. {0} is the original registry path. Keep VirtualStore.</comment>
+  </data>
+  <data name="RegistryAnomaly_WhitespaceAndControlCharacters" xml:space="preserve">
+    <value>名称开头或结尾有空白字符，且包含控制字符。</value>
+  </data>
+  <data name="RegistryExport_InvalidKeyName" xml:space="preserve">
+    <value>项名称包含无法在 .reg 文件中表示的换行符。请改为保存配置单元备份。</value>
+  </data>
+  <data name="RegistryExport_InvalidValueName" xml:space="preserve">
+    <value>值名称包含无法在 .reg 文件中表示的换行符。请改为保存配置单元备份。</value>
+  </data>
+  <data name="RegistryFile_CannotDeleteHive" xml:space="preserve">
+    <value>无法删除根配置单元。</value>
+  </data>
+  <data name="RegistryFile_ChangedExternally" xml:space="preserve">
+    <value>文件已更改或不再可用。要将编辑内容保存在单独的文件中，请选择“另存为”。如果要使用磁盘上的版本，且文件仍然可用，请选择“重新加载”。</value>
+  </data>
+  <data name="RegistryFile_Empty" xml:space="preserve">
+    <value>注册表文件为空。</value>
+  </data>
+  <data name="RegistryFile_ExpectedDword" xml:space="preserve">
+    <value>DWORD 值必须由 1 到 8 位十六进制数字组成。</value>
+  </data>
+  <data name="RegistryFile_ExpectedEquals" xml:space="preserve">
+    <value>值名称后应有等号 (=)。</value>
+  </data>
+  <data name="RegistryFile_ExpectedHexBytes" xml:space="preserve">
+    <value>字节应使用十六进制表示，并用英文逗号 (,) 分隔。</value>
+  </data>
+  <data name="RegistryFile_ExpectedLocalKey" xml:space="preserve">
+    <value>应提供本地注册表项的完整路径。</value>
+  </data>
+  <data name="RegistryFile_ExpectedValueName" xml:space="preserve">
+    <value>应为用双引号括起来的值名称或字符 @。</value>
+  </data>
+  <data name="RegistryFile_InvalidEscape" xml:space="preserve">
+    <value>在字符串中，只能用反斜杠转义双引号和反斜杠。</value>
+  </data>
+  <data name="RegistryFile_InvalidHeader" xml:space="preserve">
+    <value>文件头应为 Windows Registry Editor Version 5.00 或 REGEDIT4。</value>
+    <comment>The first nonblank line that is not a semicolon comment must be a header. Keep Windows Registry Editor Version 5.00 and REGEDIT4 exactly as written.</comment>
+  </data>
+  <data name="RegistryFile_InvalidHexType" xml:space="preserve">
+    <value>十六进制值类型无效。</value>
+  </data>
+  <data name="RegistryFile_InvalidKeySection" xml:space="preserve">
+    <value>注册表项区段无效。</value>
+  </data>
+  <data name="RegistryFile_InvalidValue" xml:space="preserve">
+    <value>应为带引号的字符串、dword:、hex:、hex(type): 或 '-'。</value>
+    <comment>A .reg assignment has an invalid right-hand side. Preserve dword:, hex:, hex(type): and the deletion marker '-'.</comment>
+  </data>
+  <data name="RegistryFile_LineDiagnostic" xml:space="preserve">
+    <value>第 {0} 行：{1}</value>
+    <comment>Error location in a .reg file. {0} is the line number and {1} is the diagnostic.</comment>
+  </data>
+  <data name="RegistryFile_MissingWritableKeySection" xml:space="preserve">
+    <value>值必须位于注册表项区段中，且该区段不能是删除项的指令。</value>
+  </data>
+  <data name="RegistryFile_NulInSource" xml:space="preserve">
+    <value>源文本中包含空字符。</value>
+  </data>
+  <data name="RegistryFile_NulInStringOrName" xml:space="preserve">
+    <value>字符串和名称不能包含空字符。</value>
+  </data>
+  <data name="RegistryFile_PreviewSizeLimit" xml:space="preserve">
+    <value>可以在预览中打开和保存大小不超过 10 MiB 的注册表文件。</value>
+  </data>
+  <data name="RegistryFile_ResolveErrorsBeforeImport" xml:space="preserve">
+    <value>请先修复文件中的错误再导入。</value>
+  </data>
+  <data name="RegistryFile_UnexpectedAfterString" xml:space="preserve">
+    <value>字符串后有意外内容。</value>
+  </data>
+  <data name="RegistryFile_UnfinishedHexContinuation" xml:space="preserve">
+    <value>下一行缺少后续的十六进制字节。</value>
+  </data>
+  <data name="RegistryFile_UnsupportedEncoding" xml:space="preserve">
+    <value>文件包含空字符或使用了不支持的编码。使用 UTF-16 或 UTF-8 时都需要添加字节顺序标记。也可以使用 Windows ANSI 编码。</value>
+  </data>
+  <data name="RegistryFile_UnterminatedString" xml:space="preserve">
+    <value>字符串缺少右引号。</value>
+  </data>
+  <data name="RegistryFileOperation_DeleteValue" xml:space="preserve">
+    <value>删除值</value>
+  </data>
+  <data name="RegistryFileOperation_SetValue" xml:space="preserve">
+    <value>设置值</value>
+  </data>
+  <data name="RegistryFileRestart_Explorer" xml:space="preserve">
+    <value>重启 Windows 资源管理器</value>
+  </data>
+  <data name="RegistryFileRestart_SignOut" xml:space="preserve">
+    <value>注销</value>
+  </data>
+  <data name="RegistryFileRestart_Windows" xml:space="preserve">
+    <value>重启 Windows</value>
+  </data>
+  <data name="RegistryHive_OpenFailed" xml:space="preserve">
+    <value>无法打开注册表配置单元进行读取。</value>
+  </data>
+  <data name="RegistryHive_ReadFailed" xml:space="preserve">
+    <value>无法读取注册表配置单元。</value>
+  </data>
+  <data name="RegistryKey_CannotCopyIntoSelf" xml:space="preserve">
+    <value>不能将注册表项复制到其自身或其任何子项中。</value>
+  </data>
+  <data name="RegistryKey_CannotRenameRoot" xml:space="preserve">
+    <value>无法重命名根配置单元。</value>
+  </data>
+  <data name="RegistryKey_CopyLocationMismatch" xml:space="preserve">
+    <value>只能在同一计算机连接的同一注册表视图中复制项。如需跨连接或视图传输数据，请使用导出和导入功能。</value>
+  </data>
+  <data name="RegistryKey_DepthExceeded" xml:space="preserve">
+    <value>已超出注册表的最大深度。注册表符号链接可能形成了循环。</value>
+  </data>
+  <data name="RegistryKey_DestinationUnavailable" xml:space="preserve">
+    <value>无法打开目标项。</value>
+  </data>
+  <data name="RegistryKey_IdentityFailed" xml:space="preserve">
+    <value>无法识别注册表项 (NTSTATUS 0x{0:X8})。</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryKey_NameAlreadyExists" xml:space="preserve">
+    <value>已存在同名的项。</value>
+  </data>
+  <data name="RegistryKey_NoLongerExists" xml:space="preserve">
+    <value>项已不存在：{0}</value>
+    <comment>A registry key disappeared between operations. {0} is its full registry path.</comment>
+  </data>
+  <data name="RegistryKey_PathChanged" xml:space="preserve">
+    <value>读取注册表项的实际路径时，该项已更改。</value>
+  </data>
+  <data name="RegistryKey_RootDeletionForbidden" xml:space="preserve">
+    <value>无法删除根配置单元。</value>
+  </data>
+  <data name="RegistryKey_RootRenameForbidden" xml:space="preserve">
+    <value>无法重命名根配置单元。</value>
+  </data>
+  <data name="RegistryKey_VerifyTypeFailed" xml:space="preserve">
+    <value>无法验证注册表项类型 (NTSTATUS 0x{0:X8})。</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
+    <value>Windows 桌面外壳正在以管理员权限运行，无法使用标准权限打开窗口。</value>
+  </data>
+  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
+    <value>请指定一个注册表路径或 regedit2:// 链接。包含空格的路径请用双引号括起来。</value>
+    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  </data>
+  <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
+    <value>启动参数不能包含空字符。</value>
+  </data>
+  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
+    <value>使用 --32 时，请指定注册表路径或 regedit2:// 链接。</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
+    <value>此注册表路径过长，无法在具有标准权限的窗口中打开。</value>
+  </data>
+  <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
+    <value>要使用标准权限打开窗口，Windows 桌面外壳必须处于运行状态。</value>
+  </data>
+  <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
+    <value>未知选项：{0}。请指定注册表路径或 regedit2:// 链接，必要时可添加 --32 选项。</value>
+    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+  </data>
+  <data name="RegistryLink_EncodeHash" xml:space="preserve">
+    <value>在注册表链接中用 %23 代替 #。</value>
+  </data>
+  <data name="RegistryLink_InvalidPercentEncoding" xml:space="preserve">
+    <value>注册表链接中的百分号编码无效。请将字符 % 编码为 %25。</value>
+  </data>
+  <data name="RegistryLink_InvalidRoot" xml:space="preserve">
+    <value>注册表链接必须以本地注册表配置单元或 Computer 开头。</value>
+  </data>
+  <data name="RegistryLink_InvalidSyntax" xml:space="preserve">
+    <value>使用注册表链接，例如 regedit2://HKCU/Software。</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
+    <value>注册表链接仅支持 ?view=32 和 ?view=64 选项。请将项名称中的 ? 编码为 %3F。</value>
+    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+  </data>
+  <data name="RegistryLocation_Computer" xml:space="preserve">
+    <value>计算机</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
+  <data name="RegistryLocation_HiveOrKeyRequired" xml:space="preserve">
+    <value>请先选择注册表配置单元或项。</value>
+  </data>
+  <data name="RegistryLocation_HiveRequired" xml:space="preserve">
+    <value>地址必须以注册表配置单元开头，例如 HKCU\Software。</value>
+  </data>
+  <data name="RegistryLocation_InvalidComputer" xml:space="preserve">
+    <value>计算机名称无效。</value>
+  </data>
+  <data name="RegistryLocation_InvalidKeyName" xml:space="preserve">
+    <value>项名必须包含 1 到 255 个字符，且不能包含反斜杠或空字符。</value>
+  </data>
+  <data name="RegistryLocation_InvalidPath" xml:space="preserve">
+    <value>注册表路径无效。</value>
+  </data>
+  <data name="RegistryLocation_MissingClosingBracket" xml:space="preserve">
+    <value>.reg 文件中用方括号括起的项路径必须以 ] 结尾。</value>
+  </data>
+  <data name="RegistryLocation_UnsupportedRemoteHive" xml:space="preserve">
+    <value>远程连接支持 HKEY_LOCAL_MACHINE 和 HKEY_USERS。</value>
+  </data>
+  <data name="RegistryProposal_ApplyOutcomeMismatch" xml:space="preserve">
+    <value>应用更改的结果与提案不符。</value>
+  </data>
+  <data name="RegistryProposal_ChangedBeforeRename" xml:space="preserve">
+    <value>由于项“{1}”中的值“{0}”已更改，未重命名该项。</value>
+    <comment>A value changed again after the proposal edited it. The conflict prevented the key rename. Earlier edits may already have taken effect. {0} is the value display name and {1} is the key path.</comment>
+  </data>
+  <data name="RegistryProposal_ChangedSinceRead" xml:space="preserve">
+    <value>智能体读取项 {1} 中的值 {0} 后，该值已更改。</value>
+    <comment>Conflict while applying an agent proposal. {0} is the display name of the value previously read and {1} is the path of its containing key. The data may have changed.</comment>
+  </data>
+  <data name="RegistryProposal_ContainsLink" xml:space="preserve">
+    <value>路径 {0} 中包含注册表符号链接。请打开目标项以请求新提案。</value>
+    <comment>{0} is a registry path containing a symbolic link. A new proposal must target the actual destination key.</comment>
+  </data>
+  <data name="RegistryProposal_DuplicateTarget" xml:space="preserve">
+    <value>每项更改都必须针对所选分支和注册表视图中受支持的值，且不能重复修改同一个值。</value>
+  </data>
+  <data name="RegistryProposal_EditLimit" xml:space="preserve">
+    <value>请提出 1 到 {0} 项值更改。</value>
+    <comment>Agent proposal size limit. {0} is the maximum number of edits to individual registry values.</comment>
+  </data>
+  <data name="RegistryProposal_ExportUnavailable" xml:space="preserve">
+    <value>这些更改无法在注册表文件预览中表示。</value>
+  </data>
+  <data name="RegistryProposal_InvalidEditCount" xml:space="preserve">
+    <value>已保存的提案中，值更改的数量无效。</value>
+  </data>
+  <data name="RegistryProposal_InvalidReason" xml:space="preserve">
+    <value>请简要说明提出此提案的原因。</value>
+  </data>
+  <data name="RegistryProposal_InvalidRename" xml:space="preserve">
+    <value>请输入其他项名。项名中不能包含控制字符或格式字符。</value>
+  </data>
+  <data name="RegistryProposal_KeyAlreadyExists" xml:space="preserve">
+    <value>已存在与提案中的新名称同名的项。</value>
+  </data>
+  <data name="RegistryProposal_KeyOutsideScope" xml:space="preserve">
+    <value>已保存的提案包含所选分支以外的项。</value>
+  </data>
+  <data name="RegistryProposal_LocalUserKeyRequired" xml:space="preserve">
+    <value>请选择 HKEY_CURRENT_USER 下的本地项。</value>
+  </data>
+  <data name="RegistryProposal_MissingRenameSource" xml:space="preserve">
+    <value>已保存的重命名提案缺少源项的标识信息。</value>
+  </data>
+  <data name="RegistryProposal_MixedTargetMismatch" xml:space="preserve">
+    <value>更改值和重命名项的操作必须针对同一注册表视图中的同一个选定项。</value>
+  </data>
+  <data name="RegistryProposal_MovedAfterApply" xml:space="preserve">
+    <value>开始应用更改后，项 {0} 已被移动。</value>
+    <comment>While applying the proposed edits, the key at path {0} moved. If the action is named, use the app's localized Apply command.</comment>
+  </data>
+  <data name="RegistryProposal_NoChanges" xml:space="preserve">
+    <value>提案中的值与读取到的值相同。</value>
+  </data>
+  <data name="RegistryProposal_RenameExportUnavailable" xml:space="preserve">
+    <value>无法将重命名项的提案导出为注册表文件。</value>
+  </data>
+  <data name="RegistryProposal_SavedEditsMismatch" xml:space="preserve">
+    <value>已保存的提案与创建时记录的值更改不一致。</value>
+  </data>
+  <data name="RegistryProposal_SavedKeysMismatch" xml:space="preserve">
+    <value>已保存的提案与创建时记录的项和值不一致。</value>
+  </data>
+  <data name="RegistryProposal_SourceChangedDuringPreparation" xml:space="preserve">
+    <value>准备重命名时，源项已更改。请重试。</value>
+  </data>
+  <data name="RegistryProposal_SourceChangedSinceProposal" xml:space="preserve">
+    <value>生成提案后，源项已更改。</value>
+  </data>
+  <data name="RegistryProposal_Title" xml:space="preserve">
+    <value>注册表更改提案</value>
+  </data>
+  <data name="RegistryProposal_UnsupportedTarget" xml:space="preserve">
+    <value>每项更改都必须针对 read_key 返回且支持修改的值。</value>
+    <comment>An edit must target an eligible value returned by read_key. Eligibility depends on its name, type, data size and any anomalies. Preserve the tool name read_key.</comment>
+  </data>
+  <data name="RegistryProposal_ValueTooLarge" xml:space="preserve">
+    <value>提案中的值数据超出了长度限制。</value>
+  </data>
+  <data name="RegistryProposal_VerificationFailed" xml:space="preserve">
+    <value>注册表编辑器无法确认该项自保存提案以来是否发生变化。</value>
+  </data>
+  <data name="RegistryProposal_VerifyAfterEditFailed" xml:space="preserve">
+    <value>更改值后无法验证此项。</value>
+  </data>
+  <data name="RegistryProposal_VerifyLastWriteFailed" xml:space="preserve">
+    <value>无法检查该项的最后写入时间。</value>
+  </data>
+  <data name="RegistryProposal_ViewComment" xml:space="preserve">
+    <value>{0} 位注册表视图</value>
+    <comment>Single-line comment in an exported registry proposal. {0} is 32 or 64 and identifies the registry view. Do not insert line breaks.</comment>
+  </data>
+  <data name="RegistryReader_LocalOnly" xml:space="preserve">
+    <value>只允许读取本地注册表。</value>
+  </data>
+  <data name="RegistryReader_LocalWithoutLinks" xml:space="preserve">
+    <value>此注册表读取器只允许读取本地注册表，且不允许跟随符号链接。</value>
+  </data>
+  <data name="RegistryReader_SkipsLinks" xml:space="preserve">
+    <value>此注册表读取器会跳过符号链接。</value>
+  </data>
+  <data name="RegistryReport_NoValues" xml:space="preserve">
+    <value>（无值）</value>
+  </data>
+  <data name="RegistryReport_Unavailable" xml:space="preserve">
+    <value>[不可用：{0}]</value>
+    <comment>Inline note in a registry report. {0} explains why the data could not be read. Keep the brackets.</comment>
+  </data>
+  <data name="RegistryScript_LosslessBatchUnavailable" xml:space="preserve">
+    <value>此 reg.exe 批处理脚本无法无损表示这些字节、名称或类型。请使用“复制 PowerShell 脚本”保留原始字节和所有值类型。</value>
+  </data>
+  <data name="RegistryScript_SelectChanges" xml:space="preserve">
+    <value>选择要复制的更改。</value>
+  </data>
+  <data name="RegistrySelection_LocalKeyRequired" xml:space="preserve">
+    <value>请选择一个本地注册表项。</value>
+  </data>
+  <data name="RegistryUtility_StartFailed" xml:space="preserve">
+    <value>无法启动 Windows 注册表工具。</value>
+  </data>
+  <data name="RegistryValue_CannotRenameDefault" xml:space="preserve">
+    <value>无法重命名默认值。</value>
+  </data>
+  <data name="RegistryValue_ChangedBeforeDelete" xml:space="preserve">
+    <value>值已更改。删除前请刷新。</value>
+  </data>
+  <data name="RegistryValue_ChangedDuringEdit" xml:space="preserve">
+    <value>值已更改。请刷新并再次尝试。</value>
+  </data>
+  <data name="RegistryValue_ConcurrentWrite" xml:space="preserve">
+    <value>此值已存在、已更改或已删除。请先刷新视图再编辑。</value>
+  </data>
+  <data name="RegistryValue_DefaultName" xml:space="preserve">
+    <value>(默认)</value>
+  </data>
+  <data name="RegistryValue_EmbeddedNul" xml:space="preserve">
+    <value>数据中不能嵌入空字符。请使用二进制编辑器处理原始数据。</value>
+  </data>
+  <data name="RegistryValue_EmptyMultiStringLine" xml:space="preserve">
+    <value>多字符串数据不能包含空行。</value>
+  </data>
+  <data name="RegistryValue_InvalidDwordLength" xml:space="preserve">
+    <value>{0} 需要 4 个字节，实际字节数为 {1:N0}。</value>
+    <comment>Malformed registry data. {0} is the registry type and {1:N0} is the actual length in bytes. Preserve the required size of 4 bytes.</comment>
+  </data>
+  <data name="RegistryValue_InvalidName" xml:space="preserve">
+    <value>值名称过长或包含空字符。</value>
+  </data>
+  <data name="RegistryValue_InvalidQwordLength" xml:space="preserve">
+    <value>REG_QWORD 需要 8 个字节，实际字节数为 {0:N0}。</value>
+    <comment>Malformed registry data. REG_QWORD needs exactly 8 bytes. {0:N0} is the number found. Preserve the literal type name and required size.</comment>
+  </data>
+  <data name="RegistryValue_KeepsChanging" xml:space="preserve">
+    <value>值在不断变化。请刷新后重试。</value>
+  </data>
+  <data name="RegistryValue_MissingMultiStringTerminator" xml:space="preserve">
+    <value>REG_MULTI_SZ 未以两个连续的 NUL 字符结尾。</value>
+  </data>
+  <data name="RegistryValue_MissingTerminatingNul" xml:space="preserve">
+    <value>{0} 末尾缺少 NUL 字符。</value>
+    <comment>Invalid string data. {0} is a Windows registry type name. NUL denotes the required zero character at the end.</comment>
+  </data>
+  <data name="RegistryValue_NameAlreadyExists" xml:space="preserve">
+    <value>已存在同名的值。</value>
+  </data>
+  <data name="RegistryValue_NameUnchanged" xml:space="preserve">
+    <value>请选择其他值名称。</value>
+  </data>
+  <data name="RegistryValue_NonstandardSize" xml:space="preserve">
+    <value>此值的大小不符合标准。若要保留原大小，请选择“修改二进制数据”。</value>
+  </data>
+  <data name="RegistryValue_OddByteCount" xml:space="preserve">
+    <value>{0} 的字节数为奇数（{1:N0}）。</value>
+    <comment>A registry string needs a whole number of two-byte units. {0} is the value type and {1:N0} the actual byte count.</comment>
+  </data>
+  <data name="RegistryValue_TrailingMultiStringData" xml:space="preserve">
+    <value>REG_MULTI_SZ 的空元素后仍有数据。</value>
+  </data>
+  <data name="RegistryValue_UnknownType" xml:space="preserve">
+    <value>未知注册表值类型 ({0})。</value>
+    <comment>Unsupported type of stored registry data. {0} identifies the type.</comment>
+  </data>
+  <data name="RegistryWatch_KeyDeleted" xml:space="preserve">
+    <value>受监视的项已删除，监视已停止。如果重新创建了该项，请启动新的监视。</value>
+  </data>
+  <data name="RegistryWatch_LocalOnly" xml:space="preserve">
+    <value>实时监视仅支持本地注册表项。</value>
+  </data>
+  <data name="SavedSearch_MissingRequiredFields" xml:space="preserve">
+    <value>保存的搜索需要名称、选项和范围。</value>
+  </data>
+  <data name="SearchQuery_Anomalies" xml:space="preserve">
+    <value>异常</value>
+  </data>
+  <data name="SearchResult_Data" xml:space="preserve">
+    <value>数据</value>
+  </data>
+  <data name="SearchResult_Edited" xml:space="preserve">
+    <value>已编辑</value>
+  </data>
+  <data name="SearchResult_EditedAndInspected" xml:space="preserve">
+    <value>已编辑并检查</value>
+  </data>
+  <data name="SearchResult_Inspected" xml:space="preserve">
+    <value>已检查</value>
+  </data>
+  <data name="SearchResult_InspectionHistoryUnavailable" xml:space="preserve">
+    <value>无法获取检查历史记录。</value>
+  </data>
+  <data name="SearchResult_JournalUnavailable" xml:space="preserve">
+    <value>更改日志不可用。</value>
+  </data>
+  <data name="SearchResult_KeyAnomaly" xml:space="preserve">
+    <value>项异常</value>
+  </data>
+  <data name="SearchResult_KeyName" xml:space="preserve">
+    <value>项名</value>
+  </data>
+  <data name="SearchResult_KeyNameAndNote" xml:space="preserve">
+    <value>项名和备注</value>
+  </data>
+  <data name="SearchResult_KeyNote" xml:space="preserve">
+    <value>项备注</value>
+  </data>
+  <data name="SearchResult_MatchWithNote" xml:space="preserve">
+    <value>{0}和备注</value>
+    <comment>A registry value matched a note and exactly one other field. {0} is the localized label for either the value name or the value data.</comment>
+  </data>
+  <data name="SearchResult_NotesUnavailable" xml:space="preserve">
+    <value>无法获取备注。</value>
+  </data>
+  <data name="SearchResult_Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="SearchResult_ValueAnomaly" xml:space="preserve">
+    <value>值异常</value>
+  </data>
+  <data name="SearchResult_ValueName" xml:space="preserve">
+    <value>值名称</value>
+  </data>
+  <data name="SearchResult_ValueNameAndData" xml:space="preserve">
+    <value>值名称和数据</value>
+  </data>
+  <data name="SearchResult_ValueNameDataAndNote" xml:space="preserve">
+    <value>值名称、数据和备注</value>
+  </data>
+  <data name="SearchResult_ValueNote" xml:space="preserve">
+    <value>值备注</value>
+  </data>
+  <data name="SearchSyntax_InvalidActivity" xml:space="preserve">
+    <value>请使用 activity:edited、activity:inspected 或 activity:either。</value>
+    <comment>Activity filter syntax help. Keep activity:edited, activity:inspected and activity:either unchanged.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidActivityFields" xml:space="preserve">
+    <value>使用活动筛选器时，请选择 match:names、match:data 或 match:names,data。</value>
+    <comment>Only names and data are valid match fields when filtering by activity. Preserve the literal match: examples.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidDateRange" xml:space="preserve">
+    <value>请使用 YYYY-MM-DD 格式的日期，例如 modified:2026-11-01..2026-11-22。</value>
+    <comment>Registry search date syntax. Preserve YYYY-MM-DD and the complete modified: date range example.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidMatchFields" xml:space="preserve">
+    <value>从 match:keys,names,data,notes 中选择字段。请用英文逗号分隔，不要添加空格。</value>
+    <comment>Registry search field list. Keep the example match:keys,names,data,notes literal, including ASCII commas. Spaces between fields are invalid.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidTimeWindow" xml:space="preserve">
+    <value>请用正整数指定小时数或天数，例如 12h 或 7d。</value>
+  </data>
+  <data name="SearchSyntax_OneActivity" xml:space="preserve">
+    <value>每次搜索只能使用一个“activity:”筛选器。</value>
+  </data>
+  <data name="SearchSyntax_OneMatchList" xml:space="preserve">
+    <value>每次搜索只能指定一个 match: 字段列表。</value>
+    <comment>A query can contain at most one optional field list. Keep the literal prefix match: in the translation.</comment>
+  </data>
+  <data name="SearchSyntax_OneModifiedFilter" xml:space="preserve">
+    <value>每次搜索只能使用一个“项的上次修改时间”筛选器。</value>
+  </data>
+  <data name="SearchSyntax_OneTimeWindow" xml:space="preserve">
+    <value>每次搜索只能指定一个活动时间范围。</value>
+  </data>
+  <data name="SearchSyntax_UnknownValueType" xml:space="preserve">
+    <value>未知的值类型：{0}。请使用 REG_SZ、REG_DWORD 或数字类型代码，并用英文逗号 (,) 分隔各类型。</value>
+    <comment>Search filter validation. {0} is the unrecognized value type. Preserve REG_SZ and REG_DWORD. The only accepted separator is the ASCII comma (,). Use the same term as SearchFilter_ValueTypesHelp.</comment>
+  </data>
+  <data name="SearchSyntax_WithinRequiresActivity" xml:space="preserve">
+    <value>将 within: 与活动筛选器一起使用，例如 activity:edited within:7d。</value>
+    <comment>The literal within: filter requires an activity filter. Preserve the standalone prefix and the exact example activity:edited within:7d. The separate modified: filter does not require activity.</comment>
+  </data>
+  <data name="SearchValidation_ActivityExcludesNotes" xml:space="preserve">
+    <value>要使用活动筛选器，请关闭备注搜索。</value>
+  </data>
+  <data name="SearchValidation_ActivityRequiresValueFields" xml:space="preserve">
+    <value>若要在按活动筛选时搜索文本，请选择值名称或值数据。</value>
+  </data>
+  <data name="SearchValidation_DateBefore1601" xml:space="preserve">
+    <value>“项的上次修改时间”必须为 1601 年或之后的日期。</value>
+  </data>
+  <data name="SearchValidation_InvalidActivityWindow" xml:space="preserve">
+    <value>请选择有效的活动和时间范围。</value>
+  </data>
+  <data name="SearchValidation_InvalidAnomalyFilters" xml:space="preserve">
+    <value>检测异常时仅使用搜索范围。</value>
+  </data>
+  <data name="SearchValidation_InvalidModifiedPreset" xml:space="preserve">
+    <value>请选择项的上次修改时间范围（1h、24h、7d 或 30d），并将开始日期和结束日期留空。</value>
+  </data>
+  <data name="SearchValidation_LocalBranchRequired" xml:space="preserve">
+    <value>请选择此计算机上的注册表分支，以查找名称中包含 NUL 字符的项。</value>
+  </data>
+  <data name="SearchValidation_MissingCriteria" xml:space="preserve">
+    <value>请输入搜索文本，或选择“我的活动”或“项的上次修改时间”筛选器。请选择要搜索的字段。</value>
+  </data>
+  <data name="SearchValidation_MissingModifiedDate" xml:space="preserve">
+    <value>请为“项的上次修改时间”输入开始日期或结束日期。</value>
+  </data>
+  <data name="SearchValidation_ReversedDateRange" xml:space="preserve">
+    <value>开始日期不能晚于结束日期。</value>
+  </data>
+  <data name="SnapshotCapture_SizeLimit" xml:space="preserve">
+    <value>快照大小不能超过 256 MiB。请为较小的分支创建快照。</value>
+  </data>
+  <data name="SnapshotChange_Absent" xml:space="preserve">
+    <value>不存在</value>
+  </data>
+  <data name="SnapshotChange_DataChanged" xml:space="preserve">
+    <value>数据已更改</value>
+  </data>
+  <data name="SnapshotChange_Key" xml:space="preserve">
+    <value>项</value>
+  </data>
+  <data name="SnapshotChange_KeyAdded" xml:space="preserve">
+    <value>项已添加</value>
+  </data>
+  <data name="SnapshotChange_KeyExists" xml:space="preserve">
+    <value>项存在</value>
+  </data>
+  <data name="SnapshotChange_KeyPlaceholder" xml:space="preserve">
+    <value>(项)</value>
+  </data>
+  <data name="SnapshotChange_KeyRemoved" xml:space="preserve">
+    <value>项已删除</value>
+  </data>
+  <data name="SnapshotChange_TypeChanged" xml:space="preserve">
+    <value>类型已更改</value>
+  </data>
+  <data name="SnapshotChange_ValueAdded" xml:space="preserve">
+    <value>值已添加</value>
+  </data>
+  <data name="SnapshotChange_ValueRemoved" xml:space="preserve">
+    <value>值已删除</value>
+  </data>
+  <data name="SnapshotComparison_LocationMismatch" xml:space="preserve">
+    <value>只能比较同一台计算机、同一注册表视图下同一分支的快照。</value>
+  </data>
+  <data name="SnapshotComparison_SelectionMismatch" xml:space="preserve">
+    <value>所选内容属于另一次比较。</value>
+  </data>
+  <data name="SnapshotExport_CannotDeleteRoot" xml:space="preserve">
+    <value>无法删除根配置单元。</value>
+  </data>
+  <data name="SnapshotExport_IncompleteKeyDeletion" xml:space="preserve">
+    <value>导出项 {0} 的删除操作前，请选择该项下的所有更改。通过 .reg 文件删除项会移除整个子树。</value>
+    <comment>Deleting a key also removes every descendant. {0} is the deleted key path. Keep .reg as the file extension.</comment>
+  </data>
+  <data name="SnapshotExport_SelectDifferences" xml:space="preserve">
+    <value>选择要导出的差异。</value>
+  </data>
+  <data name="SnapshotValidation_DepthExceeded" xml:space="preserve">
+    <value>该快照超出注册表最大深度。</value>
+  </data>
+  <data name="SnapshotValidation_Empty" xml:space="preserve">
+    <value>快照为空。</value>
+  </data>
+  <data name="SnapshotValidation_FileTooLarge" xml:space="preserve">
+    <value>该快照超出 256 MiB 文件大小限制。</value>
+  </data>
+  <data name="SnapshotValidation_InvalidMetadata" xml:space="preserve">
+    <value>快照元数据无效。</value>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateKey" xml:space="preserve">
+    <value>快照中的注册表项记录缺失、不完整或重复。</value>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateValue" xml:space="preserve">
+    <value>快照中存在不完整的值条目或重复的值名称。</value>
+  </data>
+  <data name="SnapshotValidation_MissingParent" xml:space="preserve">
+    <value>快照中缺少某个项的父项。</value>
+  </data>
+  <data name="SnapshotValidation_MissingRoot" xml:space="preserve">
+    <value>快照没有根项。</value>
+  </data>
+  <data name="SnapshotValidation_UnsupportedVersion" xml:space="preserve">
+    <value>不支持此快照格式版本。</value>
+  </data>
+  <data name="ValueInspector_InvalidGuidLength" xml:space="preserve">
+    <value>GUID 必须正好为 16 个字节。</value>
+  </data>
+  <data name="ValueInspector_InvalidTimestampLength" xml:space="preserve">
+    <value>此时间戳格式必须正好为 8 个字节。</value>
+  </data>
+  <data name="ValueInspector_SelectionOutOfRange" xml:space="preserve">
+    <value>所选字节超出了值数据的范围。</value>
+  </data>
+  <data name="ValueInspector_SelectionTooLarge" xml:space="preserve">
+    <value>一次最多可解析 65,536 个字节。</value>
+  </data>
+  <data name="WorkspaceValidation_InvalidLocation" xml:space="preserve">
+    <value>保存的注册表位置无效。</value>
+  </data>
+  <data name="WorkspaceValidation_InvalidNameOrTabCount" xml:space="preserve">
+    <value>工作区必须有名称，且注册表选项卡、搜索和监视的总数必须在 1 到 64 之间。</value>
+  </data>
+  <data name="WorkspaceValidation_LocalWatchesOnly" xml:space="preserve">
+    <value>工作区只能监视本机的注册表项和值。</value>
+  </data>
+  <data name="WorkspaceValidation_MissingWatch" xml:space="preserve">
+    <value>缺少已保存的监视项。</value>
+  </data>
+</root>

@@ -170,35 +170,35 @@ internal sealed record PreferenceSnapshot
     {
         if (this.Theme is not ("Default" or "Light" or "Dark"))
         {
-            throw new ArgumentException(AppStrings.ChooseAnAppTheme);
+            throw new ArgumentException(AppStrings.Preferences_InvalidTheme);
         }
 
         if (this.Language is not null && AppLanguages.Find(this.Language)?.Name != this.Language)
         {
-            throw new ArgumentException(AppStrings.ChooseAnAppLanguage);
+            throw new ArgumentException(AppStrings.Preferences_InvalidLanguage);
         }
 
         if (this.Backdrop is not ("Mica" or "Acrylic"))
         {
-            throw new ArgumentException(AppStrings.ChooseAWindowBackdrop);
+            throw new ArgumentException(AppStrings.Preferences_InvalidBackdrop);
         }
 
         if (string.IsNullOrWhiteSpace(this.FontFamily) || !double.IsFinite(this.FontSize) || this.FontSize is < 8 or > 32)
         {
-            throw new ArgumentException(AppStrings.AppSettingsEnterFontFamilySizeBetween);
+            throw new ArgumentException(AppStrings.Preferences_InvalidFont);
         }
 
         if (this.DataFont is { } dataFont)
         {
             if (string.IsNullOrWhiteSpace(dataFont.Family) || !double.IsFinite(dataFont.Size) || dataFont.Size is < 8 or > 32)
             {
-                throw new ArgumentException(AppStrings.AppSettingsEnterDataColumnFontFamily);
+                throw new ArgumentException(AppStrings.Preferences_InvalidDataFont);
             }
         }
 
         if (!Enum.IsDefined(this.RegistryFileLayout))
         {
-            throw new ArgumentException(AppStrings.ChooseAnEditorLayout);
+            throw new ArgumentException(AppStrings.Preferences_InvalidEditorLayout);
         }
 
         if (this.EditorFont is not { } editorFont
@@ -206,27 +206,27 @@ internal sealed record PreferenceSnapshot
             || !double.IsFinite(editorFont.Size)
             || editorFont.Size is < 8 or > 32)
         {
-            throw new ArgumentException(AppStrings.AppSettingsEnterEditorFontFamilySize);
+            throw new ArgumentException(AppStrings.Preferences_InvalidEditorFont);
         }
 
         if (string.IsNullOrWhiteSpace(this.TerminalFontFamily) || this.TerminalFontSize is < 8 or > 32)
         {
-            throw new ArgumentException(AppStrings.AppSettingsEnterTerminalFontFamilySize);
+            throw new ArgumentException(AppStrings.Preferences_InvalidTerminalFont);
         }
 
         if (!double.IsFinite(this.ListRowPadding) || this.ListRowPadding is < 0 or > 10)
         {
-            throw new ArgumentException(AppStrings.AppSettingsChooseListSpacingBetween0);
+            throw new ArgumentException(AppStrings.Preferences_InvalidListSpacing);
         }
 
         if ((this.ToolbarButtons & ~ToolbarButtons.All) != 0)
         {
-            throw new ArgumentException(AppStrings.ChooseSupportedToolbarButtons);
+            throw new ArgumentException(AppStrings.Preferences_UnsupportedToolbarButtons);
         }
 
         if (!Enum.IsDefined(this.ForwardButtonMode))
         {
-            throw new ArgumentException(AppStrings.AppSettingsChooseWhenShowForwardButton);
+            throw new ArgumentException(AppStrings.Preferences_InvalidForwardButton);
         }
 
         if (this.AgentChatShortcut?.ValidationError() is { } error)

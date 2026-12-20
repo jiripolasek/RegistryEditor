@@ -47,7 +47,7 @@ internal static class RegistryAgentToolsTests
             "Find anomalies is advertised as a read-only Regedit tool for ACP and Copilot");
 
         var attachedKey = outside with { View = RegistryView.Registry32 };
-        var instructions = RegistryAgentSession.RegistryPromptInstructions(root, [new(Key: attachedKey)], useNotes: false);
+        var instructions = RegistryAgentInstructions.RegistryContext(root, [new(Key: attachedKey)], useNotes: false);
         var selectedDescriptor = Key(root);
         selectedDescriptor["includeSubkeys"] = true;
         selectedDescriptor["includeBothViews"] = true;
@@ -65,6 +65,18 @@ internal static class RegistryAgentToolsTests
             && instructions.Contains("proposalView", StringComparison.Ordinal)
             && instructions.Contains("Windows write permissions", StringComparison.Ordinal),
             "The agent distinguishes shared values, proposal scope and Windows write permissions");
+
+        const string shared = "Moje pokyny";
+        const string provider = "Pokyny pro agenta";
+        const string request = "Zkontrolujte hodnotu {0}.\nKeep this line.";
+        var prompt = RegistryAgentInstructions.BuildPrompt(
+            request, shared, provider, root, [new(Key: attachedKey)], false, false, false, []);
+        check(
+            prompt.StartsWith(instructions, StringComparison.Ordinal)
+            && prompt.IndexOf(shared, StringComparison.Ordinal) >= instructions.Length
+            && prompt.IndexOf(provider, StringComparison.Ordinal) > prompt.IndexOf(shared, StringComparison.Ordinal)
+            && prompt.EndsWith("The user's request follows:\n" + request, StringComparison.Ordinal),
+            "Built-in rules precede shared instructions, agent instructions and the unchanged request");
 
         tools.BeginTurn(root, CancellationToken.None);
         var compare = new JsonObject { ["right"] = Key(otherView) };
@@ -444,13 +456,12 @@ internal static class RegistryAgentToolsTests
             "A new turn without the full-registry grant cannot keep using it");
         tools.EndTurn();
 
-        var instructions = RegistryAgentSession.RegistryPromptInstructions(null, [branch], useNotes: false, allowFullRegistryRead: true);
+        var instructions = RegistryAgentInstructions.RegistryContext(null, [branch], useNotes: false, allowFullRegistryRead: true);
         check(
             instructions.Contains("the entire local registry in both views", StringComparison.Ordinal)
             && instructions.Contains("\"includeSubkeys\":true", StringComparison.Ordinal),
             "The agent receives explicit instructions for broader read scopes even without a selected key");
-        var selectedInstructions
-            = RegistryAgentSession.RegistryPromptInstructions(userMicrosoft, [], useNotes: false, canRequestRead: true);
+        var selectedInstructions = RegistryAgentInstructions.RegistryContext(userMicrosoft, [], useNotes: false, canRequestRead: true);
         check(
             selectedInstructions.Contains(
                 RegistryProposalMcp.DescribeReadScope(new(userMicrosoft, IncludeSubkeys: true, IncludeBothViews: true)).ToJsonString(),

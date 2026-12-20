@@ -77,7 +77,7 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     public string[] LanguageNames { get; } =
-        [AppStrings.UseWindowsLanguage, .. AppLanguages.Supported.Select(culture => culture.NativeName)];
+        [AppStrings.Settings_UseWindowsLanguage, .. AppLanguages.Supported.Select(culture => culture.NativeName)];
 
     public int LanguageIndex
     {
@@ -431,7 +431,7 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
         catch (Exception)
         {
-            this.FontFamiliesError = AppStrings.SettingsInstalledFontsCouldNotBe;
+            this.FontFamiliesError = AppStrings.Settings_FontsUnavailable;
         }
         finally
         {

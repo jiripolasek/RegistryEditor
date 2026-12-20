@@ -24,20 +24,20 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
-        <TextBlock Text="{loc:Localize Key=WorkspaceRestoreAddWorkspaceOpenNewWindow}" TextWrapping="Wrap" />
+        <TextBlock Text="{loc:Localize Key=Workspace_NewWindowHint}" TextWrapping="Wrap" />
         <CheckBox
             x:Name="ReplaceInput"
             AutomationProperties.AutomationId="WorkspaceReplaceTabs"
-            Content="{loc:Localize Key=ReplaceBrowserAndSearchTabs}"
+            Content="{loc:Localize Key=Workspace_ReplaceBrowserAndSearchTabs}"
             IsChecked="False" />
         <CheckBox
             x:Name="StartInput"
             AutomationProperties.AutomationId="WorkspaceStartInvestigations"
-            Content="{loc:Localize Key=StartSavedSearchesAndWatches}"
+            Content="{loc:Localize Key=Workspace_StartSavedSearchesAndWatches}"
             IsChecked="False" />
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="{loc:Localize Key=WorkspaceRestoreWithoutStartSavedSearchTabs}"
+            Text="{loc:Localize Key=Workspace_SavedSearchHint}"
             TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

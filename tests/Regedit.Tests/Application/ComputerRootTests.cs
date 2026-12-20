@@ -29,9 +29,9 @@ internal static class ComputerRootTests
             "Server root addresses round-trip without a hive");
         check(RegistryLocation.Parse(remote.Address, remote.View) == remote, "Remote root round-trip retains its registry view");
         check(
-            local.GetDisplayName() == CoreStrings.Computer
+            local.GetDisplayName() == CoreStrings.RegistryLocation_Computer
             && remote.GetDisplayName() == remote.Machine
-            && new BrowserViewModel(new RegistryService(), local).Title == local.GetDisplayName() + AppStrings.View32BitSuffix,
+            && new BrowserViewModel(new RegistryService(), local).Title == local.GetDisplayName() + AppStrings.RegistryView_View32BitSuffix,
             "Only the local root uses a localized caption in browser titles");
         var localHives = local.GetHives();
         var remoteHives = remote.GetHives();

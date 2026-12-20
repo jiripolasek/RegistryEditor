@@ -61,7 +61,7 @@ internal sealed partial class AdministratorJournalDirectory : IDisposable
                 {
                     var error = Marshal.GetLastPInvokeError();
                     handle.Dispose();
-                    throw new IOException(CoreStrings.CannotSecureJournalDirectory, new Win32Exception(error));
+                    throw new IOException(CoreStrings.JournalStorage_SecureDirectoryFailed, new Win32Exception(error));
                 }
 
                 lease._handles.Add(handle);
@@ -218,7 +218,7 @@ internal sealed partial class AdministratorJournalDirectory : IDisposable
 
     private static IOException UnsafeStore()
     {
-        return new IOException(CoreStrings.UnsafeJournalDirectory);
+        return new IOException(CoreStrings.JournalStorage_UnsafeJournal);
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]

@@ -167,12 +167,15 @@ internal static class CodeBehindMoveTests
         var failure = default((string Title, string Message, NoticeKind Kind));
         failing.Notice += (title, message, kind) => failure = (title, message, kind);
         failing.CopyExactBytesCommand.Execute(new RegistryValue("A", RegistryValueType.Binary, [0xAB, 0xCD]));
-        check(failure == ("Could not copy exact bytes", "Clipboard busy", NoticeKind.Error), "Clipboard failures surface as error notices");
+        check(
+            failure == ("Could not copy bytes as hexadecimal text", "Clipboard busy", NoticeKind.Error),
+            "Clipboard failures surface as error notices");
 
         var value = new RegistryValue("A", RegistryValueType.Binary, [0xAB, 0xCD]);
         check(
             ResultText.Hex(value) == "ABCD"
-            && ResultText.BytesCopied(value) == "Copied 2 bytes as hexadecimal."
+            && ResultText.BytesCopied(value) == "Bytes copied: 2."
+            && ResultText.BytesCopied(new RegistryValue("B", RegistryValueType.Binary, [0xAF])) == "Bytes copied: 1."
             && ResultText.Paths([rows[0], rows[0]]) == location.Address, "Result text copies exact hex bytes and de-duplicates paths");
     }
 

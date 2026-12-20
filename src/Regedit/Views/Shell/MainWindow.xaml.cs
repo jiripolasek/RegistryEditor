@@ -123,11 +123,11 @@ public sealed partial class MainWindow : Window
         viewModel.WatchFailed += session =>
         {
             this.ShowApplicationNotice(
-                AppStrings.WatchStoppedUnexpectedly, session.Target + "\n" + session.Error!.Message, NoticeKind.Error,
+                AppStrings.WatchStatus_WatchStoppedUnexpectedly, session.Target + "\n" + session.Error!.Message, NoticeKind.Error,
                 (NotificationAction[])
                 [
                     new NotificationAction(
-                        AppStrings.OpenWatch, _ =>
+                        AppStrings.WatchCommand_OpenWatch, _ =>
                         {
                             viewModel.RevealWatchCommand.Execute(session);
                             return Task.CompletedTask;
@@ -136,8 +136,8 @@ public sealed partial class MainWindow : Window
         };
         var dialogs = new RegistryDialogs(this);
         journal.ConfirmRevert = entry => dialogs.ConfirmAsync(
-            AppStrings.RevertThisEditQuestion, string.Format(AppStrings.ConfirmRevertEdit, entry.Summary, entry.Path),
-            AppStrings.CheckAndRevert);
+            AppStrings.JournalRevert_RevertThisEditQuestion,
+            string.Format(AppStrings.JournalRevert_ConfirmRevertEdit, entry.Summary, entry.Path), AppStrings.JournalRevert_CheckAndRevert);
         journal.RefreshBrowser = () => viewModel.ContextBrowser?.RefreshCommand.ExecuteAsync(null) ?? Task.CompletedTask;
         journal.Notice += (title, message, kind) => this.ShowApplicationNotice(title, message, kind);
         var branches = new RegistryBranchCommands(registry) { Dialogs = dialogs };
@@ -184,9 +184,8 @@ public sealed partial class MainWindow : Window
         this.Dialogs = new WindowDialogPresenter(
             this, this.Shell, this.ViewModel,
             () => this.ShowApplicationNotice(
-                viewModel.IsDialogOpen ? AppStrings.FinishTheOpenDialogFirst : AppStrings.TheWindowIsClosing,
-                viewModel.IsDialogOpen ? AppStrings.MainWindowCloseOpenDialogThenTry : AppStrings.MainWindowNewDialogCantBeOpened,
-                NoticeKind.Warning));
+                viewModel.IsDialogOpen ? AppStrings.Window_FinishTheOpenDialogFirst : AppStrings.Window_Closing,
+                viewModel.IsDialogOpen ? AppStrings.Window_CloseDialogFirst : AppStrings.Window_DialogUnavailable, NoticeKind.Warning));
         this.Shell.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(this.Shell_PointerReleased), true);
         this.Shell.AddHandler(UIElement.DragOverEvent, new DragEventHandler(this.RegistryFile_DragOver), true);
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
@@ -214,7 +213,7 @@ public sealed partial class MainWindow : Window
             logger.LogFailure(LogLevel.Warning, "Save preference", ex);
             if (this.ActiveTabContent.Content is not SettingsPage)
             {
-                this.ShowApplicationNotice(AppStrings.SettingsCouldNotBeSaved, ex.Message, NoticeKind.Error);
+                this.ShowApplicationNotice(AppStrings.Preferences_SaveError, ex.Message, NoticeKind.Error);
             }
         };
         this.ViewModel.PropertyChanged += this.ShellStateChanged;
@@ -323,7 +322,7 @@ public sealed partial class MainWindow : Window
 
         this._startupError = null;
         await this.Dialogs.ShowAsync(
-            new AppDialog(AppStrings.StartupNotice, error, close: AppStrings.OK, defaultButton: ContentDialogButton.Close));
+            new AppDialog(AppStrings.Window_StartupNotice, error, close: AppStrings.Dialog_OK, defaultButton: ContentDialogButton.Close));
     }
 
     private void TitleBarRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args)
@@ -619,8 +618,8 @@ public sealed partial class MainWindow : Window
 
     private void UpdateTitle()
     {
-        var prefix = this.IsAdministrator && this.ViewModel.VisibleBrowser is not null ? AppStrings.MainWindowAdministrator : string.Empty;
-        this.Title = string.Format(AppStrings.WindowTitle, prefix, this.ViewModel.ActiveTab?.Title);
+        var prefix = this.IsAdministrator && this.ViewModel.VisibleBrowser is not null ? AppStrings.Window_AdminSuffix : string.Empty;
+        this.Title = string.Format(AppStrings.Window_Title, prefix, this.ViewModel.ActiveTab?.Title);
     }
 
     private void Shell_PointerReleased(object sender, PointerRoutedEventArgs args)

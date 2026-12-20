@@ -22,7 +22,7 @@ The default registry view is 64-bit. Put `--32` before or after a path to open t
 | --- | --- |
 | Hive alias or full name | `HKLM\Software`, `Computer\HKEY_LOCAL_MACHINE\SOFTWARE` |
 | PowerShell drive or provider path | `HKLM:\Software`, `Registry::HKEY_LOCAL_MACHINE\Software` |
-| Registry file header | `[HKEY_LOCAL_MACHINE\Software]` |
+| Key heading in a .reg file | `[HKEY_LOCAL_MACHINE\Software]` |
 | Remote path (preview) | `\\SERVER\HKLM\Software` |
 
 The fully qualified `Microsoft.PowerShell.Core\Registry::` prefix also works. Pasted paths can have matching single or double quotes. Spaces at the end of a key name, including a name made entirely of spaces, are significant. Padding outside quotes or a `.reg` header is ignored.
@@ -60,7 +60,7 @@ Select **Computer** or a server name above the hives to see its available hives.
 
 Type with the registry list focused, or press Ctrl+Alt+F, to filter the current key. Esc clears the filter. Navigating to another key resets it. For a search that includes subkeys, use Ctrl+F. [Search the registry](#search-the-registry)
 
-- The list shows values by default. Under **View**, turn on **Show keys in list** to include subkeys alongside values. **Show parent key ..** adds a row for going up one level. **Automatically sync tree** makes the tree follow navigation. **Sync tree to current key** reveals the location once. **Value preview** adds a footer for the selected value.
+- The list shows values by default. Under **View**, turn on **Show keys in list** to include subkeys alongside values. **Show parent location (..)** adds a row for going up one level. From a hive, it goes to Computer. **Automatically sync tree** makes the tree follow navigation. **Sync tree to current key** reveals the location once. **Value preview** adds a footer for the selected value.
 - Right-click a column header (Shift+F10) to choose columns or move them left or right. Drag headers to reorder them and dividers to resize them, or focus a divider and press Left/Right. Column selection and order apply across browser tabs. Each tab keeps its own widths and sort direction. Sorting keeps the parent, keys, default value, and named values in separate groups.
 - **Key last modified** is a key timestamp. All values in a key share it. F5 refreshes it. **Children** counts immediate subkeys and stored values, **Size (bytes)** measures value data, and **Link target** shows the destination of a local registry link or the contents of a `REG_LINK` value.
 - Use checkboxes or drag a selection rectangle to select several rows. The status bar shows selected and filtered row counts. Right-click a selected row to act on the selection. Actions in the list’s **See more** menu, such as **Permissions…** and **Export…**, target the current key.
@@ -73,13 +73,13 @@ Type with the registry list focused, or press Ctrl+Alt+F, to filter the current 
 
 Ctrl+C copies the selected tree key or a single stored item in the list. Ctrl+V pastes into the focused tree key or the current list key and asks for a name. The source and destination must share a computer and registry view. Paste requires a new name and rejects copying a key into itself or a descendant. A failed key copy can leave a partial destination.
 
-**Duplicate value…** makes a copy in the current key, including a stored default value. It preserves the type and exact bytes and leaves the clipboard available. Ctrl+Shift+C copies only the path. **Copy path as…** also offers a PowerShell drive path for local `HKLM` and `HKCU`, or a PowerShell provider path or registry file header for any local hive. These are literal paths. Select the corresponding registry view in the receiving tool and quote paths as needed.
+**Duplicate value…** makes a copy in the current key, including a stored default value. It preserves the type and exact bytes and leaves the clipboard available. Ctrl+Shift+C copies only the path. **Copy path as…** offers **PowerShell drive path** for local `HKLM` and `HKCU`. For any local hive, choose **PowerShell provider path** or **Key heading in a .reg file**. The latter puts the key path in square brackets. These are literal paths. Select the corresponding registry view in the receiving tool and quote paths as needed.
 
 ### Edit raw bytes
 
 Any registry value can be opened in the hex editor, including uncommon types and malformed data. Edit in the hex or ASCII pane and use F6 to switch between them. Ctrl+G jumps to an offset and Ctrl+End goes to the end to append.
 
-Ctrl+V inserts at the caret or replaces the selection. **Paste overwrite** (Ctrl+Shift+V) preserves the length. You can paste complete hex byte pairs separated by spaces or line breaks. A comma-separated byte list or matching `.reg` hex literal offers **Apply conversion** before changing the bytes. Ctrl+Z and Ctrl+Y undo and redo edits to the draft.
+Ctrl+V inserts at the caret or replaces the selection. **Paste overwrite** (Ctrl+Shift+V) preserves the length. Paste two hexadecimal digits per byte. Spaces and line breaks are optional. A comma-separated byte list or matching `.reg` hex literal offers **Apply conversion** before changing the bytes. Ctrl+Z and Ctrl+Y undo and redo edits to the draft.
 
 ### Undo a registry edit
 
@@ -158,7 +158,7 @@ Select a value in the registry list and press Ctrl+I or choose **Inspect value�
 To see what a setting changes, capture the branch before changing the setting, then compare it with the live registry.
 
 1. Select the key and choose **Snapshots > Capture branch snapshot…**. Save the `.regsnap` file before making the change.
-2. Choose **Compare last capture with registry**, or **Compare saved snapshot with registry…** after restarting the app. Regedit reads the original branch in its recorded registry view.
+2. Choose **Compare last used snapshot with registry**, or **Compare saved snapshot with registry…** after restarting the app. Regedit reads the original branch in its recorded registry view.
 3. Select a difference to see the before-and-after types, data, and raw bytes. Under **Selected target**, Ctrl+A, Ctrl+C copies the full address and value name. **Export selected** writes a `.reg` patch. **Reopen last comparison** keeps the result available until the tab closes.
 
 A snapshot includes empty keys, default values, unknown types, and the original value bytes. It stores the source computer, view, and capture time. Permissions and key timestamps require a different backup. Captures read over time, so pause concurrent writes if you need a stable baseline. Snapshot files contain unencrypted registry data and have a 256 MiB limit.
@@ -170,7 +170,7 @@ For a deleted key, include all its descendant differences in the patch. Importin
 ### Watch a key or value
 
 1. On a local key, choose **Watch this branch**. On a value, choose **Watch value**. You can also use **New watch…** in Watches. Check the target and registry view, then start the watch.
-2. Select an observation to compare its timestamp, type, and before-and-after bytes. **Compare raw bytes** shows the first changed offset. Choose **Inspect full value** to examine either side or **Copy exact bytes** to copy it as hex. The same comparison is available in the journal.
+2. Select an observation to compare its timestamp, type, and before-and-after bytes. **Compare raw bytes** shows the first changed offset. Choose **Inspect full value** to examine either side or **Copy bytes as hexadecimal text** to put two digits per byte on the clipboard. The same comparison is available in the journal.
 3. **Pause viewing** lets you read earlier observations while capture continues. **Follow latest** returns to the newest change. **Stop watching** keeps the observations. **Restart** takes a new baseline, and **Remove** discards a stopped session.
 
 Watches belong to the window and continue when you close their panel or tab. Events within a 125 ms sampling interval can coalesce. Windows does not identify which process made the write. A watch ends if the target is deleted, access is lost, or it reaches 10,000 observations.
@@ -186,7 +186,7 @@ Open **Tools > Change journal** to see edits made through Regedit. A completed k
 
 ### Copy changes as a script
 
-Select snapshot differences, journal entries, or watch observations and choose **Copy PowerShell** or **Copy reg.exe (.cmd)**. The PowerShell script preserves raw bytes, uncommon types, remote targets, and the registry view. Save the `reg.exe` version as a UTF-8 `.cmd` file. Regedit directs you to PowerShell when `reg.exe` cannot represent the data exactly.
+Select snapshot differences, journal entries, or watch observations and choose **Copy PowerShell script** or **Copy reg.exe script (.cmd)**. The PowerShell script preserves raw bytes, uncommon types, remote targets, and the registry view. Save the `reg.exe` version as a UTF-8 `.cmd` file. Regedit directs you to PowerShell when `reg.exe` cannot represent the data exactly.
 
 Copying a script puts it on the clipboard. Review it before running it. It applies the selected after-state without the journal’s conflict checks.
 
@@ -239,7 +239,7 @@ Choose **Notes for this key** on a branch, or right-click a value and choose **A
 
 Notes save after a one-second pause, when switching notes, and before the window closes. Ctrl+S saves immediately or retries a failed save. **Delete note** asks for confirmation. Clearing the text also removes a saved note, and Undo can restore it while the draft is open.
 
-To reuse a value note, choose **Show on matching values**, select a branch, and choose **Save scope**. It applies to values with the same name in that branch and its subkeys. You can also require the same registry type or byte length. **Notes organizer** searches by name, path, or note text. From a result, open the target, edit the note, or copy its path.
+To reuse a value note, choose **Show on matching values**, select a branch, and choose **Save scope**. It applies to values with the same name in that branch and its subkeys. You can also require the same registry value type or byte length. **Notes organizer** searches by name, path, or note text. From a result, open the target, edit the note, or copy its path.
 
 ### Save and reopen a workspace
 

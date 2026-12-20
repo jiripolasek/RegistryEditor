@@ -34,7 +34,7 @@ public partial class HexEditor
             {
                 var mark = hit.Ascii ? this.AsciiHover : this.HexHover;
                 this._offsetTip.PlacementRect = new Rect(Canvas.GetLeft(mark), Canvas.GetTop(mark), mark.Width, mark.Height);
-                this._offsetTip.Content = string.Format(AppStrings.HexOffset, this.FormatOffset(hit.Offset), hit.Offset);
+                this._offsetTip.Content = string.Format(AppStrings.HexEditor_OffsetLabel, this.FormatOffset(hit.Offset), hit.Offset);
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this._offsetTip, (string)this._offsetTip.Content);
                 this._offsetTip.IsOpen = true;
             }

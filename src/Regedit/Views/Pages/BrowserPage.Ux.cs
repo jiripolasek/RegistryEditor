@@ -64,11 +64,11 @@ public sealed partial class BrowserPage
             var item = new MenuFlyoutItem
             {
                 Text
-                    = $"{entry.Location.Address} · {(entry.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)}",
+                    = $"{entry.Location.Address} · {(entry.Location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64)}",
                 Icon = new FontIcon { Glyph = RegistryTreePane.TreeGlyph(entry.Location) }
             };
             item.Click += async (_, _) => await this.GuardAsync(
-                AppStrings.CouldntOpenTheRegistryKey, AppStrings.NavigationCanceled,
+                AppStrings.Browser_OpenKeyFailed, AppStrings.Navigation_Canceled,
                 () => this.ViewModel.NavigateHistoryAsync(entry.Index, entry.Location));
             menu.Items.Add(item);
         }
@@ -113,7 +113,7 @@ public sealed partial class BrowserPage
                     if (inList)
                     {
                         await this.GuardAsync(
-                            AppStrings.CouldntCompleteTheRegistryAction, AppStrings.RegistryActionCanceled,
+                            AppStrings.Browser_ActionFailed, AppStrings.Browser_RegistryActionCanceled,
                             () => this.EntryList.KeepPlaceAsync(() => command.ExecuteAsync(null)));
                     }
                     else
@@ -167,7 +167,8 @@ public sealed partial class BrowserPage
         }
         else if (back && IsInside(FocusManager.GetFocusedElement(this.XamlRoot) as DependencyObject, this.TreePane))
         {
-            await this.GuardAsync(AppStrings.CouldntOpenTheParentKey, AppStrings.NavigationCanceled, this.TreePane.NavigateParentAsync);
+            await this.GuardAsync(
+                AppStrings.Navigation_OpenParentFailed, AppStrings.Navigation_Canceled, this.TreePane.NavigateParentAsync);
         }
         else if (args.Key == VirtualKey.Up)
         {

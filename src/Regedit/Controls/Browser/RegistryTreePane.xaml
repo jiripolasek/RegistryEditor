@@ -9,7 +9,7 @@
         x:Name="RegistryTree"
         Margin="6,0,0,8"
         AllowDrop="False"
-        AutomationProperties.Name="{loc:Localize Key=RegistryKeys}"
+        AutomationProperties.Name="{loc:Localize Key=RegistryTree_RegistryKeys}"
         CanDragItems="True"
         CanReorderItems="False"
         DragItemsStarting="Tree_DragItemsStarting"

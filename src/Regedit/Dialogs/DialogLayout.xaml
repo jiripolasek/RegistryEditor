@@ -12,7 +12,7 @@
     <Grid Background="{ThemeResource ContentDialogBackground}" RowDefinitions="Auto,Auto,*,Auto">
         <TitleBar
             x:Name="CaptionBar"
-            Title="{loc:Localize Key=RegistryEditor}"
+            Title="{loc:Localize Key=AppTitle_RegistryEditor}"
             AutomationProperties.AutomationId="DialogTitleBar"
             Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
             Visibility="Collapsed">
@@ -72,10 +72,10 @@
                     Padding="8"
                     VerticalAlignment="Top"
                     AutomationProperties.AutomationId="DialogDismissButton"
-                    AutomationProperties.Name="{loc:Localize Key=CloseDialog}"
+                    AutomationProperties.Name="{loc:Localize Key=Dialog_CloseDialog}"
                     Click="Close_Click"
                     Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{loc:Localize Key=CloseDialog}">
+                    ToolTipService.ToolTip="{loc:Localize Key=Dialog_CloseDialog}">
                     <FontIcon FontSize="12" Glyph="&#xE711;" />
                 </Button>
             </Grid>
@@ -103,7 +103,7 @@
                 <HyperlinkButton
                     x:Name="HelpButton"
                     AutomationProperties.AutomationId="DialogHelpButton"
-                    Content="{loc:Localize Key=Help}"
+                    Content="{loc:Localize Key=Shell_Help}"
                     Visibility="Collapsed" />
                 <StackPanel
                     Grid.Column="1"

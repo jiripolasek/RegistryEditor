@@ -31,8 +31,8 @@ public sealed partial class MainWindow
         {
             button.Flyout = this.BottomPanelMenu;
             AutomationProperties.SetAutomationId(button, "BottomPanelAddButton");
-            AutomationProperties.SetName(button, AppStrings.OpenPanel);
-            ToolTipService.SetToolTip(button, AppStrings.OpenPanel);
+            AutomationProperties.SetName(button, AppStrings.ToolPanel_OpenPanel);
+            ToolTipService.SetToolTip(button, AppStrings.ToolPanel_OpenPanel);
         }
     }
 

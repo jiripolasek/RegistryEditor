@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Workspaces;
+using JPSoftworks.Regedit.Models.Settings;
 
 namespace JPSoftworks.Regedit.Models.Registry;
 
@@ -60,16 +61,18 @@ public sealed record RegistryEntry(
     public string LastWriteText => this.LastWriteTimeUtc?.ToLocalTime().ToString("G")
                                    ?? (this.IsParent || this.HasEmbeddedNul || this.Key is { Machine: null } && !this.DetailsRead
                                        ? string.Empty
-                                       : AppStrings.Unavailable);
+                                       : AppStrings.RegistryEntry_Unavailable);
 
     public string LastWriteHelp => this.IsKey || this.IsParent
         ? this.LastWriteText
-        : string.Format(AppStrings.ContainingKeyLastWrite, this.LastWriteText);
+        : string.Format(AppStrings.RegistryEntry_ContainingKeyLastWrite, this.LastWriteText);
 
     public string ChildrenText => this.Details is { } info
         ? string.Format(
-            AppStrings.KeyAndValueCounts, info.SubKeyCount, (info.SubKeyCount == 1 ? AppStrings.KeySingular : AppStrings.KeyPlural),
-            info.ValueCount, (info.ValueCount == 1 ? AppStrings.ValueSingular : AppStrings.ValuePlural))
+            AppStrings.RegistryCount_KeyAndValueCounts, info.SubKeyCount,
+            (AppLanguages.UseSingular(info.SubKeyCount) ? AppStrings.RegistryCount_KeySingular : AppStrings.RegistryCount_KeyPlural),
+            info.ValueCount,
+            (AppLanguages.UseSingular(info.ValueCount) ? AppStrings.RegistryCount_ValueSingular : AppStrings.RegistryCount_ValuePlural))
         : this.Unavailable;
 
     public string LinkTarget =>
@@ -87,31 +90,32 @@ public sealed record RegistryEntry(
 
     public string NoteMarkerId => this.IsKey ? "KeyNoteMarker" : "ValueNoteMarker";
 
-    public string NoteMarkerLabel => this.IsKey ? AppStrings.OpenKeyNote : AppStrings.OpenValueNote;
+    public string NoteMarkerLabel => this.IsKey ? AppStrings.InspectorNote_OpenKeyNote : AppStrings.InspectorNote_OpenValueNote;
 
     public string NotePeek => Shorten(this.Note.TrimStart().Split(['\r', '\n'], 2)[0]);
 
-    private string Unavailable => this.DetailsRead && this.Details is null ? AppStrings.Unavailable : string.Empty;
+    private string Unavailable => this.DetailsRead && this.Details is null ? AppStrings.RegistryEntry_Unavailable : string.Empty;
 
     public string Name => this.IsParent
         ? ".."
-        : this.MalformedKey?.DisplayName ?? this.Key?.Name ?? this.Value?.DisplayName ?? AppStrings.DefaultValueName;
+        : this.MalformedKey?.DisplayName ?? this.Key?.Name ?? this.Value?.DisplayName ?? AppStrings.RegistryValue_DefaultValueName;
 
-    public string Type => this.IsParent ? AppStrings.ParentKey :
-        this.HasEmbeddedNul ? AppStrings.KeyWithEmbeddedNULs :
-        this.Key is { } key ? key.SubKey.Length == 0 ? AppStrings.Hive : AppStrings.Key : this.Value?.TypeName ?? "REG_SZ";
+    public string Type => this.IsParent ? AppStrings.RegistryType_ParentKey :
+        this.HasEmbeddedNul ? AppStrings.RegistryAnomaly_KeyWithEmbeddedNULs :
+        this.Key is { } key ? key.SubKey.Length == 0 ? AppStrings.RegistryType_Hive : AppStrings.RegistryType_Key :
+        this.Value?.TypeName ?? "REG_SZ";
 
     public string Data => this._data ??= this.IsParent ? this.ParentLocation!.Address :
-        this.IsKey ? string.Empty : this.Value?.DisplayData ?? AppStrings.ValueNotSet;
+        this.IsKey ? string.Empty : this.Value?.DisplayData ?? AppStrings.RegistryValue_ValueNotSet;
 
     public string NamePreview => this._namePreview ??= this.HasEmbeddedNul ? this.Name : Shorten(this.Name);
 
     public string DataPreview => this._dataPreview ??= this.IsParent ? Shorten(this.ParentLocation!.Address) :
         this.IsKey ? string.Empty :
         this.LinkLocation is { } target ? Shorten(RegistryLink.DisplayPath(target)).ReplaceLineEndings(" ") :
-        this.Value?.DisplayPreview ?? AppStrings.ValueNotSet;
+        this.Value?.DisplayPreview ?? AppStrings.RegistryValue_ValueNotSet;
 
-    public string Warning => this._warning ??= this.HasEmbeddedNul ? AppStrings.KeyNameContainsEmbeddedNULs :
+    public string Warning => this._warning ??= this.HasEmbeddedNul ? AppStrings.RegistryAnomaly_KeyNameContainsEmbeddedNULs :
         this.Value is { } value && !value.Name.Contains('\0') ? value.GetAnomaly() ?? string.Empty : string.Empty;
 
     public bool HasWarning => this.Warning.Length > 0;
@@ -147,7 +151,9 @@ public sealed record RegistryEntry(
             : "Segoe Fluent Icons, Segoe MDL2 Assets";
 
     public string AccessibleName => this._accessibleName ??= $"{this.NamePreview}, {this.Type}, {this.DataPreview}"
-                                                             + (this.IsDefaultValue ? AppStrings.UnnamedDefaultValue : string.Empty)
+                                                             + (this.IsDefaultValue
+                                                                 ? AppStrings.RegistryEntry_UnnamedDefaultValue
+                                                                 : string.Empty)
                                                              + (this.Value is not null && this.HasWarning
                                                                  ? ", " + this.Warning
                                                                  : string.Empty);

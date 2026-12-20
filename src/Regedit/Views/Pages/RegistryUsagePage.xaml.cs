@@ -58,38 +58,40 @@ public sealed partial class RegistryUsagePage : Page
             new ListColumn
             {
                 Id = "Subkey",
-                Header = AppStrings.Subkey,
+                Header = AppStrings.RegistryUsage_Subkey,
                 MinWidth = 120,
                 FillWeight = 5,
                 CanHide = false,
                 CellText = item => item is RegistryUsageEntry row ? this.ViewModel.IsParentRow(row) ? ".." : row.Location.Name : null
             });
-        this.Subkeys.Columns.Add(NumberColumn("ValueData", AppStrings.ValueDataBytes, 120, row => row.ValueDataBytes));
-        this.Subkeys.Columns.Add(NumberColumn("Keys", AppStrings.Keys, 72, row => row.KeyCount));
-        this.Subkeys.Columns.Add(NumberColumn("Values", AppStrings.Values, 72, row => row.ValueCount));
+        this.Subkeys.Columns.Add(NumberColumn("ValueData", AppStrings.RegistryUsage_ValueDataBytes, 120, row => row.ValueDataBytes));
+        this.Subkeys.Columns.Add(NumberColumn("Keys", AppStrings.RegistryUsage_Keys, 72, row => row.KeyCount));
+        this.Subkeys.Columns.Add(NumberColumn("Values", AppStrings.RegistryUsage_Values, 72, row => row.ValueCount));
         this.Subkeys.Columns.Add(
             new ListColumn
             {
                 Id = "Status",
-                Header = AppStrings.Status,
+                Header = AppStrings.RegistryUsage_Status,
                 MinWidth = 104,
                 DefaultWidth = 112,
                 CellTemplate = (DataTemplate)this.Resources["UsageStatusCell"]
             });
         this.Subkeys.ItemAutomationName = item => item switch
         {
-            RegistryUsageEntry row when this.ViewModel.IsParentRow(row) => AppStrings.RegistryUsageParentKey,
+            RegistryUsageEntry row when this.ViewModel.IsParentRow(row) => AppStrings.RegistryUsage_ParentKey,
             RegistryUsageEntry { KeyCount: 0 } row => string.Format(
-                AppStrings.SubkeyUnavailable, row.Location.Name, RowStatusHelp(row.KeyCount, row.SkippedBranches)),
+                AppStrings.RegistryUsage_SubkeyUnavailable, row.Location.Name, RowStatusHelp(row.KeyCount, row.SkippedBranches)),
             RegistryUsageEntry row => $"{row.Location.Name}, {RegistryUsageTab.FormatBytes(row.ValueDataBytes)}"
                                       + $", {RegistryUsageTab.FormatKeys(row.KeyCount)}, {RegistryUsageTab.FormatValues(row.ValueCount)}"
                                       + (row.SkippedBranches > 0
-                                          ? string.Format(AppStrings.PartialResultsSuffix, RowStatusHelp(row.KeyCount, row.SkippedBranches))
+                                          ? string.Format(
+                                              AppStrings.RegistryUsage_PartialResultsSuffix,
+                                              RowStatusHelp(row.KeyCount, row.SkippedBranches))
                                           : string.Empty),
             _ => null
         };
         var list = this.ResultsList;
-        AutomationProperties.SetName(list, AppStrings.SubkeysByValueDataSize);
+        AutomationProperties.SetName(list, AppStrings.RegistryUsage_SubkeysByValueDataSize);
         AutomationProperties.SetAutomationId(list, "RegistryUsageSubkeys");
         list.Loaded += this.ResultsList_FirstLoaded;
         if (viewModel.SelectedSubkey is { } selected)
@@ -173,13 +175,13 @@ public sealed partial class RegistryUsagePage : Page
         }
 
         var menu = new MenuFlyout();
-        var open = this.ViewModel.IsParentRow(row) ? AppStrings.OpenParentKey : AppStrings.OpenSubkey;
+        var open = this.ViewModel.IsParentRow(row) ? AppStrings.Navigation_OpenParentKey : AppStrings.RegistryUsage_OpenSubkey;
         var target = new RegistryUsageTab.ScanTarget(row.Location);
         ListContextMenu.Add(
             menu, open, () => this._window.RunAfterMenuCloses(menu, () => this.TryScan(target)),
             this.ViewModel.ScanCommand.CanExecute(target), icon: Symbol.OpenFile, shortcut: "Enter");
         ListContextMenu.Add(
-            menu, AppStrings.OpenInBrowser,
+            menu, AppStrings.RegistryUsage_OpenInBrowser,
             () => this._window.RunAfterMenuCloses(menu, () => this._window.ViewModel.OpenBrowser(row.Location)),
             iconSource: (IconSource)Application.Current.Resources["OpenInNewTabIcon"]);
         return menu;
@@ -200,17 +202,14 @@ public sealed partial class RegistryUsagePage : Page
 
     internal static Visibility RowStatusVisibility(long skippedBranches) => skippedBranches > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    internal static string RowStatusText(long keyCount) => keyCount == 0 ? AppStrings.Unavailable : AppStrings.Partial;
+    internal static string RowStatusText(long keyCount) =>
+        keyCount == 0 ? AppStrings.RegistryUsage_Unavailable : AppStrings.RegistryUsage_Partial;
 
-    internal static string RowStatusHelp(long keyCount, long skippedBranches) => keyCount == 0
-        ?
-        AppStrings.RegistryUsageSubkeyCouldNotBeOpened
-        : skippedBranches > 0
-            ? RegistryUsageTab.DescribePartialResults(skippedBranches)
-            : string.Empty;
+    internal static string RowStatusHelp(long keyCount, long skippedBranches) => keyCount == 0 ? AppStrings.RegistryUsage_OpenSubkeyFailed :
+        skippedBranches > 0 ? RegistryUsageTab.DescribePartialResults(skippedBranches) : string.Empty;
 
     private static string ScanProgressText(bool isCancellationRequested) =>
-        isCancellationRequested ? AppStrings.CancelingScanEllipsis : AppStrings.ScanningRegistryBranchEllipsis;
+        isCancellationRequested ? AppStrings.RegistryUsage_CancelingScanEllipsis : AppStrings.RegistryUsage_ScanningRegistryBranchEllipsis;
 
     private void Page_PreviewKeyDown(object sender, KeyRoutedEventArgs args)
     {

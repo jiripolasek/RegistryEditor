@@ -64,7 +64,7 @@ internal sealed class FavoritesStore
 
     internal Favorite Bookmark(string id)
     {
-        return this.Favorites.FirstOrDefault(item => item.Id == id) ?? throw new ArgumentException(AppStrings.ThisFavoriteNoLongerExists);
+        return this.Favorites.FirstOrDefault(item => item.Id == id) ?? throw new ArgumentException(AppStrings.Favorites_MissingFavorite);
     }
 
     internal void Add(string name, string address, bool is32Bit, string? folderId)
@@ -91,7 +91,7 @@ internal sealed class FavoritesStore
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new ArgumentException(AppStrings.EnterAName);
+                throw new ArgumentException(AppStrings.FavoritesValidation_NameRequired);
             }
 
             var favorite = this.Bookmark(item.Id);

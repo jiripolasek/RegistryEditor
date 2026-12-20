@@ -80,12 +80,12 @@ public sealed partial class SettingsPage
 
     private void ShowSettingsPage(bool shortcuts)
     {
-        this.PageTitle.Text = shortcuts ? AppStrings.KeyboardShortcuts : AppStrings.Settings;
+        this.PageTitle.Text = shortcuts ? AppStrings.Settings_KeyboardShortcuts : AppStrings.Settings_Title;
         this.ShortcutsScroll.Visibility = shortcuts ? Visibility.Visible : Visibility.Collapsed;
         this.SettingsContent.Visibility = this.SearchHost.Visibility = shortcuts ? Visibility.Collapsed : Visibility.Visible;
         var returnToResults = this._previousSearch is not null;
         this.PageBackButton.Visibility = shortcuts || returnToResults ? Visibility.Visible : Visibility.Collapsed;
-        var label = returnToResults ? AppStrings.BackToResults : AppStrings.BackToSettings;
+        var label = returnToResults ? AppStrings.Settings_BackToResults : AppStrings.Settings_BackToSettings;
         AutomationProperties.SetAutomationId(this.PageBackButton, returnToResults ? "ResultsBackButton" : "ShortcutsBackButton");
         AutomationProperties.SetName(this.PageBackButton, label);
         ToolTipService.SetToolTip(this.PageBackButton, label);

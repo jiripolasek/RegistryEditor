@@ -339,8 +339,9 @@ internal static class HexEditorTests
             "Insert paste at a full document's interior caret preserves every byte");
         editor.Select(0, 1);
         check(
-            editor.TryPaste("11 22 33", false, out var partial) && partial is not null && document.Length == 2,
-            "Pasting at the cap replaces the selected byte with one complete clipboard byte");
+            editor.TryPaste("11 22 33", false, out var partial)
+            && partial == "Bytes pasted: 1. Maximum length in bytes: 2."
+            && document.Length == 2, "Pasting at the cap replaces the selected byte with one complete clipboard byte");
         var bytes = new byte[2];
         document.Read(0, bytes);
         check(bytes.SequenceEqual((byte[])[0x11, 0xBF]), "A capped paste leaves neighboring bytes intact");

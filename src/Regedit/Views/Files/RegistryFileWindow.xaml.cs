@@ -57,7 +57,7 @@ internal sealed partial class RegistryFileWindow : SecondaryWindow
     private void UpdateTitle()
     {
         this.WindowTitleBar.Title = this.ViewModel.Title;
-        this.Title = string.Format(AppStrings.RegistryFilePreviewFormat, this.ViewModel.Title);
+        this.Title = string.Format(AppStrings.RegistryFilePreview_WindowTitle, this.ViewModel.Title);
     }
 
     internal void ApplyEditorFont(RegistryFont font)

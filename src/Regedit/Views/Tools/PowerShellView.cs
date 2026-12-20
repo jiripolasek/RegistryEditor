@@ -101,12 +101,9 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         this._isScript = run is not null;
         if (locationFeed is not null)
         {
-            this._followPowerShell = new ToolCommand(AppStrings.FollowPowerShell, Symbol.Link)
+            this._followPowerShell = new ToolCommand(AppStrings.Terminal_FollowPowerShell, Symbol.Link)
             {
-                AutomationId = "FollowPowerShell",
-                ToolTip = AppStrings.PowerShellFollowRegistryLocationPowerShellTab,
-                IsToggle = true,
-                IsEnabled = false
+                AutomationId = "FollowPowerShell", ToolTip = AppStrings.Terminal_FollowLocationHint, IsToggle = true, IsEnabled = false
             };
             this._followPowerShell.PropertyChanged += (_, args) =>
             {
@@ -123,17 +120,17 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
             this._registryCommands =
             [
                 this._followPowerShell,
-                new ToolCommand(AppStrings.ShowKeyInBrowser, Symbol.Up)
+                new ToolCommand(AppStrings.Terminal_ShowKeyInBrowser, Symbol.Up)
                 {
                     AutomationId = "ShowPowerShellKeyInBrowser",
-                    ToolTip = AppStrings.PowerShellOpenCurrentPowerShellRegistryKey,
+                    ToolTip = AppStrings.Terminal_OpenCurrentKeyHint,
                     Command = this._showPowerShellKey
                 },
-                new ToolCommand(AppStrings.ShowBrowserKeyInPowerShell, Symbol.Sync)
+                new ToolCommand(AppStrings.Terminal_ShowBrowserKeyInPowerShell, Symbol.Sync)
                 {
                     IconSource = new FontIconSource { Glyph = "\uE74B", FontSize = 16 },
                     AutomationId = "ShowBrowserKeyInPowerShell",
-                    ToolTip = AppStrings.PowerShellSetPowerShellsRegistryLocationAt,
+                    ToolTip = AppStrings.Terminal_SetLocationHint,
                     Command = this._showBrowserKey
                 }
             ];
@@ -143,7 +140,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         this._headerScroll.Content = this._status;
         layout.Children.Add(this._headerScroll);
         this.Content = layout;
-        this._status.Title = string.Format(AppStrings.StartingFormatEllipsis, shellName);
+        this._status.Title = string.Format(AppStrings.Terminal_StartingFormatEllipsis, shellName);
         AutomationProperties.SetAutomationId(this._status, "PowerShellStatus");
         if (commandLine is null)
         {
@@ -155,7 +152,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         {
             var terminal = new TerminalRenderer { AutoResize = true };
             this._terminal = terminal;
-            AutomationProperties.SetName(terminal, string.Format(AppStrings.TerminalFormat, shellName));
+            AutomationProperties.SetName(terminal, string.Format(AppStrings.Terminal_WindowTitle, shellName));
             AutomationProperties.SetAutomationId(terminal, "PowerShellTerminal");
             terminal.Loaded += Start;
             this._terminalSurface.Child = terminal;
@@ -235,7 +232,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
 #endif
                 if (!this._disposed && !this._startupFailed && run is null)
                 {
-                    this.ShowStatus(AppStrings.PowerShellSessionEnded, message: AppStrings.PowerShellReviewAnyErrorsTerminalBelow);
+                    this.ShowStatus(AppStrings.Terminal_PowerShellSessionEnded, message: AppStrings.Terminal_ReviewErrors);
                     this._status.Content = this._createRecoveryActions();
                 }
             }
@@ -434,7 +431,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
                 return;
             }
 
-            this.ShowStatus(AppStrings.RunningReviewedPowerShellScriptEllipsis);
+            this.ShowStatus(AppStrings.ScriptPreview_Running);
             var result = await run.DeliverAsync(token);
             if (!this._disposed)
             {
@@ -448,7 +445,7 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
         {
             if (!this._disposed)
             {
-                this.ShowStatus(AppStrings.PowerShellCouldNotReportScript, InfoBarSeverity.Error, error.Message);
+                this.ShowStatus(AppStrings.Terminal_ScriptStatusUnavailable, InfoBarSeverity.Error, error.Message);
             }
         }
     }
@@ -465,10 +462,10 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
     private void ShowResult(PowerShellRunResult result)
     {
         this.ShowStatus(
-            result.Succeeded ? AppStrings.PowerShellScriptCompleted : AppStrings.PowerShellScriptFailed,
+            result.Succeeded ? AppStrings.ScriptPreview_PowerShellScriptCompleted : AppStrings.ScriptPreview_PowerShellScriptFailed,
             result.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error,
-            result.Succeeded ? null : AppStrings.PowerShellReviewErrorPowerShellScriptMay);
-        var copy = new Button { Content = AppStrings.CopyResult };
+            result.Succeeded ? null : AppStrings.ScriptPreview_ReviewErrors);
+        var copy = new Button { Content = AppStrings.Terminal_CopyResult };
         AutomationProperties.SetAutomationId(copy, "PowerShellCopyResult");
         copy.Click += (_, _) =>
         {
@@ -482,11 +479,11 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
             try
             {
                 ClipboardText.Set(text);
-                copy.Content = AppStrings.Copied;
+                copy.Content = AppStrings.Terminal_Copied;
             }
             catch (Exception error)
             {
-                this._status.Message = string.Format(AppStrings.CouldNotCopyTheResultFormat, error.Message);
+                this._status.Message = string.Format(AppStrings.Terminal_CopyResultFailed, error.Message);
             }
         };
         this._status.ActionButton = copy;
@@ -502,7 +499,8 @@ internal sealed partial class PowerShellView : UserControl, IDisposable, IPanelV
             Grid.SetRowSpan(this._headerScroll, 2);
         }
 
-        this.ShowStatus(started ? AppStrings.PowerShellSessionFailed : AppStrings.PowerShellCouldNotStart, InfoBarSeverity.Error, error);
+        this.ShowStatus(
+            started ? AppStrings.Terminal_PowerShellSessionFailed : AppStrings.Terminal_StartFailed, InfoBarSeverity.Error, error);
         if (!started || !this._isScript)
         {
             this._status.Content = this._createRecoveryActions();

@@ -38,7 +38,7 @@ public sealed record RegistryLocation(
         ? null
         : this with { SubKey = this.SubKey.Contains('\\') ? this.SubKey[..this.SubKey.LastIndexOf('\\')] : string.Empty };
 
-    public string GetDisplayName() => this.IsComputer && this.Machine is null ? CoreStrings.Computer : this.Name;
+    public string GetDisplayName() => this.IsComputer && this.Machine is null ? CoreStrings.RegistryLocation_Computer : this.Name;
 
     public bool IsSameLocation(RegistryLocation? other)
     {
@@ -108,7 +108,7 @@ public sealed record RegistryLocation(
     {
         if (this.IsComputer)
         {
-            throw new InvalidOperationException(CoreStrings.RegistryLocationSelectRegistryHiveKeyFirst);
+            throw new InvalidOperationException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
         }
 
         ValidateKeyName(name);
@@ -146,7 +146,7 @@ public sealed record RegistryLocation(
     {
         if (string.IsNullOrEmpty(name) || name.Length > 255 || name.Contains('\\') || name.Contains('\0'))
         {
-            throw new ArgumentException(CoreStrings.RegistryLocationKeyNameMustContain1);
+            throw new ArgumentException(CoreStrings.RegistryLocation_InvalidKeyName);
         }
     }
 
@@ -168,7 +168,7 @@ public sealed record RegistryLocation(
         {
             if (!address.EndsWith(']'))
             {
-                throw new ArgumentException(CoreStrings.RegistryLocationRegistryFileHeaderMustEnd);
+                throw new ArgumentException(CoreStrings.RegistryLocation_MissingClosingBracket);
             }
 
             address = address[1..^1];
@@ -202,7 +202,7 @@ public sealed record RegistryLocation(
             machine = separator < 0 ? address[2..] : address[2..separator];
             if (machine.Length == 0 || machine.Any(c => char.IsWhiteSpace(c) || c is '/' or '\0'))
             {
-                throw new ArgumentException(CoreStrings.TheComputerNameIsNotValid);
+                throw new ArgumentException(CoreStrings.RegistryLocation_InvalidComputer);
             }
 
             if (separator < 0)
@@ -226,17 +226,17 @@ public sealed record RegistryLocation(
             r.Name.Equals(root, StringComparison.OrdinalIgnoreCase) || r.Alias.Equals(root, StringComparison.OrdinalIgnoreCase));
         if (match.Name is null)
         {
-            throw new ArgumentException(CoreStrings.RegistryLocationStartAddressRegistryHiveExample);
+            throw new ArgumentException(CoreStrings.RegistryLocation_HiveRequired);
         }
 
         if (subKey.Contains('\0') || subKey.Contains("\\\\", StringComparison.Ordinal))
         {
-            throw new ArgumentException(CoreStrings.TheRegistryPathIsNotValid);
+            throw new ArgumentException(CoreStrings.RegistryLocation_InvalidPath);
         }
 
         if (machine is not null && match.Hive is not (RegistryHive.LocalMachine or RegistryHive.Users))
         {
-            throw new ArgumentException(CoreStrings.RegistryLocationRemoteConnectionsSupportHKEYLOCAL);
+            throw new ArgumentException(CoreStrings.RegistryLocation_UnsupportedRemoteHive);
         }
 
         return new RegistryLocation(match.Hive, subKey, machine, view);

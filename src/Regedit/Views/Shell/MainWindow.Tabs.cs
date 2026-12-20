@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         if (tab is BrowserTab browser)
         {
             ListContextMenu.Add(
-                menu, AppStrings.DuplicateTab, () => this.ViewModel.DuplicateTab(browser),
+                menu, AppStrings.TabCommand_DuplicateTab, () => this.ViewModel.DuplicateTab(browser),
                 iconSource: new FontIconSource
                 {
                     FontFamily = new("/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"), Glyph = "\uEBE9"
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
         }
         else if (inMainTabs && tab is (SearchResultsViewModel or ToolTab { Tool: ToolKind.Journal or ToolKind.Watches }))
         {
-            ListContextMenu.Add(menu, AppStrings.MoveToBottomPanel, () => this.ViewModel.DockTab(tab), icon: Symbol.DockBottom);
+            ListContextMenu.Add(menu, AppStrings.TabCommand_MoveToBottomPanel, () => this.ViewModel.DockTab(tab), icon: Symbol.DockBottom);
         }
 
         if (menu.Items.Count > 0)
@@ -73,16 +73,18 @@ public sealed partial class MainWindow
         if (inMainTabs)
         {
             ListContextMenu.Add(
-                menu, AppStrings.ReopenClosedTab, () => this.ViewModel.ReopenClosedTabCommand.Execute(null),
+                menu, AppStrings.TabCommand_ReopenClosedTab, () => this.ViewModel.ReopenClosedTabCommand.Execute(null),
                 this.ViewModel.ReopenClosedTabCommand.CanExecute(null), icon: Symbol.Undo);
         }
 
-        ListContextMenu.Add(menu, AppStrings.CloseTab, () => this.ViewModel.CloseTab(tab), icon: Symbol.Cancel);
+        ListContextMenu.Add(menu, AppStrings.TabCommand_CloseTab, () => this.ViewModel.CloseTab(tab), icon: Symbol.Cancel);
         if (inMainTabs)
         {
-            ListContextMenu.Add(menu, AppStrings.CloseOtherTabs, () => this.ViewModel.CloseOtherTabs(tab), this.ViewModel.Tabs.Count > 1);
             ListContextMenu.Add(
-                menu, AppStrings.CloseTabsToTheRight, () => this.ViewModel.CloseTabsToRight(tab), this.ViewModel.Tabs[^1] != tab);
+                menu, AppStrings.TabCommand_CloseOtherTabs, () => this.ViewModel.CloseOtherTabs(tab), this.ViewModel.Tabs.Count > 1);
+            ListContextMenu.Add(
+                menu, AppStrings.TabCommand_CloseTabsToTheRight, () => this.ViewModel.CloseTabsToRight(tab),
+                this.ViewModel.Tabs[^1] != tab);
         }
 
         if (args.TryGetPosition(item, out var point))
@@ -99,15 +101,15 @@ public sealed partial class MainWindow
 
     private MenuFlyoutSubItem CreateMoveTabMenu(MenuFlyout menu, WindowTab tab)
     {
-        var move = new MenuFlyoutSubItem { Text = AppStrings.MoveTabTo, IsEnabled = this.CanMoveTab(tab) };
+        var move = new MenuFlyoutSubItem { Text = AppStrings.TabCommand_MoveTabTo, IsEnabled = this.CanMoveTab(tab) };
         var windows = ((App)Application.Current).MainWindows.ToArray();
         for (var index = 0; index < windows.Length; index++)
         {
             var window = windows[index];
             if (window != this && !window.IsClosed && window.AppWindow.IsVisible)
             {
-                var title = window.ViewModel.ActiveTab?.Title ?? AppStrings.RegistryEditor;
-                AddDestination(string.Format(AppStrings.WindowNumber, title, index + 1), window);
+                var title = window.ViewModel.ActiveTab?.Title ?? AppStrings.AppTitle_RegistryEditor;
+                AddDestination(string.Format(AppStrings.Window_Number, title, index + 1), window);
             }
         }
 
@@ -116,7 +118,7 @@ public sealed partial class MainWindow
             move.Items.Add(new MenuFlyoutSeparator());
         }
 
-        AddDestination(AppStrings.NewWindow, null);
+        AddDestination(AppStrings.Window_NewWindow, null);
         return move;
 
         void AddDestination(string label, MainWindow? destination)
@@ -190,8 +192,7 @@ public sealed partial class MainWindow
             {
                 if (!this.ViewModel.NoteStore.Flush())
                 {
-                    this.ShowApplicationNotice(
-                        AppStrings.CouldntMoveNotes, AppStrings.MainWindowRetrySavingPendingNotesThen, NoticeKind.Warning);
+                    this.ShowApplicationNotice(AppStrings.NoteScope_MoveFailed, AppStrings.Window_RetryNoteSave, NoticeKind.Warning);
                     return;
                 }
 
@@ -200,8 +201,7 @@ public sealed partial class MainWindow
                     && destination.ViewModel.NoteStore.Find(note.Target) is { IsDirty: true } draft
                     && draft.Text != note.Text)
                 {
-                    this.ShowApplicationNotice(
-                        AppStrings.CouldntMoveNotes, AppStrings.MainWindowDestinationWindowHasUnsavedEdits, NoticeKind.Warning);
+                    this.ShowApplicationNotice(AppStrings.NoteScope_MoveFailed, AppStrings.NoteSave_UnsavedDestination, NoticeKind.Warning);
                     return;
                 }
 
@@ -256,7 +256,7 @@ public sealed partial class MainWindow
         catch (Exception error)
         {
             this.Logger.LogFailure(LogLevel.Warning, "Move tab", error);
-            this.ShowApplicationNotice(AppStrings.CouldntMoveTheTab, error.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.TabCommand_MoveFailed, error.Message, NoticeKind.Error);
         }
         finally
         {

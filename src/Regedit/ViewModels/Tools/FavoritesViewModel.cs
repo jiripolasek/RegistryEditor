@@ -57,13 +57,13 @@ internal sealed partial class FavoritesViewModel(
 
     public bool HasError => this.Error is not null;
 
-    public string AddLabel => this.Compact ? AppStrings.AddCurrentKey : AppStrings.AddFavoriteEllipsis;
+    public string AddLabel => this.Compact ? AppStrings.Favorites_AddCurrentKey : AppStrings.Favorites_AddFavoriteEllipsis;
 
     public string AddHelp => !this.Compact ? this.AddLabel :
         this.CurrentLocation is { } location ? string.Format(
-            AppStrings.AddFavoriteTarget, location.Address,
-            (location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)) :
-        AppStrings.FavoritesSelectRegistryTabAddIts;
+            AppStrings.Favorites_AddTarget, location.Address,
+            (location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64)) :
+        AppStrings.Favorites_RegistryTabRequired;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(
@@ -75,10 +75,10 @@ internal sealed partial class FavoritesViewModel(
     internal IReadOnlyList<FavoriteRow> Rows { get; private set; } = [];
 
     internal FavoriteRow Root { get; private set; } = new(
-        new FavoriteItemId(string.Empty, true), AppStrings.Favorites, AppStrings.Favorites, string.Empty);
+        new FavoriteItemId(string.Empty, true), AppStrings.Tool_Favorites, AppStrings.Tool_Favorites, string.Empty);
 
     internal string FolderTitle =>
-        this.Store.Folders.FirstOrDefault(folder => folder.Id == this.FolderId)?.Name ?? AppStrings.Favorites;
+        this.Store.Folders.FirstOrDefault(folder => folder.Id == this.FolderId)?.Name ?? AppStrings.Tool_Favorites;
 
     private bool Available => !this.IsBusy;
 
@@ -289,12 +289,12 @@ internal sealed partial class FavoritesViewModel(
             ? store.Folders.FirstOrDefault(folder => folder.Id == item.Id)?.Name
             : store.Favorites.FirstOrDefault(favorite => favorite.Id == item.Id)?.Name;
 
-        var name = CurrentName() ?? throw new ArgumentException(AppStrings.ThisItemNoLongerExists);
+        var name = CurrentName() ?? throw new ArgumentException(AppStrings.Favorites_MissingItem);
         if (await dialogs.RenameAsync(name, item.IsFolder) is { } renamed)
         {
             if (CurrentName() != name)
             {
-                throw new InvalidOperationException(AppStrings.FavoritesItemChangedWhileDialogWas);
+                throw new InvalidOperationException(AppStrings.Favorites_ConcurrentEdit);
             }
 
             store.Rename(item, renamed);
@@ -369,7 +369,7 @@ internal sealed partial class FavoritesViewModel(
         {
             if (!folders.SetEquals(store.Subtree(roots)) || !affected.SetEquals(store.Favorites.Where(IsAffected)))
             {
-                throw new InvalidOperationException(AppStrings.FavoritesItemsRemoveChangedWhileDialog);
+                throw new InvalidOperationException(AppStrings.Favorites_ChangedBeforeRemoval);
             }
 
             store.Remove(items);
@@ -473,10 +473,10 @@ internal sealed partial class FavoritesViewModel(
         {
             return new FavoriteRow(
                 new FavoriteItemId(item.Id, false), item.Name,
-                item.Address + (item.Is32Bit ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix),
+                item.Address + (item.Is32Bit ? AppStrings.RegistryView_View32BitSuffix : AppStrings.RegistryView_View64BitSuffix),
                 includeFolder ? this.Store.FolderPath(item.FolderId) : string.Empty)
             {
-                RegistryPath = item.Address, RegistryView = item.Is32Bit ? AppStrings.View32Bit : AppStrings.View64Bit
+                RegistryPath = item.Address, RegistryView = item.Is32Bit ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64
             };
         }
 
@@ -497,7 +497,7 @@ internal sealed partial class FavoritesViewModel(
 
         if (rebuildTree)
         {
-            this.Root = Folder(new FavoriteFolder(string.Empty, AppStrings.Favorites));
+            this.Root = Folder(new FavoriteFolder(string.Empty, AppStrings.Tool_Favorites));
         }
 
         var rows = new List<FavoriteRow>();
@@ -506,7 +506,7 @@ internal sealed partial class FavoritesViewModel(
             rows.AddRange(
                 folders.Select(folder => new FavoriteRow(
                     new FavoriteItemId(folder.Id, true), folder.Name,
-                    string.Format(AppStrings.FavoritesAndFolders, byFolder[folder.Id].Count(), byParent[folder.Id].Count()),
+                    string.Format(AppStrings.Favorites_AndFolders, byFolder[folder.Id].Count(), byParent[folder.Id].Count()),
                     this.Store.FolderPath(folder.Id))).Where(Matches));
         }
 

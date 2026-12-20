@@ -208,7 +208,7 @@ internal static class RegistryFilePreviewViewModelTests
             linkedProposal.Outcome == blockedOutcome
             && !linkedPreview.ImportCommand.CanExecute(null)
             && linkedNotices.Any(notice =>
-                notice.Title == "Proposal path contains a registry link" && notice.Message == blockedOutcome.Detail)
+                notice.Title == AppStrings.AgentProposal_PathContainsLink && notice.Message == blockedOutcome.Detail)
             && AgentChat.CreateArtifact(linkedProposal, 1, DateTimeOffset.UtcNow).Action == "Review original proposal",
             "A proposal with a linked target remains reviewable and explains how to start a new proposal at the destination");
 

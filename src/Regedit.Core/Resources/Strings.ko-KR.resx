@@ -1,0 +1,883 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="JournalArchive_SelectEntry" xml:space="preserve">
+    <value>변경 기록에서 항목을 하나 선택하세요.</value>
+  </data>
+  <data name="JournalOperation_ChangePermissions" xml:space="preserve">
+    <value>사용 권한 변경</value>
+  </data>
+  <data name="JournalOperation_CopyKey" xml:space="preserve">
+    <value>키 복사</value>
+  </data>
+  <data name="JournalOperation_CreateKey" xml:space="preserve">
+    <value>키 생성</value>
+  </data>
+  <data name="JournalOperation_CreateValue" xml:space="preserve">
+    <value>값 생성</value>
+  </data>
+  <data name="JournalOperation_DeleteKey" xml:space="preserve">
+    <value>키 삭제</value>
+  </data>
+  <data name="JournalOperation_DeleteValue" xml:space="preserve">
+    <value>값 삭제</value>
+  </data>
+  <data name="JournalOperation_EditValue" xml:space="preserve">
+    <value>값 편집</value>
+  </data>
+  <data name="JournalOperation_ImportRegistryFile" xml:space="preserve">
+    <value>레지스트리 파일 가져오기</value>
+  </data>
+  <data name="JournalOperation_LoadHive" xml:space="preserve">
+    <value>하이브 로드</value>
+  </data>
+  <data name="JournalOperation_RenameKey" xml:space="preserve">
+    <value>키 이름 변경</value>
+  </data>
+  <data name="JournalOperation_RenameValue" xml:space="preserve">
+    <value>값 이름 변경</value>
+  </data>
+  <data name="JournalOperation_RevertOperation" xml:space="preserve">
+    <value>되돌리기: {0}</value>
+    <comment>Journal label for an attempt to reverse an earlier edit. {0} identifies the original operation. The recorded status gives the outcome.</comment>
+  </data>
+  <data name="JournalOperation_UnloadHive" xml:space="preserve">
+    <value>하이브 언로드</value>
+  </data>
+  <data name="JournalRevert_AfterStateMismatch" xml:space="preserve">
+    <value>충돌: 현재 레지스트리 상태가 이 편집 후에 기록된 상태와 다릅니다. 이 편집은 되돌리지 않았습니다.</value>
+  </data>
+  <data name="JournalRevert_AlreadyReverted" xml:space="preserve">
+    <value>이 편집 내용은 이미 되돌렸습니다.</value>
+  </data>
+  <data name="JournalRevert_BrokenHistory" xml:space="preserve">
+    <value>원래 편집 내용으로 이어지는 변경 기록에 누락된 항목이나 순환 참조가 있습니다. 계속하기 전에 변경 기록을 확인하세요.</value>
+  </data>
+  <data name="JournalRevert_CannotRestoreRoot" xml:space="preserve">
+    <value>루트 하이브는 복원할 수 없습니다.</value>
+  </data>
+  <data name="JournalRevert_ExternalConflict" xml:space="preserve">
+    <value>변경 기록의 이후 항목에 이 컴퓨터에 대한 외부 작업이 포함되어 있습니다.</value>
+  </data>
+  <data name="JournalRevert_ExternalOperation" xml:space="preserve">
+    <value>이 외부 Windows 작업은 활동으로 기록되었습니다. 작업 전 데이터가 없어 자동으로 되돌릴 수 없습니다.</value>
+  </data>
+  <data name="JournalRevert_IncompleteOperation" xml:space="preserve">
+    <value>최종 상태가 기록되지 않았거나 오류가 기록된 작업은 직접 확인해야 합니다.</value>
+  </data>
+  <data name="JournalRevert_LaterEditConflict" xml:space="preserve">
+    <value>{0} 이후 작업 {1}({2:G})의 대상은 {3}입니다. 먼저 이 작업을 되돌리거나 검토하세요.</value>
+    <comment>Conflict blocking rollback. {0} is a complete reason sentence. {1} is the later operation, {2:G} its local date and time, and {3} its target.</comment>
+  </data>
+  <data name="JournalRevert_MissingEdit" xml:space="preserve">
+    <value>변경 기록에서 이 편집 내용을 찾을 수 없습니다. 계속하기 전에 변경 기록을 확인하세요.</value>
+  </data>
+  <data name="JournalRevert_PossibleRemoteConflict" xml:space="preserve">
+    <value>변경 기록의 이후 항목이 원격 컴퓨터의 같은 키 또는 값과 관련되었을 수 있습니다. 실제 키를 확인할 수 없습니다.</value>
+  </data>
+  <data name="JournalRevert_RenameMismatch" xml:space="preserve">
+    <value>되돌리기 범위가 원래 키 이름 변경 작업의 범위와 일치하지 않습니다. 아무것도 변경하지 않았습니다.</value>
+  </data>
+  <data name="JournalRevert_RestoredKeyMissing" xml:space="preserve">
+    <value>사용 권한을 복원하기 전에 복원된 키가 사라졌습니다.</value>
+  </data>
+  <data name="JournalRevert_SelectDistinctEdits" xml:space="preserve">
+    <value>변경 기록에서 편집 항목을 중복 없이 하나 이상 선택하세요.</value>
+  </data>
+  <data name="JournalRevert_TargetConflict" xml:space="preserve">
+    <value>변경 기록의 이후 항목이 이 키 또는 값과 관련되어 있습니다.</value>
+  </data>
+  <data name="JournalRevert_UnknownOperation" xml:space="preserve">
+    <value>변경 기록에 있는 이 작업의 유형을 알 수 없습니다. 계속하기 전에 기록된 변경 내용을 확인하세요.</value>
+  </data>
+  <data name="JournalRevert_UnsafeBranchOperation" xml:space="preserve">
+    <value>이 분기에서 수행한 작업은 자동으로 안전하게 되돌릴 수 없습니다.</value>
+  </data>
+  <data name="JournalStatus_ActivityOnly" xml:space="preserve">
+    <value>활동이 기록되었습니다. 자동으로 되돌릴 수 없습니다.</value>
+  </data>
+  <data name="JournalStatus_Completed" xml:space="preserve">
+    <value>완료</value>
+  </data>
+  <data name="JournalStatus_Failure" xml:space="preserve">
+    <value>변경 내용을 적용하지 못했거나 일부만 적용했습니다. {0}</value>
+    <comment>Journal status when the operation reported an error. {0} is that error. Some changes may already have taken effect.</comment>
+  </data>
+  <data name="JournalStatus_Incomplete" xml:space="preserve">
+    <value>최종 상태가 기록되지 않았습니다. 계속하기 전에 레지스트리를 확인하세요.</value>
+  </data>
+  <data name="JournalStatus_MutationFailed" xml:space="preserve">
+    <value>레지스트리를 변경하지 못했습니다. {0} </value>
+    <comment>Optional failure detail before a separate journal error. {0} is the original registry write error. Keep the trailing space.</comment>
+  </data>
+  <data name="JournalStorage_Busy" xml:space="preserve">
+    <value>레지스트리 편집기의 다른 작업에서 변경 기록을 사용하고 있습니다. 해당 작업이 끝난 후 다시 시도하세요. 계속 사용 중이면 레지스트리 편집기의 다른 창을 닫고 다시 시도하세요.</value>
+  </data>
+  <data name="JournalStorage_CaptureLimit" xml:space="preserve">
+    <value>이 편집에 필요한 데이터가 변경 기록의 저장 한도를 초과합니다. 더 작은 키를 선택하거나 선택한 값의 수를 줄이고 다시 시도하세요.</value>
+  </data>
+  <data name="JournalStorage_EntryFileLimit" xml:space="preserve">
+    <value>이 편집 내용이 변경 기록 항목 하나에 허용된 파일 크기를 초과합니다. 더 작은 키를 선택하거나 선택한 값의 수를 줄이고 다시 시도하세요.</value>
+  </data>
+  <data name="JournalStorage_FinalWriteFailed" xml:space="preserve">
+    <value>이 작업으로 레지스트리가 변경되었을 수 있지만 작업 후 상태를 변경 기록에 저장하지 못했습니다. 작업 전 상태는 보존되어 있습니다. {0}{1}</value>
+    <comment>Journal write error after a possible registry change. Only the original state was saved. {0} is an optional failure detail with a trailing space and {1} is the journal error. Keep both in that order.</comment>
+  </data>
+  <data name="JournalStorage_SecureDirectoryFailed" xml:space="preserve">
+    <value>관리자용 변경 기록 폴더를 안전하게 열지 못했습니다.</value>
+  </data>
+  <data name="JournalStorage_Unavailable" xml:space="preserve">
+    <value>변경 기록 저장소에 액세스할 수 없습니다. 변경 기록 폴더의 사용 권한을 확인하고 다시 시도하세요.</value>
+  </data>
+  <data name="JournalStorage_UnsafeJournal" xml:space="preserve">
+    <value>관리자용 변경 기록의 소유자나 사용 권한 설정이 안전하지 않거나 경로가 리디렉션되었습니다. 레지스트리를 편집하려면 변경 기록이 안전하게 보호되어야 합니다. 관리자 계정으로 변경 기록을 복구하거나 이동하세요. 사용자 프로필의 변경 기록으로 대체할 수 없습니다.</value>
+  </data>
+  <data name="JournalValidation_DuplicateId" xml:space="preserve">
+    <value>변경 기록에 중복된 항목 ID가 있습니다.</value>
+  </data>
+  <data name="JournalValidation_EmptyEntry" xml:space="preserve">
+    <value>변경 기록 항목이 비어 있습니다.</value>
+  </data>
+  <data name="JournalValidation_EntryTooLarge" xml:space="preserve">
+    <value>변경 기록 항목이 크기 제한을 초과합니다.</value>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarker" xml:space="preserve">
+    <value>변경 기록의 보관 표시가 잘못되었습니다.</value>
+  </data>
+  <data name="JournalValidation_InvalidArchiveMarkerName" xml:space="preserve">
+    <value>변경 기록의 보관 표시 파일 이름이 잘못되었습니다.</value>
+  </data>
+  <data name="JournalValidation_InvalidEntry" xml:space="preserve">
+    <value>변경 기록 항목이 잘못되었습니다.</value>
+  </data>
+  <data name="JournalValidation_InvalidKeyRename" xml:space="preserve">
+    <value>변경 기록에 있는 키 이름 변경 정보가 잘못되었습니다.</value>
+  </data>
+  <data name="JournalValidation_InvalidScope" xml:space="preserve">
+    <value>변경 기록의 대상 범위가 잘못되었습니다.</value>
+  </data>
+  <data name="JournalValidation_InvalidSecurityDescriptor" xml:space="preserve">
+    <value>변경 기록 항목에 레지스트리 키의 잘못된 보안 정보가 포함되어 있습니다.</value>
+  </data>
+  <data name="JournalValidation_TargetMismatch" xml:space="preserve">
+    <value>편집 전 기록과 편집 후 기록에 포함된 레지스트리 값 목록이 서로 다릅니다.</value>
+  </data>
+  <data name="NoteRule_ByteCountSuffix" xml:space="preserve">
+    <value> · {0:N0}바이트</value>
+    <comment>Suffix appended to a note rule. {0:N0} is the required data length in bytes and can be one. Keep the leading space and a space after the middle dot.</comment>
+  </data>
+  <data name="NoteRule_InvalidMatch" xml:space="preserve">
+    <value>메모 표시 규칙에는 값 이름이 필요합니다. 바이트 길이를 지정하는 경우 0 이상이어야 합니다.</value>
+  </data>
+  <data name="Permission_ChangePermissions" xml:space="preserve">
+    <value>사용 권한 변경</value>
+  </data>
+  <data name="Permission_CreateLink" xml:space="preserve">
+    <value>링크 만들기</value>
+  </data>
+  <data name="Permission_CreateSubkey" xml:space="preserve">
+    <value>하위 키 만들기</value>
+  </data>
+  <data name="Permission_Delete" xml:space="preserve">
+    <value>삭제</value>
+  </data>
+  <data name="Permission_EnumerateSubkeys" xml:space="preserve">
+    <value>하위 키 열거</value>
+  </data>
+  <data name="Permission_FullControl" xml:space="preserve">
+    <value>전체 제어</value>
+  </data>
+  <data name="Permission_Notify" xml:space="preserve">
+    <value>알림</value>
+  </data>
+  <data name="Permission_QueryValue" xml:space="preserve">
+    <value>값 조회</value>
+  </data>
+  <data name="Permission_Read" xml:space="preserve">
+    <value>읽기</value>
+  </data>
+  <data name="Permission_ReadPermissions" xml:space="preserve">
+    <value>사용 권한 읽기</value>
+  </data>
+  <data name="Permission_SetValue" xml:space="preserve">
+    <value>값 설정</value>
+  </data>
+  <data name="Permission_TakeOwnership" xml:space="preserve">
+    <value>소유권 가져오기</value>
+  </data>
+  <data name="PermissionEditor_ChangeDetails" xml:space="preserve">
+    <value>Windows 사용 권한 대화 상자에서의 권한 변경(플래그 0x{0:X}). 변경 기록에는 이전 액세스 규칙이 저장되지 않으므로 이 변경 내용을 자동으로 되돌릴 수 없습니다.</value>
+    <comment>Journal description saved before a permission change is attempted in Windows. The separate status shows the outcome. {0:X} contains hexadecimal security flags. Keep 0x. The journal omits prior access rules, preventing automatic reversal.</comment>
+  </data>
+  <data name="PermissionEditor_KeyMissing" xml:space="preserve">
+    <value>레지스트리 키가 더 이상 존재하지 않습니다.</value>
+  </data>
+  <data name="PermissionScope_SubkeysOnly" xml:space="preserve">
+    <value>하위 키만</value>
+  </data>
+  <data name="PermissionScope_ThisKeyAndSubkeys" xml:space="preserve">
+    <value>이 키와 하위 키</value>
+  </data>
+  <data name="PermissionScope_ThisKeyOnly" xml:space="preserve">
+    <value>이 키만</value>
+  </data>
+  <data name="RegistryAnomaly_ControlCharacters" xml:space="preserve">
+    <value>이름에 제어 문자가 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryAnomaly_LeadingOrTrailingWhitespace" xml:space="preserve">
+    <value>이름의 시작 또는 끝에 공백 문자가 있습니다.</value>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetMissing" xml:space="preserve">
+    <value>레지스트리 링크가 존재하지 않는 키를 가리킵니다({0}).</value>
+    <comment>Anomaly result for a broken registry symbolic link. {0} is the missing destination key's display path.</comment>
+  </data>
+  <data name="RegistryAnomaly_LinkTargetNotFound" xml:space="preserve">
+    <value>이 보기에서 레지스트리 링크 대상을 찾을 수 없습니다({0}).</value>
+    <comment>Anomaly result for a registry symbolic link. {0} is the display path of the destination. It could not be found in this registry view and may exist in a different view.</comment>
+  </data>
+  <data name="RegistryAnomaly_NulInKeyName" xml:space="preserve">
+    <value>키 이름에 NUL 문자가 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryAnomaly_NulInValueName" xml:space="preserve">
+    <value>값 이름에 NUL 문자가 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryAnomaly_NulInValueNameWithFinding" xml:space="preserve">
+    <value>값 이름에 NUL 문자가 포함되어 있습니다. {0}</value>
+    <comment>Name contains a zero character. {0} gives an additional finding about the same name. Keep NUL.</comment>
+  </data>
+  <data name="RegistryAnomaly_VirtualStoreCopy" xml:space="preserve">
+    <value>VirtualStore에 {0}의 복사본이 있습니다.</value>
+    <comment>Anomaly result for a virtualized copy. {0} is the original registry path. Keep VirtualStore.</comment>
+  </data>
+  <data name="RegistryAnomaly_WhitespaceAndControlCharacters" xml:space="preserve">
+    <value>이름 앞이나 뒤에 공백 문자가 있고 이름에 제어 문자도 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryExport_InvalidKeyName" xml:space="preserve">
+    <value>키 이름에 .reg 파일로 표현할 수 없는 줄 바꿈이 포함되어 있습니다. 대신 하이브 백업을 저장하세요.</value>
+  </data>
+  <data name="RegistryExport_InvalidValueName" xml:space="preserve">
+    <value>값 이름에 .reg 파일로 표현할 수 없는 줄 바꿈이 포함되어 있습니다. 대신 하이브 백업을 저장하세요.</value>
+  </data>
+  <data name="RegistryFile_CannotDeleteHive" xml:space="preserve">
+    <value>루트 하이브는 삭제할 수 없습니다.</value>
+  </data>
+  <data name="RegistryFile_ChangedExternally" xml:space="preserve">
+    <value>파일이 변경되었거나 더 이상 사용할 수 없습니다. 편집한 내용을 별도 파일로 저장하려면 [다른 이름으로 저장]을 선택하세요. 디스크에 있는 파일을 아직 사용할 수 있다면 [다시 로드]를 선택해 해당 버전으로 돌아갈 수 있습니다.</value>
+  </data>
+  <data name="RegistryFile_Empty" xml:space="preserve">
+    <value>레지스트리 파일이 비어 있습니다.</value>
+  </data>
+  <data name="RegistryFile_ExpectedDword" xml:space="preserve">
+    <value>DWORD 값은 1~8자리의 16진수여야 합니다.</value>
+  </data>
+  <data name="RegistryFile_ExpectedEquals" xml:space="preserve">
+    <value>값 이름 뒤에 '='가 필요합니다.</value>
+  </data>
+  <data name="RegistryFile_ExpectedHexBytes" xml:space="preserve">
+    <value>쉼표로 구분된 16진수 바이트가 필요합니다.</value>
+  </data>
+  <data name="RegistryFile_ExpectedLocalKey" xml:space="preserve">
+    <value>로컬 레지스트리 키의 전체 경로가 필요합니다.</value>
+  </data>
+  <data name="RegistryFile_ExpectedValueName" xml:space="preserve">
+    <value>큰따옴표로 묶은 값 이름 또는 @ 기호가 필요합니다.</value>
+  </data>
+  <data name="RegistryFile_InvalidEscape" xml:space="preserve">
+    <value>문자열에서는 큰따옴표와 백슬래시만 이스케이프할 수 있습니다.</value>
+  </data>
+  <data name="RegistryFile_InvalidHeader" xml:space="preserve">
+    <value>Windows Registry Editor Version 5.00 또는 REGEDIT4 헤더가 필요합니다.</value>
+    <comment>The first nonblank line that is not a semicolon comment must be a header. Keep Windows Registry Editor Version 5.00 and REGEDIT4 exactly as written.</comment>
+  </data>
+  <data name="RegistryFile_InvalidHexType" xml:space="preserve">
+    <value>값 형식을 나타내는 16진수 코드가 잘못되었습니다.</value>
+  </data>
+  <data name="RegistryFile_InvalidKeySection" xml:space="preserve">
+    <value>키 섹션의 형식이 잘못되었습니다.</value>
+  </data>
+  <data name="RegistryFile_InvalidValue" xml:space="preserve">
+    <value>따옴표로 묶은 문자열, dword:, hex:, hex(type): 또는 '-'가 필요합니다.</value>
+    <comment>A .reg assignment has an invalid right-hand side. Preserve dword:, hex:, hex(type): and the deletion marker '-'.</comment>
+  </data>
+  <data name="RegistryFile_LineDiagnostic" xml:space="preserve">
+    <value>{0}번째 줄: {1}</value>
+    <comment>Error location in a .reg file. {0} is the line number and {1} is the diagnostic.</comment>
+  </data>
+  <data name="RegistryFile_MissingWritableKeySection" xml:space="preserve">
+    <value>값을 지정하려면 먼저 키 섹션이 있어야 합니다. 키를 삭제하는 섹션에는 값을 지정할 수 없습니다.</value>
+  </data>
+  <data name="RegistryFile_NulInSource" xml:space="preserve">
+    <value>원본 텍스트에 null 문자가 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryFile_NulInStringOrName" xml:space="preserve">
+    <value>문자열과 이름에는 null 문자가 포함될 수 없습니다.</value>
+  </data>
+  <data name="RegistryFile_PreviewSizeLimit" xml:space="preserve">
+    <value>미리 보기에서 열거나 저장하는 레지스트리 파일의 크기는 10 MiB 이하여야 합니다.</value>
+  </data>
+  <data name="RegistryFile_ResolveErrorsBeforeImport" xml:space="preserve">
+    <value>가져오기 전에 파일의 오류를 수정하세요.</value>
+  </data>
+  <data name="RegistryFile_UnexpectedAfterString" xml:space="preserve">
+    <value>문자열 뒤에 불필요한 문자가 있습니다.</value>
+  </data>
+  <data name="RegistryFile_UnfinishedHexContinuation" xml:space="preserve">
+    <value>16진수 데이터가 다음 줄에서 이어지지 않았습니다.</value>
+  </data>
+  <data name="RegistryFile_UnsupportedEncoding" xml:space="preserve">
+    <value>파일에 null 문자가 포함되어 있거나 지원되지 않는 인코딩이 사용되었습니다. UTF-16 또는 UTF-8을 사용할 때는 바이트 순서 표시가 필요합니다. Windows ANSI도 사용할 수 있습니다.</value>
+  </data>
+  <data name="RegistryFile_UnterminatedString" xml:space="preserve">
+    <value>문자열을 닫는 큰따옴표가 없습니다.</value>
+  </data>
+  <data name="RegistryFileOperation_DeleteValue" xml:space="preserve">
+    <value>값 삭제</value>
+  </data>
+  <data name="RegistryFileOperation_SetValue" xml:space="preserve">
+    <value>값 설정</value>
+  </data>
+  <data name="RegistryFileRestart_Explorer" xml:space="preserve">
+    <value>Windows 탐색기 다시 시작</value>
+  </data>
+  <data name="RegistryFileRestart_SignOut" xml:space="preserve">
+    <value>로그아웃</value>
+  </data>
+  <data name="RegistryFileRestart_Windows" xml:space="preserve">
+    <value>Windows 다시 시작</value>
+  </data>
+  <data name="RegistryHive_OpenFailed" xml:space="preserve">
+    <value>레지스트리 하이브를 읽기용으로 열 수 없습니다.</value>
+  </data>
+  <data name="RegistryHive_ReadFailed" xml:space="preserve">
+    <value>레지스트리 하이브를 읽을 수 없습니다.</value>
+  </data>
+  <data name="RegistryKey_CannotCopyIntoSelf" xml:space="preserve">
+    <value>키를 자기 자신이나 그 하위 키로 복사할 수 없습니다.</value>
+  </data>
+  <data name="RegistryKey_CannotRenameRoot" xml:space="preserve">
+    <value>루트 하이브의 이름은 바꿀 수 없습니다.</value>
+  </data>
+  <data name="RegistryKey_CopyLocationMismatch" xml:space="preserve">
+    <value>같은 컴퓨터 연결과 같은 레지스트리 보기 내에서만 키를 복사할 수 있습니다. 다른 연결이나 보기로 데이터를 옮기려면 내보내기와 가져오기를 사용하세요.</value>
+  </data>
+  <data name="RegistryKey_DepthExceeded" xml:space="preserve">
+    <value>레지스트리의 최대 깊이를 초과했습니다. 레지스트리 링크에 순환 참조가 있을 수 있습니다.</value>
+  </data>
+  <data name="RegistryKey_DestinationUnavailable" xml:space="preserve">
+    <value>대상 키를 열 수 없습니다.</value>
+  </data>
+  <data name="RegistryKey_IdentityFailed" xml:space="preserve">
+    <value>레지스트리 키를 식별할 수 없습니다(NTSTATUS 0x{0:X8}).</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryKey_NameAlreadyExists" xml:space="preserve">
+    <value>같은 이름의 키가 이미 있습니다.</value>
+  </data>
+  <data name="RegistryKey_NoLongerExists" xml:space="preserve">
+    <value>키가 더 이상 존재하지 않습니다. {0}</value>
+    <comment>A registry key disappeared between operations. {0} is its full registry path.</comment>
+  </data>
+  <data name="RegistryKey_PathChanged" xml:space="preserve">
+    <value>레지스트리 키의 실제 경로를 읽는 동안 키가 변경되었습니다.</value>
+  </data>
+  <data name="RegistryKey_RootDeletionForbidden" xml:space="preserve">
+    <value>루트 하이브는 삭제할 수 없습니다.</value>
+  </data>
+  <data name="RegistryKey_RootRenameForbidden" xml:space="preserve">
+    <value>루트 하이브의 이름은 바꿀 수 없습니다.</value>
+  </data>
+  <data name="RegistryKey_VerifyTypeFailed" xml:space="preserve">
+    <value>레지스트리 키의 형식을 확인할 수 없습니다(NTSTATUS 0x{0:X8}).</value>
+    <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
+  </data>
+  <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
+    <value>Windows 데스크톱 셸이 관리자 권한으로 실행 중이므로 표준 권한으로 열 수 없습니다.</value>
+  </data>
+  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
+    <value>레지스트리 경로 또는 regedit2:// 링크를 하나만 지정하세요. 공백이 포함된 경로는 큰따옴표로 묶으세요.</value>
+    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  </data>
+  <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
+    <value>시작 인수에 null 문자를 사용할 수 없습니다.</value>
+  </data>
+  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
+    <value>--32를 사용할 때는 레지스트리 경로 또는 regedit2:// 링크를 지정하세요.</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
+    <value>이 레지스트리 경로는 너무 길어서 표준 권한 창에서 열 수 없습니다.</value>
+  </data>
+  <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
+    <value>표준 권한으로 열려면 Windows 데스크톱 셸이 실행 중이어야 합니다.</value>
+  </data>
+  <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
+    <value>알 수 없는 옵션입니다({0}). 레지스트리 경로 또는 regedit2:// 링크를 지정하고 필요한 경우 뒤에 --32를 추가하세요.</value>
+    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+  </data>
+  <data name="RegistryLink_EncodeHash" xml:space="preserve">
+    <value>레지스트리 링크의 #은 %23으로 인코딩하세요.</value>
+  </data>
+  <data name="RegistryLink_InvalidPercentEncoding" xml:space="preserve">
+    <value>레지스트리 링크의 퍼센트 인코딩이 잘못되었습니다. % 기호 자체는 %25로 인코딩하세요.</value>
+  </data>
+  <data name="RegistryLink_InvalidRoot" xml:space="preserve">
+    <value>레지스트리 링크는 로컬 레지스트리 하이브 또는 Computer로 시작해야 합니다.</value>
+  </data>
+  <data name="RegistryLink_InvalidSyntax" xml:space="preserve">
+    <value>regedit2://HKCU/Software와 같은 레지스트리 링크를 사용하세요.</value>
+    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
+  </data>
+  <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
+    <value>레지스트리 링크는 ?view=32 및 ?view=64 옵션만 지원합니다. 키 이름의 ?는 %3F로 인코딩하세요.</value>
+    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+  </data>
+  <data name="RegistryLocation_Computer" xml:space="preserve">
+    <value>컴퓨터</value>
+    <comment>Local root caption in the registry browser. The address itself stays unchanged.</comment>
+  </data>
+  <data name="RegistryLocation_HiveOrKeyRequired" xml:space="preserve">
+    <value>먼저 레지스트리 하이브 또는 키를 선택하세요.</value>
+  </data>
+  <data name="RegistryLocation_HiveRequired" xml:space="preserve">
+    <value>레지스트리 하이브로 시작하는 주소를 입력하세요. 예: HKCU\Software</value>
+  </data>
+  <data name="RegistryLocation_InvalidComputer" xml:space="preserve">
+    <value>컴퓨터 이름이 유효하지 않습니다.</value>
+  </data>
+  <data name="RegistryLocation_InvalidKeyName" xml:space="preserve">
+    <value>키 이름은 1~255자여야 하며 백슬래시나 null 문자를 포함할 수 없습니다.</value>
+  </data>
+  <data name="RegistryLocation_InvalidPath" xml:space="preserve">
+    <value>레지스트리 경로가 유효하지 않습니다.</value>
+  </data>
+  <data name="RegistryLocation_MissingClosingBracket" xml:space="preserve">
+    <value>.reg 파일의 키 헤더는 ] 문자로 끝나야 합니다.</value>
+  </data>
+  <data name="RegistryLocation_UnsupportedRemoteHive" xml:space="preserve">
+    <value>원격 연결에서는 HKEY_LOCAL_MACHINE과 HKEY_USERS를 지원합니다.</value>
+  </data>
+  <data name="RegistryProposal_ApplyOutcomeMismatch" xml:space="preserve">
+    <value>적용 결과는 제안과 일치하지 않습니다.</value>
+  </data>
+  <data name="RegistryProposal_ChangedBeforeRename" xml:space="preserve">
+    <value>‘{1}’ 키의 ‘{0}’ 값이 변경되어 키 이름을 바꾸지 않았습니다.</value>
+    <comment>A value changed again after the proposal edited it. The conflict prevented the key rename. Earlier edits may already have taken effect. {0} is the value display name and {1} is the key path.</comment>
+  </data>
+  <data name="RegistryProposal_ChangedSinceRead" xml:space="preserve">
+    <value>에이전트가 읽은 후에 {1} 키의 값 {0}이(가) 변경되었습니다.</value>
+    <comment>Conflict while applying an agent proposal. {0} is the display name of the value previously read and {1} is the path of its containing key. The data may have changed.</comment>
+  </data>
+  <data name="RegistryProposal_ContainsLink" xml:space="preserve">
+    <value>{0} 경로에 레지스트리 심볼릭 링크가 포함되어 있습니다. 새 제안을 요청하려면 대상 키를 여세요.</value>
+    <comment>{0} is a registry path containing a symbolic link. A new proposal must target the actual destination key.</comment>
+  </data>
+  <data name="RegistryProposal_DuplicateTarget" xml:space="preserve">
+    <value>선택한 분기 및 보기에서 지원되는 값을 지정하세요. 각 편집의 대상은 서로 다른 값이어야 합니다.</value>
+  </data>
+  <data name="RegistryProposal_EditLimit" xml:space="preserve">
+    <value>값 변경을 1개 이상 {0}개 이하로 제안하세요.</value>
+    <comment>Agent proposal size limit. {0} is the maximum number of edits to individual registry values.</comment>
+  </data>
+  <data name="RegistryProposal_ExportUnavailable" xml:space="preserve">
+    <value>레지스트리 파일 미리 보기에서 이 편집 내용을 표현할 수 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_InvalidEditCount" xml:space="preserve">
+    <value>저장된 제안에 포함된 값 변경 건수가 잘못되었습니다.</value>
+  </data>
+  <data name="RegistryProposal_InvalidReason" xml:space="preserve">
+    <value>변경을 제안하는 이유를 간단히 입력하세요.</value>
+  </data>
+  <data name="RegistryProposal_InvalidRename" xml:space="preserve">
+    <value>다른 키 이름을 입력하세요. 제어 문자나 서식 문자는 사용할 수 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_KeyAlreadyExists" xml:space="preserve">
+    <value>제안된 이름의 키가 이미 있습니다.</value>
+  </data>
+  <data name="RegistryProposal_KeyOutsideScope" xml:space="preserve">
+    <value>저장된 제안에 선택한 분기 밖의 키가 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryProposal_LocalUserKeyRequired" xml:space="preserve">
+    <value>HKEY_CURRENT_USER 아래에서 로컬 키를 선택하세요.</value>
+  </data>
+  <data name="RegistryProposal_MissingRenameSource" xml:space="preserve">
+    <value>저장된 이름 변경 제안에 원래 키의 식별 정보가 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_MixedTargetMismatch" xml:space="preserve">
+    <value>값 편집과 키 이름 변경은 선택한 동일한 키와 동일한 레지스트리 보기를 대상으로 해야 합니다.</value>
+  </data>
+  <data name="RegistryProposal_MovedAfterApply" xml:space="preserve">
+    <value>변경 내용 적용을 시작한 후에 {0} 키가 이동되었습니다.</value>
+    <comment>While applying the proposed edits, the key at path {0} moved. If the action is named, use the app's localized Apply command.</comment>
+  </data>
+  <data name="RegistryProposal_NoChanges" xml:space="preserve">
+    <value>제안된 값이 이미 읽어 온 값과 일치합니다.</value>
+  </data>
+  <data name="RegistryProposal_RenameExportUnavailable" xml:space="preserve">
+    <value>키 이름 변경이 포함된 제안은 레지스트리 파일로 내보낼 수 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_SavedEditsMismatch" xml:space="preserve">
+    <value>저장된 제안이 제안 작성 시 기록된 값 변경 내용과 일치하지 않습니다.</value>
+  </data>
+  <data name="RegistryProposal_SavedKeysMismatch" xml:space="preserve">
+    <value>저장된 제안이 제안 작성 시 기록된 키 및 값과 일치하지 않습니다.</value>
+  </data>
+  <data name="RegistryProposal_SourceChangedDuringPreparation" xml:space="preserve">
+    <value>이름 변경을 준비하는 동안 원래 키가 변경되었습니다. 다시 시도하세요.</value>
+  </data>
+  <data name="RegistryProposal_SourceChangedSinceProposal" xml:space="preserve">
+    <value>제안이 작성된 후 원래 키가 변경되었습니다.</value>
+  </data>
+  <data name="RegistryProposal_Title" xml:space="preserve">
+    <value>레지스트리 변경 제안</value>
+  </data>
+  <data name="RegistryProposal_UnsupportedTarget" xml:space="preserve">
+    <value>각 편집은 read_key가 반환한 값 중 지원되는 값을 대상으로 해야 합니다.</value>
+    <comment>An edit must target an eligible value returned by read_key. Eligibility depends on its name, type, data size and any anomalies. Preserve the tool name read_key.</comment>
+  </data>
+  <data name="RegistryProposal_ValueTooLarge" xml:space="preserve">
+    <value>제안된 값의 데이터 크기가 너무 큽니다.</value>
+  </data>
+  <data name="RegistryProposal_VerificationFailed" xml:space="preserve">
+    <value>레지스트리 편집기는 이 제안이 저장된 이후 해당 키가 변경되었는지 확인할 수 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_VerifyAfterEditFailed" xml:space="preserve">
+    <value>값을 편집한 후 키를 확인할 수 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_VerifyLastWriteFailed" xml:space="preserve">
+    <value>키의 마지막 쓰기 시간을 확인할 수 없습니다.</value>
+  </data>
+  <data name="RegistryProposal_ViewComment" xml:space="preserve">
+    <value>{0}비트 레지스트리 보기</value>
+    <comment>Single-line comment in an exported registry proposal. {0} is 32 or 64 and identifies the registry view. Do not insert line breaks.</comment>
+  </data>
+  <data name="RegistryReader_LocalOnly" xml:space="preserve">
+    <value>이 레지스트리 판독기는 로컬 레지스트리 읽기만 허용합니다.</value>
+  </data>
+  <data name="RegistryReader_LocalWithoutLinks" xml:space="preserve">
+    <value>이 레지스트리 판독기는 로컬 레지스트리 읽기만 허용하며 심볼릭 링크를 따라가지 않습니다.</value>
+  </data>
+  <data name="RegistryReader_SkipsLinks" xml:space="preserve">
+    <value>이 레지스트리 판독기는 심볼릭 링크를 건너뜁니다.</value>
+  </data>
+  <data name="RegistryReport_NoValues" xml:space="preserve">
+    <value>(값 없음)</value>
+  </data>
+  <data name="RegistryReport_Unavailable" xml:space="preserve">
+    <value>[사용할 수 없음: {0}]</value>
+    <comment>Inline note in a registry report. {0} explains why the data could not be read. Keep the brackets.</comment>
+  </data>
+  <data name="RegistryScript_LosslessBatchUnavailable" xml:space="preserve">
+    <value>이 reg.exe 일괄 처리 스크립트로는 이러한 바이트, 이름 또는 형식을 손실 없이 표현할 수 없습니다. ‘PowerShell 스크립트 복사’를 사용하면 원본 바이트와 모든 값 형식이 유지됩니다.</value>
+  </data>
+  <data name="RegistryScript_SelectChanges" xml:space="preserve">
+    <value>복사할 변경 내용을 선택하세요.</value>
+  </data>
+  <data name="RegistrySelection_LocalKeyRequired" xml:space="preserve">
+    <value>로컬 레지스트리 키를 선택하세요.</value>
+  </data>
+  <data name="RegistryUtility_StartFailed" xml:space="preserve">
+    <value>Windows 레지스트리 유틸리티를 시작할 수 없습니다.</value>
+  </data>
+  <data name="RegistryValue_CannotRenameDefault" xml:space="preserve">
+    <value>기본값의 이름은 바꿀 수 없습니다.</value>
+  </data>
+  <data name="RegistryValue_ChangedBeforeDelete" xml:space="preserve">
+    <value>값이 변경되었습니다. 삭제하기 전에 새로 고치세요.</value>
+  </data>
+  <data name="RegistryValue_ChangedDuringEdit" xml:space="preserve">
+    <value>값이 변경되었습니다. 새로 고친 후 다시 시도하세요.</value>
+  </data>
+  <data name="RegistryValue_ConcurrentWrite" xml:space="preserve">
+    <value>이 값은 이미 존재하거나 변경 또는 삭제되었습니다. 편집하기 전에 보기를 새로 고치세요.</value>
+  </data>
+  <data name="RegistryValue_DefaultName" xml:space="preserve">
+    <value>(기본값)</value>
+  </data>
+  <data name="RegistryValue_EmbeddedNul" xml:space="preserve">
+    <value>데이터 중간에 null 문자를 사용할 수 없습니다. 원시 데이터에는 이진 편집기를 사용하세요.</value>
+  </data>
+  <data name="RegistryValue_EmptyMultiStringLine" xml:space="preserve">
+    <value>다중 문자열 데이터에 빈 줄을 포함할 수 없습니다.</value>
+  </data>
+  <data name="RegistryValue_InvalidDwordLength" xml:space="preserve">
+    <value>{0}에 필요한 크기는 4바이트입니다. 실제 크기는 {1:N0}바이트입니다.</value>
+    <comment>Malformed registry data. {0} is the registry type and {1:N0} is the actual length in bytes. Preserve the required size of 4 bytes.</comment>
+  </data>
+  <data name="RegistryValue_InvalidName" xml:space="preserve">
+    <value>값 이름이 너무 길거나 null 문자가 포함되어 있습니다.</value>
+  </data>
+  <data name="RegistryValue_InvalidQwordLength" xml:space="preserve">
+    <value>REG_QWORD에 필요한 크기는 8바이트입니다. 실제 크기는 {0:N0}바이트입니다.</value>
+    <comment>Malformed registry data. REG_QWORD needs exactly 8 bytes. {0:N0} is the number found. Preserve the literal type name and required size.</comment>
+  </data>
+  <data name="RegistryValue_KeepsChanging" xml:space="preserve">
+    <value>값이 계속 변경됩니다. 새로 고친 후 다시 시도하세요.</value>
+  </data>
+  <data name="RegistryValue_MissingMultiStringTerminator" xml:space="preserve">
+    <value>REG_MULTI_SZ가 연속된 두 개의 NUL 문자로 끝나지 않습니다.</value>
+  </data>
+  <data name="RegistryValue_MissingTerminatingNul" xml:space="preserve">
+    <value>{0} 끝에 NUL 문자가 없습니다.</value>
+    <comment>Invalid string data. {0} is a Windows registry type name. NUL denotes the required zero character at the end.</comment>
+  </data>
+  <data name="RegistryValue_NameAlreadyExists" xml:space="preserve">
+    <value>같은 이름의 값이 이미 있습니다.</value>
+  </data>
+  <data name="RegistryValue_NameUnchanged" xml:space="preserve">
+    <value>다른 값 이름을 선택하세요.</value>
+  </data>
+  <data name="RegistryValue_NonstandardSize" xml:space="preserve">
+    <value>이 값의 크기가 표준과 다릅니다. 크기를 유지하려면 [이진 데이터 수정]을 사용하세요.</value>
+  </data>
+  <data name="RegistryValue_OddByteCount" xml:space="preserve">
+    <value>{0}의 바이트 수가 홀수입니다({1:N0}).</value>
+    <comment>A registry string needs a whole number of two-byte units. {0} is the value type and {1:N0} the actual byte count.</comment>
+  </data>
+  <data name="RegistryValue_TrailingMultiStringData" xml:space="preserve">
+    <value>REG_MULTI_SZ의 빈 항목 뒤에 데이터가 있습니다.</value>
+  </data>
+  <data name="RegistryValue_UnknownType" xml:space="preserve">
+    <value>알 수 없는 레지스트리 값 형식입니다({0}).</value>
+    <comment>Unsupported type of stored registry data. {0} identifies the type.</comment>
+  </data>
+  <data name="RegistryWatch_KeyDeleted" xml:space="preserve">
+    <value>모니터링하던 키가 삭제되어 모니터링이 중지되었습니다. 키가 다시 만들어지면 새 모니터링을 시작하세요.</value>
+  </data>
+  <data name="RegistryWatch_LocalOnly" xml:space="preserve">
+    <value>로컬 레지스트리 키만 실시간으로 모니터링할 수 있습니다.</value>
+  </data>
+  <data name="SavedSearch_MissingRequiredFields" xml:space="preserve">
+    <value>저장된 검색에는 이름, 옵션 및 검색 범위가 필요합니다.</value>
+  </data>
+  <data name="SearchQuery_Anomalies" xml:space="preserve">
+    <value>이상 징후</value>
+  </data>
+  <data name="SearchResult_Data" xml:space="preserve">
+    <value>데이터</value>
+  </data>
+  <data name="SearchResult_Edited" xml:space="preserve">
+    <value>편집됨</value>
+  </data>
+  <data name="SearchResult_EditedAndInspected" xml:space="preserve">
+    <value>편집 및 검사됨</value>
+  </data>
+  <data name="SearchResult_Inspected" xml:space="preserve">
+    <value>검사됨</value>
+  </data>
+  <data name="SearchResult_InspectionHistoryUnavailable" xml:space="preserve">
+    <value>검사 기록을 사용할 수 없습니다.</value>
+  </data>
+  <data name="SearchResult_JournalUnavailable" xml:space="preserve">
+    <value>변경 기록을 사용할 수 없습니다.</value>
+  </data>
+  <data name="SearchResult_KeyAnomaly" xml:space="preserve">
+    <value>키 이상 징후</value>
+  </data>
+  <data name="SearchResult_KeyName" xml:space="preserve">
+    <value>키 이름</value>
+  </data>
+  <data name="SearchResult_KeyNameAndNote" xml:space="preserve">
+    <value>키 이름 및 메모</value>
+  </data>
+  <data name="SearchResult_KeyNote" xml:space="preserve">
+    <value>키 메모</value>
+  </data>
+  <data name="SearchResult_MatchWithNote" xml:space="preserve">
+    <value>{0} 및 메모</value>
+    <comment>A registry value matched a note and exactly one other field. {0} is the localized label for either the value name or the value data.</comment>
+  </data>
+  <data name="SearchResult_NotesUnavailable" xml:space="preserve">
+    <value>메모를 사용할 수 없습니다.</value>
+  </data>
+  <data name="SearchResult_Value" xml:space="preserve">
+    <value>값</value>
+  </data>
+  <data name="SearchResult_ValueAnomaly" xml:space="preserve">
+    <value>값 이상 징후</value>
+  </data>
+  <data name="SearchResult_ValueName" xml:space="preserve">
+    <value>값 이름</value>
+  </data>
+  <data name="SearchResult_ValueNameAndData" xml:space="preserve">
+    <value>값 이름 및 데이터</value>
+  </data>
+  <data name="SearchResult_ValueNameDataAndNote" xml:space="preserve">
+    <value>값 이름, 데이터 및 메모</value>
+  </data>
+  <data name="SearchResult_ValueNote" xml:space="preserve">
+    <value>값 메모</value>
+  </data>
+  <data name="SearchSyntax_InvalidActivity" xml:space="preserve">
+    <value>activity:edited, activity:inspected 또는 activity:either 중 하나를 사용하세요.</value>
+    <comment>Activity filter syntax help. Keep activity:edited, activity:inspected and activity:either unchanged.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidActivityFields" xml:space="preserve">
+    <value>활동 필터를 사용하는 경우 match:names, match:data 또는 match:names,data 중 하나를 선택하세요.</value>
+    <comment>Only names and data are valid match fields when filtering by activity. Preserve the literal match: examples.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidDateRange" xml:space="preserve">
+    <value>날짜는 YYYY-MM-DD 형식으로 입력하세요. 예: modified:2026-11-01..2026-11-22</value>
+    <comment>Registry search date syntax. Preserve YYYY-MM-DD and the complete modified: date range example.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidMatchFields" xml:space="preserve">
+    <value>match:keys,names,data,notes 중에서 필드를 선택하세요. 공백 없이 쉼표로 구분하세요.</value>
+    <comment>Registry search field list. Keep the example match:keys,names,data,notes literal, including ASCII commas. Spaces between fields are invalid.</comment>
+  </data>
+  <data name="SearchSyntax_InvalidTimeWindow" xml:space="preserve">
+    <value>12h 또는 7d와 같이 시간 또는 일 단위로 기간을 입력하세요. 숫자는 1 이상의 정수여야 합니다.</value>
+  </data>
+  <data name="SearchSyntax_OneActivity" xml:space="preserve">
+    <value>검색마다 ‘activity:’ 필터를 하나만 사용하세요.</value>
+  </data>
+  <data name="SearchSyntax_OneMatchList" xml:space="preserve">
+    <value>검색마다 match: 필드 목록을 하나만 지정하세요.</value>
+    <comment>A query can contain at most one optional field list. Keep the literal prefix match: in the translation.</comment>
+  </data>
+  <data name="SearchSyntax_OneModifiedFilter" xml:space="preserve">
+    <value>검색 한 번에 키 마지막 수정 날짜 필터는 하나만 사용할 수 있습니다.</value>
+  </data>
+  <data name="SearchSyntax_OneTimeWindow" xml:space="preserve">
+    <value>검색 한 번에 활동 기간은 하나만 지정할 수 있습니다.</value>
+  </data>
+  <data name="SearchSyntax_UnknownValueType" xml:space="preserve">
+    <value>알 수 없는 값 형식입니다({0}). REG_SZ, REG_DWORD 또는 숫자 형식 코드를 사용하고 여러 형식은 쉼표(,)로 구분하세요.</value>
+    <comment>Search filter validation. {0} is the unrecognized value type. Preserve REG_SZ and REG_DWORD. The only accepted separator is the ASCII comma (,). Use the same term as SearchFilter_ValueTypesHelp.</comment>
+  </data>
+  <data name="SearchSyntax_WithinRequiresActivity" xml:space="preserve">
+    <value>within: 필터는 활동 필터와 함께 사용하세요. 예: activity:edited within:7d</value>
+    <comment>The literal within: filter requires an activity filter. Preserve the standalone prefix and the exact example activity:edited within:7d. The separate modified: filter does not require activity.</comment>
+  </data>
+  <data name="SearchValidation_ActivityExcludesNotes" xml:space="preserve">
+    <value>활동 필터를 사용하려면 검색 대상에서 메모를 제외하세요.</value>
+  </data>
+  <data name="SearchValidation_ActivityRequiresValueFields" xml:space="preserve">
+    <value>활동으로 필터링할 때 텍스트도 검색하려면 값 이름 또는 값 데이터를 선택하세요.</value>
+  </data>
+  <data name="SearchValidation_DateBefore1601" xml:space="preserve">
+    <value>키 마지막 수정 날짜는 1601년 이후(1601년 포함)로 지정하세요.</value>
+  </data>
+  <data name="SearchValidation_InvalidActivityWindow" xml:space="preserve">
+    <value>유효한 활동과 기간을 선택하세요.</value>
+  </data>
+  <data name="SearchValidation_InvalidAnomalyFilters" xml:space="preserve">
+    <value>[이상 징후 찾기]에서는 검색 범위만 사용합니다.</value>
+  </data>
+  <data name="SearchValidation_InvalidModifiedPreset" xml:space="preserve">
+    <value>키 마지막 수정 날짜에서 시작일이나 종료일을 지정하지 않고 1h, 24h, 7d 또는 30d 중 하나를 선택하세요.</value>
+  </data>
+  <data name="SearchValidation_LocalBranchRequired" xml:space="preserve">
+    <value>이름에 NUL 문자가 포함된 키를 찾으려면 이 컴퓨터의 레지스트리 분기를 선택하세요.</value>
+  </data>
+  <data name="SearchValidation_MissingCriteria" xml:space="preserve">
+    <value>검색할 텍스트를 입력하거나 [내 활동] 또는 [키 마지막 수정 날짜] 필터를 선택하세요. 검색할 필드도 선택하세요.</value>
+  </data>
+  <data name="SearchValidation_MissingModifiedDate" xml:space="preserve">
+    <value>키 마지막 수정 날짜의 시작일 또는 종료일을 입력하세요.</value>
+  </data>
+  <data name="SearchValidation_ReversedDateRange" xml:space="preserve">
+    <value>시작일은 종료일과 같거나 그보다 빨라야 합니다.</value>
+  </data>
+  <data name="SnapshotCapture_SizeLimit" xml:space="preserve">
+    <value>스냅샷 크기는 최대 256 MiB입니다. 더 작은 분기를 캡처하세요.</value>
+  </data>
+  <data name="SnapshotChange_Absent" xml:space="preserve">
+    <value>없음</value>
+  </data>
+  <data name="SnapshotChange_DataChanged" xml:space="preserve">
+    <value>데이터 변경</value>
+  </data>
+  <data name="SnapshotChange_Key" xml:space="preserve">
+    <value>키</value>
+  </data>
+  <data name="SnapshotChange_KeyAdded" xml:space="preserve">
+    <value>키 추가</value>
+  </data>
+  <data name="SnapshotChange_KeyExists" xml:space="preserve">
+    <value>키 있음</value>
+  </data>
+  <data name="SnapshotChange_KeyPlaceholder" xml:space="preserve">
+    <value>(키)</value>
+  </data>
+  <data name="SnapshotChange_KeyRemoved" xml:space="preserve">
+    <value>키 삭제</value>
+  </data>
+  <data name="SnapshotChange_TypeChanged" xml:space="preserve">
+    <value>형식 변경</value>
+  </data>
+  <data name="SnapshotChange_ValueAdded" xml:space="preserve">
+    <value>값 추가</value>
+  </data>
+  <data name="SnapshotChange_ValueRemoved" xml:space="preserve">
+    <value>값 삭제</value>
+  </data>
+  <data name="SnapshotComparison_LocationMismatch" xml:space="preserve">
+    <value>같은 컴퓨터의 같은 레지스트리 보기에서 동일한 분기를 캡처한 스냅샷을 비교하세요.</value>
+  </data>
+  <data name="SnapshotComparison_SelectionMismatch" xml:space="preserve">
+    <value>선택한 항목은 다른 비교 결과에 속합니다.</value>
+  </data>
+  <data name="SnapshotExport_CannotDeleteRoot" xml:space="preserve">
+    <value>루트 하이브는 삭제할 수 없습니다.</value>
+  </data>
+  <data name="SnapshotExport_IncompleteKeyDeletion" xml:space="preserve">
+    <value>{0} 키의 삭제 작업을 내보내기 전에 해당 키 아래의 모든 변경 내용을 선택하세요. .reg 파일로 키를 삭제하면 전체 하위 트리가 삭제됩니다.</value>
+    <comment>Deleting a key also removes every descendant. {0} is the deleted key path. Keep .reg as the file extension.</comment>
+  </data>
+  <data name="SnapshotExport_SelectDifferences" xml:space="preserve">
+    <value>내보낼 차이점을 선택하세요.</value>
+  </data>
+  <data name="SnapshotValidation_DepthExceeded" xml:space="preserve">
+    <value>스냅샷이 레지스트리의 최대 깊이를 초과합니다.</value>
+  </data>
+  <data name="SnapshotValidation_Empty" xml:space="preserve">
+    <value>스냅샷이 비어 있습니다.</value>
+  </data>
+  <data name="SnapshotValidation_FileTooLarge" xml:space="preserve">
+    <value>이 스냅샷이 파일 크기 제한인 256 MiB를 초과합니다.</value>
+  </data>
+  <data name="SnapshotValidation_InvalidMetadata" xml:space="preserve">
+    <value>스냅샷 메타데이터가 유효하지 않습니다.</value>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateKey" xml:space="preserve">
+    <value>스냅샷에 누락되거나 불완전하거나 중복된 키 항목이 있습니다.</value>
+  </data>
+  <data name="SnapshotValidation_MissingOrDuplicateValue" xml:space="preserve">
+    <value>스냅샷에 불완전한 값 항목이나 중복된 값 이름이 있습니다.</value>
+  </data>
+  <data name="SnapshotValidation_MissingParent" xml:space="preserve">
+    <value>스냅샷에 상위 키가 없는 키가 있습니다.</value>
+  </data>
+  <data name="SnapshotValidation_MissingRoot" xml:space="preserve">
+    <value>스냅샷에 루트 키가 없습니다.</value>
+  </data>
+  <data name="SnapshotValidation_UnsupportedVersion" xml:space="preserve">
+    <value>이 버전의 스냅샷 형식은 지원되지 않습니다.</value>
+  </data>
+  <data name="ValueInspector_InvalidGuidLength" xml:space="preserve">
+    <value>GUID의 크기는 정확히 16바이트여야 합니다.</value>
+  </data>
+  <data name="ValueInspector_InvalidTimestampLength" xml:space="preserve">
+    <value>이 형식의 타임스탬프는 크기가 정확히 8바이트여야 합니다.</value>
+  </data>
+  <data name="ValueInspector_SelectionOutOfRange" xml:space="preserve">
+    <value>선택한 바이트가 값의 범위를 벗어납니다.</value>
+  </data>
+  <data name="ValueInspector_SelectionTooLarge" xml:space="preserve">
+    <value>한 번에 최대 65,536바이트까지 해석할 수 있습니다.</value>
+  </data>
+  <data name="WorkspaceValidation_InvalidLocation" xml:space="preserve">
+    <value>저장된 레지스트리 위치가 잘못되었습니다.</value>
+  </data>
+  <data name="WorkspaceValidation_InvalidNameOrTabCount" xml:space="preserve">
+    <value>작업 영역에는 이름이 필요하며 레지스트리 탭, 검색 및 모니터링 항목의 총 개수가 1~64개여야 합니다.</value>
+  </data>
+  <data name="WorkspaceValidation_LocalWatchesOnly" xml:space="preserve">
+    <value>작업 영역에서는 이 컴퓨터의 레지스트리 키와 값만 모니터링할 수 있습니다.</value>
+  </data>
+  <data name="WorkspaceValidation_MissingWatch" xml:space="preserve">
+    <value>저장된 모니터링 작업이 누락되었습니다.</value>
+  </data>
+</root>

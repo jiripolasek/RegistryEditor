@@ -22,8 +22,7 @@ internal sealed class RegistryPrintDocument(string title, string report)
     private readonly RegistryPrintLayoutGeneration _layoutGeneration = new();
 
     private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread()
-                                                   ?? throw new InvalidOperationException(
-                                                       AppStrings.RegistryPrintDocumentUIDispatcherRequiredPrintPreview);
+                                                   ?? throw new InvalidOperationException(AppStrings.PrintDialog_DispatcherRequired);
 
     private CancellationToken _token;
     private Action<Exception>? _fail;
@@ -66,12 +65,12 @@ internal sealed class RegistryPrintDocument(string title, string report)
         {
             if (!await PrintManagerWindowInterop.ShowAsync(window))
             {
-                throw new InvalidOperationException(AppStrings.WindowsCouldNotOpenPrintPreview);
+                throw new InvalidOperationException(AppStrings.PrintDialog_PreviewFailed);
             }
 
             if (await finished.Task.WaitAsync(token) == PrintTaskCompletion.Failed)
             {
-                throw new InvalidOperationException(AppStrings.RegistryPrintDocumentWindowsCouldNotCompletePrint);
+                throw new InvalidOperationException(AppStrings.PrintDialog_Failed);
             }
         }
         finally
@@ -215,7 +214,7 @@ internal sealed class RegistryPrintDocument(string title, string report)
         {
             this._pages.Clear();
             this._paginationActive = false;
-            this._fail?.Invoke(new InvalidOperationException(AppStrings.RegistryPrintDocumentPrintPreviewDispatcherUnavailable));
+            this._fail?.Invoke(new InvalidOperationException(AppStrings.PrintDialog_DispatcherUnavailable));
         }
     }
 
@@ -274,7 +273,7 @@ internal sealed class RegistryPrintDocument(string title, string report)
         content.Children.Add(
             new TextBlock
             {
-                Text = string.Format(AppStrings.RegistryEditorPageFormat, this._pages.Count + 1),
+                Text = string.Format(AppStrings.PrintDialog_RegistryEditorPageFormat, this._pages.Count + 1),
                 FontSize = 10,
                 Foreground = new SolidColorBrush(Colors.Black)
             });

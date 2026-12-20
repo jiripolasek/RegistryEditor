@@ -2,12 +2,14 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using JPSoftworks.Regedit.Controls.Conversation;
 using JPSoftworks.Regedit.Core.Import;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Workspaces;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
@@ -496,25 +498,7 @@ internal static class AgentChatPersistenceTests
             "Proposals and notes keep the scope of each request alongside the chat's original source tab");
         check(reopened.RetryRequest == chat.RetryRequest, "A saved context-free retry does not acquire the original chat key");
 
-        var refresh = new AgentChat { Target = firstKey, SourceTabId = origin.SourceTabId };
-        var first = AgentChat.CreateArtifact(firstProposal, 1, DateTimeOffset.UtcNow);
-        var userText = AppStrings.AgentChatRefreshProposal + "\n\nOriginal request";
-        refresh.History.AddMessage("You", userText, isUser: true);
-        refresh.History.Entries.Add(first);
-        var request = refresh.CreateProposalRefresh(first, firstProposal);
-        check(
-            request.IsProposalRefresh && request.Prompt == AppStrings.AgentChatRefreshProposal + "\n\n" + userText,
-            "Typing the refresh instruction as user text does not mark a message as generated");
-
-        const string savedPrompt = "Earlier wording of the refresh request";
-        refresh.History.AddMessage("You", savedPrompt, isUser: true, isGenerated: true);
-        refresh.History.Entries.Add(AgentChat.CreateArtifact(nextProposal, 2, DateTimeOffset.UtcNow));
-        refresh.RetryRequest = request;
-        var snapshot = JsonSerializer.Serialize(refresh.Capture(Guid.NewGuid()), AgentChatJsonContext.Default.SavedAgentChat);
-        var restored = AgentChat.Restore(JsonSerializer.Deserialize(snapshot, AgentChatJsonContext.Default.SavedAgentChat)!);
-        check(
-            restored.CreateProposalRefresh(restored.Proposals.Last(), nextProposal).Prompt == savedPrompt
-            && restored.RetryRequest == request, "Saved refreshes and retries keep their identity when the prompt wording changes");
+        CheckProposalRefresh(firstProposal, nextProposal, origin.SourceTabId, check);
 
         var firstEntry = saved.Entries[0];
         var legacy = AgentChat.Restore(
@@ -523,6 +507,120 @@ internal static class AgentChatPersistenceTests
             ((RegistryProposal)legacy.Proposals.Single().Data!).Target == firstKey
             && legacy.RetryRequest is { Target: { } retryTarget }
             && retryTarget == firstKey, "Legacy proposals and retries fall back to the original chat key");
+    }
+
+    private static void CheckProposalRefresh(
+        RegistryProposal proposal,
+        RegistryProposal nextProposal,
+        Guid? sourceTabId,
+        Action<bool, string> check)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("cs-CZ");
+            var target = proposal.Target;
+            var chat = new AgentChat { Target = target, SourceTabId = sourceTabId };
+            var original = string.Format(AppStrings.AgentChat_RefreshFromRequest, "Původní dotaz {0}\nSecond line");
+            var user = new AgentRetryRequest(original, target, sourceTabId);
+            chat.AddRequest(user);
+            var first = AgentChat.CreateArtifact(proposal, 1, DateTimeOffset.UtcNow);
+            chat.History.Entries.Add(first);
+            var request = chat.CreateProposalRefresh(first, proposal);
+            check(
+                user.DisplayText == original
+                && user.Prompt == original
+                && request.IsProposalRefresh
+                && request.Prompt.StartsWith("Check the selected key", StringComparison.Ordinal)
+                && request.Prompt.EndsWith("\n\n" + original, StringComparison.Ordinal)
+                && request.DisplayText == string.Format(AppStrings.AgentChat_RefreshFromRequest, original),
+                "A user can type the localized refresh message verbatim without becoming a generated request");
+
+            chat.History.AddMessage("You", "Unrelated follow-up", isUser: true);
+            chat.AddRequest(request);
+            chat.History.Entries.Add(AgentChat.CreateArtifact(nextProposal, 2, DateTimeOffset.UtcNow));
+            chat.RetryRequest = request;
+            var snapshot = JsonSerializer.Serialize(chat.Capture(Guid.NewGuid()), AgentChatJsonContext.Default.SavedAgentChat);
+            var restored = AgentChat.Restore(JsonSerializer.Deserialize(snapshot, AgentChatJsonContext.Default.SavedAgentChat)!);
+            var repeated = restored.CreateProposalRefresh(restored.Proposals.Last(), nextProposal);
+            check(
+                restored.History.LatestMessage is { IsGenerated: true } message
+                && message.Text == request.DisplayText
+                && restored.ExportMarkdown().Contains(message.Text.ReplaceLineEndings("\r\n"), StringComparison.Ordinal)
+                && !restored.ExportMarkdown().Contains("Check the selected key", StringComparison.Ordinal)
+                && repeated.Prompt == request.Prompt
+                && repeated.DisplayText == request.DisplayText
+                && repeated.Target == nextProposal.Target
+                && repeated.SourceTabId == sourceTabId
+                && restored.RetryRequest == request, "Refreshes keep the original intent across intervening turns, export and reload");
+
+            const string newName = "Ukázka {0}";
+            var rename = RegistryProposal.RestoreRename(target, new(newName, target.Path, DateTimeOffset.UtcNow));
+            var combined = proposal.WithRename(rename);
+            var editsOnly = WithoutUserMessage(proposal);
+            var renameOnly = WithoutUserMessage(rename);
+            var both = WithoutUserMessage(combined);
+            var changes = JsonNode.Parse(both.Prompt[both.Prompt.IndexOf('{')..])!;
+            var edit = changes["edits"]![0]!;
+            check(
+                edit["key"]?["path"]?.GetValue<string>() == target.Path
+                && edit["key"]?["view"]?.GetValue<int>() == 32
+                && edit["name"]?.GetValue<string>() == "Timeout"
+                && edit["type"]?.GetValue<string>() == "REG_DWORD"
+                && edit["data"]?.GetValue<string>() == "120"
+                && changes["newName"]?.GetValue<string>() == newName
+                && !both.Prompt.Contains(proposal.Source, StringComparison.Ordinal)
+                && !editsOnly.Prompt.Contains("newName", StringComparison.Ordinal)
+                && !renameOnly.Prompt.Contains("edits", StringComparison.Ordinal),
+                "A missing request uses structured proposal data without localized .reg metadata");
+
+            foreach (var language in AppLanguages.Supported)
+            {
+                CultureInfo.CurrentUICulture = language;
+                check(
+                    restored.RetryRequest!.DisplayText == string.Format(AppStrings.AgentChat_RefreshFromRequest, original)
+                    && restored.RetryRequest.Prompt == request.Prompt
+                    && restored.CreateProposalRefresh(restored.Proposals.Last(), nextProposal).Prompt == request.Prompt
+                    && WithoutUserMessage(combined).Prompt == both.Prompt
+                    && editsOnly.DisplayText == AppStrings.AgentChat_RefreshValueEdits
+                    && renameOnly.DisplayText == string.Format(AppStrings.AgentChat_RefreshRename, newName)
+                    && both.DisplayText == string.Format(AppStrings.AgentChat_RefreshEditsAndRename, newName)
+                    && new[] { editsOnly.DisplayText, renameOnly.DisplayText, both.DisplayText }.Distinct().Count() == 3,
+                    $"Refresh messages in {language.Name} keep the agent request independent of the UI language");
+            }
+
+            var legacy = new AgentChat { Target = target, SourceTabId = sourceTabId };
+            const string oldText = "Dřívější překlad";
+            legacy.History.AddMessage("You", oldText, isUser: true, isGenerated: true);
+            rename.RecordOutcome(new(RegistryProposal.ApplyStatus.OutOfDate, 0));
+            legacy.History.Entries.Add(AgentChat.CreateArtifact(rename, 1, DateTimeOffset.UtcNow));
+            legacy.RetryRequest = new AgentRetryRequest(oldText, target, sourceTabId, IsProposalRefresh: true);
+            var reopened = AgentChat.Restore(legacy.Capture(Guid.NewGuid()));
+            check(
+                reopened.History.LatestMessage?.Text == oldText
+                && reopened.RetryRequest == renameOnly
+                && reopened.CreateProposalRefresh(reopened.Proposals.Single(), rename).Prompt == renameOnly.Prompt,
+                "A legacy refresh retains its transcript and rebuilds the request from the stale proposal");
+
+            combined.RecordOutcome(new(RegistryProposal.ApplyStatus.OutOfDate, 0));
+            legacy.History.Entries.Add(AgentChat.CreateArtifact(combined, 2, DateTimeOffset.UtcNow));
+            var ambiguous = AgentChat.Restore(legacy.Capture(Guid.NewGuid()));
+            check(
+                ambiguous.RetryRequest is null && ambiguous.Proposals.Count() == 2 && ambiguous.History.LatestMessage?.Text == oldText,
+                "An ambiguous legacy retry never resends translated text or guesses which stale proposal to refresh");
+
+            AgentRetryRequest WithoutUserMessage(RegistryProposal item)
+            {
+                var history = new AgentChat { Target = target, SourceTabId = sourceTabId };
+                var artifact = AgentChat.CreateArtifact(item, 1, DateTimeOffset.UtcNow);
+                history.History.Entries.Add(artifact);
+                return history.CreateProposalRefresh(artifact, item);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
     }
 
     private static void Reject(Action action, Action<bool, string> check, string message)

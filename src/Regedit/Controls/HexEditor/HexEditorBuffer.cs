@@ -234,7 +234,7 @@ internal sealed class HexEditorBuffer
 
         if (byteCount <= 0)
         {
-            message = ascii ? AppStrings.PastePrintableASCIICharacters : AppStrings.PasteCompleteHexadecimalBytePairs;
+            message = ascii ? AppStrings.HexEditor_PastePrintableASCIICharacters : AppStrings.HexEditor_PasteHexDigitPairs;
             return false;
         }
 
@@ -242,7 +242,7 @@ internal sealed class HexEditorBuffer
         var overwriteExisting = overwrite || !this.CanResize;
         if (overwriteExisting && byteCount > this.Length - offset)
         {
-            message = AppStrings.HexEditorBufferPastedBytesWouldExtendPast;
+            message = AppStrings.HexEditor_PasteOutOfRange;
             return false;
         }
 
@@ -250,7 +250,7 @@ internal sealed class HexEditorBuffer
         var count = (int)Math.Min(byteCount, remove + this.GrowthAvailable);
         if (count < byteCount)
         {
-            message = string.Format(AppStrings.HexPasteTruncated, count, (this.MaxLength == 0 ? long.MaxValue : this.MaxLength));
+            message = string.Format(AppStrings.HexEditor_PasteTruncated, count, (this.MaxLength == 0 ? long.MaxValue : this.MaxLength));
             if (count == 0)
             {
                 return false;
@@ -266,7 +266,7 @@ internal sealed class HexEditorBuffer
         {
             if (readCustom(text, insert) != byteCount)
             {
-                message = AppStrings.HexEditorBufferClipboardDataCouldNotBe;
+                message = AppStrings.HexEditor_InvalidClipboard;
                 return false;
             }
         }

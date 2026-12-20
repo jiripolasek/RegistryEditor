@@ -19,7 +19,7 @@ public sealed partial class ToolView
         }
 
         var form = new NoteScopeForm(editor);
-        var dialog = new AppDialog(AppStrings.WhereShouldThisNoteAppearQuestion, form, AppStrings.SaveScope)
+        var dialog = new AppDialog(AppStrings.NoteScope_WhereShouldThisNoteAppearQuestion, form, AppStrings.NoteScope_SaveScope)
         {
             IsPrimaryButtonEnabled = editor.CanSave
         };

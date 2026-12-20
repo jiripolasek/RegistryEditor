@@ -33,7 +33,7 @@ public static class RegistryWatcher
     {
         if (root.Machine is not null)
         {
-            throw new NotSupportedException(CoreStrings.RegistryWatcherLiveWatchSupportsLocalRegistry);
+            throw new NotSupportedException(CoreStrings.RegistryWatch_LocalOnly);
         }
 
         if (valueName is not null)
@@ -152,7 +152,7 @@ public static class RegistryWatcher
 
             if (error == RegistryNative.ErrorKeyDeleted || after.Keys.Length == 0)
             {
-                throw new IOException(CoreStrings.RegistryWatcherWatchedKeyWasDeletedWatch);
+                throw new IOException(CoreStrings.RegistryWatch_KeyDeleted);
             }
 
             before = after;

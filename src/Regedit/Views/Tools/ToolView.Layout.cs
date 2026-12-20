@@ -19,12 +19,9 @@ public sealed partial class ToolView
         var notes = this.Tool == ToolKind.Notes;
         var count = this.Rows.Count;
         var selected = this.Results.SelectedItems.Count;
-        var format = notes ? count == 1 ? AppStrings.NoteCountSingular : AppStrings.NoteCountPlural :
-            count == 1 ? AppStrings.ItemCountSingular : AppStrings.ItemCountPlural;
         var status = notes ? this.NotesStatusText : this.Count;
-        status.Text = string.Format(format, count)
-                      + (selected > 0 ? string.Format(AppStrings.SelectedCountSuffix, selected) : string.Empty)
-                      + (this.Tool == ToolKind.Journal ? AppStrings.RetainedUntilRemoved : string.Empty);
+        status.Text = ToolPresentation.ListCount(count, selected, notes)
+                      + (this.Tool == ToolKind.Journal ? AppStrings.WatchStatus_RetainedUntilRemoved : string.Empty);
     }
 
     private void UpdateDetails()
@@ -48,23 +45,23 @@ public sealed partial class ToolView
         {
             inspect.IsEnabled = selected.Length > 0 || this.Tool == ToolKind.Notes && visible;
             inspect.IsChecked = visible;
-            inspect.Label = visible ? AppStrings.HideDetails : AppStrings.ShowDetails;
+            inspect.Label = visible ? AppStrings.ToolPanel_HideDetails : AppStrings.ToolPanel_ShowDetails;
         }
 
         if (visible && detailTool)
         {
             if (selected.Length == 0)
             {
-                this.Details.Show(AppStrings.SelectAnItem, string.Empty, AppStrings.ToolSelectItemInspectItsDetails);
+                this.Details.Show(AppStrings.ToolList_SelectAnItem, string.Empty, AppStrings.ToolDetails_SelectionHint);
             }
             else if (selected.Length > 1)
             {
                 this.Details.Show(
-                    string.Format(AppStrings.ItemsSelected, selected.Length), string.Empty, this.Tool switch
+                    string.Format(AppStrings.Selection_ItemsSelected, selected.Length), string.Empty, this.Tool switch
                     {
-                        ToolKind.Journal => AppStrings.ToolCopyScriptSelectedChangesSelect,
-                        ToolKind.Watches => AppStrings.ToolCopyScriptSelectedObservationsSelect,
-                        _ => AppStrings.FavoritesUseCollectionActionsOrganizeThese
+                        ToolKind.Journal => AppStrings.ScriptCommand_CopyJournalHint,
+                        ToolKind.Watches => AppStrings.ScriptCommand_CopyWatchesHint,
+                        _ => AppStrings.Favorites_CollectionActionsHint
                     });
             }
             else
@@ -78,23 +75,29 @@ public sealed partial class ToolView
                         var views = entry.Before.Select(state => state.Scope.Location)
                             .Concat(entry.ActivityLocation is { } location ? (RegistryLocation[])[location] : [])
                             .Select(location => location.View).Distinct().Select(view =>
-                                view == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
+                                view == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64);
                         this.Details.Show(
-                            entry.DisplayOperation, entry.Path, $"{row.Status}\n{string.Join(", ", views)}",
-                            entry.Activity is not null
+                            entry.DisplayOperation, entry.Path, $"{row.Status}\n{string.Join(", ", views)}", entry.Activity is not null
                                 ? (ToolComparison[])
-                                [new ToolComparison(AppStrings.Activity, entry.Activity, string.Empty, AppStrings.Details)]
+                                [
+                                    new ToolComparison(
+                                        AppStrings.JournalDetails_ActivityLabel, entry.Activity, string.Empty,
+                                        AppStrings.JournalDetails_ActivityDetails)
+                                ]
                                 : changes.Take(30).Select(change =>
                                     changes.Count == 1
                                         ? ToolPresentation.Compare(change) with { Name = string.Empty }
                                         : ToolPresentation.Compare(change)),
-                            changes.Count > 30 ? string.Format(AppStrings.DifferencePreviewLimit, changes.Count) : string.Empty, entry.Time,
-                            conflict?.Reason ?? string.Empty);
+                            changes.Count > 30
+                                ? string.Format(AppStrings.SnapshotComparison_DifferencePreviewLimit, changes.Count)
+                                : string.Empty, entry.Time, conflict?.Reason ?? string.Empty);
                         break;
                     case WatchObservation observation:
                         this.Details.Show(
                             observation.Change.Change, observation.Change.Location.Address,
-                            observation.Change.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit,
+                            observation.Change.Location.View == RegistryView.Registry32
+                                ? AppStrings.RegistryView_Bits32
+                                : AppStrings.RegistryView_Bits64,
                             (ToolComparison[])[ToolPresentation.Compare(observation.Change) with { Name = string.Empty }],
                             timestamp: observation.Time);
                         break;

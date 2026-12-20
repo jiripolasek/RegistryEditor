@@ -39,7 +39,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <CheckBox
-                    AutomationProperties.Name="{loc:Localize Key=SelectItem}"
+                    AutomationProperties.Name="{loc:Localize Key=Selection_SelectItem}"
                     Click="RowCheckBoxClicked"
                     DoubleTapped="RowCheckBoxDoubleTapped"
                     IsTabStop="False"
@@ -70,11 +70,11 @@
                     x:Name="SelectAllBox"
                     x:FieldModifier="internal"
                     AutomationProperties.AutomationId="SelectAllItems"
-                    AutomationProperties.Name="{loc:Localize Key=SelectAllItems}"
+                    AutomationProperties.Name="{loc:Localize Key=Selection_SelectAllItems}"
                     Checked="SelectAllToggled"
                     Loaded="SelectionCheckBoxLoaded"
                     TabIndex="0"
-                    ToolTipService.ToolTip="{loc:Localize Key=SelectOrClearAllItems}"
+                    ToolTipService.ToolTip="{loc:Localize Key=Selection_SelectOrClearAllItems}"
                     Unchecked="SelectAllToggled"
                     Visibility="Collapsed">
                     <CheckBox.Resources>

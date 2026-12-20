@@ -45,11 +45,12 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     public override BulkObservableCollection<InvestigationRow> DisplayRows =>
         this._filterText.Length == 0 ? this.Rows : this._filteredRows;
 
-    public override string DisplayEmptyTitle => this._filterText.Length == 0 ? this.EmptyTitle : AppStrings.NoResultsMatchTheFilter;
+    public override string DisplayEmptyTitle =>
+        this._filterText.Length == 0 ? this.EmptyTitle : AppStrings.Investigation_NoResultsMatchTheFilter;
 
     public override string DisplayEmptyDescription => this._filterText.Length == 0
         ? this.EmptyDescription
-        : AppStrings.SearchResultsTryDifferentNamePathData;
+        : AppStrings.SearchResults_NoMatchesHint;
 
     public override string HeaderTitle => this._filterText.Length == 0
         ? $"{this.Title} ({this.Rows.Count:N0})"
@@ -84,9 +85,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         Func<RegistryLocation, string, RegistryValue?>? readValue = null,
         InspectionHistoryStore? inspectionHistory = null)
         : base(
-            string.Format(AppStrings.FindFormat, SearchQueryText.Format(search.Options, quotePlainText: false)),
-            string.Format(AppStrings.ScopeFormat, Scope(search)), AppStrings.ReadyToSearch,
-            AppStrings.SearchResultsChooseRunSearchScanSaved)
+            string.Format(AppStrings.SearchResults_FindFormat, SearchQueryText.Format(search.Options, quotePlainText: false)),
+            string.Format(AppStrings.SearchResults_ScopeFormat, Scope(search)), AppStrings.SearchResults_ReadyToSearch,
+            AppStrings.SearchResults_RunSavedHint)
     {
         this.Search = search;
         this._connection = RemoteRegistryCredentials.Retain(search.Roots.Select(root => root.Machine));
@@ -189,7 +190,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             ", ",
             query.Roots.Select(root =>
                 root.Address
-                + (root.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32BitSuffix : AppStrings.View64BitSuffix)));
+                + (root.View == Microsoft.Win32.RegistryView.Registry32
+                    ? AppStrings.RegistryView_View32BitSuffix
+                    : AppStrings.RegistryView_View64BitSuffix)));
     }
 
     private bool IsCurrent(int run)
@@ -209,9 +212,9 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         var run = ++this._run;
         var scope = Scope(this.Search);
         this.RunStarted?.Invoke();
-        this.Description = string.Format(AppStrings.SearchingFormat, scope);
-        this.EmptyTitle = AppStrings.SearchingTheRegistryEllipsis;
-        this.EmptyDescription = AppStrings.SearchResultsCancelSearchStopScanEarlier;
+        this.Description = string.Format(AppStrings.SearchResults_SearchingFormat, scope);
+        this.EmptyTitle = AppStrings.SearchResults_SearchingTheRegistryEllipsis;
+        this.EmptyDescription = AppStrings.SearchResults_ScanningHint;
         try
         {
             var (result, published) = await this.FindAsync(run, token);
@@ -247,36 +250,34 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
             var journalStatus = result.SkippedJournalEntries == 0
                 ? string.Empty
-                : string.Format(AppStrings.SkippedUnreadableJournalCount, result.SkippedJournalEntries);
+                : string.Format(AppStrings.SearchResults_SkippedUnreadableJournalCount, result.SkippedJournalEntries);
             var timestampStatus = result.SkippedUnknownTimestamps == 0
                 ? string.Empty
-                : string.Format(AppStrings.SkippedMissingTimestampCount, result.SkippedUnknownTimestamps);
+                : string.Format(AppStrings.SearchResults_SkippedMissingTimestampCount, result.SkippedUnknownTimestamps);
             var anomalies = this.Search.Options.FindAnomalies;
             var coverage = anomalies
                 ? this.DescribeAnomalyCoverage(result)
-                : string.Format(AppStrings.SkippedInaccessibleKeyCount, result.SkippedKeys);
+                : string.Format(AppStrings.SearchResults_SkippedInaccessibleKeyCount, result.SkippedKeys);
             var coverageStatus = coverage.Length == 0 ? string.Empty : coverage + " · ";
             this.Description = string.Format(
-                AppStrings.SearchMatchSummary, result.Matches.Length, coverageStatus, journalStatus, timestampStatus, scope);
-            this.EmptyTitle = anomalies ? AppStrings.NoAnomaliesFound : AppStrings.NoMatchesFound;
+                AppStrings.SearchResults_SearchMatchSummary, result.Matches.Length, coverageStatus, journalStatus, timestampStatus, scope);
+            this.EmptyTitle = anomalies ? AppStrings.AnomalyScan_NoAnomaliesFound : AppStrings.SearchResults_NoMatchesFound;
             this.EmptyDescription = anomalies
                 ? coverage
                 :
                 this.Search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either
                     ?
-                    AppStrings.SearchResultsTryWiderScopeTimeWindow
-                    : AppStrings.SearchResultsTryDifferentSearchTextAdjust;
+                    AppStrings.SearchResults_WidenScopeHint
+                    : AppStrings.SearchResults_AdjustCriteriaHint;
             if (result.Truncated)
             {
                 this.Report(
-                    AppStrings.ResultLimitReached,
-                    anomalies
-                        ? AppStrings.SearchResultsShowingFirst100000Matches
-                        : AppStrings.SearchResultsShowingFirst100000MatchesRunAsync, NoticeKind.Warning);
+                    AppStrings.SearchResults_ResultLimitReached,
+                    anomalies ? AppStrings.SearchResults_MatchLimit : AppStrings.SearchResults_MatchLimitFilterHint, NoticeKind.Warning);
             }
             else if (anomalies && (result.SkippedKeys > 0 || result.SkippedKeyNameBranches > 0))
             {
-                this.Report(AppStrings.AnomalyScanIncomplete, coverage, NoticeKind.Warning);
+                this.Report(AppStrings.AnomalyScan_Incomplete, coverage, NoticeKind.Warning);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -286,12 +287,12 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
                 return;
             }
 
-            this.Description = string.Format(AppStrings.SearchCanceledSummary, this.Rows.Count, scope);
-            this.EmptyTitle = AppStrings.SearchCanceled;
-            this.EmptyDescription = AppStrings.SearchResultsRunSearchAgainWhenYou;
+            this.Description = string.Format(AppStrings.SearchResults_SearchCanceledSummary, this.Rows.Count, scope);
+            this.EmptyTitle = AppStrings.SearchResults_SearchCanceled;
+            this.EmptyDescription = AppStrings.SearchResults_RetryHint;
             if (this.Rows.Count > 0)
             {
-                this.Report(AppStrings.SearchCanceled, AppStrings.SearchResultsResultsAlreadyDisplayedRemainAvailable);
+                this.Report(AppStrings.SearchResults_SearchCanceled, AppStrings.SearchResults_ExistingMatchesKept);
             }
         }
         catch (Exception ex)
@@ -303,16 +304,16 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
             if (token.IsCancellationRequested)
             {
-                this.Description = string.Format(AppStrings.SearchCanceledSummary, this.Rows.Count, scope);
-                this.EmptyTitle = AppStrings.SearchCanceled;
-                this.EmptyDescription = AppStrings.SearchResultsRunSearchAgainWhenYou;
+                this.Description = string.Format(AppStrings.SearchResults_SearchCanceledSummary, this.Rows.Count, scope);
+                this.EmptyTitle = AppStrings.SearchResults_SearchCanceled;
+                this.EmptyDescription = AppStrings.SearchResults_RetryHint;
                 return;
             }
 
-            this.Description = string.Format(AppStrings.SearchFailedFormat, scope);
-            this.EmptyTitle = AppStrings.SearchCouldNotFinish;
-            this.EmptyDescription = AppStrings.SearchResultsReviewErrorBelowBeforeTrying;
-            this.Report(AppStrings.SearchFailed, ex.Message, NoticeKind.Error);
+            this.Description = string.Format(AppStrings.SearchResults_SearchFailedFormat, scope);
+            this.EmptyTitle = AppStrings.SearchResults_SearchCouldNotFinish;
+            this.EmptyDescription = AppStrings.SearchResults_ReviewErrorHint;
+            this.Report(AppStrings.SearchResults_SearchFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -323,16 +324,18 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         {
             messages.Add(
                 string.Format(
-                    result.SkippedKeys == 1 ? AppStrings.IncompleteKeyCheckSingular : AppStrings.IncompleteKeyCheckPlural,
-                    result.SkippedKeys));
+                    result.SkippedKeys == 1
+                        ? AppStrings.AnomalyScan_IncompleteKeyCheckSingular
+                        : AppStrings.AnomalyScan_IncompleteKeyCheckPlural, result.SkippedKeys));
         }
 
         if (result.SkippedKeyNameBranches > 0)
         {
             messages.Add(
                 string.Format(
-                    result.SkippedKeyNameBranches == 1 ? AppStrings.IncompleteBranchCheckSingular : AppStrings.IncompleteBranchCheckPlural,
-                    result.SkippedKeyNameBranches));
+                    result.SkippedKeyNameBranches == 1
+                        ? AppStrings.AnomalyScan_IncompleteBranchCheckSingular
+                        : AppStrings.AnomalyScan_IncompleteBranchCheckPlural, result.SkippedKeyNameBranches));
         }
 
         if (this.Search.Roots.Any(root => root.Machine is not null))
@@ -391,7 +394,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
                     this.PublishRows(rows, append: true);
                 }
 
-                this.Description = string.Format(AppStrings.SearchProgress, this.Rows.Count, Scope(this.Search));
+                this.Description = string.Format(AppStrings.SearchResults_SearchProgress, this.Rows.Count, Scope(this.Search));
                 await Task.Yield();
             }
 
@@ -442,7 +445,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
 
             if (value is null)
             {
-                this.Report(AppStrings.ValueNoLongerExists, match.Location.Address, NoticeKind.Warning);
+                this.Report(AppStrings.SearchResults_ValueNoLongerExists, match.Location.Address, NoticeKind.Warning);
             }
             else if (this.InspectCurrentValueRequested is { } show)
             {
@@ -465,7 +468,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         {
             if (!token.IsCancellationRequested)
             {
-                this.Report(AppStrings.CouldNotInspectCurrentValue, error.Message, NoticeKind.Error);
+                this.Report(AppStrings.SearchResults_InspectFailed, error.Message, NoticeKind.Error);
             }
         }
         finally
@@ -497,7 +500,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
         {
             if (navigation == this._navigation && !token.IsCancellationRequested)
             {
-                this.Report(AppStrings.CouldNotOpenResult, match.Location.Address + "\n" + error.Message, NoticeKind.Error);
+                this.Report(AppStrings.SearchResults_OpenResultFailed, match.Location.Address + "\n" + error.Message, NoticeKind.Error);
             }
         }
     }
@@ -523,7 +526,7 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     [RelayCommand]
     private void CopyQuery()
     {
-        this.CopyText(SearchQueryText.Format(this.Search.Options), null, null, AppStrings.CouldNotCopyTheQuery);
+        this.CopyText(SearchQueryText.Format(this.Search.Options), null, null, AppStrings.SearchResults_CopyQueryFailed);
     }
 
     [RelayCommand]
@@ -534,12 +537,12 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
             if (await this.RequestNameAsync(this.Search.Name) is { } name && !this.IsClosed)
             {
                 this._store.SaveSearch(this.Search with { Name = name.Trim() });
-                this.Report(AppStrings.SearchSaved, name.Trim(), NoticeKind.Success);
+                this.Report(AppStrings.SavedSearch_SearchSaved, name.Trim(), NoticeKind.Success);
             }
         }
         catch (Exception ex)
         {
-            this.Report(AppStrings.CouldNotSaveSearch, ex.Message, NoticeKind.Error);
+            this.Report(AppStrings.SavedSearch_SaveFailed, ex.Message, NoticeKind.Error);
         }
     }
 

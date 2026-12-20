@@ -115,8 +115,10 @@ internal static class LargeValueTests
                 ? full
                 : full[..length] + "…";
             var captured = new RegistrySearchValuePreview(sample);
-            check(sample.DisplayPreview == expected && captured.DisplayText == expected
-                  && captured.RawBytes.SequenceEqual(sample.Data.AsSpan(0, Math.Min(128, sample.Data.Length))),
+            check(
+                sample.DisplayPreview == expected
+                && captured.DisplayText == expected
+                && captured.RawBytes.SequenceEqual(sample.Data.AsSpan(0, Math.Min(128, sample.Data.Length))),
                 "Direct and captured previews match existing display semantics: " + sample.Name);
         }
 
@@ -156,7 +158,8 @@ internal static class LargeValueTests
         allocated = GC.GetAllocatedBytesForCurrentThread();
         var capturedBinary = new RegistrySearchValuePreview(binary);
         allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
-        check(allocated < 512 && capturedBinary.DisplayText == binary.DisplayPreview,
+        check(
+            allocated < 512 && capturedBinary.DisplayText == binary.DisplayPreview,
             "Capturing a binary search preview stores a compact byte prefix without formatting it eagerly");
         var binaryInspector = new ValueInspectorViewModel(binary);
         var numberInspector = new ValueInspectorViewModel(cases.Single(sample => sample.Name == "Number"));
@@ -169,22 +172,23 @@ internal static class LargeValueTests
             !binaryInspector.HasText
             && binaryInspector.Data == string.Empty
             && binaryInspector.RawBytes.Length == 800
-            && binaryInspector.Heading.EndsWith($"{binary.Data.Length:N0} bytes")
+            && binaryInspector.Heading.EndsWith($"{binary.Data.Length:N0} B")
             && !numberInspector.HasText
             && numberInspector.HasNumber
-            && numberInspector.Data == string.Empty,
-            "Non-text inspection preserves byte counts, raw bytes, and numeric controls");
+            && numberInspector.Data == string.Empty, "Non-text inspection preserves byte counts, raw bytes, and numeric controls");
 
         var unnamedBinary = new ValueInspectorViewModel(new RegistryValue("", RegistryValueType.Binary, [0, 255, 7]));
         var emptyBinary = new ValueInspectorViewModel(new RegistryValue("Empty", RegistryValueType.Binary, []));
         check(
-            unnamedBinary.HasDataReadout && unnamedBinary.CanCopyData
-            && unnamedBinary.DataLabel == "Value data (hex)" && unnamedBinary.DataReadout == "00 FF 07",
-            "Binary inspection shows readable hex for an unnamed stored value");
+            unnamedBinary.HasDataReadout
+            && unnamedBinary.CanCopyData
+            && unnamedBinary.DataLabel == "Value data (hex)"
+            && unnamedBinary.DataReadout == "00 FF 07", "Binary inspection shows readable hex for an unnamed stored value");
         check(
-            binaryInspector.HasDataReadout && binaryInspector.DataLabel == "Value data (first 32 bytes)"
+            binaryInspector.HasDataReadout
+            && binaryInspector.DataLabel == "Value data (first 32 bytes)"
             && binaryInspector.DataReadout.ReplaceLineEndings(" ")
-                == "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F"
+            == "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F"
             && !numberInspector.HasDataReadout,
             "Large binary previews retain 32 whole bytes and numeric values use their dedicated readouts");
         check(
@@ -283,7 +287,8 @@ internal static class LargeValueTests
             using var readCancellation = new CancellationTokenSource();
             var snapshot = service.Read(location, includeLastWriteTime: true, readCancellation.Token);
             check(
-                snapshot.SubKeys.SequenceEqual([longestChild]) && snapshot.LastWriteTimeUtc is not null
+                snapshot.SubKeys.SequenceEqual([longestChild])
+                && snapshot.LastWriteTimeUtc is not null
                 && snapshot.Values.Any(entry => entry.Name == longestValue.Name && longestValue.SameData(entry)),
                 "Cancellable native enumeration retains maximum-length subkey and value names");
         }

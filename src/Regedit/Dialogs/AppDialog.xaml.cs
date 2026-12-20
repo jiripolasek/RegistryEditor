@@ -20,7 +20,7 @@ public sealed partial class AppDialog : ContentDialog
         this.InitializeComponent();
         this.Title = title;
         this.PrimaryButtonText = primary;
-        this.CloseButtonText = close ?? AppStrings.Cancel;
+        this.CloseButtonText = close ?? AppStrings.Dialog_Cancel;
         this.DefaultButton = defaultButton;
         if (content is string message)
         {

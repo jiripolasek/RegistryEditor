@@ -8,31 +8,31 @@
             x:Name="ScopeInput"
             HorizontalAlignment="Stretch"
             AutomationProperties.AutomationId="NoteScopeChoice"
-            Header="{loc:Localize Key=ShowOn}"
+            Header="{loc:Localize Key=NoteScope_ShowOn}"
             SelectedIndex="{x:Bind ViewModel.ScopeIndex, Mode=TwoWay}">
-            <ComboBoxItem Content="{loc:Localize Key=NoteScopeValuesNameKeyItsSubkeys}" />
-            <ComboBoxItem Content="{loc:Localize Key=OnlyTheValueInThisKey}" />
+            <ComboBoxItem Content="{loc:Localize Key=NoteScope_MatchInBranch}" />
+            <ComboBoxItem Content="{loc:Localize Key=NoteScope_OnlyTheValueInThisKey}" />
         </ComboBox>
         <TextBox
             AutomationProperties.AutomationId="NoteRuleBranch"
-            Header="{loc:Localize Key=KeyOrBranch}"
+            Header="{loc:Localize Key=NoteScope_KeyOrBranch}"
             Text="{x:Bind ViewModel.Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <Expander
             HorizontalAlignment="Stretch"
             AutomationProperties.AutomationId="NoteScopeConditions"
-            Header="{loc:Localize Key=MoreConditions}"
+            Header="{loc:Localize Key=NoteScope_MoreConditions}"
             Visibility="{x:Bind ViewModel.IsMatching, Mode=OneWay}">
             <StackPanel Spacing="8">
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="NoteScopeType"
-                    Header="{loc:Localize Key=RegistryType}"
+                    Header="{loc:Localize Key=NoteScope_RegistryType}"
                     ItemsSource="{x:Bind ViewModel.TypeLabels}"
                     SelectedIndex="{x:Bind ViewModel.TypeIndex, Mode=TwoWay}" />
                 <TextBox
                     AutomationProperties.AutomationId="NoteScopeByteLength"
-                    Header="{loc:Localize Key=ByteLength}"
-                    PlaceholderText="{loc:Localize Key=AnyLength}"
+                    Header="{loc:Localize Key=NoteRule_ByteLength}"
+                    PlaceholderText="{loc:Localize Key=NoteRule_AnyLength}"
                     Text="{x:Bind ViewModel.ByteLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </Expander>

@@ -3,8 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
-    AutomationProperties.HelpText="{loc:Localize Key=HexEditorUseArrowsMoveByByte}"
-    AutomationProperties.Name="{loc:Localize Key=HexEditor}"
+    AutomationProperties.HelpText="{loc:Localize Key=HexEditor_NavigationHelp}"
+    AutomationProperties.Name="{loc:Localize Key=HexEditor_Title}"
     FlowDirection="LeftToRight"
     IsTabStop="True">
     <UserControl.Resources>
@@ -41,43 +41,43 @@
     </UserControl.Resources>
     <UserControl.ContextFlyout>
         <MenuFlyout Closed="Menu_Closed" Opening="Menu_Opening">
-            <MenuFlyoutItem Click="GoTo_Click" Text="{loc:Localize Key=GoToOffsetEllipsis}" />
+            <MenuFlyoutItem Click="GoTo_Click" Text="{loc:Localize Key=HexEditor_GoToOffsetEllipsis}" />
             <MenuFlyoutItem
                 x:Name="CopyOffsetItem"
                 Click="CopyOffset_Click"
                 KeyboardAcceleratorTextOverride="Ctrl+Shift+C"
-                Text="{loc:Localize Key=CopyOffset}" />
+                Text="{loc:Localize Key=HexEditor_CopyOffset}" />
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 x:Name="UndoItem"
                 Click="Undo_Click"
                 KeyboardAcceleratorTextOverride="Ctrl+Z"
-                Text="{loc:Localize Key=Undo}" />
+                Text="{loc:Localize Key=HexEditor_Undo}" />
             <MenuFlyoutItem
                 x:Name="RedoItem"
                 Click="Redo_Click"
                 KeyboardAcceleratorTextOverride="Ctrl+Y"
-                Text="{loc:Localize Key=Redo}" />
+                Text="{loc:Localize Key=HexEditor_Redo}" />
             <MenuFlyoutItem
                 x:Name="CopyHexItem"
                 Click="CopyHex_Click"
-                Text="{loc:Localize Key=CopyAsHex}" />
+                Text="{loc:Localize Key=HexEditor_CopyAsHex}" />
             <MenuFlyoutItem
                 x:Name="CopyAsciiItem"
                 Click="CopyAscii_Click"
-                Text="{loc:Localize Key=CopyAsASCII}" />
+                Text="{loc:Localize Key=HexEditor_CopyAsASCII}" />
             <MenuFlyoutItem
                 x:Name="PasteItem"
                 AutomationProperties.AcceleratorKey="Ctrl+V"
                 Click="Paste_Click"
                 KeyboardAcceleratorTextOverride="Ctrl+V"
-                Text="{loc:Localize Key=Paste}" />
+                Text="{loc:Localize Key=HexEditor_Paste}" />
             <MenuFlyoutItem
                 x:Name="PasteOverwriteItem"
                 AutomationProperties.AcceleratorKey="Ctrl+Shift+V"
                 Click="PasteOverwrite_Click"
                 KeyboardAcceleratorTextOverride="Ctrl+Shift+V"
-                Text="{loc:Localize Key=PasteOverwrite}" />
+                Text="{loc:Localize Key=HexEditor_PasteOverwrite}" />
         </MenuFlyout>
     </UserControl.ContextFlyout>
     <Grid CornerRadius="{x:Bind CornerRadius, Mode=OneWay}">
@@ -109,11 +109,11 @@
                         BorderThickness="0,0,0,1"
                         Visibility="{x:Bind ShowColumnHeaders, Mode=OneWay}">
                         <Grid x:Name="ColumnLabels">
-                            <TextBlock Style="{StaticResource ColumnLabelStyle}" Text="{loc:Localize Key=Offset}" />
+                            <TextBlock Style="{StaticResource ColumnLabelStyle}" Text="{loc:Localize Key=HexEditor_Offset}" />
                             <TextBlock
                                 x:Name="AsciiLabel"
                                 Style="{StaticResource ColumnLabelStyle}"
-                                Text="{loc:Localize Key=ASCII}" />
+                                Text="{loc:Localize Key=HexEditor_ASCII}" />
                             <Border
                                 x:Name="OffsetDivider"
                                 Width="1"
@@ -173,7 +173,7 @@
                             x:Name="EmptyMessage"
                             CharacterSpacing="0"
                             Foreground="{ThemeResource HexEditorOffsetBrush}"
-                            Text="{loc:Localize Key=NoData}" />
+                            Text="{loc:Localize Key=HexEditor_NoData}" />
                     </Grid>
                 </StackPanel>
             </ScrollViewer>
@@ -190,7 +190,7 @@
                 <ScrollBar
                     x:Name="RowScroll"
                     Grid.Row="1"
-                    AutomationProperties.Name="{loc:Localize Key=ScrollByteRows}"
+                    AutomationProperties.Name="{loc:Localize Key=HexEditor_ScrollByteRows}"
                     IsTabStop="False"
                     Orientation="Vertical"
                     SmallChange="1"
@@ -209,20 +209,20 @@
                     x:Name="OffsetBox"
                     AutomationProperties.AutomationId="HexGoToOffset"
                     CharacterSpacing="0"
-                    Header="{loc:Localize Key=GoToByteOffsetHex}" />
+                    Header="{loc:Localize Key=HexEditor_GoToByteOffsetHex}" />
                 <Button
                     Grid.Column="1"
                     VerticalAlignment="Bottom"
-                    AutomationProperties.Name="{loc:Localize Key=GoToOffset}"
+                    AutomationProperties.Name="{loc:Localize Key=HexEditor_GoToOffset}"
                     Click="SubmitOffset_Click"
-                    Content="{loc:Localize Key=Go}" />
+                    Content="{loc:Localize Key=HexEditor_Go}" />
                 <Button
                     Grid.Column="2"
                     VerticalAlignment="Bottom"
-                    AutomationProperties.Name="{loc:Localize Key=CloseGoToOffset}"
+                    AutomationProperties.Name="{loc:Localize Key=HexEditor_CloseGoToOffset}"
                     Click="CloseOffset_Click"
                     Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{loc:Localize Key=Close}">
+                    ToolTipService.ToolTip="{loc:Localize Key=Dialog_Close}">
                     <FontIcon FontSize="14" Glyph="&#xE711;" />
                 </Button>
             </Grid>

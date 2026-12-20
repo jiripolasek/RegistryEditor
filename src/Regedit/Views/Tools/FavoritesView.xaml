@@ -100,7 +100,7 @@
             Grid.Row="1"
             Margin="0,0,0,12"
             SearchChanged="Search_Changed"
-            SearchPlaceholder="{loc:Localize Key=SearchFavoritesEllipsis}">
+            SearchPlaceholder="{loc:Localize Key=Favorites_SearchFavoritesEllipsis}">
             <local:ToolToolbar.CommandsContent>
                 <local:ListCommandBar
                     x:Name="Commands"
@@ -117,7 +117,7 @@
                             <local:CommandIcon IconSource="{StaticResource AddFavoriteIcon}" />
                         </AppBarButton.Icon>
                     </AppBarButton>
-                    <AppBarButton Command="{x:Bind ViewModel.NewFolderCommand}" Label="{loc:Localize Key=NewFolder}">
+                    <AppBarButton Command="{x:Bind ViewModel.NewFolderCommand}" Label="{loc:Localize Key=Favorites_NewFolder}">
                         <AppBarButton.Icon>
                             <local:CommandIcon Symbol="NewFolder" />
                         </AppBarButton.Icon>
@@ -125,7 +125,7 @@
                     <AppBarButton
                         Command="{x:Bind ViewModel.OpenCommand}"
                         KeyboardAcceleratorTextOverride="{x:Bind OpenShortcut(ViewModel.Compact)}"
-                        Label="{loc:Localize Key=Open}">
+                        Label="{loc:Localize Key=Favorites_Open}">
                         <AppBarButton.Icon>
                             <local:CommandIcon Symbol="OpenFile" />
                         </AppBarButton.Icon>
@@ -133,23 +133,23 @@
                     <AppBarButton
                         x:Name="OpenNewTabButton"
                         Command="{x:Bind ViewModel.OpenNewTabCommand}"
-                        Label="{loc:Localize Key=OpenInNewTab}">
+                        Label="{loc:Localize Key=Navigation_OpenInNewTab}">
                         <AppBarButton.Icon>
                             <local:CommandIcon IconSource="{StaticResource OpenInNewTabIcon}" />
                         </AppBarButton.Icon>
                     </AppBarButton>
                     <CommandBar.SecondaryCommands>
-                        <AppBarButton Command="{x:Bind ViewModel.MoveToFolderCommand}" Label="{loc:Localize Key=MoveToFolderEllipsis}">
+                        <AppBarButton Command="{x:Bind ViewModel.MoveToFolderCommand}" Label="{loc:Localize Key=Favorites_MoveToFolderEllipsis}">
                             <AppBarButton.Icon>
                                 <local:CommandIcon Symbol="MoveToFolder" />
                             </AppBarButton.Icon>
                         </AppBarButton>
-                        <AppBarButton Command="{x:Bind ViewModel.MoveUpCommand}" Label="{loc:Localize Key=MoveUp}">
+                        <AppBarButton Command="{x:Bind ViewModel.MoveUpCommand}" Label="{loc:Localize Key=Favorites_MoveUp}">
                             <AppBarButton.Icon>
                                 <local:CommandIcon Symbol="Up" />
                             </AppBarButton.Icon>
                         </AppBarButton>
-                        <AppBarButton Command="{x:Bind ViewModel.MoveDownCommand}" Label="{loc:Localize Key=MoveDown}">
+                        <AppBarButton Command="{x:Bind ViewModel.MoveDownCommand}" Label="{loc:Localize Key=Favorites_MoveDown}">
                             <AppBarButton.Icon>
                                 <local:CommandIcon Glyph="&#xE74B;" />
                             </AppBarButton.Icon>
@@ -157,7 +157,7 @@
                         <AppBarButton
                             Command="{x:Bind ViewModel.RenameCommand}"
                             KeyboardAcceleratorTextOverride="F2"
-                            Label="{loc:Localize Key=RenameEllipsis}">
+                            Label="{loc:Localize Key=Favorites_RenameEllipsis}">
                             <AppBarButton.Icon>
                                 <local:CommandIcon Symbol="Rename" />
                             </AppBarButton.Icon>
@@ -165,7 +165,7 @@
                         <AppBarButton
                             Command="{x:Bind ViewModel.RemoveCommand}"
                             KeyboardAcceleratorTextOverride="Del"
-                            Label="{loc:Localize Key=RemoveSelected}">
+                            Label="{loc:Localize Key=Favorites_RemoveSelected}">
                             <AppBarButton.Icon>
                                 <local:CommandIcon Symbol="Delete" />
                             </AppBarButton.Icon>
@@ -202,13 +202,13 @@
                         x:Name="TreeHeading"
                         VerticalAlignment="Center"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{loc:Localize Key=Folders}" />
+                        Text="{loc:Localize Key=Favorites_Folders}" />
                     <Button
                         x:Name="FolderActions"
                         Grid.Column="1"
-                        AutomationProperties.Name="{loc:Localize Key=FolderActions}"
+                        AutomationProperties.Name="{loc:Localize Key=Favorites_FolderActions}"
                         Style="{StaticResource NavigationButton}"
-                        ToolTipService.ToolTip="{loc:Localize Key=FolderActions}">
+                        ToolTipService.ToolTip="{loc:Localize Key=Favorites_FolderActions}">
                         <Button.Flyout>
                             <MenuFlyout
                                 x:Name="ItemMenu"
@@ -218,16 +218,16 @@
                                     x:Name="MenuNewFolder"
                                     Command="{x:Bind ViewModel.NewFolderCommand}"
                                     Icon="NewFolder"
-                                    Text="{loc:Localize Key=NewFolder}" />
+                                    Text="{loc:Localize Key=Favorites_NewFolder}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.OpenCommand}"
                                     Icon="OpenFile"
                                     KeyboardAcceleratorTextOverride="{x:Bind OpenShortcut(ViewModel.Compact)}"
-                                    Text="{loc:Localize Key=Open}"
+                                    Text="{loc:Localize Key=Favorites_Open}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.OpenNewTabCommand}"
-                                    Text="{loc:Localize Key=OpenInNewTab}"
+                                    Text="{loc:Localize Key=Navigation_OpenInNewTab}"
                                     Visibility="{x:Bind ViewModel.HasSelectedBookmark, Mode=OneWay}">
                                     <MenuFlyoutItem.Icon>
                                         <IconSourceElement IconSource="{StaticResource OpenInNewTabIcon}" />
@@ -237,15 +237,15 @@
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.MoveToFolderCommand}"
                                     Icon="MoveToFolder"
-                                    Text="{loc:Localize Key=MoveToFolderEllipsis}" />
+                                    Text="{loc:Localize Key=Favorites_MoveToFolderEllipsis}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.MoveUpCommand}"
                                     Icon="Up"
-                                    Text="{loc:Localize Key=MoveUp}"
+                                    Text="{loc:Localize Key=Favorites_MoveUp}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.MoveDownCommand}"
-                                    Text="{loc:Localize Key=MoveDown}"
+                                    Text="{loc:Localize Key=Favorites_MoveDown}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}">
                                     <MenuFlyoutItem.Icon>
                                         <FontIcon Glyph="&#xE74B;" />
@@ -256,17 +256,17 @@
                                     Command="{x:Bind ViewModel.RenameCommand}"
                                     Icon="Rename"
                                     KeyboardAcceleratorTextOverride="F2"
-                                    Text="{loc:Localize Key=RenameEllipsis}"
+                                    Text="{loc:Localize Key=Favorites_RenameEllipsis}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.RemoveCommand}"
                                     Icon="Delete"
                                     KeyboardAcceleratorTextOverride="Del"
-                                    Text="{loc:Localize Key=RemoveSelected}" />
+                                    Text="{loc:Localize Key=Favorites_RemoveSelected}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.ToggleDetailsCommand}"
                                     Icon="View"
-                                    Text="{loc:Localize Key=Details}" />
+                                    Text="{loc:Localize Key=Favorites_Details}" />
                             </MenuFlyout>
                         </Button.Flyout>
                         <FontIcon FontSize="14" Glyph="&#xE712;" />
@@ -276,7 +276,7 @@
                     x:Name="FavoriteTree"
                     Grid.Row="1"
                     AllowDrop="False"
-                    AutomationProperties.Name="{loc:Localize Key=FavoritesFolders}"
+                    AutomationProperties.Name="{loc:Localize Key=Favorites_FolderTree}"
                     CanDragItems="False"
                     CanReorderItems="False"
                     Collapsed="FavoriteTree_Collapsed"
@@ -295,7 +295,7 @@
                             <MenuFlyoutItem
                                 Command="{x:Bind ViewModel.NewFolderCommand}"
                                 Icon="NewFolder"
-                                Text="{loc:Localize Key=NewFolder}" />
+                                Text="{loc:Localize Key=Favorites_NewFolder}" />
                         </MenuFlyout>
                     </TreeView.ContextFlyout>
                     <TreeView.ItemTemplate>
@@ -372,7 +372,7 @@
                         Padding="4,0"
                         AutomationProperties.AutomationId="FavoritesRoot"
                         Click="RootFavorites_Click"
-                        Content="{loc:Localize Key=AllFavorites}"
+                        Content="{loc:Localize Key=Favorites_AllFavorites}"
                         Visibility="Collapsed" />
                 </Grid>
 
@@ -390,18 +390,18 @@
                                 CanHide="False"
                                 CellTemplate="{StaticResource FavoriteNameCell}"
                                 FillWeight="2"
-                                Header="{loc:Localize Key=Name}"
+                                Header="{loc:Localize Key=Favorites_NameColumn}"
                                 Id="Name" />
                             <lists:ListColumn
                                 MinWidth="120"
                                 CellTemplate="{StaticResource FavoritePathCell}"
                                 FillWeight="5"
-                                Header="{loc:Localize Key=RegistryPath}"
+                                Header="{loc:Localize Key=RegistryColumn_RegistryPath}"
                                 Id="Path" />
                             <lists:ListColumn
                                 CellTemplate="{StaticResource FavoriteViewCell}"
                                 DefaultWidth="80"
-                                Header="{loc:Localize Key=View}"
+                                Header="{loc:Localize Key=Favorites_RegistryViewColumn}"
                                 Id="View" />
                         </lists:ColumnListView.Columns>
                     </lists:ColumnListView>

@@ -21,21 +21,23 @@ public sealed partial record RegistryFilePreviewKey(string Name, RegistryFileKey
     public string Label => this.Name
                            + (this.Change switch
                            {
-                               RegistryFileKeyChange.Delete => AppStrings.DeleteSuffix,
-                               RegistryFileKeyChange.Recreate => AppStrings.RecreateSuffix,
+                               RegistryFileKeyChange.Delete => AppStrings.RegistryFilePreview_DeleteSuffix,
+                               RegistryFileKeyChange.Recreate => AppStrings.RegistryFilePreview_RecreateSuffix,
                                _ => ""
                            });
 
     public string ChangeSuffix => (this.HasValueEdits ? "  *" : string.Empty) + (this.RenameTo is { } name ? $"  → {name}" : string.Empty);
 
     public string AccessibleName => this.Label
-                                    + (this.HasValueEdits ? AppStrings.ValueEdits : string.Empty)
-                                    + (this.RenameTo is { } name ? string.Format(AppStrings.RenameTo, name) : string.Empty);
+                                    + (this.HasValueEdits ? AppStrings.RegistryFilePreview_ValueEdits : string.Empty)
+                                    + (this.RenameTo is { } name
+                                        ? string.Format(AppStrings.RegistryFilePreview_RenameTo, name)
+                                        : string.Empty);
 
     public string Help => this.Change switch
     {
-        RegistryFileKeyChange.Delete => AppStrings.RegistryFilePreviewKeyFileDeletesKeyDirectlyThrough,
-        RegistryFileKeyChange.Recreate => AppStrings.RegistryFilePreviewKeyFileDeletesExistingSubtreeThen,
+        RegistryFileKeyChange.Delete => AppStrings.RegistryFilePreview_DeleteSubtreeDescription,
+        RegistryFileKeyChange.Recreate => AppStrings.RegistryFilePreview_RecreateDescription,
         _ => this.AccessibleName
     };
 

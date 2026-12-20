@@ -10,7 +10,26 @@ using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Services;
 
-internal sealed record AgentRetryRequest(string Prompt, RegistryLocation? Target, Guid? SourceTabId, bool IsProposalRefresh = false);
+internal sealed record ProposalRefresh(string? OriginalRequest, string? NewName, bool HasValueEdits)
+{
+    internal string DisplayText => this switch
+    {
+        { OriginalRequest: { } text } => string.Format(AppStrings.AgentChat_RefreshFromRequest, text),
+        { NewName: null } => AppStrings.AgentChat_RefreshValueEdits,
+        { HasValueEdits: true } => string.Format(AppStrings.AgentChat_RefreshEditsAndRename, this.NewName),
+        _ => string.Format(AppStrings.AgentChat_RefreshRename, this.NewName)
+    };
+}
+
+internal sealed record AgentRetryRequest(
+    string Prompt,
+    RegistryLocation? Target,
+    Guid? SourceTabId,
+    bool IsProposalRefresh = false,
+    ProposalRefresh? Refresh = null)
+{
+    internal string DisplayText => this.Refresh?.DisplayText ?? this.Prompt;
+}
 
 internal sealed partial class AgentChat
 {
@@ -26,7 +45,7 @@ internal sealed partial class AgentChat
 
     internal string? CustomTitle { get; set; }
 
-    internal string Title => this.CustomTitle ?? this._title ?? AppStrings.NewChat;
+    internal string Title => this.CustomTitle ?? this._title ?? AppStrings.AgentChat_NewChat;
 
     internal string HistoryTitle => this.CustomTitle is null && this._title is null && !string.IsNullOrWhiteSpace(this.History.Draft)
         ? FormatTitle(this.History.Draft.Trim())
@@ -76,6 +95,11 @@ internal sealed partial class AgentChat
 
     internal RegistryLocation? TurnTarget { get; set; }
 
+    internal void AddRequest(AgentRetryRequest request) =>
+        this.History.AddMessage(
+            AppStrings.AgentChat_You, request.DisplayText, isUser: true, isGenerated: request.IsProposalRefresh,
+            originalRequest: request.Refresh?.OriginalRequest);
+
     internal void SetTitleFromPrompt(string prompt) => this._title = FormatTitle(prompt);
 
     internal string? SessionToResume(string launchId, Guid? byokRevision) =>
@@ -87,7 +111,7 @@ internal sealed partial class AgentChat
     {
         if (this.AgentLaunchId is { } previous && previous != launchId && this.History.LatestMessage is not null)
         {
-            this.History.Entries.Add(new ConversationDivider(AppStrings.AgentConnectionChangedNewSession, DateTimeOffset.Now));
+            this.History.Entries.Add(new ConversationDivider(AppStrings.AgentSession_ConnectionChanged, DateTimeOffset.Now));
         }
 
         this.AgentSessionId = sessionId;
@@ -116,47 +140,42 @@ internal sealed partial class AgentChat
     {
         var previous = this.History.Entries.TakeWhile(entry => entry != artifact).OfType<ConversationMessage>()
             .LastOrDefault(message => message.IsUser);
-        var prompt = previous?.Text ?? proposal.Source;
-        if (previous is null && proposal.Rename is { } rename)
-        {
-            prompt += "\n" + string.Format(AppStrings.AgentChatRenameAfterValueEdits, rename.NewName);
-        }
-
-        if (previous is not { IsGenerated: true })
-        {
-            prompt = AppStrings.AgentChatRefreshProposal + "\n\n" + prompt;
-        }
-
-        return new AgentRetryRequest(prompt, proposal.Target, this.SourceTabId, IsProposalRefresh: true);
+        // A generated message may refer to an older proposal, even after unrelated user turns.
+        var original = previous is { IsGenerated: true } ? previous.OriginalRequest : previous?.Text;
+        var refresh = new ProposalRefresh(original, proposal.Rename?.NewName, proposal.Edits.Count > 0);
+        return new AgentRetryRequest(
+            RegistryAgentInstructions.RefreshProposal(original, proposal), proposal.Target, this.SourceTabId, IsProposalRefresh: true,
+            Refresh: refresh);
     }
 
     internal static ConversationArtifact CreateArtifact(RegistryProposal proposal, int number, DateTimeOffset createdAt)
     {
         var detail = proposal.Rename is not null ? proposal.Edits.Count switch
             {
-                0 => AppStrings.RenameKey,
-                1 => AppStrings.AgentChat1ValueEditRenameKey,
-                var count => string.Format(AppStrings.AgentEditsAndRename, count)
+                0 => AppStrings.AgentProposal_RenameKey,
+                1 => AppStrings.AgentProposal_OneEditAndRename,
+                var count => string.Format(AppStrings.AgentProposal_EditsAndRename, count)
             } :
-            proposal.Edits is [var edit] ? edit.After.DisplayName : string.Format(AppStrings.AgentValueChanges, proposal.Edits.Count);
-        var action = AppStrings.ReviewChanges;
+            proposal.Edits is [var edit] ? edit.After.DisplayName :
+            string.Format(AppStrings.AgentProposal_ValueChanges, proposal.Edits.Count);
+        var action = AppStrings.AgentProposal_ReviewChanges;
         if (proposal.Outcome is { } outcome)
         {
             var status = outcome.Status switch
             {
-                RegistryProposal.ApplyStatus.Applied => AppStrings.Applied,
-                RegistryProposal.ApplyStatus.OutOfDate => AppStrings.OutOfDate,
-                RegistryProposal.ApplyStatus.LinkedTarget => AppStrings.RegistryLinkInPath,
-                _ when outcome.AppliedCount == proposal.ChangeCount => AppStrings.JournalIncomplete,
-                _ when outcome.AppliedCount == 0 => AppStrings.ApplyIncomplete,
-                _ => string.Format(AppStrings.AgentPartiallyApplied, outcome.AppliedCount, proposal.ChangeCount)
+                RegistryProposal.ApplyStatus.Applied => AppStrings.AgentProposalStatus_Applied,
+                RegistryProposal.ApplyStatus.OutOfDate => AppStrings.AgentProposalStatus_OutOfDate,
+                RegistryProposal.ApplyStatus.LinkedTarget => AppStrings.RegistryLink_InPath,
+                _ when outcome.AppliedCount == proposal.ChangeCount => AppStrings.AgentProposal_JournalIncomplete,
+                _ when outcome.AppliedCount == 0 => AppStrings.AgentProposalStatus_ApplyIncomplete,
+                _ => string.Format(AppStrings.AgentProposal_PartiallyApplied, outcome.AppliedCount, proposal.ChangeCount)
             };
             detail = $"{status} · {detail}";
             action = outcome.Status switch
             {
-                RegistryProposal.ApplyStatus.OutOfDate => AppStrings.RequestAFreshProposal,
-                RegistryProposal.ApplyStatus.LinkedTarget => AppStrings.ReviewOriginalProposal,
-                _ => AppStrings.ViewChangeJournal
+                RegistryProposal.ApplyStatus.OutOfDate => AppStrings.AgentProposal_RequestAFreshProposal,
+                RegistryProposal.ApplyStatus.LinkedTarget => AppStrings.AgentProposal_ReviewOriginalProposal,
+                _ => AppStrings.JournalCommand_ViewChangeJournal
             };
         }
 
@@ -170,7 +189,7 @@ internal sealed partial class AgentChat
                     return proposal.Edits.Count == 1 ? transition : $"{Shorten(change.After.DisplayName, 36)} · {transition}";
                 }));
         return new ConversationArtifact(
-            string.Format(AppStrings.AgentProposalNumber, number), detail, action, proposal, createdAt, preview);
+            string.Format(AppStrings.AgentProposal_Number, number), detail, action, proposal, createdAt, preview);
     }
 
     internal static ConversationReferences CreateReferences(RegistryLocation[] keys, DateTimeOffset createdAt) =>
@@ -196,54 +215,54 @@ internal sealed partial class AgentChat
             {
                 var detail = string.Join(
                     '\n', group.OrderBy(entry => entry.Result == RegistryReadResult.Succeeded).Select(FormatReadEntry));
-                var status = group.Any(entry => entry.Result == RegistryReadResult.Denied) ? AppStrings.AccessDenied :
-                    group.Any(entry => entry.Result == RegistryReadResult.Unavailable) ? AppStrings.Unavailable :
-                    group.Any(entry => entry.Result == RegistryReadResult.Incomplete) ? AppStrings.Incomplete : null;
+                var status = group.Any(entry => entry.Result == RegistryReadResult.Denied) ? AppStrings.AgentRead_AccessDenied :
+                    group.Any(entry => entry.Result == RegistryReadResult.Unavailable) ? AppStrings.AgentRead_Unavailable :
+                    group.Any(entry => entry.Result == RegistryReadResult.Incomplete) ? AppStrings.AgentRead_Incomplete : null;
                 return new ReadActivityRow(group.First().Key, detail, status);
-            }).Concat(referenceOnly.Select(key => new ReadActivityRow(key, AppStrings.Referenced, IsReferenceOnly: true)))
+            }).Concat(referenceOnly.Select(key => new ReadActivityRow(key, AppStrings.AgentRead_Referenced, IsReferenceOnly: true)))
             .Select(row => (Row: row, Branch: BranchFor(row))).GroupBy(
                 item => ReadLocationId(item.Branch), StringComparer.OrdinalIgnoreCase)
             .Select(group => SummarizeBranch(group.ToArray())).OrderBy(row => row.Status is null).ToArray();
         var shared = SharedReadLocation(rows.Select(row => row.Key).ToArray());
         var items = rows.Select(row => new ConversationReference(
             ReadLabel(row.Key, shared), row.Key.Path, row.Key, row.Detail,
-            row.Key.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit, row.Status, row.Summary,
-            CopyPath: row.Key.Address)).ToArray();
+            row.Key.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64, row.Status,
+            row.Summary, CopyPath: row.Key.Address)).ToArray();
 
         static bool Checked(RegistryReadEntry entry) => entry.Result is RegistryReadResult.Succeeded or RegistryReadResult.Incomplete;
         var parts = new List<string>();
         var read = groups.Count(group => group.Any(entry => Checked(entry)
                                                             && entry.Operation is RegistryReadOperation.Values
                                                                 or RegistryReadOperation.Comparison));
-        AddCount(read, AppStrings.AgentChatKeyRead, AppStrings.AgentChatKeysRead);
+        AddCount(read, AppStrings.AgentChat_KeyRead, AppStrings.AgentChat_KeysRead);
         AddCount(
-            groups.Count(group => group.Any(entry => entry.Result == RegistryReadResult.Denied)), AppStrings.AgentChatAccessDenied,
-            AppStrings.AgentChatAccessDenied);
+            groups.Count(group => group.Any(entry => entry.Result == RegistryReadResult.Denied)), AppStrings.AgentChat_AccessDenied,
+            AppStrings.AgentChat_AccessDenied);
         AddCount(
-            groups.Count(group => group.Any(entry => entry.Result == RegistryReadResult.Unavailable)), AppStrings.AgentChatKeyUnavailable,
-            AppStrings.AgentChatKeysUnavailable);
+            groups.Count(group => group.Any(entry => entry.Result == RegistryReadResult.Unavailable)), AppStrings.AgentChat_KeyUnavailable,
+            AppStrings.AgentChat_KeysUnavailable);
         AddCount(
-            groups.Count(group => group.Any(entry => entry.Result == RegistryReadResult.Incomplete)), AppStrings.AgentChatIncomplete,
-            AppStrings.AgentChatIncomplete);
+            groups.Count(group => group.Any(entry => entry.Result == RegistryReadResult.Incomplete)),
+            AppStrings.AgentChat_KeyWithPartialResults, AppStrings.AgentChat_KeysWithPartialResults);
         AddCount(
-            report.Entries.Count(entry => Checked(entry) && entry.Operation == RegistryReadOperation.Search), AppStrings.AgentChatSearch,
-            AppStrings.AgentChatSearches);
+            report.Entries.Count(entry => Checked(entry) && entry.Operation == RegistryReadOperation.Search),
+            AppStrings.AgentChat_SearchSingular, AppStrings.AgentChat_SearchPlural);
         AddCount(
             report.Entries.Count(entry => Checked(entry) && entry.Operation == RegistryReadOperation.Anomalies),
-            AppStrings.AgentChatAnomalyScan, AppStrings.AgentChatAnomalyScans);
+            AppStrings.AgentChat_AnomalyScanSingular, AppStrings.AgentChat_AnomalyScanPlural);
         AddCount(
             report.Entries.Count(entry => Checked(entry) && entry.Operation == RegistryReadOperation.Subkeys),
-            AppStrings.AgentChatSubkeyList, AppStrings.AgentChatSubkeyLists);
+            AppStrings.AgentChat_SubkeyListSingular, AppStrings.AgentChat_SubkeyListPlural);
 
         return new ConversationReferences(
-            items, createdAt, string.Join(" · ", parts.Take(3)), report.Truncated ? AppStrings.AdditionalRegistryActivityWasOmitted : null,
+            items, createdAt, string.Join(" · ", parts.Take(3)), report.Truncated ? AppStrings.AgentRead_ActivityOmitted : null,
             new ReadActivityData(report, references), shared is null ? null : AbbreviateRegistryPath(shared));
 
         void AddCount(int count, string singular, string plural)
         {
             if (count > 0)
             {
-                parts.Add($"{count} {(count == 1 ? singular : plural)}");
+                parts.Add(FormatActivityCount(count, count == 1 ? singular : plural));
             }
         }
 
@@ -254,6 +273,9 @@ internal sealed partial class AgentChat
     }
 
     private static string ReadLocationId(RegistryLocation key) => $"{key.View} {key.Path}";
+
+    private static string FormatActivityCount(int count, string label) =>
+        string.Format(AppStrings.AgentChat_ActivityCountFormat, count, label);
 
     private static ReadActivityRow SummarizeBranch((ReadActivityRow Row, RegistryLocation Branch)[] items)
     {
@@ -268,17 +290,19 @@ internal sealed partial class AgentChat
         var referenceCount = items.Count(item => item.Row.IsReferenceOnly && !item.Row.Key.IsSameLocation(branch));
         var summary = string.Join(
             " · ",
-            new[] { FormatCount(checkedCount, AppStrings.AgentChatChecked), FormatCount(referenceCount, AppStrings.AgentChatReferenced) }
+            new[] { FormatCount(checkedCount, AppStrings.AgentChat_Checked), FormatCount(referenceCount, AppStrings.AgentChat_Referenced) }
                 .OfType<string>());
         return (direct ?? new ReadActivityRow(branch, null)) with { Summary = summary };
 
         static string? FormatCount(int count, string action) =>
-            count == 0 ? null : $"{count} {(count == 1 ? AppStrings.AgentChatSubkey : AppStrings.AgentChatSubkeys)} {action}";
+            count == 0
+                ? null
+                : FormatActivityCount(count, $"{(count == 1 ? AppStrings.AgentChat_Subkey : AppStrings.AgentChat_Subkeys)} {action}");
     }
 
     private static ConversationReference CreateReference(RegistryLocation key)
     {
-        var view = key.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit;
+        var view = key.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64;
         return new ConversationReference($"{key.Name} · {view}", $"{key.Path} · {view}", key, CopyPath: key.Address);
     }
 
@@ -327,18 +351,18 @@ internal sealed partial class AgentChat
 
         var action = entry.Operation switch
         {
-            RegistryReadOperation.Values => AppStrings.Values,
-            RegistryReadOperation.Subkeys => AppStrings.Subkeys,
-            RegistryReadOperation.Comparison => AppStrings.CompareValues,
-            RegistryReadOperation.Search => AppStrings.BranchSearch,
-            RegistryReadOperation.Anomalies => entry.IncludeSubkeys ? AppStrings.ScanKeyAndSubkeys : AppStrings.ScanKey,
-            _ => AppStrings.ReadAccess
+            RegistryReadOperation.Values => AppStrings.AgentRead_Values,
+            RegistryReadOperation.Subkeys => AppStrings.AgentRead_Subkeys,
+            RegistryReadOperation.Comparison => AppStrings.AgentRead_CompareValues,
+            RegistryReadOperation.Search => AppStrings.AgentRead_BranchSearch,
+            RegistryReadOperation.Anomalies => entry.IncludeSubkeys ? AppStrings.AgentRead_ScanKeyAndSubkeys : AppStrings.AgentRead_ScanKey,
+            _ => AppStrings.AgentAccess_ReadAccess
         };
         var result = entry.Result switch
         {
-            RegistryReadResult.Denied => AppStrings.AgentChatAccessDeniedFormatReadEntry,
-            RegistryReadResult.Unavailable => AppStrings.AgentChatUnavailable,
-            RegistryReadResult.Incomplete => AppStrings.PartialResults,
+            RegistryReadResult.Denied => AppStrings.AgentRead_DeniedPrefix,
+            RegistryReadResult.Unavailable => AppStrings.AgentRead_UnavailablePrefix,
+            RegistryReadResult.Incomplete => AppStrings.AgentRead_PartialResults,
             _ => string.Empty
         };
         return $"{action} · {result}{entry.Detail}";
@@ -349,11 +373,12 @@ internal sealed partial class AgentChat
         var title = draft.Note.ValueName switch
         {
             null => draft.Note.Location.Name,
-            "" => AppStrings.DefaultValueName,
+            "" => AppStrings.RegistryValue_DefaultValueName,
             var name => name
         };
         return new ConversationArtifact(
-            AppStrings.NoteDraft, title, AppStrings.ReviewNote, draft, createdAt, Shorten(draft.Note.Text, 140));
+            AppStrings.AgentNoteDraft_NoteDraft, title, AppStrings.AgentNoteDraft_ReviewNote, draft, createdAt,
+            Shorten(draft.Note.Text, 140));
     }
 
     private static string FormatTitle(string text) => Shorten(text.Split(['\r', '\n'], 2)[0].TrimEnd(), 50);
@@ -383,7 +408,7 @@ internal sealed partial class AgentChat
                     entries.Add(
                         new SavedAgentEntry(
                             message.CreatedAt, message.IsUser, message.Text, DividerBefore: dividerBefore,
-                            IsProposalRefresh: message.IsGenerated));
+                            IsProposalRefresh: message.IsGenerated, OriginalRequest: message.OriginalRequest));
                     dividerBefore = null;
                     break;
                 case ConversationDivider divider:
@@ -433,7 +458,7 @@ internal sealed partial class AgentChat
             || saved.Target is { } target && !RegistryProposal.SupportsReadTarget(target)
             || saved.RetryRequest?.Target is { } retryTarget && !RegistryProposal.SupportsReadTarget(retryTarget))
         {
-            throw new ArgumentException(AppStrings.TheSavedAgentChatIsIncomplete);
+            throw new ArgumentException(AppStrings.ChatValidation_Incomplete);
         }
 
         var chat = new AgentChat
@@ -447,7 +472,7 @@ internal sealed partial class AgentChat
             ProviderInfo
                 = saved.Provider == AgentProvider.Custom && saved.CustomAgentId is { } customId
                     ? providers?.FirstOrDefault(provider => provider.CustomId == customId)
-                      ?? AgentProviderInfo.Custom(customId, saved.CustomAgentName ?? AppStrings.CustomAgent)
+                      ?? AgentProviderInfo.Custom(customId, saved.CustomAgentName ?? AppStrings.AgentSettings_CustomAgent)
                     : AgentProviderInfo.For(saved.Provider),
             AgentSessionId = saved.AgentSessionId,
             AgentByokRevision = saved.AgentByokRevision,
@@ -481,8 +506,8 @@ internal sealed partial class AgentChat
 
                     chat.History.Entries.Add(
                         new ConversationMessage(
-                            entry.IsUser ? AppStrings.You : chat.ProviderInfo.Name, text, entry.IsUser, entry.CreatedAt,
-                            entry.IsProposalRefresh));
+                            entry.IsUser ? AppStrings.AgentChat_You : chat.ProviderInfo.Name, text, entry.IsUser, entry.CreatedAt,
+                            entry.IsProposalRefresh, entry.OriginalRequest));
                     break;
                 case { Text: null, Proposal: { Source: not null, Observed: not null } proposal, KeyReferences: null, NoteDraft: null }
                     when (proposal.Target ?? chat.Target) is { } location:
@@ -524,14 +549,26 @@ internal sealed partial class AgentChat
                         || !RegistryProposal.SupportsTarget(noteTarget)
                         || !draft.Note.Location.IsAtOrBelow(noteTarget))
                     {
-                        throw new ArgumentException(AppStrings.AgentChatSavedNoteDraftOutsideIts);
+                        throw new ArgumentException(AppStrings.ChatValidation_NoteOutsideScope);
                     }
 
                     chat.History.Entries.Add(CreateNoteArtifact(draft, entry.CreatedAt));
                     break;
                 default:
-                    throw new ArgumentException(AppStrings.AgentChatSavedAgentChatContainsInvalid);
+                    throw new ArgumentException(AppStrings.ChatValidation_InvalidSavedChat);
             }
+        }
+
+        if (chat.RetryRequest is { IsProposalRefresh: true, Refresh: null } legacy)
+        {
+            // Older versions saved the localized transcript as the prompt. Only retry an identifiable proposal.
+            var matches = chat.Proposals.Where(item => item.Data is RegistryProposal proposal
+                                                       && proposal.Target == legacy.Target
+                                                       && proposal.Outcome?.Status == RegistryProposal.ApplyStatus.OutOfDate).Take(2)
+                .ToArray();
+            chat.RetryRequest = matches is [var match] && match.Data is RegistryProposal proposal
+                ? chat.CreateProposalRefresh(match, proposal) with { SourceTabId = legacy.SourceTabId }
+                : null;
         }
 
         if (chat.History.Entries.OfType<ConversationMessage>().FirstOrDefault(message => message.IsUser) is { } first)

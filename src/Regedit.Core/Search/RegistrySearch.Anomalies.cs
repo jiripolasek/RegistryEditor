@@ -145,7 +145,8 @@ public static partial class RegistrySearch
                     && (source.SubKey.Length > "Software".Length || values.Length > 0)
                     && !AddFinding(
                         RegistrySearchMatch.ForAnomaly(
-                            location, null, string.Format(CoreStrings.VirtualStoreCopy, EscapeAnomalyName(source.Address)))))
+                            location, null,
+                            string.Format(CoreStrings.RegistryAnomaly_VirtualStoreCopy, EscapeAnomalyName(source.Address)))))
                 {
                     return false;
                 }
@@ -239,7 +240,9 @@ public static partial class RegistrySearch
         var finding = FindNameAnomaly(name);
         if (name.Contains('\0'))
         {
-            finding = finding is null ? CoreStrings.EmbeddedNULInValueName : string.Format(CoreStrings.EmbeddedNulWithFinding, finding);
+            finding = finding is null
+                ? CoreStrings.RegistryAnomaly_NulInValueName
+                : string.Format(CoreStrings.RegistryAnomaly_NulInValueNameWithFinding, finding);
         }
 
         return finding is null ? null : RegistrySearchMatch.ForAnomaly(location, name, finding);
@@ -307,13 +310,14 @@ public static partial class RegistrySearch
         var isLinkValue = name.Equals("SymbolicLinkValue", StringComparison.OrdinalIgnoreCase);
         if (scoped)
         {
-            var storedDetail = string.Format(CoreStrings.LinkTargetNotFound, EscapeAnomalyName(RegistryLink.DisplayPath(target)));
+            var storedDetail = string.Format(
+                CoreStrings.RegistryAnomaly_LinkTargetNotFound, EscapeAnomalyName(RegistryLink.DisplayPath(target)));
             return isLinkValue && RegistryNative.IsSymbolicLink(key.Handle)
                 ? RegistrySearchMatch.ForAnomaly(location, null, storedDetail, displayOnly: true)
                 : RegistrySearchMatch.ForAnomaly(location, name, storedDetail, RegistryValueType.Link);
         }
 
-        var detail = string.Format(CoreStrings.LinkTargetMissing, EscapeAnomalyName(RegistryLink.DisplayPath(target)));
+        var detail = string.Format(CoreStrings.RegistryAnomaly_LinkTargetMissing, EscapeAnomalyName(RegistryLink.DisplayPath(target)));
         if (isLinkValue)
         {
             using var followedSource = registry.OpenAnomalyKey(location, token, followLink: true);
@@ -338,9 +342,9 @@ public static partial class RegistrySearch
         var controlCharacters = name.Any(character => character != '\0' && char.IsControl(character));
         return (edgeWhitespace, controlCharacters) switch
         {
-            (true, true) => CoreStrings.RegistrySearchNameHasLeadingTrailingWhitespace,
-            (true, false) => CoreStrings.NameHasLeadingOrTrailingWhitespace,
-            (false, true) => CoreStrings.NameContainsControlCharacters,
+            (true, true) => CoreStrings.RegistryAnomaly_WhitespaceAndControlCharacters,
+            (true, false) => CoreStrings.RegistryAnomaly_LeadingOrTrailingWhitespace,
+            (false, true) => CoreStrings.RegistryAnomaly_ControlCharacters,
             _ => null
         };
     }

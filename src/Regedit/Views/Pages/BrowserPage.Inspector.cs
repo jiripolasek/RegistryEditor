@@ -16,7 +16,7 @@ public sealed partial class BrowserPage
 {
     private void UpdateValueInspector()
     {
-        var action = this.ViewModel.IsInspectorOpen ? AppStrings.CloseDetailPanel : AppStrings.ShowDetailPanel;
+        var action = this.ViewModel.IsInspectorOpen ? AppStrings.ToolPanel_CloseDetailPanel : AppStrings.ValueInspector_ShowDetailPanel;
         AutomationProperties.SetName(this.ToggleValueInspector, action);
         ToolTipService.SetToolTip(this.ToggleValueInspector, action + " (Alt+P)");
         this.ValueInspectorButtonIcon.Glyph = this.ViewModel.IsInspectorOpen ? "\uE89F" : "\uE8A0";
@@ -37,7 +37,7 @@ public sealed partial class BrowserPage
         {
             this.ValueInspectorContent.Content = new TextBlock
             {
-                Text = string.Format(AppStrings.KeyNameContainsEmbeddedNULsFormat, warning.DisplayPath),
+                Text = string.Format(AppStrings.RegistryAnomaly_KeyNameContainsEmbeddedNULsFormat, warning.DisplayPath),
                 TextWrapping = TextWrapping.Wrap,
                 IsTextSelectionEnabled = true
             };
@@ -46,7 +46,7 @@ public sealed partial class BrowserPage
         {
             this.ValueInspectorContent.Content = new TextBlock
             {
-                Text = AppStrings.BrowserSelectOneKeyValueInspect, TextWrapping = TextWrapping.Wrap
+                Text = AppStrings.ValueInspector_SingleSelectionRequired, TextWrapping = TextWrapping.Wrap
             };
         }
 

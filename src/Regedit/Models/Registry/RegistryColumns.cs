@@ -32,14 +32,14 @@ internal static class RegistryColumns
     {
         return column switch
         {
-            RegistrySortColumn.Name => AppStrings.Name,
-            RegistrySortColumn.Type => AppStrings.Type,
-            RegistrySortColumn.Data => AppStrings.Data,
-            RegistrySortColumn.Notes => AppStrings.Notes,
-            RegistrySortColumn.Children => AppStrings.Children,
-            RegistrySortColumn.LastWrite => AppStrings.KeyLastModified,
-            RegistrySortColumn.LinkTarget => AppStrings.LinkTarget,
-            RegistrySortColumn.Size => AppStrings.SizeBytes,
+            RegistrySortColumn.Name => AppStrings.RegistryColumn_Name,
+            RegistrySortColumn.Type => AppStrings.RegistryColumn_Type,
+            RegistrySortColumn.Data => AppStrings.RegistryColumn_Data,
+            RegistrySortColumn.Notes => AppStrings.RegistryColumn_Notes,
+            RegistrySortColumn.Children => AppStrings.RegistryColumn_Children,
+            RegistrySortColumn.LastWrite => AppStrings.RegistryColumn_KeyLastModified,
+            RegistrySortColumn.LinkTarget => AppStrings.RegistryColumn_LinkTarget,
+            RegistrySortColumn.Size => AppStrings.RegistryColumn_SizeBytes,
             _ => column.ToString()
         };
     }

@@ -12,20 +12,20 @@ public sealed record RegistryDifference(
     RegistryValue? Before = null,
     RegistryValue? After = null)
 {
-    public string Name => (this.After ?? this.Before)?.DisplayName ?? CoreStrings.KeyPlaceholder;
+    public string Name => (this.After ?? this.Before)?.DisplayName ?? CoreStrings.SnapshotChange_KeyPlaceholder;
 
     public string Change => this.Kind switch
     {
-        RegistryChangeKind.KeyAdded => CoreStrings.KeyAdded,
-        RegistryChangeKind.KeyRemoved => CoreStrings.KeyRemoved,
-        RegistryChangeKind.ValueAdded => CoreStrings.ValueAdded,
-        RegistryChangeKind.ValueRemoved => CoreStrings.ValueRemoved,
-        _ => this.Before!.Type != this.After!.Type ? CoreStrings.TypeChanged : CoreStrings.DataChanged
+        RegistryChangeKind.KeyAdded => CoreStrings.SnapshotChange_KeyAdded,
+        RegistryChangeKind.KeyRemoved => CoreStrings.SnapshotChange_KeyRemoved,
+        RegistryChangeKind.ValueAdded => CoreStrings.SnapshotChange_ValueAdded,
+        RegistryChangeKind.ValueRemoved => CoreStrings.SnapshotChange_ValueRemoved,
+        _ => this.Before!.Type != this.After!.Type ? CoreStrings.SnapshotChange_TypeChanged : CoreStrings.SnapshotChange_DataChanged
     };
 
     public string Types => this.Before?.TypeName == this.After?.TypeName
-        ? this.Before?.TypeName ?? CoreStrings.Key
-        : $"{this.Before?.TypeName ?? CoreStrings.Absent} → {this.After?.TypeName ?? CoreStrings.Absent}";
+        ? this.Before?.TypeName ?? CoreStrings.SnapshotChange_Key
+        : $"{this.Before?.TypeName ?? CoreStrings.SnapshotChange_Absent} → {this.After?.TypeName ?? CoreStrings.SnapshotChange_Absent}";
 
     public string BeforeText => Describe(this.Before, this.Kind == RegistryChangeKind.KeyRemoved);
 
@@ -38,6 +38,6 @@ public sealed record RegistryDifference(
 
     private static string Describe(RegistryValue? value, bool key)
     {
-        return value is not null ? value.DisplayData : key ? CoreStrings.KeyExists : CoreStrings.Absent;
+        return value is not null ? value.DisplayData : key ? CoreStrings.SnapshotChange_KeyExists : CoreStrings.SnapshotChange_Absent;
     }
 }

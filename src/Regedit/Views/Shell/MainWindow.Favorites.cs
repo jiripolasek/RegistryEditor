@@ -62,7 +62,7 @@ public sealed partial class MainWindow
             }
 
             this.Logger.LogFailure(LogLevel.Warning, "Move Favorites", ex);
-            this.ShowApplicationNotice(AppStrings.CouldntOpenFavorites, ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.Favorites_OpenFailed, ex.Message, NoticeKind.Error);
             return;
         }
 
@@ -83,12 +83,14 @@ public sealed partial class MainWindow
         var separator = new MenuFlyoutSeparator();
         var showBar = new ToggleMenuFlyoutItem
         {
-            Text = AppStrings.ShowFavoritesBar, Icon = new SymbolIcon(Symbol.Favorite), KeyboardAcceleratorTextOverride = "Ctrl+Shift+B"
+            Text = AppStrings.Favorites_ShowFavoritesBar,
+            Icon = new SymbolIcon(Symbol.Favorite),
+            KeyboardAcceleratorTextOverride = "Ctrl+Shift+B"
         };
         showBar.Click += (_, _) => this.ToggleFavoritesBar();
-        var manage = new MenuFlyoutItem { Text = AppStrings.ManageFavoritesEllipsis, Icon = new FontIcon { Glyph = "\uE8A7" } };
+        var manage = new MenuFlyoutItem { Text = AppStrings.Favorites_ManageFavoritesEllipsis, Icon = new FontIcon { Glyph = "\uE8A7" } };
         manage.Click += (_, _) => this.OpenToolTab(ToolKind.Favorites, panel);
-        var popOut = new MenuFlyoutItem { Text = AppStrings.OpenFavoritesInNewWindow, Icon = new FontIcon { Glyph = "\uE8A7" } };
+        var popOut = new MenuFlyoutItem { Text = AppStrings.Favorites_OpenFavoritesInNewWindow, Icon = new FontIcon { Glyph = "\uE8A7" } };
         popOut.Click += (_, _) => this.RunAfterMenuCloses(menu, () => this.MoveFavoritesToWindow(panel));
         menu.Items.Add(separator);
         menu.Items.Add(showBar);
@@ -147,7 +149,7 @@ public sealed partial class MainWindow
                 menu.Items.Add(new MenuFlyoutSeparator());
                 var sidebar = new MenuFlyoutItem
                 {
-                    Text = AppStrings.ShowFavorites,
+                    Text = AppStrings.Favorites_ShowFavorites,
                     Icon = new SymbolIcon(Symbol.DockRight),
                     KeyboardAcceleratorTextOverride = "Ctrl+Shift+O"
                 };
@@ -189,7 +191,8 @@ public sealed partial class MainWindow
                     items.Add(
                         new MenuFlyoutItem
                         {
-                            Text = parent is null ? AppStrings.NoFavoritesYet : AppStrings.ThisFolderIsEmpty, IsEnabled = false
+                            Text = parent is null ? AppStrings.Favorites_NoFavoritesYet : AppStrings.Favorites_EmptyFolder,
+                            IsEnabled = false
                         });
                 }
             }
@@ -219,7 +222,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             this.Logger.LogFailure(LogLevel.Warning, operation, ex);
-            this.ShowApplicationNotice(AppStrings.CouldntCompleteFavoritesAction, ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(AppStrings.Favorites_ActionFailed, ex.Message, NoticeKind.Error);
         }
     }
 }

@@ -63,7 +63,7 @@ public sealed partial class RegistryEntryList : UserControl
         };
         this.Entries.KeepFocusOnItemsSourceChange = true;
         var list = this.EntriesList;
-        AutomationProperties.SetName(list, AppStrings.RegistryKeysAndValues);
+        AutomationProperties.SetName(list, AppStrings.RegistryList_RegistryKeysAndValues);
         AutomationProperties.SetAutomationId(list, "EntriesList");
         list.CharacterReceived += this.Entries_CharacterReceived;
         list.DoubleTapped += this.Entries_DoubleTapped;

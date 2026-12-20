@@ -66,9 +66,9 @@
                     Padding="8,5"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="ToolListViewOptions"
-                    AutomationProperties.Name="{loc:Localize Key=ListPresentationColumns}"
+                    AutomationProperties.Name="{loc:Localize Key=ToolToolbar_ListPresentationColumns}"
                     Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{loc:Localize Key=Columns}">
+                    ToolTipService.ToolTip="{loc:Localize Key=ColumnMenu_Columns}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon
                             x:Name="ViewIcon"
@@ -87,7 +87,7 @@
                                 x:Name="ColumnsChoice"
                                 Click="Columns_Click"
                                 IsChecked="True"
-                                Text="{loc:Localize Key=Columns}">
+                                Text="{loc:Localize Key=ColumnMenu_Columns}">
                                 <ToggleMenuFlyoutItem.Icon>
                                     <FontIcon FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular" Glyph="&#xF0764;" />
                                 </ToggleMenuFlyoutItem.Icon>
@@ -95,7 +95,7 @@
                             <ToggleMenuFlyoutItem
                                 x:Name="RowsChoice"
                                 Click="Rows_Click"
-                                Text="{loc:Localize Key=StackedRows}">
+                                Text="{loc:Localize Key=ToolToolbar_StackedRows}">
                                 <ToggleMenuFlyoutItem.Icon>
                                     <FontIcon FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular" Glyph="&#xE03E;" />
                                 </ToggleMenuFlyoutItem.Icon>

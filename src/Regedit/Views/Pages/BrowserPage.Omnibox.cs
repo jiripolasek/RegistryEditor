@@ -33,12 +33,12 @@ public sealed partial class BrowserPage
         var window = this._window.ViewModel;
         var openFavorite = new AsyncRelayCommand<string>(
             id => this.GuardAsync(
-                AppStrings.CouldntOpenTheRegistryKey, AppStrings.NavigationCanceled,
+                AppStrings.Browser_OpenKeyFailed, AppStrings.Navigation_Canceled,
                 () => this.ViewModel.NavigateAsync(this._window.Favorites.Bookmark(id!).GetLocation()), nameof(this.SuggestFavorites)),
             AsyncRelayCommandOptions.AllowConcurrentExecutions);
         var openHistoryEntry = new AsyncRelayCommand<(int Index, RegistryLocation Location)>(
             entry => this.GuardAsync(
-                AppStrings.CouldntOpenTheRegistryKey, AppStrings.NavigationCanceled,
+                AppStrings.Browser_OpenKeyFailed, AppStrings.Navigation_Canceled,
                 () => this.ViewModel.NavigateHistoryAsync(entry.Index, entry.Location), nameof(this.SuggestHistory)),
             AsyncRelayCommandOptions.AllowConcurrentExecutions);
         var switchTab = new RelayCommand<WindowTab>(
@@ -46,38 +46,43 @@ public sealed partial class BrowserPage
         var quickSearch = new RelayCommand<string>(query => this.RunQuickSearch(query!));
         var askAgent = new AsyncRelayCommand<string>(
             query => this.GuardAsync(
-                AppStrings.CouldntSendTheAgentQuery, AppStrings.AgentQueryCanceled, () => this.SendAgentQueryAsync(query!),
+                AppStrings.AgentQuery_SendFailed, AppStrings.AgentQuery_Canceled, () => this.SendAgentQueryAsync(query!),
                 nameof(this.SendAgentQueryAsync)),
             query => !string.IsNullOrWhiteSpace(query) && !window.IsClosing && !this._window.IsAdministrator,
             AsyncRelayCommandOptions.AllowConcurrentExecutions);
 
-        var application = (Id: nameof(AppStrings.Application), Label: AppStrings.Application);
-        var registry = (Id: nameof(AppStrings.Registry), Label: AppStrings.Registry);
+        const string toolsGroupId = "Tools";
+        var application = (Id: "Application", Label: AppStrings.AddressGroup_Application);
+        var registry = (Id: "Registry", Label: AppStrings.AddressGroup_Registry);
         OmniboxItem[] commands =
         [
-            Command(AppStrings.NewTab, window.NewTabCommand, "Ctrl+T", Symbol.Add, application),
-            Command(AppStrings.OpenSettings, window.OpenSettingsCommand, "Ctrl+,", Symbol.Setting, application),
-            Command(AppStrings.OpenKeyboardShortcuts, window.OpenShortcutsCommand, "Ctrl+/", Symbol.Keyboard, application),
-            Command(AppStrings.RefreshTheCurrentKey, this.ViewModel.RefreshCommand, "F5", Symbol.Refresh, registry),
-            Command(AppStrings.SearchTheRegistry, this.ViewModel.Search.FindCommand, "Ctrl+Shift+F", Symbol.Find, registry),
-            Command(AppStrings.FindAnomaliesEllipsis, this.ViewModel.Search.FindAnomaliesCommand, string.Empty, Symbol.Find, registry),
-            Command(AppStrings.GoBack, this.ViewModel.BackCommand, "Alt+Left", Symbol.Back, registry),
-            Command(AppStrings.GoForward, this.ViewModel.ForwardCommand, "Alt+Right", Symbol.Forward, registry),
+            Command(AppStrings.TabCommand_NewTab, window.NewTabCommand, "Ctrl+T", Symbol.Add, application),
+            Command(AppStrings.Settings_OpenSettings, window.OpenSettingsCommand, "Ctrl+,", Symbol.Setting, application),
+            Command(AppStrings.Settings_OpenKeyboardShortcuts, window.OpenShortcutsCommand, "Ctrl+/", Symbol.Keyboard, application),
+            Command(AppStrings.Shortcut_RefreshTheCurrentKey, this.ViewModel.RefreshCommand, "F5", Symbol.Refresh, registry),
+            Command(AppStrings.Shortcut_SearchTheRegistry, this.ViewModel.Search.FindCommand, "Ctrl+Shift+F", Symbol.Find, registry),
+            Command(
+                AppStrings.SearchCommand_FindAnomaliesEllipsis, this.ViewModel.Search.FindAnomaliesCommand, string.Empty, Symbol.Find,
+                registry),
+            Command(AppStrings.Navigation_GoBack, this.ViewModel.BackCommand, "Alt+Left", Symbol.Back, registry),
+            Command(AppStrings.Navigation_GoForward, this.ViewModel.ForwardCommand, "Alt+Right", Symbol.Forward, registry),
             ..this._window.ToolbarCommands.Select(entry =>
                 new OmniboxItem(
-                    string.Format(entry.Command.IsToggle ? AppStrings.ToggleTool : AppStrings.OpenTool, entry.Command.Label), string.Empty)
+                    string.Format(
+                        entry.Command.IsToggle ? AppStrings.ToolPanel_ToggleTool : AppStrings.AddressBar_OpenTool, entry.Command.Label),
+                    string.Empty)
                 {
                     Command = entry.Command.Command,
                     CommandParameter = entry.Command.CommandParameter,
                     IconGlyph = SymbolGlyphs.Get(entry.Command.Symbol),
                     RightText = entry.Command.ShortcutText,
-                    Group = AppStrings.Tools,
-                    GroupId = nameof(AppStrings.Tools)
+                    Group = AppStrings.Shell_Tools,
+                    GroupId = toolsGroupId
                 })
         ];
 
         var commandScope = new OmniboxScope(
-            "@commands", AppStrings.Commands, AppStrings.TypeACommand, query =>
+            "@commands", AppStrings.AddressGroup_Commands, AppStrings.AddressBar_TypeACommand, query =>
             {
                 var terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                 return commands.Where(item =>
@@ -86,48 +91,44 @@ public sealed partial class BrowserPage
             }, ">")
         {
             IconGlyph = "\uE756",
-            EmptyMessage = AppStrings.NoMatchingCommands,
-            GroupPreviewCounts = new Dictionary<string, int> { [nameof(AppStrings.Tools)] = 3 }
+            EmptyMessage = AppStrings.AddressBar_NoMatchingCommands,
+            GroupPreviewCounts = new Dictionary<string, int> { [toolsGroupId] = 3 }
         };
-        this.AddressBar.AddressPlaceholder = AppStrings.EnterAnAddressOrType;
+        this.AddressBar.AddressPlaceholder = AppStrings.AddressBar_EnterAnAddressOrType;
         this.AddressBar.SuggestionActionProvider = id => (OmniboxAction[])
         [
             new(
-                AppStrings.ShowInFavoritesOrganizer, () => this._window.RunFavoriteActionAsync(
-                    AppStrings.ShowInFavoritesOrganizer, () =>
+                AppStrings.Favorites_ShowInFavoritesOrganizer, () => this._window.RunFavoriteActionAsync(
+                    AppStrings.Favorites_ShowInFavoritesOrganizer, () =>
                     {
                         this._window.ShowFavoriteInOrganizer(id);
                         return Task.CompletedTask;
                     }), CloseEditor: true),
             new(
-                AppStrings.RemoveFavoriteEllipsis,
+                AppStrings.Favorites_RemoveFavoriteEllipsis,
                 () => this._window.RunFavoriteActionAsync(
-                    AppStrings.RemoveFavorite,
+                    AppStrings.Favorites_RemoveFavorite,
                     () => FavoritesViewModel.RemoveItemsAsync(
                         this._window.Favorites, new FavoriteDialogs(this._window.Dialogs), (FavoriteItemId[])[new(id, false)])))
         ];
         this.AddressBar.Scopes = (OmniboxScope[])
         [
             new(
-                "@favorites", AppStrings.Favorites, AppStrings.FindFavorites, query => this.SuggestFavorites(query.Trim(), openFavorite),
-                "*") { IconGlyph = SymbolGlyphs.Get(Symbol.Favorite) },
+                "@favorites", AppStrings.Tool_Favorites, AppStrings.Favorites_FindFavorites,
+                query => this.SuggestFavorites(query.Trim(), openFavorite), "*") { IconGlyph = SymbolGlyphs.Get(Symbol.Favorite) },
             new(
-                "@history", AppStrings.History, AppStrings.SearchThisTabsHistory,
+                "@history", AppStrings.AddressGroup_History, AppStrings.AddressBar_SearchThisTabsHistory,
                 query => this.SuggestHistory(query.Trim(), openHistoryEntry)) { IconGlyph = SymbolGlyphs.Get(Symbol.Clock) },
-            new("@tabs", AppStrings.Tabs, AppStrings.SearchOpenTabs, query => this.SuggestTabs(query.Trim(), switchTab))
-            {
-                IconGlyph = TabsGlyph
-            },
-            new(SearchScopeKeyword, AppStrings.Search, AppStrings.SearchHere, query => this.SuggestRegistrySearch(query, quickSearch), "?")
-            {
-                IconGlyph = SymbolGlyphs.Get(Symbol.Find)
-            },
-            new("@agent", AppStrings.AgentChat, AppStrings.AskTheAgent, query => this.SuggestAgent(query.Trim(), askAgent))
+            new(
+                "@tabs", AppStrings.AddressGroup_Tabs, AppStrings.AddressBar_SearchOpenTabs,
+                query => this.SuggestTabs(query.Trim(), switchTab)) { IconGlyph = TabsGlyph },
+            new(
+                SearchScopeKeyword, AppStrings.AddressBar_SearchScope, AppStrings.AddressBar_SearchHere,
+                query => this.SuggestRegistrySearch(query, quickSearch), "?") { IconGlyph = SymbolGlyphs.Get(Symbol.Find) },
+            new("@agent", AppStrings.Tool_AgentChat, AppStrings.AgentChat_AskTheAgent, query => this.SuggestAgent(query.Trim(), askAgent))
             {
                 IconGlyph = ToolKind.Agent.Choice().Glyph,
-                EmptyMessage = this._window.IsAdministrator
-                    ? AppStrings.BrowserAgentChatRequiresStandardAccess
-                    : AppStrings.BrowserTypeMessageSendAgentChat
+                EmptyMessage = this._window.IsAdministrator ? AppStrings.AgentChat_AccessWarning : AppStrings.AgentChat_QueryHint
             },
             commandScope
         ];
@@ -146,10 +147,12 @@ public sealed partial class BrowserPage
         return askAgent.CanExecute(query)
             ?
             [
-                new OmniboxItem(AppStrings.SendToAgentChat, string.Empty)
+                new OmniboxItem(AppStrings.AgentChat_SendToAgentChat, string.Empty)
                 {
                     Description
-                        = this.AgentQueryTarget is { } target ? ToolPresentation.Address(target) : AppStrings.ChatWithoutARegistryKey,
+                        = this.AgentQueryTarget is { } target
+                            ? ToolPresentation.Address(target)
+                            : AppStrings.AgentChat_ChatWithoutARegistryKey,
                     IconGlyph = ToolKind.Agent.Choice().Glyph,
                     Command = askAgent,
                     CommandParameter = query
@@ -172,7 +175,7 @@ public sealed partial class BrowserPage
             .Take(RegistryAddressSuggestions.SuggestionLimit).Select(favorite => new OmniboxItem(favorite.Name, favorite.Address)
             {
                 IconGlyph = SymbolGlyphs.Get(Symbol.Favorite),
-                RightText = favorite.Is32Bit ? AppStrings.View32Bit : AppStrings.View64Bit,
+                RightText = favorite.Is32Bit ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64,
                 ActionsKey = favorite.Id,
                 Command = openFavorite,
                 CommandParameter = favorite.Id
@@ -187,7 +190,7 @@ public sealed partial class BrowserPage
                 new OmniboxItem(entry.Location.GetDisplayName(), entry.Location.Address)
                 {
                     IconGlyph = SymbolGlyphs.Get(Symbol.Clock),
-                    RightText = entry.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : null,
+                    RightText = entry.Location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : null,
                     Command = openHistoryEntry,
                     CommandParameter = entry
                 }).ToArray();
@@ -216,13 +219,13 @@ public sealed partial class BrowserPage
     {
         var history = this.SuggestRecentSearches(query.Trim()).Select(term => new OmniboxItem(term, string.Empty)
         {
-            Group = AppStrings.RecentSearches,
-            GroupId = nameof(AppStrings.RecentSearches),
+            Group = AppStrings.AddressGroup_RecentSearches,
+            GroupId = "RecentSearches",
             IconGlyph = SymbolGlyphs.Get(Symbol.Clock),
             Command = quickSearch,
             CommandParameter = term
         });
-        var advancedSearch = new OmniboxItem(AppStrings.AdvancedSearchEllipsis, string.Empty)
+        var advancedSearch = new OmniboxItem(AppStrings.SearchCommand_AdvancedEllipsis, string.Empty)
         {
             IconGlyph = SymbolGlyphs.Get(Symbol.Filter), Command = this.ViewModel.Search.FindCommand, CommandParameter = query
         };
@@ -234,7 +237,8 @@ public sealed partial class BrowserPage
         var location = this.ViewModel.Location;
         return
         [
-            new OmniboxItem(location.IsComputer ? AppStrings.SearchAllHives : AppStrings.SearchThisBranch, string.Empty)
+            new OmniboxItem(
+                location.IsComputer ? AppStrings.SearchCommand_SearchAllHives : AppStrings.SearchCommand_SearchThisBranch, string.Empty)
             {
                 Description = location.IsComputer ? null : location.Address,
                 IconGlyph = SymbolGlyphs.Get(Symbol.Find),

@@ -108,7 +108,7 @@ internal static unsafe partial class JumpListNative
             if (favorites.Length > 0)
             {
                 using var destinations = CreateCollection(executable, favorites);
-                fixed (char* name = AppStrings.Favorites)
+                fixed (char* name = AppStrings.Tool_Favorites)
                 {
                     var result = ((delegate* unmanaged[Stdcall]<nint, char*, nint, int>)list.Method(5))(
                         list.Pointer, name, destinations.Pointer);

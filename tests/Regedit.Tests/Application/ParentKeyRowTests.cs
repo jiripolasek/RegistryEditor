@@ -58,8 +58,9 @@ internal static class ParentKeyRowTests
                 IsParent: true, IsKey: false, IsStored: false, Key: null, Value: null, IsDefaultPlaceholder: false
             }, "Parent row is separate from stored keys, values, and default placeholders");
         check(
-            parent.Type == "Parent key" && parent.Data == parent.ParentLocation!.Address && parent.AccessibleName.Contains(parent.Data),
-            "Parent row describes its destination for display and accessibility");
+            parent.Type == "Parent location"
+            && parent.Data == parent.ParentLocation!.Address
+            && parent.AccessibleName.Contains(parent.Data), "Parent row describes its destination for display and accessibility");
         check(
             new RegistryEntry(location, null).IsStored
             && new RegistryEntry(null, new RegistryValue(string.Empty, RegistryValueType.String, [])).IsStored

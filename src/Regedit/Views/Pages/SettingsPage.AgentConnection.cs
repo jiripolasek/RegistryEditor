@@ -22,12 +22,12 @@ public sealed partial class SettingsPage
         TextBox? apiEndpoint = null,
         PasswordBox? apiKey = null)
     {
-        var test = new Button { Content = AppStrings.TestConnection };
+        var test = new Button { Content = AppStrings.AgentTest_TestConnection };
         var status = new InfoBar { IsClosable = false };
         AutomationProperties.SetAutomationId(test, id + "TestConnection");
-        AutomationProperties.SetName(test, string.Format(AppStrings.TestConnectionToFormat, provider.Name));
+        AutomationProperties.SetName(test, string.Format(AppStrings.AgentTest_TestConnectionToFormat, provider.Name));
         AutomationProperties.SetAutomationId(status, id + "ConnectionResult");
-        ToolTipService.SetToolTip(test, AppStrings.SettingsSendShortTestPromptUsing);
+        ToolTipService.SetToolTip(test, AppStrings.AgentTest_PromptDescription);
         CancellationTokenSource? active = null;
         test.Unloaded += (_, _) => Reset();
         test.Click += async (_, _) =>
@@ -40,7 +40,7 @@ public sealed partial class SettingsPage
             using var request = new CancellationTokenSource();
             active = request;
             test.IsEnabled = false;
-            Show(AppStrings.TestingConnectionEllipsis, AppStrings.CheckingTheCLICredentialsAndModel, InfoBarSeverity.Informational);
+            Show(AppStrings.AgentTest_TestingConnectionEllipsis, AppStrings.AgentTest_CredentialsInProgress, InfoBarSeverity.Informational);
             try
             {
                 var settings = readSettings();
@@ -58,7 +58,7 @@ public sealed partial class SettingsPage
             {
                 if (!request.IsCancellationRequested)
                 {
-                    Show(AppStrings.CheckAgentSettings, ex.Message, InfoBarSeverity.Error);
+                    Show(AppStrings.AgentTest_CheckAgentSettings, ex.Message, InfoBarSeverity.Error);
                 }
             }
             finally
@@ -98,19 +98,20 @@ public sealed partial class SettingsPage
             };
             Button? action = result.Issue switch
             {
-                AgentConnectionIssue.Executable => FocusField(AppStrings.EditExecutablePath, executable),
-                AgentConnectionIssue.Authentication when byok && apiKey is not null => FocusField(AppStrings.EditAPIKey, apiKey),
+                AgentConnectionIssue.Executable => FocusField(AppStrings.AgentSettings_EditExecutablePath, executable),
+                AgentConnectionIssue.Authentication when byok && apiKey is not null => FocusField(
+                    AppStrings.AgentSettings_EditAPIKey, apiKey),
                 AgentConnectionIssue.Authentication when login is not null => ActionButton(
-                    AppStrings.CopySignInCommand, () => ClipboardText.Set(login)),
+                    AppStrings.AgentSetup_CopySignInCommand, () => ClipboardText.Set(login)),
                 AgentConnectionIssue.ApiEndpoint or AgentConnectionIssue.Reply when byok && apiEndpoint is not null => FocusField(
-                    AppStrings.EditAPIEndpoint, apiEndpoint),
+                    AppStrings.AgentSettings_EditAPIEndpoint, apiEndpoint),
                 AgentConnectionIssue.Model when result.Choices is { Length: > 0 } choices => ChooseModel(choices, modelField),
-                AgentConnectionIssue.Model => FocusField(AppStrings.EditModelID, modelField),
+                AgentConnectionIssue.Model => FocusField(AppStrings.AgentSettings_EditModelID, modelField),
                 _ => null
             };
             if (result.Issue == AgentConnectionIssue.Authentication && !byok && login is not null)
             {
-                message = string.Format(AppStrings.SettingsRunTerminalThenTestAgainFormat, login);
+                message = string.Format(AppStrings.AgentTest_RunCommandHint, login);
             }
 
             Show(
@@ -132,7 +133,7 @@ public sealed partial class SettingsPage
                 menu.Items.Add(item);
             }
 
-            return new DropDownButton { Content = AppStrings.ChooseModel, Flyout = menu };
+            return new DropDownButton { Content = AppStrings.AgentTest_ChooseModel, Flyout = menu };
         }
 
         Button FocusField(string label, Control target) => ActionButton(

@@ -5,12 +5,14 @@
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:services="using:JPSoftworks.Regedit.Services">
     <StackPanel Style="{StaticResource DialogContentPanelStyle}">
-        <TextBlock Text="{loc:Localize Key=RecentInspectionsKeepUp100ValuesYou}" TextWrapping="Wrap" />
+        <TextBlock Text="{loc:Localize Key=InspectionHistory_RetentionHint}" TextWrapping="Wrap" />
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <ToggleSwitch
                 x:Name="Recording"
                 AutomationProperties.AutomationId="RecordInspections"
-                Header="{loc:Localize Key=RecordInspections}"
+                Header="{loc:Localize Key=InspectionHistory_RecordInspections}"
+                OffContent="{loc:Localize Key=ToggleState_Off}"
+                OnContent="{loc:Localize Key=ToggleState_On}"
                 Toggled="Recording_Toggled" />
             <Button
                 x:Name="ClearButton"
@@ -18,7 +20,7 @@
                 VerticalAlignment="Bottom"
                 AutomationProperties.AutomationId="ClearInspections"
                 Click="Clear_Click"
-                Content="{loc:Localize Key=ClearHistory}" />
+                Content="{loc:Localize Key=InspectionHistory_ClearHistory}" />
         </Grid>
         <TextBlock
             x:Name="StatusText"
@@ -28,7 +30,7 @@
             x:Name="Visits"
             MaxHeight="300"
             AutomationProperties.AutomationId="RecentInspectionList"
-            AutomationProperties.Name="{loc:Localize Key=RecentlyInspectedValues}"
+            AutomationProperties.Name="{loc:Localize Key=InspectionHistory_RecentlyInspectedValues}"
             SelectionChanged="Visits_SelectionChanged">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="services:InspectionVisit">

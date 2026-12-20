@@ -37,11 +37,11 @@ public static partial class RegistryLaunch
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {
-                throw new ArgumentException(string.Format(CoreStrings.UnknownLaunchOption, argument));
+                throw new ArgumentException(string.Format(CoreStrings.RegistryLaunch_UnknownOption, argument));
             }
             else if (address is not null)
             {
-                throw new ArgumentException(CoreStrings.RegistryLaunchSpecifyOneRegistryPathRegedit2);
+                throw new ArgumentException(CoreStrings.RegistryLaunch_MultiplePaths);
             }
             else
             {
@@ -53,7 +53,7 @@ public static partial class RegistryLaunch
         {
             if (view == RegistryView.Registry32)
             {
-                throw new ArgumentException(CoreStrings.RegistryLaunchSpecifyRegistryPathRegedit2Link);
+                throw new ArgumentException(CoreStrings.RegistryLaunch_PathRequiredFor32Bit);
             }
 
             return null;
@@ -69,13 +69,13 @@ public static partial class RegistryLaunch
         const string prefix = Scheme + "://";
         if (!uri.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(CoreStrings.RegistryLaunchUseRegistryLinkSuchAs);
+            throw new ArgumentException(CoreStrings.RegistryLink_InvalidSyntax);
         }
 
         var path = uri[prefix.Length..];
         if (path.Contains('#'))
         {
-            throw new ArgumentException(CoreStrings.EncodeInRegistryLinksAs23);
+            throw new ArgumentException(CoreStrings.RegistryLink_EncodeHash);
         }
 
         var query = path.IndexOf('?');
@@ -85,7 +85,7 @@ public static partial class RegistryLaunch
             {
                 "view=32" => RegistryView.Registry32,
                 "view=64" => RegistryView.Registry64,
-                _ => throw new ArgumentException(CoreStrings.RegistryLaunchOnlySupportedRegistryLinkOptions)
+                _ => throw new ArgumentException(CoreStrings.RegistryLink_UnsupportedOptions)
             };
             path = path[..query];
         }
@@ -97,7 +97,7 @@ public static partial class RegistryLaunch
             && !RegistryLocation.Roots.Any(hive =>
                 hive.Name.Equals(root, StringComparison.OrdinalIgnoreCase) || hive.Alias.Equals(root, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ArgumentException(CoreStrings.RegistryLaunchRegistryLinksMustStartLocal);
+            throw new ArgumentException(CoreStrings.RegistryLink_InvalidRoot);
         }
 
         var location = RegistryLocation.Parse(root, view);
@@ -105,7 +105,7 @@ public static partial class RegistryLaunch
         {
             if (location.IsComputer)
             {
-                throw new ArgumentException(CoreStrings.RegistryLaunchUseRegistryLinkSuchAs);
+                throw new ArgumentException(CoreStrings.RegistryLink_InvalidSyntax);
             }
 
             location = location.Child(DecodeSegment(part));
@@ -125,7 +125,7 @@ public static partial class RegistryLaunch
 
             if (index + 2 >= segment.Length || !Uri.IsHexDigit(segment[index + 1]) || !Uri.IsHexDigit(segment[index + 2]))
             {
-                throw new ArgumentException(CoreStrings.RegistryLaunchRegistryLinkContainsInvalidPercent);
+                throw new ArgumentException(CoreStrings.RegistryLink_InvalidPercentEncoding);
             }
 
             index += 2;

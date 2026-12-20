@@ -16,28 +16,28 @@
             Visibility="{x:Bind HasFixedLocation}" />
         <TextBox
             x:Name="AddressInput"
-            Header="{loc:Localize Key=RegistryLocation}"
+            Header="{loc:Localize Key=FavoriteDialog_RegistryLocation}"
             PlaceholderText="HKEY_CURRENT_USER\Software"
             Text="{x:Bind Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             Visibility="{x:Bind CanEditLocation}" />
         <TextBox
             x:Name="NameInput"
-            Header="{loc:Localize Key=Name}"
+            Header="{loc:Localize Key=FavoriteDialog_Name}"
             Text="{x:Bind FavoriteName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             Visibility="{x:Bind CanEditName}" />
         <RadioButtons
-            Header="{loc:Localize Key=RegistryView}"
+            Header="{loc:Localize Key=RegistryField_RegistryView}"
             MaxColumns="2"
             SelectedIndex="{x:Bind ViewIndex, Mode=TwoWay}"
             Visibility="{x:Bind CanEditLocation}">
-            <ComboBoxItem Content="{loc:Localize Key=View64Bit}" />
-            <ComboBoxItem Content="{loc:Localize Key=View32Bit}" />
+            <ComboBoxItem Content="{loc:Localize Key=RegistryView_Bits64}" />
+            <ComboBoxItem Content="{loc:Localize Key=RegistryView_Bits32}" />
         </RadioButtons>
         <ComboBox
             x:Name="FolderInput"
             HorizontalAlignment="Stretch"
-            AutomationProperties.Name="{loc:Localize Key=Folder}"
-            Header="{loc:Localize Key=Folder}"
+            AutomationProperties.Name="{loc:Localize Key=Favorites_Folder}"
+            Header="{loc:Localize Key=Favorites_Folder}"
             MaxDropDownHeight="320">
             <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="models:FavoriteFolder">

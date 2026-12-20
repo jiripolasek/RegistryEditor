@@ -101,13 +101,13 @@ internal sealed class PowerShellLocationFeed(RegistryView view)
     {
         if (!this.CanSetLocation(location) || Volatile.Read(ref this._requestPipe) is not { } pipe)
         {
-            return AppStrings.PowerShellLocationFeedSelectLocalKeySameRegistry;
+            return AppStrings.Terminal_LocalKeyRequired;
         }
 
         var response = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (Interlocked.CompareExchange(ref this._pendingRequest, response, null) is not null)
         {
-            return AppStrings.PowerShellLocationFeedPowerShellWaitingApplyLocationChange;
+            return AppStrings.Terminal_WaitingForLocation;
         }
 
         try
@@ -168,7 +168,7 @@ internal sealed class PowerShellLocationFeed(RegistryView view)
         finally
         {
             Volatile.Write(ref this._requestPipe, null);
-            Volatile.Read(ref this._pendingRequest)?.TrySetResult(AppStrings.ThePowerShellSessionEnded);
+            Volatile.Read(ref this._pendingRequest)?.TrySetResult(AppStrings.Terminal_Ended);
         }
     }
 

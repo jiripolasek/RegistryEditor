@@ -23,7 +23,7 @@ internal static class AgentSessionOptionsTests
                 ] },
                 { "id": "model-picker", "category": "model", "type": "select", "currentValue": "retired", "options": [
                     { "name": "Available", "group": "recommended", "options": [
-                        { "value": "auto", "name": "Auto", "_meta": null },
+                        { "value": "auto", "name": "  ", "_meta": null },
                         { "value": "fast", "name": "Fast", "_meta": { "copilotEnablement": "enabled", "copilotUsage": "1x" } },
                         { "value": "disabled", "name": "Disabled", "_meta": { "copilotEnablement": "disabled" } }
                     ] }
@@ -36,6 +36,9 @@ internal static class AgentSessionOptionsTests
             "The live model catalog keeps reported enabled choices in order and leaves a retired default unselected");
         check(models?.Find("fast")?.ToString() == "Fast (1x)", "The picker labels a model with its reported usage");
         var reported = models! with { CurrentId = "auto" };
+        check(
+            reported.Current is { Id: "auto", Name: "auto" },
+            "A blank model name uses the model ID as the connection test label and keeps the selected model");
         var noDefaults = new AgentProviderSettings();
         check(
             reported.InitialModelToSet(null, noDefaults, confirmReportedModel: true)?.Id == "auto"

@@ -8,7 +8,6 @@ using System.Security;
 using System.Security.AccessControl;
 using System.Text;
 using JPSoftworks.Regedit.Core.Journal;
-using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Core.Workspaces;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
@@ -96,7 +95,8 @@ public sealed partial class RegistryService
         this.Mutate(
             JournalOperation.RenameKey, [
                 new JournalScope(location),
-                new JournalScope((location.Parent ?? throw new InvalidOperationException(CoreStrings.CannotRenameARootHive)).Child(name))
+                new JournalScope(
+                    (location.Parent ?? throw new InvalidOperationException(CoreStrings.RegistryKey_CannotRenameRoot)).Child(name))
             ], rename, cancellationToken);
     }
 
@@ -113,7 +113,7 @@ public sealed partial class RegistryService
     {
         if (location.Parent is null)
         {
-            throw new InvalidOperationException(CoreStrings.RootHivesCannotBeDeleted);
+            throw new InvalidOperationException(CoreStrings.RegistryKey_RootDeletionForbidden);
         }
 
         this.Mutate(JournalOperation.DeleteKey, [new JournalScope(location)], () => this.DeleteKeyCore(location), cancellationToken);
@@ -148,7 +148,7 @@ public sealed partial class RegistryService
         {
             if (writable || location.Machine is not null)
             {
-                throw new UnauthorizedAccessException(CoreStrings.RegistryServiceRegistryReaderAllowsOnlyLocal);
+                throw new UnauthorizedAccessException(CoreStrings.RegistryReader_LocalOnly);
             }
 
             return OpenWithoutFollowingLinks(location, cancellationToken);
@@ -169,7 +169,7 @@ public sealed partial class RegistryService
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     return root.OpenSubKey(location.SubKey, writable)
-                           ?? throw new FileNotFoundException(string.Format(CoreStrings.KeyNoLongerExists, location.Address));
+                           ?? throw new FileNotFoundException(string.Format(CoreStrings.RegistryKey_NoLongerExists, location.Address));
                 }
             });
     }
@@ -181,7 +181,7 @@ public sealed partial class RegistryService
     {
         if (location.Machine is not null || (additionalRights != 0 && !this._followLinks))
         {
-            throw new UnauthorizedAccessException(CoreStrings.RegistryServiceRegistryReaderAllowsOnlyLocal);
+            throw new UnauthorizedAccessException(CoreStrings.RegistryReader_LocalOnly);
         }
 
         return OpenWithoutFollowingLinks(location, token, additionalRights: additionalRights);
@@ -196,7 +196,7 @@ public sealed partial class RegistryService
         const RegistryRights rights = RegistryRights.QueryValues | RegistryRights.EnumerateSubKeys;
         using var hive = OpenRoot(location);
         RegistryKey? parent = hive.OpenSubKey(string.Empty, rights)
-                              ?? throw new UnauthorizedAccessException(CoreStrings.CouldNotReadTheRegistryHive);
+                              ?? throw new UnauthorizedAccessException(CoreStrings.RegistryHive_ReadFailed);
         try
         {
             // Opening one component at a time prevents an intermediate registry link from redirecting the read.
@@ -212,7 +212,7 @@ public sealed partial class RegistryService
                     handle.Dispose();
                     if (error is 2 or 3)
                     {
-                        throw new FileNotFoundException(string.Format(CoreStrings.KeyNoLongerExists, location.Address));
+                        throw new FileNotFoundException(string.Format(CoreStrings.RegistryKey_NoLongerExists, location.Address));
                     }
 
                     Check(error);
@@ -239,10 +239,10 @@ public sealed partial class RegistryService
 
     private static RegistryKey OpenRoot(RegistryLocation location)
     {
-        var hive = location.Hive ?? throw new InvalidOperationException(CoreStrings.RegistryLocationSelectRegistryHiveKeyFirst);
+        var hive = location.Hive ?? throw new InvalidOperationException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
         if (location.SubKey.Count(c => c == '\\') >= 512)
         {
-            throw new IOException(CoreStrings.RegistryServiceMaximumRegistryDepthWasExceeded);
+            throw new IOException(CoreStrings.RegistryKey_DepthExceeded);
         }
 
         return location.Machine is null
@@ -256,7 +256,7 @@ public sealed partial class RegistryService
         {
             if (location.Machine is not null || followLink)
             {
-                throw new UnauthorizedAccessException(CoreStrings.RegistryServiceRegistryReaderAllowsOnlyLocalOpenAnomalyKey);
+                throw new UnauthorizedAccessException(CoreStrings.RegistryReader_LocalWithoutLinks);
             }
 
             try
@@ -284,8 +284,7 @@ public sealed partial class RegistryService
                 {
                     // A predefined hive handle can reopen the hive for writing when Handle is requested.
                     using var localRoot = location.Machine is null
-                        ? hive.OpenSubKey(string.Empty, read)
-                          ?? throw new UnauthorizedAccessException(CoreStrings.CouldNotReadTheRegistryHive)
+                        ? hive.OpenSubKey(string.Empty, read) ?? throw new UnauthorizedAccessException(CoreStrings.RegistryHive_ReadFailed)
                         : null;
                     token.ThrowIfCancellationRequested();
                     var error = RegistryNative.OpenKey(
@@ -323,7 +322,7 @@ public sealed partial class RegistryService
         using var hive = OpenRoot(location);
         // Handle on a predefined RegistryKey reopens the hive for writing, even for a read-only query.
         using var root = hive.OpenSubKey(string.Empty, RegistryRights.QueryValues)
-                         ?? throw new IOException(CoreStrings.RegistryServiceCouldNotOpenRegistryHive);
+                         ?? throw new IOException(CoreStrings.RegistryHive_OpenFailed);
         var localChild = location.Machine is null && location.SubKey.Length != 0;
         var access = (uint)RegistryRights.QueryValues | (uint)location.View;
         // Opening the local link itself keeps its counts and timestamp independent of the target.
@@ -586,7 +585,7 @@ public sealed partial class RegistryService
             return new RegistryValue(name, (RegistryValueType)type, bytes);
         }
 
-        throw new IOException(CoreStrings.RegistryServiceValueKeepsChangingRefreshTry);
+        throw new IOException(CoreStrings.RegistryValue_KeepsChanging);
     }
 
     internal static void WriteOpenValue(RegistryKey key, RegistryValue value, RegistryValue? expected)
@@ -594,7 +593,7 @@ public sealed partial class RegistryService
         var current = ReadValue(key, value.Name);
         if (expected is null ? current is not null : !expected.SameData(current))
         {
-            throw new IOException(CoreStrings.RegistryServiceValueWasChangedByAnother);
+            throw new IOException(CoreStrings.RegistryValue_ConcurrentWrite);
         }
 
         Check(RegistryNative.SetValue(key.Handle, value.Name, 0, (uint)value.Type, value.Data, checked((uint)value.Data.Length)));
@@ -609,7 +608,7 @@ public sealed partial class RegistryService
         {
             if (disposition == 2)
             {
-                throw new IOException(CoreStrings.RegistryServiceKeyNameAlreadyExists);
+                throw new IOException(CoreStrings.RegistryKey_NameAlreadyExists);
             }
         }
     }
@@ -617,12 +616,12 @@ public sealed partial class RegistryService
     private void RenameKeyCore(RegistryLocation location, string name)
     {
         RegistryLocation.ValidateKeyName(name);
-        var parent = location.Parent ?? throw new InvalidOperationException(CoreStrings.RootHivesCannotBeRenamed);
+        var parent = location.Parent ?? throw new InvalidOperationException(CoreStrings.RegistryKey_RootRenameForbidden);
         using var key = this.Open(parent, true);
         var error = RegistryNative.RenameKey(key.Handle, location.Name, name);
         if (RenameCollides(error, location.Name, name, key.GetSubKeyNames))
         {
-            throw new IOException(CoreStrings.RegistryServiceKeyNameAlreadyExists, new Win32Exception(error));
+            throw new IOException(CoreStrings.RegistryKey_NameAlreadyExists, new Win32Exception(error));
         }
 
         Check(error);
@@ -655,23 +654,23 @@ public sealed partial class RegistryService
         ValidateValueName(name);
         if (expected.Name.Length == 0 || name.Length == 0)
         {
-            throw new InvalidOperationException(CoreStrings.TheDefaultValueCannotBeRenamed);
+            throw new InvalidOperationException(CoreStrings.RegistryValue_CannotRenameDefault);
         }
 
         if (name.Equals(expected.Name, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(CoreStrings.ChooseADifferentValueName);
+            throw new ArgumentException(CoreStrings.RegistryValue_NameUnchanged);
         }
 
         using var key = this.Open(location, true);
         if (!expected.SameData(ReadValue(key, expected.Name)))
         {
-            throw new IOException(CoreStrings.RegistryServiceValueChangedRefreshTryAgain);
+            throw new IOException(CoreStrings.RegistryValue_ChangedDuringEdit);
         }
 
         if (ReadValue(key, name) is not null)
         {
-            throw new IOException(CoreStrings.RegistryServiceValueNameAlreadyExists);
+            throw new IOException(CoreStrings.RegistryValue_NameAlreadyExists);
         }
 
         Check(RegistryNative.SetValue(key.Handle, name, 0, (uint)expected.Type, expected.Data, checked((uint)expected.Data.Length)));
@@ -681,7 +680,7 @@ public sealed partial class RegistryService
 
     private void DeleteKeyCore(RegistryLocation location)
     {
-        var parent = location.Parent ?? throw new InvalidOperationException(CoreStrings.RootHivesCannotBeDeleted);
+        var parent = location.Parent ?? throw new InvalidOperationException(CoreStrings.RegistryKey_RootDeletionForbidden);
         using var key = this.Open(parent, true);
         key.DeleteSubKeyTree(location.Name, true);
     }
@@ -690,7 +689,7 @@ public sealed partial class RegistryService
     {
         if (!expected.SameData(ReadValue(key, expected.Name)))
         {
-            throw new IOException(CoreStrings.RegistryServiceValueChangedRefreshBeforeDeleting);
+            throw new IOException(CoreStrings.RegistryValue_ChangedBeforeDelete);
         }
 
         key.DeleteValue(expected.Name, true);
@@ -701,116 +700,23 @@ public sealed partial class RegistryService
         var target = destination.Child(name);
         if (!string.Equals(source.Machine, target.Machine, StringComparison.OrdinalIgnoreCase) || source.View != target.View)
         {
-            throw new InvalidOperationException(CoreStrings.RegistryServiceCopyKeysWithinSameComputer);
+            throw new InvalidOperationException(CoreStrings.RegistryKey_CopyLocationMismatch);
         }
 
         var sourcePaths = RegistryKeyIdentity.Paths(source);
         if (target.IsAtOrBelow(source)
             || RegistryKeyIdentity.Paths(target).Any(child => sourcePaths.Any(parent => RegistryKeyIdentity.AtOrBelow(child, parent))))
         {
-            throw new InvalidOperationException(CoreStrings.RegistryServiceKeyCannotBeCopiedInto);
+            throw new InvalidOperationException(CoreStrings.RegistryKey_CannotCopyIntoSelf);
         }
 
         using var sourceKey = this.Open(source);
         this.CreateKeyCore(destination, name);
         using var targetParent = this.Open(destination, true);
         using var targetKey = targetParent.OpenSubKey(name, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.FullControl)
-                              ?? throw new IOException(CoreStrings.RegistryServiceDestinationKeyCouldNotBe);
+                              ?? throw new IOException(CoreStrings.RegistryKey_DestinationUnavailable);
         // A partial copy is kept on failure; removing it could also remove concurrent writes.
         Check(RegistryNative.CopyTree(sourceKey.Handle, null, targetKey.Handle));
-    }
-
-    public SearchResult FindNext(RegistryLocation root, SearchOptions options, SearchHit? after, CancellationToken token)
-    {
-        if (options.FindAnomalies)
-        {
-            throw new ArgumentException(CoreStrings.RegistryServiceFindAnomaliesRequiresFindAll, nameof(options));
-        }
-
-        if (options.Activity != SearchActivity.None
-            || options.ActivityWithin is not null
-            || options.KeyModified is not null
-            || options.Notes)
-        {
-            throw new ArgumentException(CoreStrings.RegistryServiceActivityKeyLastModifiedKey, nameof(options));
-        }
-
-        if (string.IsNullOrEmpty(options.Text) || !(options.Keys || options.Values || options.Data))
-        {
-            throw new ArgumentException(CoreStrings.RegistryServiceEnterSearchTextChooseKeys);
-        }
-
-        var comparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
-        bool Matches(string text)
-        {
-            return options.Whole ? text.Equals(options.Text, comparison) : text.Contains(options.Text, comparison);
-        }
-
-        token.ThrowIfCancellationRequested();
-        if (after is not null && !after.Location.IsAtOrBelow(root))
-        {
-            return new SearchResult(null, 0);
-        }
-
-        // Only ancestors of the cursor need their earlier children skipped during the sorted depth-first walk.
-        var cursorPath = after?.Location.SubKey[root.SubKey.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        var stack = new Stack<(RegistryLocation Location, int CursorDepth)>();
-        stack.Push((root, cursorPath is null ? -1 : 0));
-        var skippedKeys = 0;
-        while (stack.TryPop(out var frame))
-        {
-            token.ThrowIfCancellationRequested();
-            var (location, depth) = frame;
-            RegistrySnapshot snapshot;
-            try
-            {
-                snapshot = this.Read(location);
-            }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException or Win32Exception)
-            {
-                skippedKeys++;
-                continue;
-            }
-
-            if (depth < 0 && options.Keys && Matches(location.Name))
-            {
-                return new SearchResult(new SearchHit(location, null), skippedKeys);
-            }
-
-            var atCursor = cursorPath is not null && depth == cursorPath.Length;
-            if (depth < 0 || atCursor)
-            {
-                foreach (var value in snapshot.Values)
-                {
-                    token.ThrowIfCancellationRequested();
-                    if ((atCursor && StringComparer.OrdinalIgnoreCase.Compare(value.Name, after?.ValueName) <= 0)
-                        || (options.Types is { Length: > 0 } && !options.Types.Contains(value.Type)))
-                    {
-                        continue;
-                    }
-
-                    if ((options.Values && Matches(value.Name)) || (options.Data && Matches(RegistrySearch.ValueSearchText(value))))
-                    {
-                        return new SearchResult(new SearchHit(location, value.Name), skippedKeys);
-                    }
-                }
-            }
-
-            for (var i = snapshot.SubKeys.Length - 1; i >= 0; i--)
-            {
-                var child = snapshot.SubKeys[i];
-                var order = depth < 0 || atCursor ? 1 : StringComparer.OrdinalIgnoreCase.Compare(child, cursorPath![depth]);
-                if (order < 0)
-                {
-                    break;
-                }
-
-                stack.Push((location.Child(child), order == 0 ? depth + 1 : -1));
-            }
-        }
-
-        return new SearchResult(null, skippedKeys);
     }
 
     public static async Task RunRegAsync(params string[] arguments)
@@ -824,7 +730,7 @@ public sealed partial class RegistryService
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new IOException(CoreStrings.RegistryServiceCouldNotStartWindowsRegistry);
+        using var process = Process.Start(start) ?? throw new IOException(CoreStrings.RegistryUtility_StartFailed);
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
@@ -858,7 +764,7 @@ public sealed partial class RegistryService
     {
         if (name.Length > 16383 || name.Contains('\0'))
         {
-            throw new ArgumentException(CoreStrings.RegistryServiceValueNameTooLongContains);
+            throw new ArgumentException(CoreStrings.RegistryValue_InvalidName);
         }
     }
 
@@ -870,7 +776,7 @@ public sealed partial class RegistryService
         }
     }
 
-    internal sealed class SymbolicLinkException() : UnauthorizedAccessException(CoreStrings.ThisRegistryReaderSkipsSymbolicLinks);
+    internal sealed class SymbolicLinkException() : UnauthorizedAccessException(CoreStrings.RegistryReader_SkipsLinks);
 
     internal delegate int QueryRegistryValue(byte[]? bytes, out uint type, ref uint size);
 }

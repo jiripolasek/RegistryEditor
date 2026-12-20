@@ -103,7 +103,7 @@ internal sealed partial class ConversationPanel : UserControl
             this._sendOnEnter = value;
             var shortcut = value ? "Enter" : "Ctrl+Enter";
             AutomationProperties.SetAcceleratorKey(this.SendButton, shortcut);
-            ToolTipService.SetToolTip(this.SendButton, string.Format(AppStrings.SendFormat, shortcut));
+            ToolTipService.SetToolTip(this.SendButton, string.Format(AppStrings.ChatMessage_SendFormat, shortcut));
         }
     }
 
@@ -340,12 +340,13 @@ internal sealed partial class ConversationPanel : UserControl
             {
                 Content = new TextBlock
                 {
-                    Text = string.Format(AppStrings.OpenFormat, reference.Label), TextTrimming = TextTrimming.CharacterEllipsis
+                    Text = string.Format(AppStrings.ChatMessage_OpenFormat, reference.Label),
+                    TextTrimming = TextTrimming.CharacterEllipsis
                 },
                 Style = (Style)this.Resources["CopyMessageStyle"],
                 FontSize = 12
             };
-            AutomationProperties.SetName(open, string.Format(AppStrings.OpenFormat, reference.Description));
+            AutomationProperties.SetName(open, string.Format(AppStrings.ChatMessage_OpenFormat, reference.Description));
             AutomationProperties.SetAutomationId(open, "ConversationReferences");
             ToolTipService.SetToolTip(open, reference.Description);
             open.Click += (_, _) => this.ReferenceRequested?.Invoke(this, reference);
@@ -361,7 +362,7 @@ internal sealed partial class ConversationPanel : UserControl
         }
         else
         {
-            var label = references.Summary ?? string.Format(AppStrings.ReferencedKeysFormat, references.Items.Length);
+            var label = references.Summary ?? string.Format(AppStrings.ChatMessage_ReferencedKeysFormat, references.Items.Length);
             var button = new DropDownButton
             {
                 Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap },
@@ -440,7 +441,7 @@ internal sealed partial class ConversationPanel : UserControl
             FontSize = 13,
             Content = new TextBlock { Text = item.Label, TextTrimming = TextTrimming.CharacterEllipsis }
         };
-        AutomationProperties.SetName(open, string.Format(AppStrings.OpenFormat, accessiblePath));
+        AutomationProperties.SetName(open, string.Format(AppStrings.ChatMessage_OpenFormat, accessiblePath));
         ToolTipService.SetToolTip(open, accessiblePath);
         open.Click += (_, _) =>
         {
@@ -485,14 +486,17 @@ internal sealed partial class ConversationPanel : UserControl
             details.Children.Add(new TextBlock { Text = detail, Style = caption, TextWrapping = TextWrapping.Wrap });
         }
 
-        AutomationProperties.SetName(toggle, string.Format(AppStrings.ShowDetailsForFormat, accessiblePath));
+        AutomationProperties.SetName(toggle, string.Format(AppStrings.ChatMessage_ShowDetailsFor, accessiblePath));
         toggle.Click += (_, _) =>
         {
             var expand = details.Visibility != Visibility.Visible;
             details.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
             chevron.Glyph = expand ? "\uE70E" : "\uE70D";
             AutomationProperties.SetName(
-                toggle, string.Format(AppStrings.ReferenceDetails, (expand ? AppStrings.Hide : AppStrings.Show), accessiblePath));
+                toggle,
+                string.Format(
+                    AppStrings.ChatMessage_ReferenceDetails, (expand ? AppStrings.ChatMessage_Hide : AppStrings.ChatMessage_Show),
+                    accessiblePath));
         };
 
         var heading = new Grid { ColumnSpacing = 8 };
@@ -540,9 +544,9 @@ internal sealed partial class ConversationPanel : UserControl
             Style = (Style)this.Resources["CopyMessageStyle"],
             Content = new FontIcon { Glyph = "\uE8C8", FontSize = 12 }
         };
-        AutomationProperties.SetName(copy, string.Format(AppStrings.CopyPathForFormat, accessiblePath));
+        AutomationProperties.SetName(copy, string.Format(AppStrings.AgentChat_CopyPathForFormat, accessiblePath));
         AutomationProperties.SetAutomationId(copy, "CopyReferencePath");
-        ToolTipService.SetToolTip(copy, AppStrings.CopyPath);
+        ToolTipService.SetToolTip(copy, AppStrings.RegistryCommand_CopyPath);
         copy.Click += (_, _) => this.CopyRequested?.Invoke(this, path);
         return copy;
     }
@@ -652,8 +656,11 @@ internal sealed partial class ConversationPanel : UserControl
                 Content = new FontIcon { Glyph = "\uE8C8", FontSize = 12 }
             };
             AutomationProperties.SetName(
-                copy, isUser ? AppStrings.CopyYourMessage : string.Format(AppStrings.CopyMessageFromFormat, message.Author));
-            ToolTipService.SetToolTip(copy, AppStrings.CopyMessage);
+                copy,
+                isUser
+                    ? AppStrings.ChatMessage_CopyYourMessage
+                    : string.Format(AppStrings.ChatMessage_CopyMessageFromFormat, message.Author));
+            ToolTipService.SetToolTip(copy, AppStrings.ChatMessage_CopyMessage);
             copy.Click += (_, _) => this.CopyRequested?.Invoke(this, message.Text);
             actions.Children.Insert(isUser ? 1 : 0, copy);
         }
@@ -719,8 +726,8 @@ internal sealed partial class ConversationPanel : UserControl
                 Margin = new Thickness(0, 4, 4, 0)
             };
             AutomationProperties.SetAutomationId(more, "ConversationArtifactActions");
-            AutomationProperties.SetName(more, string.Format(AppStrings.ActionsForFormat, title));
-            ToolTipService.SetToolTip(more, AppStrings.MoreActions);
+            AutomationProperties.SetName(more, string.Format(AppStrings.ChatMessage_ActionsFor, title));
+            ToolTipService.SetToolTip(more, AppStrings.ChatMessage_MoreActions);
             content = new Grid { Children = { card, more } };
         }
 

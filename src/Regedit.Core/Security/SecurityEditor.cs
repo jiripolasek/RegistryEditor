@@ -102,10 +102,13 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
         this._server = location.Machine is null ? 0 : this.Text(location.Machine);
         (string Name, uint Mask)[] rights =
         [
-            (CoreStrings.FullControl, 0xF003F), (CoreStrings.Read, 0x20019), (CoreStrings.QueryValue, 1), (CoreStrings.SetValue, 2),
-            (CoreStrings.CreateSubkey, 4), (CoreStrings.EnumerateSubkeys, 8), (CoreStrings.Notify, 16), (CoreStrings.CreateLink, 32),
-            (CoreStrings.Delete, 0x10000), (CoreStrings.ReadPermissions, 0x20000), (CoreStrings.ChangePermissions, 0x40000),
-            (CoreStrings.TakeOwnership, 0x80000)
+            (CoreStrings.Permission_FullControl, 0xF003F), (CoreStrings.Permission_Read, 0x20019), (CoreStrings.Permission_QueryValue, 1),
+            (CoreStrings.Permission_SetValue, 2),
+            (CoreStrings.Permission_CreateSubkey, 4), (CoreStrings.Permission_EnumerateSubkeys, 8), (CoreStrings.Permission_Notify, 16),
+            (CoreStrings.Permission_CreateLink, 32),
+            (CoreStrings.Permission_Delete, 0x10000), (CoreStrings.Permission_ReadPermissions, 0x20000),
+            (CoreStrings.Permission_ChangePermissions, 0x40000),
+            (CoreStrings.Permission_TakeOwnership, 0x80000)
         ];
         this._accessCount = (uint)rights.Length;
         this._access = this.Allocate(Marshal.SizeOf<SecurityAccess>() * rights.Length);
@@ -117,7 +120,10 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
         }
 
         (string Name, uint Flags)[] inheritance =
-            [(CoreStrings.ThisKeyOnly, 0), (CoreStrings.ThisKeyAndSubkeys, 2), (CoreStrings.SubkeysOnly, 10)];
+        [
+            (CoreStrings.PermissionScope_ThisKeyOnly, 0), (CoreStrings.PermissionScope_ThisKeyAndSubkeys, 2),
+            (CoreStrings.PermissionScope_SubkeysOnly, 10)
+        ];
         this._inherit = this.Allocate(Marshal.SizeOf<SecurityInherit>() * inheritance.Length);
         for (var i = 0; i < inheritance.Length; i++)
         {
@@ -174,7 +180,7 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
         try
         {
             this._journal.RecordActivity(
-                "Change permissions", this._location, string.Format(CoreStrings.PermissionChangeDetails, requested),
+                "Change permissions", this._location, string.Format(CoreStrings.PermissionEditor_ChangeDetails, requested),
                 () => Marshal.ThrowExceptionForHR(this.SetSecurityCore(requested, descriptor)));
             return 0;
         }
@@ -251,7 +257,7 @@ public sealed partial class RegistrySecurityInformation : ISecurityInformation, 
             ? RegistryKey.OpenBaseKey(this._location.Hive!.Value, this._location.View)
             : RemoteRegistryCredentials.OpenBaseKey(this._location.Hive!.Value, this._location.Machine, this._location.View);
         return root.OpenSubKey(this._location.SubKey, RegistryKeyPermissionCheck.Default, (RegistryRights)rights)
-               ?? throw new IOException(CoreStrings.TheRegistryKeyNoLongerExists);
+               ?? throw new IOException(CoreStrings.PermissionEditor_KeyMissing);
     }
 
     private int SetSecurityCore(uint requested, nint descriptor)

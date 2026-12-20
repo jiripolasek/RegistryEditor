@@ -12,6 +12,8 @@ dotnet run --project tests/Regedit.Tests
 
 Open `JPSoftworks.Regedit.slnx` in Visual Studio for the full solution.
 
+See the [localization glossary and review guide](l10n-glossary.md) when changing app or Core resources.
+
 The standalone hex editor accepts seekable streams and supports host theme overrides. [Hosting, keyboard and accessibility guide](../../src/Regedit/Controls/HexEditor/README.md)
 
 Format C# and XAML with Roslyn, ReSharper cleanup (including Apply file layout), and XAML Styler:
@@ -37,7 +39,7 @@ Build self-contained Native AOT releases for x64 and ARM64 with the MSVC Desktop
 .\Build-Release.ps1
 ```
 
-The script clears `artifacts/release` and creates app and symbol ZIPs for each architecture there. Distribute `Regedit-win-<architecture>.zip`; retain `Regedit-win-<architecture>-symbols.zip` for debugging. The app currently ships English resources only.
+The script clears `artifacts/release` and creates app and symbol ZIPs for each architecture there. Distribute `Regedit-win-<architecture>.zip`. Keep `Regedit-win-<architecture>-symbols.zip` for debugging. The app uses English as the fallback language.
 
 For Inno Setup installers and production signing, see [Windows installers](../../installer/readme.md).
 
@@ -53,12 +55,14 @@ That native suite uses synthetic credentials without connecting to a server or r
 
 The neutral language is English (en-US). The build generates the C# class `AppStrings` from [Regedit/Resources/Strings.resx](../../src/Regedit/Resources/Strings.resx) and `CoreStrings` from [Regedit.Core/Resources/Strings.resx](../../src/Regedit.Core/Resources/Strings.resx).
 
-Use `AppStrings.Settings` in C#. In XAML, declare `xmlns:loc="using:JPSoftworks.Regedit.Resources"` and use `Text="{loc:Localize Key=Settings}"`. Keep complete messages together and describe numbered placeholders in the resource comment so translators can reorder them.
+Use `AppStrings.Settings_Title` in C#. In XAML, declare `xmlns:loc="using:JPSoftworks.Regedit.Resources"` and use `Text="{loc:Localize Key=Settings_Title}"`. Keep complete messages together and describe numbered placeholders in the resource comment so translators can reorder them.
 
 Use stable identifiers for comparisons, automation, storage and command syntax. For example, an omnibox item has a `GroupId` for grouping and a `Group` for the displayed heading.
 
-Settings → Appearance → App language defaults to **Use Windows language**. It uses the Windows display language when supported and falls back to English otherwise. The selector displays native names and saves the culture tag. Changes take effect on the next launch. Register a new culture in [AppLanguages.Supported](../../src/Regedit/Models/Settings/AppLanguages.cs) once both catalogs are available.
+Settings → Appearance → App language defaults to **Use Windows language**. It uses the Windows display language when supported and falls back to English otherwise. The selector displays native names and saves the culture tag. Changes take effect on the next launch.
 
-The default test run checks neutral fallback and resolves the XAML keys. Native AOT also needs the referenced project's satellites in `IlcSatelliteAssembly`. [Localization.targets](../../src/Localization.targets) adds them from `ReferenceSatellitePaths`. When adding languages, also review `SatelliteResourceLanguages` in `Regedit.csproj` and the Windows App SDK MUI filter in `Directory.Build.targets`.
+For each new language, add `Resources/Strings.<culture>.resx` to both projects. Keep the same keys, format placeholders and command syntax as the English catalogs. Register the culture in [AppLanguages.Supported](../../src/Regedit/Models/Settings/AppLanguages.cs) and `SatelliteResourceLanguages` in [Regedit.csproj](../../src/Regedit/Regedit.csproj). If the Windows App SDK uses a different locale for its MUI files, include that locale in [Directory.Build.targets](../../Directory.Build.targets). For example, French uses `fr` for the two catalogs and `fr-FR` for the SDK.
 
-To check both catalogs in a Native AOT release, use a temporary source copy and give `AppTheme` and `InvalidRegistryFileHeader` distinctive translations for the same UI culture. Extract the x64 Release ZIP and run it under that culture. Verify the app's theme heading in Settings, then preview a disposable `.reg` file with an invalid first line and verify the Core message in Problems. A loose `Regedit.Core.resources.dll` in the ZIP alone does not establish that the native executable can load it.
+The default test run checks each catalog’s keys and placeholders, verifies fallback and resolves the XAML keys. Native AOT also needs the referenced project's satellites in `IlcSatelliteAssembly`. [Localization.targets](../../src/Localization.targets) adds them from `ReferenceSatellitePaths`.
+
+To check both catalogs in a Native AOT release, extract the x64 Release ZIP, select Spanish in Settings and restart the app. Check that the theme heading reads **Tema de la aplicación**. Preview a disposable `.reg` file with an invalid first line and check that the diagnostic in **Problemas** starts with **Se esperaba el encabezado**. This verifies that the native executable loads both the app and Core resources.

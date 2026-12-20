@@ -35,7 +35,7 @@ internal static class AgentApiKeyProtection
         }
         catch (Exception ex) when (ex is FormatException or Win32Exception)
         {
-            throw new InvalidOperationException(AppStrings.AgentApiKeyProtectionSavedAPIKeyCouldntBe, ex);
+            throw new InvalidOperationException(AppStrings.AgentSettings_KeyDecryptionFailed, ex);
         }
     }
 

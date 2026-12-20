@@ -22,10 +22,10 @@ internal static class JournalOperations
         {
             return original switch
             {
-                "Change permissions" => CoreStrings.ChangePermissions,
-                "Import registry file" => CoreStrings.JournalImportRegistryFile,
-                "Load hive" => CoreStrings.JournalLoadHive,
-                "Unload hive" => CoreStrings.JournalUnloadHive,
+                "Change permissions" => CoreStrings.JournalOperation_ChangePermissions,
+                "Import registry file" => CoreStrings.JournalOperation_ImportRegistryFile,
+                "Load hive" => CoreStrings.JournalOperation_LoadHive,
+                "Unload hive" => CoreStrings.JournalOperation_UnloadHive,
                 _ => original
             };
         }
@@ -33,7 +33,7 @@ internal static class JournalOperations
         if (operation == JournalOperation.Revert && original.StartsWith(RevertPrefix, StringComparison.Ordinal))
         {
             var target = original[RevertPrefix.Length..];
-            return string.Format(CoreStrings.JournalRevertOperation, FromLegacy(target).DisplayLabel(target));
+            return string.Format(CoreStrings.JournalOperation_RevertOperation, FromLegacy(target).DisplayLabel(target));
         }
 
         // A journal can carry a custom description alongside a standard operation kind.
@@ -44,14 +44,14 @@ internal static class JournalOperations
 
         return operation switch
         {
-            JournalOperation.CreateKey => CoreStrings.CreateKey,
-            JournalOperation.RenameKey => CoreStrings.RenameKey,
-            JournalOperation.DeleteKey => CoreStrings.DeleteKey,
-            JournalOperation.CopyKey => CoreStrings.CopyKey,
-            JournalOperation.CreateValue => CoreStrings.CreateValue,
-            JournalOperation.EditValue => CoreStrings.EditValue,
-            JournalOperation.RenameValue => CoreStrings.RenameValue,
-            JournalOperation.DeleteValue => CoreStrings.DeleteValue,
+            JournalOperation.CreateKey => CoreStrings.JournalOperation_CreateKey,
+            JournalOperation.RenameKey => CoreStrings.JournalOperation_RenameKey,
+            JournalOperation.DeleteKey => CoreStrings.JournalOperation_DeleteKey,
+            JournalOperation.CopyKey => CoreStrings.JournalOperation_CopyKey,
+            JournalOperation.CreateValue => CoreStrings.JournalOperation_CreateValue,
+            JournalOperation.EditValue => CoreStrings.JournalOperation_EditValue,
+            JournalOperation.RenameValue => CoreStrings.JournalOperation_RenameValue,
+            JournalOperation.DeleteValue => CoreStrings.JournalOperation_DeleteValue,
             _ => original
         };
     }

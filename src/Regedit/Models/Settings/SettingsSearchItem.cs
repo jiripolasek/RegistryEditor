@@ -56,7 +56,7 @@ internal sealed class SettingsSearchItem(
 
     public string HeadingLabel => this.Location.Length == 0
         ? this.Title
-        : string.Format(AppStrings.SettingsLocationFormat, this.Location, this.Title);
+        : string.Format(AppStrings.SettingsSearch_LocationFormat, this.Location, this.Title);
 
     // Keep the rank of the best match in each group. A heading can be both a match and context for its children.
     internal static IEnumerable<SettingsSearchItem> GroupMatches(

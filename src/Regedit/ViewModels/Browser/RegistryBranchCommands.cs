@@ -70,21 +70,21 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
     internal Task ExportLocationAsync(RegistryLocation? location, bool all, CancellationToken token)
     {
         return this.WithDialogsAsync(
-            location, AppStrings.CouldntExportTheRegistry, AppStrings.ExportCanceled, async (target, dialogs) =>
+            location, AppStrings.RegistryExport_Failed, AppStrings.RegistryExport_ExportCanceled, async (target, dialogs) =>
             {
                 var roots = target.GetScopeRoots(all);
-                if (await dialogs.PickSaveAsync(all ? AppStrings.RegistryExport : target.Name, ".reg", AppStrings.RegistryFile) is not
-                    { } file)
+                if (await dialogs.PickSaveAsync(
+                        all ? AppStrings.RegistryExport_FileName : target.Name, ".reg", AppStrings.FileType_RegistryFile) is not { } file)
                 {
                     return;
                 }
 
                 token.ThrowIfCancellationRequested();
-                this.OperationStarted?.Invoke(AppStrings.ExportingEllipsis, AppStrings.RegistryBranchCommandsDestinationFileWontBeReplaced);
+                this.OperationStarted?.Invoke(AppStrings.RegistryExport_Exporting, AppStrings.RegistryExport_DestinationUnchanged);
                 var skipped = await Task.Run(() => RegistryExport.ExportAsync(registry, roots, file, token, all), token);
                 this.ExportNotice?.Invoke(
-                    skipped == 0 ? AppStrings.ExportComplete : AppStrings.ExportFinishedWithWarnings,
-                    file + (skipped == 0 ? string.Empty : string.Format(AppStrings.SkippedExportBranches, skipped)),
+                    skipped == 0 ? AppStrings.RegistryExport_ExportComplete : AppStrings.RegistryExport_ExportFinishedWithWarnings,
+                    file + (skipped == 0 ? string.Empty : string.Format(AppStrings.RegistryExport_SkippedExportBranches, skipped)),
                     skipped == 0 ? NoticeKind.Success : NoticeKind.Warning);
                 this.ExportCompleted?.Invoke(file);
             }, isExport: true);
@@ -94,12 +94,14 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
     private Task SaveHiveAsync(RegistryLocation? location)
     {
         return this.WithDialogsAsync(
-            location, AppStrings.CouldntSaveTheHive, AppStrings.HiveSaveCanceled, async (target, dialogs) =>
+            location, AppStrings.RegistryHive_SaveFailed, AppStrings.RegistryHive_SaveCanceled, async (target, dialogs) =>
             {
-                if (IsKey(target) && await dialogs.PickSaveAsync(target.Name, ".hiv", AppStrings.RegistryHive) is { } file && !this._closed)
+                if (IsKey(target)
+                    && await dialogs.PickSaveAsync(target.Name, ".hiv", AppStrings.FileType_RegistryHive) is { } file
+                    && !this._closed)
                 {
                     await RegistryService.SaveHiveAsync(target, file);
-                    this.Notice?.Invoke(AppStrings.HiveSaved, file, NoticeKind.Success);
+                    this.Notice?.Invoke(AppStrings.RegistryHive_Saved, file, NoticeKind.Success);
                     this.HiveSaved?.Invoke(file);
                 }
             });
@@ -109,7 +111,7 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
     private Task LoadHiveAsync(RegistryLocation? location)
     {
         return this.WithDialogsAsync(
-            location, AppStrings.CouldntLoadTheHive, AppStrings.HiveLoadingCanceled, async (parent, dialogs) =>
+            location, AppStrings.RegistryHive_LoadFailed, AppStrings.RegistryHive_LoadCanceled, async (parent, dialogs) =>
             {
                 if (!CanLoad(parent) || await dialogs.PickOpenAsync("*") is not { } file)
                 {
@@ -127,7 +129,7 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
                         target = parent.Child(name);
                         if ((await Task.Run(() => registry.SubKeys(parent))).Contains(name, StringComparer.OrdinalIgnoreCase))
                         {
-                            throw new IOException(AppStrings.RegistryBranchCommandsKeyAlreadyExistsChooseNew);
+                            throw new IOException(AppStrings.RegistryHive_MountNameConflict);
                         }
 
                         if (this._closed)
@@ -136,9 +138,7 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
                         }
 
                         await Task.Run(() => this.RecordHiveActivity(
-                            "Load hive", target,
-                            string.Format(AppStrings.RegistryBranchCommandsHiveMountingNotAutomaticallyReversibleFormat, file), "load",
-                            target.Address, file));
+                            "Load hive", target, string.Format(AppStrings.RegistryHive_LoadWarning, file), "load", target.Address, file));
                     }
                     catch (Exception ex)
                     {
@@ -157,26 +157,26 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
     private Task UnloadHiveAsync(RegistryLocation? location)
     {
         return this.WithDialogsAsync(
-            location, AppStrings.CouldntUnloadTheHive, AppStrings.HiveUnloadingCanceled, async (target, dialogs) =>
+            location, AppStrings.RegistryHive_UnloadFailed, AppStrings.RegistryHive_UnloadCanceled, async (target, dialogs) =>
             {
                 if (!CanUnload(target)
                     || !await dialogs.ConfirmAsync(
-                        AppStrings.UnloadHiveQuestion, string.Format(AppStrings.ConfirmUnloadHive, target.Address), AppStrings.Unload)
+                        AppStrings.RegistryHive_UnloadHiveQuestion,
+                        string.Format(AppStrings.RegistryHive_ConfirmUnloadHive, target.Address), AppStrings.RegistryHive_Unload)
                     || this._closed)
                 {
                     return;
                 }
 
                 await Task.Run(() => this.RecordHiveActivity(
-                    "Unload hive", target, AppStrings.RegistryBranchCommandsHiveContentsAreFlushedIts, "unload", target.Address));
+                    "Unload hive", target, AppStrings.RegistryHive_UnloadWarning, "unload", target.Address));
                 await this.NotifyTreeChangedAsync(target.Parent!);
             });
     }
 
     private void RecordHiveActivity(string operation, RegistryLocation target, string details, params string[] arguments)
     {
-        var journal = registry.Journal
-                      ?? throw new InvalidOperationException(AppStrings.RegistryBranchCommandsRegistryChangeJournalUnavailable);
+        var journal = registry.Journal ?? throw new InvalidOperationException(AppStrings.RegistryHive_JournalUnavailable);
         journal.RecordActivity(operation, target, details, () => RegistryService.RunRegAsync(arguments).GetAwaiter().GetResult());
     }
 
@@ -189,7 +189,7 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
     private Task PermissionsAsync(RegistryLocation? location)
     {
         return this.WithDialogsAsync(
-            location, AppStrings.CouldntOpenPermissions, AppStrings.PermissionsDialogCanceled, (target, dialogs) =>
+            location, AppStrings.PermissionEditor_OpenFailed, AppStrings.PermissionEditor_PermissionsDialogCanceled, (target, dialogs) =>
             {
                 if (IsKey(target))
                 {
@@ -205,7 +205,7 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
     private Task PrintAsync(RegistryLocation? location, CancellationToken token)
     {
         return this.WithDialogsAsync(
-            location, AppStrings.CouldntPrintTheRegistryReport, AppStrings.PrintingCanceled, async (target, dialogs) =>
+            location, AppStrings.RegistryReport_PrintFailed, AppStrings.PrintDialog_PrintingCanceled, async (target, dialogs) =>
             {
                 if (await dialogs.ChoosePrintRangeAsync(target) is not { } range)
                 {
@@ -240,8 +240,7 @@ internal sealed partial class RegistryBranchCommands(RegistryService registry)
         {
             if (!this._closed)
             {
-                (isExport ? this.ExportNotice : this.Notice)?.Invoke(
-                    canceledTitle, AppStrings.TheOperationWasCanceled, NoticeKind.Information);
+                (isExport ? this.ExportNotice : this.Notice)?.Invoke(canceledTitle, AppStrings.Operation_Canceled, NoticeKind.Information);
             }
         }
         catch (Exception ex)

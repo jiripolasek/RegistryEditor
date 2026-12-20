@@ -25,7 +25,7 @@
             <Button
                 x:Name="ElevateButton"
                 AutomationProperties.AutomationId="EditOpenAsAdministrator"
-                Content="{loc:Localize Key=OpenAsAdministrator}"
+                Content="{loc:Localize Key=WindowAccess_OpenAsAdministrator}"
                 Visibility="Collapsed" />
         </StackPanel>
     </StackPanel>

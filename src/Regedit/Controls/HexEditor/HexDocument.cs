@@ -43,7 +43,7 @@ public sealed partial class HexDocument
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead || !source.CanSeek)
         {
-            throw new ArgumentException(AppStrings.HexDocumentSourceMustSupportReadingSeeking, nameof(source));
+            throw new ArgumentException(AppStrings.HexDocument_InvalidSource, nameof(source));
         }
 
         this._source = source;
@@ -121,7 +121,7 @@ public sealed partial class HexDocument
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite || ReferenceEquals(destination, this._source))
         {
-            throw new ArgumentException(AppStrings.HexDocumentUseWritableDestinationSeparateFrom, nameof(destination));
+            throw new ArgumentException(AppStrings.HexDocument_InvalidDestination, nameof(destination));
         }
 
         var buffer = new byte[65536];
@@ -143,7 +143,7 @@ public sealed partial class HexDocument
         ArgumentOutOfRangeException.ThrowIfGreaterThan(remove, this.Length - offset);
         if (this.IsFixedLength && remove != insert.Length)
         {
-            throw new InvalidOperationException(AppStrings.ThisDocumentHasAFixedLength);
+            throw new InvalidOperationException(AppStrings.HexDocument_FixedLength);
         }
 
         if (remove == 0 && insert.IsEmpty)

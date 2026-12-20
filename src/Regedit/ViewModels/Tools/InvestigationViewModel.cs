@@ -47,16 +47,14 @@ internal abstract partial class InvestigationViewModel : WindowTab
     [NotifyPropertyChangedFor(nameof(DisplayEmptyDescription))]
     public partial string EmptyDescription { get; protected set; }
 
-    public virtual string DisplayEmptyTitle => this.Query.Length == 0 ? this.EmptyTitle : AppStrings.NoMatchingItems;
+    public virtual string DisplayEmptyTitle => this.Query.Length == 0 ? this.EmptyTitle : AppStrings.Investigation_NoMatchingItems;
 
     public virtual string DisplayEmptyDescription =>
-        this.Query.Length == 0 ? this.EmptyDescription : AppStrings.InvestigationTryAnotherNameRegistryPath;
+        this.Query.Length == 0 ? this.EmptyDescription : AppStrings.Investigation_NoMatchesHint;
 
     public bool IsEmpty => this.DisplayRows.Count == 0;
 
-    public string CountText =>
-        string.Format(this.DisplayRows.Count == 1 ? AppStrings.ItemCountSingular : AppStrings.ItemCountPlural, this.DisplayRows.Count)
-        + (this.Selected.Count > 0 ? string.Format(AppStrings.SelectedCountSuffix, this.Selected.Count) : string.Empty);
+    public string CountText => ToolPresentation.ListCount(this.DisplayRows.Count, this.Selected.Count);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CountText))]
@@ -124,19 +122,21 @@ internal abstract partial class InvestigationViewModel : WindowTab
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void CopyPaths()
     {
-        this.CopyText(ResultText.Paths(this.Selected), null, null, AppStrings.CouldNotCopyResults);
+        this.CopyText(ResultText.Paths(this.Selected), null, null, AppStrings.ResultCommand_CopyResultsFailed);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void CopyResults()
     {
-        this.CopyText(ResultText.Table(this.Selected, row => row.Title), null, null, AppStrings.CouldNotCopyResults);
+        this.CopyText(ResultText.Table(this.Selected, row => row.Title), null, null, AppStrings.ResultCommand_CopyResultsFailed);
     }
 
     [RelayCommand]
     private void CopyExactBytes(RegistryValue value)
     {
-        this.CopyText(ResultText.Hex(value), AppStrings.ExactBytesCopied, ResultText.BytesCopied(value), AppStrings.CouldNotCopyExactBytes);
+        this.CopyText(
+            ResultText.Hex(value), AppStrings.Clipboard_CopiedAsHex, ResultText.BytesCopied(value),
+            AppStrings.ResultCommand_CopyBytesFailed);
     }
 
     protected void CopyText(string text, string? successTitle, string? successMessage, string failureTitle)

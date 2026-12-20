@@ -20,8 +20,8 @@
             <NumberBox
                 x:Name="OffsetBox"
                 AutomationProperties.AutomationId="InspectorByteOffset"
-                AutomationProperties.Name="{loc:Localize Key=ByteOffsetZeroBased}"
-                Header="{loc:Localize Key=Offset0Based}"
+                AutomationProperties.Name="{loc:Localize Key=ByteInterpreter_ByteOffsetZeroBased}"
+                Header="{loc:Localize Key=ByteInterpreter_OffsetZeroBased}"
                 Maximum="{x:Bind ViewModel.MaximumOffset}"
                 Minimum="0"
                 Style="{StaticResource RangeInputStyle}"
@@ -29,7 +29,7 @@
             <NumberBox
                 Grid.Column="1"
                 AutomationProperties.AutomationId="InspectorByteCount"
-                Header="{loc:Localize Key=ByteInterpreterByteCount}"
+                Header="{loc:Localize Key=ByteInterpreter_ByteCount}"
                 Maximum="{x:Bind ViewModel.MaximumLength}"
                 Minimum="0"
                 Style="{StaticResource RangeInputStyle}"
@@ -43,32 +43,32 @@
             <ComboBox
                 HorizontalAlignment="Stretch"
                 AutomationProperties.AutomationId="InspectorByteFormat"
-                Header="{loc:Localize Key=Format}"
+                Header="{loc:Localize Key=ByteInterpreter_Format}"
                 SelectedIndex="{x:Bind ViewModel.FormatIndex, Mode=TwoWay}">
-                <ComboBoxItem Content="{loc:Localize Key=Hexadecimal}" />
-                <ComboBoxItem Content="{loc:Localize Key=UTF8Strict}" />
-                <ComboBoxItem Content="{loc:Localize Key=UTF16LittleEndianStrict}" />
-                <ComboBoxItem Content="{loc:Localize Key=UTF16BigEndianStrict}" />
-                <ComboBoxItem Content="{loc:Localize Key=ASCIIStrict}" />
-                <ComboBoxItem Content="{loc:Localize Key=WindowsGUIDMixedEndian}" />
-                <ComboBoxItem Content="{loc:Localize Key=RFC4122GUIDNetworkOrder}" />
-                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreterUnixSecondsSigned64Bit}" />
-                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreterUnixMillisecondsSigned64Bit}" />
-                <ComboBoxItem Content="{loc:Localize Key=WindowsFILETIME64BitLittleEndian}" />
+                <ComboBoxItem Content="{loc:Localize Key=NumericBase_Hexadecimal}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_UTF8Strict}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_UTF16LittleEndianStrict}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_UTF16BigEndianStrict}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_ASCIIStrict}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_WindowsGUIDMixedEndian}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_RFC4122GUIDNetworkOrder}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_UnixSeconds}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_UnixMilliseconds}" />
+                <ComboBoxItem Content="{loc:Localize Key=ByteInterpreter_WindowsFILETIME64BitLittleEndian}" />
             </ComboBox>
             <Button
                 Grid.Column="1"
                 VerticalAlignment="Bottom"
                 AutomationProperties.AutomationId="InterpretBytes"
                 Command="{x:Bind ViewModel.InterpretCommand}"
-                Content="{loc:Localize Key=Interpret}"
+                Content="{loc:Localize Key=ByteInterpreter_Interpret}"
                 Style="{StaticResource AccentButtonStyle}" />
         </Grid>
         <shared:HexView
             x:Name="BytesView"
             Height="180"
             AutomationProperties.AutomationId="InterpreterHexView"
-            AutomationProperties.Name="{loc:Localize Key=SelectedBytes}"
+            AutomationProperties.Name="{loc:Localize Key=ByteInterpreter_SelectedBytes}"
             Bytes="{x:Bind ViewModel.Bytes}" />
         <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
@@ -82,7 +82,7 @@
                 AutomationProperties.AutomationId="InspectorInterpretation"
                 AutomationProperties.LiveSetting="Polite"
                 FontFamily="Consolas"
-                Header="{loc:Localize Key=Result}"
+                Header="{loc:Localize Key=ByteInterpreter_Result}"
                 IsReadOnly="True"
                 Text="{x:Bind ViewModel.Result, Mode=OneWay}"
                 TextWrapping="Wrap" />
@@ -90,9 +90,9 @@
                 Grid.Column="1"
                 Margin="0,22,0,0"
                 VerticalAlignment="Top"
-                AutomationProperties.Name="{loc:Localize Key=CopyInterpretation}"
+                AutomationProperties.Name="{loc:Localize Key=ByteInterpreter_CopyInterpretation}"
                 Click="CopyResult_Click"
-                Content="{loc:Localize Key=Copy}" />
+                Content="{loc:Localize Key=ByteInterpreter_Copy}" />
         </Grid>
     </StackPanel>
 </UserControl>

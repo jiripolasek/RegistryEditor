@@ -35,9 +35,9 @@ public sealed partial class PanelCommandStrip : StackPanel
         this.Orientation = Orientation.Horizontal;
         this.Spacing = 2;
         this._more = new Button { Content = new FontIcon { Glyph = "", FontSize = 16 }, Flyout = this._moreMenu };
-        AutomationProperties.SetName(this._more, AppStrings.MoreOptions);
+        AutomationProperties.SetName(this._more, AppStrings.PanelCommand_MoreOptions);
         AutomationProperties.SetAutomationId(this._more, "MoreButton");
-        ToolTipService.SetToolTip(this._more, AppStrings.MoreOptions);
+        ToolTipService.SetToolTip(this._more, AppStrings.PanelCommand_MoreOptions);
         this._moreMenu.Opening += (_, _) => this.FillOverflowMenu();
     }
 

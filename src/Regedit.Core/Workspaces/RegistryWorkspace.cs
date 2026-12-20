@@ -19,7 +19,7 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
             || this.Watches is null
             || this.Tabs.Length + this.Searches.Length + this.Watches.Length is < 1 or > 64)
         {
-            throw new ArgumentException(CoreStrings.RegistryWorkspaceWorkspaceNeedsNameBetween1);
+            throw new ArgumentException(CoreStrings.WorkspaceValidation_InvalidNameOrTabCount);
         }
 
         foreach (var search in this.Searches)
@@ -36,13 +36,13 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
         {
             if (watch is null)
             {
-                throw new ArgumentException(CoreStrings.ASavedWatchIsMissing);
+                throw new ArgumentException(CoreStrings.WorkspaceValidation_MissingWatch);
             }
 
             ValidateLocation(watch.Location);
             if (watch.Location.Machine is not null)
             {
-                throw new ArgumentException(CoreStrings.WorkspacesSupportLocalWatchesOnly);
+                throw new ArgumentException(CoreStrings.WorkspaceValidation_LocalWatchesOnly);
             }
 
             if (watch.ValueName is not null)
@@ -61,7 +61,7 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
                 ? !allowComputer || location.SubKey.Length != 0
                 : !RegistryLocation.Roots.Any(root => root.Hive == location.Hive)))
         {
-            throw new ArgumentException(CoreStrings.InvalidSavedRegistryLocation);
+            throw new ArgumentException(CoreStrings.WorkspaceValidation_InvalidLocation);
         }
 
         if (location.Machine is { } machine
@@ -69,7 +69,7 @@ public sealed record RegistryWorkspace(string Name, RegistryLocation[] Tabs, Sav
                 || machine.Any(c => char.IsWhiteSpace(c) || c is '/' or '\\' or '\0')
                 || !location.IsComputer && location.Hive is not (RegistryHive.LocalMachine or RegistryHive.Users)))
         {
-            throw new ArgumentException(CoreStrings.InvalidSavedRegistryLocation);
+            throw new ArgumentException(CoreStrings.WorkspaceValidation_InvalidLocation);
         }
 
         if (location.SubKey.Length > 0)

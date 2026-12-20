@@ -125,7 +125,7 @@ public sealed partial class Omnibox : UserControl
 
     public IReadOnlyList<OmniboxScope> Scopes { get; set; } = Array.Empty<OmniboxScope>();
 
-    public string AddressPlaceholder { get; set; } = AppStrings.EnterAnAddress;
+    public string AddressPlaceholder { get; set; } = AppStrings.AddressBar_EnterAnAddress;
 
     public UIElement? TrailingContent
     {
@@ -485,11 +485,11 @@ public sealed partial class Omnibox : UserControl
         this._scope = scope;
         this.ScopeToken.Visibility = scope is null ? Visibility.Collapsed : Visibility.Visible;
         this.ScopeLabel.Text = scope?.Label ?? string.Empty;
-        var tokenLabel = scope is null ? string.Empty : string.Format(AppStrings.ClearContext, scope.Label);
+        var tokenLabel = scope is null ? string.Empty : string.Format(AppStrings.AddressBar_ClearContext, scope.Label);
         AutomationProperties.SetName(this.ScopeToken, tokenLabel);
         ToolTipService.SetToolTip(this.ScopeToken, tokenLabel);
         this.Editor.PlaceholderText = scope?.Placeholder ?? this.AddressPlaceholder;
-        AutomationProperties.SetName(this.Editor, scope?.Placeholder ?? AppStrings.Address);
+        AutomationProperties.SetName(this.Editor, scope?.Placeholder ?? AppStrings.AddressBar_Address);
         this.Editor.QueryIcon = scope is null ? new SymbolIcon(Symbol.Forward) : null;
         this.ClearInputButton.Margin = new Thickness(0, 0, scope is null ? 36 : 2, 0);
         this.UpdateInputPadding();
@@ -529,7 +529,7 @@ public sealed partial class Omnibox : UserControl
             input.Padding = new Thickness(left, padding.Top, right, padding.Bottom);
 
             AutomationProperties.SetAutomationId(input, "OmniboxInput");
-            AutomationProperties.SetName(input, this._scope?.Placeholder ?? AppStrings.Address);
+            AutomationProperties.SetName(input, this._scope?.Placeholder ?? AppStrings.AddressBar_Address);
         }
     }
 
@@ -583,8 +583,8 @@ public sealed partial class Omnibox : UserControl
         this.Editor.Description = footer
                                   ?? this._scope?.Footer
                                   ?? (suggestions is [OmniboxItem { Scope: not null }]
-                                      ? AppStrings.CompletionKeyboardHelp
-                                      : AppStrings.SelectionKeyboardHelp);
+                                      ? AppStrings.AddressBar_CompletionKeyboardHelp
+                                      : AppStrings.AddressBar_SelectionKeyboardHelp);
         this.UpdateSuggestionItems();
         this.SetSuggestionRowsSelectable(true);
         this.SetSuggestionListOpen(suggestions.Count > 0);
@@ -940,7 +940,7 @@ public sealed partial class Omnibox : UserControl
         var suggestions = scope.Suggest(text);
         if (suggestions.Count == 0)
         {
-            this.SetSuggestions((OmniboxItem[])[new(scope.EmptyMessage, string.Empty)], AppStrings.CloseKeyboardHelp);
+            this.SetSuggestions((OmniboxItem[])[new(scope.EmptyMessage, string.Empty)], AppStrings.AddressBar_CloseKeyboardHelp);
         }
         else
         {
@@ -1433,9 +1433,9 @@ public sealed partial class Omnibox : UserControl
                 Tag = item.Address,
                 Visibility = this.ChildrenProvider is null || item.HasChildren == false ? Visibility.Collapsed : Visibility.Visible
             };
-            AutomationProperties.SetName(children, string.Format(AppStrings.ChildrenOfFormat, item.Label));
+            AutomationProperties.SetName(children, string.Format(AppStrings.AddressBar_ChildrenOfFormat, item.Label));
             AutomationProperties.SetAutomationId(children, $"BreadcrumbChildren{this._segments.Count}");
-            ToolTipService.SetToolTip(children, string.Format(AppStrings.ChildrenOfFormat, item.Label));
+            ToolTipService.SetToolTip(children, string.Format(AppStrings.AddressBar_ChildrenOfFormat, item.Label));
             children.Click += this.BreadcrumbMenuButton_Click;
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
             panel.Children.Add(label);
@@ -1459,7 +1459,7 @@ public sealed partial class Omnibox : UserControl
 
             if (last is not null)
             {
-                AutomationProperties.SetItemStatus(last, AppStrings.CurrentLocation);
+                AutomationProperties.SetItemStatus(last, AppStrings.AddressBar_CurrentLocation);
             }
         }
 
@@ -1552,17 +1552,18 @@ public sealed partial class Omnibox : UserControl
 
         var address = (string?)button.Tag;
         var menu = this._breadcrumbFlyout.Value;
-        menu.FilterBoxAutomationName
-            = address is null ? AppStrings.FilterRootLocations : string.Format(AppStrings.FilterChildrenOfFormat, address);
+        menu.FilterBoxAutomationName = address is null
+            ? AppStrings.AddressBar_FilterRootLocations
+            : string.Format(AppStrings.AddressBar_FilterChildrenOfFormat, address);
         AutomationProperties.SetName(
-            menu, address is null ? AppStrings.RootLocations : string.Format(AppStrings.ChildrenOfFormat, address));
+            menu, address is null ? AppStrings.AddressBar_RootLocations : string.Format(AppStrings.AddressBar_ChildrenOfFormat, address));
         button.Flyout = menu;
         return menu;
     }
 
     internal static SearchableItemsFlyout CreateBreadcrumbFlyout()
     {
-        var menu = new SearchableItemsFlyout { FilterPlaceholderText = AppStrings.FilterLocations };
+        var menu = new SearchableItemsFlyout { FilterPlaceholderText = AppStrings.AddressBar_FilterLocations };
         ((FrameworkElement)menu.Content).Loading += static (content, _) =>
         {
             if (FindVisualChild<ListView>(content) is { } list)
@@ -1627,7 +1628,7 @@ public sealed partial class Omnibox : UserControl
             menu.ItemsSource = null;
         }
 
-        menu.NoResultsText = AppStrings.LoadingLocationsEllipsis;
+        menu.NoResultsText = AppStrings.AddressBar_LoadingLocationsEllipsis;
         using var cancellation = new CancellationTokenSource();
         this._childrenCancellation = cancellation;
         var token = cancellation.Token;
@@ -1635,7 +1636,7 @@ public sealed partial class Omnibox : UserControl
         {
             var items = this.ChildrenProvider is { } provider ? await provider(address, token) : [];
             token.ThrowIfCancellationRequested();
-            menu.NoResultsText = items.Count == 0 ? AppStrings.NoChildLocations : AppStrings.NoMatchingLocations;
+            menu.NoResultsText = items.Count == 0 ? AppStrings.AddressBar_NoChildLocations : AppStrings.AddressBar_NoMatchingLocations;
             menu.ItemsSource = items.Select(item => new SearchableFlyoutItem
             {
                 Text = item.Label, AutomationHelpText = item.Address, Tag = item
@@ -1651,7 +1652,7 @@ public sealed partial class Omnibox : UserControl
                 return;
             }
 
-            menu.NoResultsText = string.Format(AppStrings.LocationLoadError, ex.Message);
+            menu.NoResultsText = string.Format(AppStrings.AddressBar_LocationLoadError, ex.Message);
         }
         finally
         {
@@ -1715,9 +1716,9 @@ public sealed partial class Omnibox : UserControl
         return detail.Length == 0 ? null : $"{label}\n{detail}";
     }
 
-    internal static string ShowMoreName(string label) => string.Format(AppStrings.ShowMoreFromFormat, label);
+    internal static string ShowMoreName(string label) => string.Format(AppStrings.AddressBar_ShowMoreFromFormat, label);
 
-    internal static string SuggestionActionsName(string label) => string.Format(AppStrings.MoreActionsForFormat, label);
+    internal static string SuggestionActionsName(string label) => string.Format(AppStrings.AddressBar_MoreActionsForFormat, label);
 
     private void UpdateLocationIcon()
     {

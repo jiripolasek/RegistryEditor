@@ -20,7 +20,7 @@ public sealed class InvestigationRow
 
     private string? _tableSummary;
 
-    private static string MissingValueText => AppStrings.ValueMissing;
+    private static string MissingValueText => AppStrings.SearchResults_ValueMissing;
 
     public string Kind { get; }
 
@@ -64,7 +64,7 @@ public sealed class InvestigationRow
         JournalEntry entry => JournalTarget(entry, false, this.Path) + " · " + JournalSummary(entry),
         WatchObservation observation => WatchTarget(observation, false) + " · " + WatchSummary(observation),
         RegistrySearchMatch { KeyLastModifiedUtc: { } modified } => string.Format(
-            AppStrings.MatchLastModified, this.Path, modified.ToLocalTime()),
+            AppStrings.SearchResults_MatchLastModified, this.Path, modified.ToLocalTime()),
         _ => this.Path
     };
 
@@ -79,7 +79,7 @@ public sealed class InvestigationRow
     {
         RegistrySearchMatch { Value: { } value } => Detail(value),
         RegistrySearchMatch { ValuePreview: { } preview } => Detail(this.Kind, preview.DataLength, preview.DisplayText, preview.RawBytes),
-        RegistrySearchMatch { ValueName: null } match => string.Format(AppStrings.KeyNameFormat, match.Location.Name),
+        RegistrySearchMatch { ValueName: null } match => string.Format(AppStrings.SearchResults_KeyNameFormat, match.Location.Name),
         RegistrySearchMatch => this.TableSummary,
         _ => string.Empty
     };
@@ -95,10 +95,12 @@ public sealed class InvestigationRow
     public string TableSubject => this.Source switch
     {
         JournalEntry entry when entry.Before.FirstOrDefault()?.Scope.ValueNames is [var name] => name.Length == 0
-            ? AppStrings.DefaultValueName
+            ? AppStrings.RegistryValue_DefaultValueName
             : name,
         WatchObservation { Change.Before: null, Change.After: null } observation => observation.Change.Location.Name,
-        WatchObservation observation => observation.Change.Name.Length == 0 ? AppStrings.DefaultValueName : observation.Change.Name,
+        WatchObservation observation => observation.Change.Name.Length == 0
+            ? AppStrings.RegistryValue_DefaultValueName
+            : observation.Change.Name,
         _ => this.Title
     };
 
@@ -110,7 +112,8 @@ public sealed class InvestigationRow
                                          ?? match.ValuePreview?.DisplayText
                                          ?? (match.ValueName switch
                                          {
-                                             null => AppStrings.Key, "" => AppStrings.ValueNotSet, _ => MissingValueText
+                                             null => AppStrings.RegistryType_Key, "" => AppStrings.RegistryValue_ValueNotSet,
+                                             _ => MissingValueText
                                          }),
             JournalEntry entry => JournalSummary(entry),
             WatchObservation observation => WatchSummary(observation),
@@ -217,15 +220,16 @@ public sealed class InvestigationRow
                 ? RegistryValue.FormatType(type)
                 : match.ValueName switch
                 {
-                    null => AppStrings.Key, "" => AppStrings.Value, _ when match.IsAnomaly => AppStrings.Value, _ => MissingValueText
+                    null => AppStrings.RegistryType_Key, "" => AppStrings.RegistryType_Value,
+                    _ when match.IsAnomaly => AppStrings.RegistryType_Value, _ => MissingValueText
                 },
-            match.ValueName == "" ? AppStrings.DefaultValueName :
+            match.ValueName == "" ? AppStrings.RegistryValue_DefaultValueName :
             match.IsAnomaly ? match.AnomalyDisplayName : match.ValueName ?? match.Location.Name,
             match.IsAnomaly ? match.AnomalyDisplayPath : match.Location.Address,
             match.IsAnomaly
                 ? match.MatchedText
                 : (match.KeyLastModifiedUtc is { } modified
-                      ? string.Format(AppStrings.LastModifiedPrefix, modified.ToLocalTime())
+                      ? string.Format(AppStrings.SearchResults_LastModifiedPrefix, modified.ToLocalTime())
                       : string.Empty)
                   + match.Fields
                   + " · "
@@ -279,8 +283,10 @@ public sealed class InvestigationRow
         var prefix = start == 0 ? string.Empty : "…";
         return new InvestigationRow(
             note.Kind, note.Title, ToolPresentation.Address(note.Location), prefix + Shorten(text[start..], 256), string.Empty,
-            string.Empty, note, note.SaveError is not null ? AppStrings.CouldntSave : note.IsDirty ? AppStrings.Unsaved : string.Empty,
-            note.SaveError is not null ? AppStrings.CouldntSave : note.IsDirty ? AppStrings.UnsavedChanges : AppStrings.Saved)
+            string.Empty, note,
+            note.SaveError is not null ? AppStrings.NoteSave_Failed : note.IsDirty ? AppStrings.NoteSave_Unsaved : string.Empty,
+            note.SaveError is not null ? AppStrings.NoteSave_Failed :
+            note.IsDirty ? AppStrings.NoteSave_UnsavedChanges : AppStrings.NoteSave_Saved)
         {
             NoteTitleMatches = titleMatches,
             NotePathMatches = pathMatches,
@@ -290,14 +296,16 @@ public sealed class InvestigationRow
 
     public static string Detail(RegistryValue? value, string? fallback = null)
     {
-        return value is null ? fallback ?? AppStrings.Absent : Detail(value.TypeName, value.Data.Length, value.DisplayPreview, value.Data);
+        return value is null
+            ? fallback ?? AppStrings.ValueComparison_Absent
+            : Detail(value.TypeName, value.Data.Length, value.DisplayPreview, value.Data);
     }
 
     private static string Detail(string typeName, int dataLength, string displayText, ReadOnlySpan<byte> bytes)
     {
         var raw = bytes[..Math.Min(128, bytes.Length)];
         return string.Format(
-            AppStrings.ValueDetail, typeName, dataLength, displayText, Convert.ToHexString(raw),
+            AppStrings.SearchResults_ValueDetail, typeName, dataLength, displayText, Convert.ToHexString(raw),
             (dataLength > raw.Length ? "…" : string.Empty));
     }
 
@@ -315,8 +323,8 @@ public sealed class InvestigationRow
         var name = names.Length switch
         {
             0 => string.Empty,
-            1 => names[0].Length == 0 ? AppStrings.DefaultValueName : names[0],
-            2 => string.Join(" → ", names.Select(value => value.Length == 0 ? AppStrings.DefaultValueName : value)),
+            1 => names[0].Length == 0 ? AppStrings.RegistryValue_DefaultValueName : names[0],
+            2 => string.Join(" → ", names.Select(value => value.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : value)),
             _ => string.Empty
         };
         if (compact)
@@ -332,13 +340,15 @@ public sealed class InvestigationRow
         var fullAddress = path;
         var fullSubject = names.Length == 0
             ? string.Empty
-            : " · " + string.Join(", ", names.Select(value => value.Length == 0 ? AppStrings.DefaultValueName : value));
+            : " · " + string.Join(", ", names.Select(value => value.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : value));
         var identity = location is null
             ? string.Empty
             : " · "
               + (location.Machine ?? Environment.MachineName)
               + " · "
-              + (location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
+              + (location.View == Microsoft.Win32.RegistryView.Registry32
+                  ? AppStrings.RegistryView_Bits32
+                  : AppStrings.RegistryView_Bits64);
         return fullAddress + fullSubject + identity;
     }
 
@@ -385,9 +395,9 @@ public sealed class InvestigationRow
 
         return entry.DisplayOperation
                + " · "
-               + ValueSummary(oldValue, AppStrings.Absent)
+               + ValueSummary(oldValue, AppStrings.ValueComparison_Absent)
                + " → "
-               + ValueSummary(newValue, AppStrings.Absent);
+               + ValueSummary(newValue, AppStrings.ValueComparison_Absent);
     }
 
     private static string WatchTarget(WatchObservation observation, bool compact)
@@ -396,7 +406,7 @@ public sealed class InvestigationRow
         var name = string.Empty;
         if (change.Before is not null || change.After is not null)
         {
-            name = change.Name.Length == 0 ? AppStrings.DefaultValueName : change.Name;
+            name = change.Name.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : change.Name;
         }
 
         return compact
@@ -406,7 +416,9 @@ public sealed class InvestigationRow
               + " · "
               + (change.Location.Machine ?? Environment.MachineName)
               + " · "
-              + (change.Location.View == Microsoft.Win32.RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit);
+              + (change.Location.View == Microsoft.Win32.RegistryView.Registry32
+                  ? AppStrings.RegistryView_Bits32
+                  : AppStrings.RegistryView_Bits64);
     }
 
     private static string CompactWatchTarget(RegistryLocation location, string name)
@@ -424,8 +436,8 @@ public sealed class InvestigationRow
             return change.Change;
         }
 
-        var before = ValueSummary(change.Before, AppStrings.Absent);
-        var after = ValueSummary(change.After, AppStrings.Absent);
+        var before = ValueSummary(change.Before, AppStrings.ValueComparison_Absent);
+        var after = ValueSummary(change.After, AppStrings.ValueComparison_Absent);
         return Shorten(change.Change + " · " + before + " → " + after, 180);
     }
 

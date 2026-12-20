@@ -41,7 +41,8 @@ public sealed record RegistrySearchMatch(
         RegistryValueType? type = null,
         bool displayOnly = false)
     {
-        return new RegistrySearchMatch(key, name, null, name is null ? CoreStrings.KeyAnomaly : CoreStrings.ValueAnomaly, finding)
+        return new RegistrySearchMatch(
+            key, name, null, name is null ? CoreStrings.SearchResult_KeyAnomaly : CoreStrings.SearchResult_ValueAnomaly, finding)
         {
             IsFinding = true, AnomalousValueType = type, IsDisplayOnly = displayOnly
         };
@@ -49,7 +50,7 @@ public sealed record RegistrySearchMatch(
 
     internal static RegistrySearchMatch ForEmbeddedNulKey(RegistryLocation scope, EmbeddedNulKey key)
     {
-        var finding = CoreStrings.EmbeddedNULInKeyName;
+        var finding = CoreStrings.RegistryAnomaly_NulInKeyName;
         if (RegistrySearch.FindNameAnomaly(key.DisplayName) is { } nameFinding)
         {
             finding += " " + nameFinding;

@@ -53,14 +53,14 @@ internal sealed partial class NotesViewModel : ObservableObject
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
-    public string OpenLabel => this.Selected?.Target.MatchRule is not null ? AppStrings.OpenBranch :
-        this.Selected?.ValueName is null ? AppStrings.OpenKey : AppStrings.OpenValue;
+    public string OpenLabel => this.Selected?.Target.MatchRule is not null ? AppStrings.NoteCommand_OpenBranch :
+        this.Selected?.ValueName is null ? AppStrings.NoteCommand_OpenKey : AppStrings.NoteCommand_OpenValue;
 
     public bool CanChangeScope => this.Selected is { ValueName: not null, HasContent: true };
 
     public string ScopeLabel => this.Selected?.Target.MatchRule is not null
-        ? AppStrings.EditMatchingRuleEllipsis
-        : AppStrings.ShowOnMatchingValuesEllipsis;
+        ? AppStrings.NoteCommand_EditMatchingRuleEllipsis
+        : AppStrings.NoteCommand_ShowOnMatchingValuesEllipsis;
 
     public string Text
     {
@@ -77,10 +77,10 @@ internal sealed partial class NotesViewModel : ObservableObject
     public bool HasNote => this.Selected is not null;
 
     public string Title =>
-        this.Selected?.Title ?? (this._followContext ? AppStrings.SelectARegistryKey : AppStrings.SelectANote);
+        this.Selected?.Title ?? (this._followContext ? AppStrings.Notes_SelectARegistryKey : AppStrings.Notes_SelectANote);
 
     public string Path => this.Selected?.Location.Address
-                          ?? (this._followContext ? AppStrings.NotesSelectKeyRegistryTabView : AppStrings.NotesChooseNoteUseNewNote);
+                          ?? (this._followContext ? AppStrings.Notes_SelectRegistryKeyHint : AppStrings.Notes_EmptySelectionHint);
 
     public bool ShowMetadata => !this._followContext && this.HasNote;
 
@@ -90,15 +90,15 @@ internal sealed partial class NotesViewModel : ObservableObject
         this.Selected?.ValueName is null ? "\uE8B7" : "\uE8A5";
 
     public string RegistryContext => this.Selected is { } note
-        ? (note.Location.Machine ?? AppStrings.ThisComputer)
-          + (note.Location.View == RegistryView.Registry32 ? AppStrings.Registry32BitSuffix : AppStrings.Registry64BitSuffix)
+        ? (note.Location.Machine ?? AppStrings.RegistryLocation_ThisComputer)
+          + (note.Location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Suffix32Bit : AppStrings.RegistryView_Suffix64Bit)
         : string.Empty;
 
     public string MatchScope => this.Selected?.RuleSummary ?? string.Empty;
 
     public string Scope => this.MatchScope is { Length: > 0 } match ? this.RegistryContext + "\n" + match : this.RegistryContext;
 
-    public string CurrentKeyHelp => this.CurrentLocation is { } location ? Address(location) : AppStrings.SelectARegistryTab;
+    public string CurrentKeyHelp => this.CurrentLocation is { } location ? Address(location) : AppStrings.ToolPanel_SelectARegistryTab;
 
     public NoteSaveState SaveState => this.Selected switch
     {
@@ -111,12 +111,12 @@ internal sealed partial class NotesViewModel : ObservableObject
 
     public string Status => this.SaveState switch
     {
-        NoteSaveState.Saving => AppStrings.SavingEllipsis,
-        NoteSaveState.Failed => AppStrings.CouldntSave,
-        NoteSaveState.Unsaved => AppStrings.UnsavedChanges,
-        NoteSaveState.Saved => AppStrings.Saved,
+        NoteSaveState.Saving => AppStrings.NoteSave_SavingEllipsis,
+        NoteSaveState.Failed => AppStrings.NoteSave_Failed,
+        NoteSaveState.Unsaved => AppStrings.NoteSave_UnsavedChanges,
+        NoteSaveState.Saved => AppStrings.NoteSave_Saved,
         _ => this.Selected is null ? string.Empty :
-            this.Selected.ValueName is null ? AppStrings.NoNoteForThisKey : AppStrings.NoNoteForThisValue
+            this.Selected.ValueName is null ? AppStrings.InspectorNote_NoNoteForThisKey : AppStrings.InspectorNote_NoNoteForThisValue
     };
 
     public bool ShowContextNavigation => this._followContext && this.IsDetached;
@@ -456,7 +456,7 @@ internal sealed partial class NotesViewModel : ObservableObject
 
             if (note.Text != text)
             {
-                throw new InvalidOperationException(AppStrings.NotesNoteChangedWhileConfirmingReview);
+                throw new InvalidOperationException(AppStrings.NoteDelete_ChangedDuringConfirmation);
             }
 
             this._notes.Delete(note);

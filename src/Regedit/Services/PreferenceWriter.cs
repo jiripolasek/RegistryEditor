@@ -115,7 +115,7 @@ internal sealed class PreferenceWriter : IDisposable
                 if (this._importedAt.GetValueOrDefault(change.Key) > edit.SeenBatch && !change.IsCurrent(next))
                 {
                     conflicts ??= new(StringComparer.Ordinal);
-                    conflicts.Add(change.Key, new SettingsConflictException(change.Key));
+                    conflicts.Add(change.Key, new SettingsConflictException(change.Key, latestValueKept: true));
                     continue;
                 }
 

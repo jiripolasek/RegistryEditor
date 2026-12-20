@@ -5,7 +5,7 @@
     xmlns:files="using:JPSoftworks.Regedit.Views.Files"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:shell="using:JPSoftworks.Regedit.Views.Shell"
-    Title="{loc:Localize Key=RegistryFilePreview}">
+    Title="{loc:Localize Key=RegistryFilePreview_Title}">
     <Grid Style="{StaticResource TabSurfaceStyle}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -13,9 +13,9 @@
         </Grid.RowDefinitions>
         <TitleBar
             x:Name="WindowTitleBar"
-            Title="{loc:Localize Key=OpenARegFile}"
+            Title="{loc:Localize Key=RegistryFilePreview_OpenARegFile}"
             AutomationProperties.AutomationId="RegFileTitleBar"
-            Subtitle="{loc:Localize Key=RegistryFilePreview}">
+            Subtitle="{loc:Localize Key=RegistryFilePreview_Title}">
             <TitleBar.IconSource>
                 <BitmapIconSource ShowAsMonochrome="False" UriSource="ms-appx:///Assets/TitleBarIcon.png" />
             </TitleBar.IconSource>

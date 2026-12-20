@@ -122,7 +122,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Style="{StaticResource MetadataLabel}" Text="{resources:Localize Key=Type}" />
+            <TextBlock Style="{StaticResource MetadataLabel}" Text="{resources:Localize Key=RegistryColumn_Type}" />
             <Grid
                 Grid.Column="1"
                 HorizontalAlignment="Right"
@@ -179,7 +179,7 @@
                 Grid.Row="1"
                 Margin="0,4,0,0"
                 Style="{StaticResource MetadataLabel}"
-                Text="{resources:Localize Key=Size}"
+                Text="{resources:Localize Key=ValueInspector_Size}"
                 Visibility="{x:Bind ViewModel.HasStoredValue}" />
             <TextBlock
                 Grid.Row="1"
@@ -193,7 +193,7 @@
                 Grid.Row="2"
                 Margin="0,4,0,0"
                 Style="{StaticResource MetadataLabel}"
-                Text="{resources:Localize Key=KeyLastModified}"
+                Text="{resources:Localize Key=RegistryColumn_KeyLastModified}"
                 Visibility="{x:Bind ViewModel.HasLastWriteTime}" />
             <TextBlock
                 Grid.Row="2"
@@ -230,15 +230,15 @@
             <TextBlock
                 x:Name="KeyPathLabel"
                 Style="{StaticResource ReadoutLabel}"
-                Text="{resources:Localize Key=KeyPath}" />
+                Text="{resources:Localize Key=ValueInspector_KeyPath}" />
             <Button
                 Grid.Column="1"
-                AutomationProperties.Name="{resources:Localize Key=CopyKeyPath}"
+                AutomationProperties.Name="{resources:Localize Key=RegistryCommand_CopyKeyPath}"
                 Click="CopyReadout_Click"
                 Loaded="CopyReadout_Loaded"
                 Style="{StaticResource CopyReadoutButton}"
                 Tag="{x:Bind ViewModel.KeyPath}"
-                ToolTipService.ToolTip="{resources:Localize Key=CopyKeyPath}">
+                ToolTipService.ToolTip="{resources:Localize Key=RegistryCommand_CopyKeyPath}">
                 <FontIcon FontSize="14" Glyph="&#xE62F;" />
             </Button>
             <TextBox
@@ -262,15 +262,15 @@
                 <TextBlock
                     x:Name="DecimalLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="{resources:Localize Key=DecimalUnsigned}" />
+                    Text="{resources:Localize Key=ByteInterpreter_DecimalUnsigned}" />
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="{resources:Localize Key=CopyDecimalUnsigned}"
+                    AutomationProperties.Name="{resources:Localize Key=ByteInterpreter_CopyDecimalUnsigned}"
                     Click="CopyReadout_Click"
                     Loaded="CopyReadout_Loaded"
                     Style="{StaticResource CopyReadoutButton}"
                     Tag="{x:Bind ViewModel.Number.Decimal}"
-                    ToolTipService.ToolTip="{resources:Localize Key=CopyDecimalUnsigned}">
+                    ToolTipService.ToolTip="{resources:Localize Key=ByteInterpreter_CopyDecimalUnsigned}">
                     <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                 </Button>
                 <TextBox
@@ -292,15 +292,15 @@
                 <TextBlock
                     x:Name="HexadecimalLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="{resources:Localize Key=Hexadecimal}" />
+                    Text="{resources:Localize Key=NumericBase_Hexadecimal}" />
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="{resources:Localize Key=CopyHexadecimal}"
+                    AutomationProperties.Name="{resources:Localize Key=ByteInterpreter_CopyHexadecimal}"
                     Click="CopyReadout_Click"
                     Loaded="CopyReadout_Loaded"
                     Style="{StaticResource CopyReadoutButton}"
                     Tag="{x:Bind ViewModel.Number.Hexadecimal}"
-                    ToolTipService.ToolTip="{resources:Localize Key=CopyHexadecimal}">
+                    ToolTipService.ToolTip="{resources:Localize Key=ByteInterpreter_CopyHexadecimal}">
                     <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                 </Button>
                 <TextBox
@@ -322,15 +322,15 @@
                 <TextBlock
                     x:Name="BitsLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="{resources:Localize Key=BitsMostSignificantFirst}" />
+                    Text="{resources:Localize Key=ByteInterpreter_BitsMostSignificantFirst}" />
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="{resources:Localize Key=CopyBitsMostSignificantFirst}"
+                    AutomationProperties.Name="{resources:Localize Key=ByteInterpreter_CopyBitsMostSignificantFirst}"
                     Click="CopyReadout_Click"
                     Loaded="CopyReadout_Loaded"
                     Style="{StaticResource CopyReadoutButton}"
                     Tag="{x:Bind ViewModel.Number.Bits}"
-                    ToolTipService.ToolTip="{resources:Localize Key=CopyBitsMostSignificantFirst}">
+                    ToolTipService.ToolTip="{resources:Localize Key=ByteInterpreter_CopyBitsMostSignificantFirst}">
                     <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                 </Button>
                 <TextBox
@@ -381,7 +381,7 @@
                 <TextBlock
                     x:Name="LinkTargetLabel"
                     Style="{StaticResource ReadoutLabel}"
-                    Text="{resources:Localize Key=LinkTarget}" />
+                    Text="{resources:Localize Key=RegistryColumn_LinkTarget}" />
                 <TextBox
                     AutomationProperties.AutomationId="InspectorLinkTarget"
                     AutomationProperties.LabeledBy="{x:Bind LinkTargetLabel}"
@@ -399,13 +399,13 @@
                 AutomationProperties.AutomationId="InspectorOpenTarget"
                 Click="OpenTarget_Click"
                 Command="{x:Bind ViewModel.OpenTargetCommand}"
-                Content="{resources:Localize Key=OpenTarget}"
+                Content="{resources:Localize Key=RegistryLink_OpenTarget}"
                 Visibility="{x:Bind ViewModel.CanOpenTarget}" />
         </StackPanel>
         <Button
             HorizontalAlignment="Left"
             AutomationProperties.AutomationId="InspectorRevealFile"
-            AutomationProperties.Name="{resources:Localize Key=RevealInFileExplorer}"
+            AutomationProperties.Name="{resources:Localize Key=FileExplorer_RevealInFileExplorer}"
             Command="{x:Bind ViewModel.RevealFileCommand}"
             Visibility="{x:Bind ViewModel.CanRevealFile}">
             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -413,7 +413,7 @@
                     VerticalAlignment="Center"
                     FontSize="16"
                     Glyph="&#xE8B7;" />
-                <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=RevealInFileExplorer}" />
+                <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=FileExplorer_RevealInFileExplorer}" />
             </StackPanel>
         </Button>
         <StackPanel
@@ -422,29 +422,29 @@
             Visibility="{x:Bind ViewModel.HasStoredValue}">
             <Button
                 AutomationProperties.AutomationId="OpenRawBytes"
-                AutomationProperties.Name="{resources:Localize Key=OpenRawBytes}"
+                AutomationProperties.Name="{resources:Localize Key=ValueInspector_OpenRawBytes}"
                 Click="OpenRawBytes_Click"
-                ToolTipService.ToolTip="{resources:Localize Key=OpenRawBytes}">
+                ToolTipService.ToolTip="{resources:Localize Key=ValueInspector_OpenRawBytes}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <IconSourceElement
                         x:Name="RawActionIcon"
                         Width="16"
                         Height="16"
                         VerticalAlignment="Center" />
-                    <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=Raw}" />
+                    <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=ValueInspector_Raw}" />
                 </StackPanel>
             </Button>
             <Button
                 AutomationProperties.AutomationId="OpenByteInterpreter"
-                AutomationProperties.Name="{resources:Localize Key=InterpretBytes}"
+                AutomationProperties.Name="{resources:Localize Key=ByteInterpreter_InterpretBytes}"
                 Click="OpenByteInterpreter_Click"
-                ToolTipService.ToolTip="{resources:Localize Key=InterpretARangeOfBytes}">
+                ToolTipService.ToolTip="{resources:Localize Key=ByteInterpreter_InterpretARangeOfBytes}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon
                         VerticalAlignment="Center"
                         FontSize="16"
                         Glyph="&#xE8AB;" />
-                    <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=Interpret}" />
+                    <TextBlock VerticalAlignment="Center" Text="{resources:Localize Key=ByteInterpreter_Interpret}" />
                 </StackPanel>
             </Button>
         </StackPanel>
@@ -463,7 +463,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="{resources:Localize Key=ValueNote}" />
+                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="{resources:Localize Key=InspectorNote_ValueNote}" />
                     <Button
                         x:Name="EditNote"
                         Grid.Column="1"
@@ -496,7 +496,7 @@
                 <HyperlinkButton
                     x:Name="AddValueNote"
                     Command="{x:Bind Notes.AddValueNoteCommand}"
-                    Content="{resources:Localize Key=AddNoteForThisValue}"
+                    Content="{resources:Localize Key=InspectorNote_AddNoteForThisValue}"
                     Style="{StaticResource NoteLinkStyle}"
                     Visibility="{x:Bind Notes.CanAddValueNote, Mode=OneWay, FallbackValue=Collapsed}" />
             </StackPanel>
@@ -510,13 +510,13 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="{resources:Localize Key=KeyNote}" />
+                    <TextBlock Style="{StaticResource ReadoutLabel}" Text="{resources:Localize Key=InspectorNote_KeyNote}" />
                     <Button
                         x:Name="EditKeyNote"
                         Grid.Column="1"
-                        AutomationProperties.Name="{resources:Localize Key=EditKeyNote}"
+                        AutomationProperties.Name="{resources:Localize Key=InspectorNote_EditKeyNote}"
                         Command="{x:Bind Notes.EditKeyCommand}"
-                        Content="{resources:Localize Key=Edit}"
+                        Content="{resources:Localize Key=InspectorNote_Edit}"
                         Style="{StaticResource NoteEditStyle}" />
                 </Grid>
                 <TextBlock

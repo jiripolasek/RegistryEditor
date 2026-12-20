@@ -37,19 +37,19 @@ internal sealed partial class RegistryTargetViewModel(bool watch) : ObservableOb
     {
         if (string.IsNullOrWhiteSpace(this.Address))
         {
-            throw new ArgumentException(AppStrings.EnterARegistryKeyPath);
+            throw new ArgumentException(AppStrings.RegistryTarget_EnterARegistryKeyPath);
         }
 
         if (this.ViewIndex is not (0 or 1))
         {
-            throw new ArgumentException(AppStrings.ChooseARegistryView);
+            throw new ArgumentException(AppStrings.RegistryTarget_ChooseARegistryView);
         }
 
         var location = RegistryLocation.Parse(this.Address.Trim(), this.ViewIndex == 1 ? RegistryView.Registry32 : RegistryView.Registry64);
         RegistryWorkspace.ValidateLocation(location);
         if (this.IsWatch && location.Machine is not null)
         {
-            throw new ArgumentException(AppStrings.RegistryTargetLiveWatchesSupportLocalRegistry);
+            throw new ArgumentException(AppStrings.RegistryTarget_LocalWatchRequired);
         }
 
         return location;
@@ -60,7 +60,7 @@ internal sealed partial class RegistryTargetViewModel(bool watch) : ObservableOb
         var location = this.Location();
         if (this.WatchValue && !this.DefaultValue && this.ValueName.Length == 0)
         {
-            throw new ArgumentException(AppStrings.RegistryTargetEnterValueNameChooseDefault);
+            throw new ArgumentException(AppStrings.RegistryTarget_ValueNameRequired);
         }
 
         var name = this.WatchValue ? this.DefaultValue ? string.Empty : this.ValueName : null;

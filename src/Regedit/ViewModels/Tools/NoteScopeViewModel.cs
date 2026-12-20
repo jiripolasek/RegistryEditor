@@ -67,7 +67,7 @@ internal sealed partial class NoteScopeViewModel : ObservableObject
         var preferredType = this._original.MatchRule?.Type ?? (this._original.MatchRule is null ? value?.Type : null);
         var types = Enum.GetValues<RegistryValueType>();
         this._types = preferredType is { } type && !types.Contains(type) ? [.. types, type] : types;
-        this.TypeLabels = [AppStrings.AnyType, .. this._types.Select(RegistryValue.FormatType)];
+        this.TypeLabels = [AppStrings.NoteScope_AnyType, .. this._types.Select(RegistryValue.FormatType)];
         this.Address = note.Location.Address;
         this.TypeIndex = preferredType is { } selected ? Array.IndexOf(this._types, selected) + 1 : 0;
         this.ByteLength = this._original.MatchRule?.ByteLength?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
@@ -94,7 +94,7 @@ internal sealed partial class NoteScopeViewModel : ObservableObject
         {
             if (this._note.Target != this._original)
             {
-                throw new InvalidOperationException(AppStrings.NotesStoreNoteScopeChangedCloseDialog);
+                throw new InvalidOperationException(AppStrings.NoteScope_ScopeChanged);
             }
 
             return this._store.ChangeScope(this._note, target);
@@ -111,7 +111,7 @@ internal sealed partial class NoteScopeViewModel : ObservableObject
     {
         if (this.ScopeIndex is not (0 or 1))
         {
-            throw new ArgumentException(AppStrings.ChooseWhereTheNoteShouldAppear);
+            throw new ArgumentException(AppStrings.NoteScope_ChooseWhereTheNoteShouldAppear);
         }
 
         var location = RegistryLocation.Parse(this.Address, this._original.Location.View);
@@ -127,7 +127,7 @@ internal sealed partial class NoteScopeViewModel : ObservableObject
                     this.ByteLength, NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var bytes)
                 || bytes < 0)
             {
-                throw new ArgumentException(AppStrings.NoteScopeEnterNonnegativeByteLengthLeave);
+                throw new ArgumentException(AppStrings.NoteScope_InvalidByteLength);
             }
 
             byteLength = bytes;
@@ -135,7 +135,7 @@ internal sealed partial class NoteScopeViewModel : ObservableObject
 
         if (this.TypeIndex < 0 || this.TypeIndex > this._types.Length)
         {
-            throw new ArgumentException(AppStrings.NoteScopeChooseRegistryTypeAnyType);
+            throw new ArgumentException(AppStrings.NoteScope_InvalidType);
         }
 
         var type = this.TypeIndex > 0 ? this._types[this.TypeIndex - 1] : (RegistryValueType?)null;
@@ -155,13 +155,13 @@ internal sealed partial class NoteScopeViewModel : ObservableObject
             }
 
             var criteria = target.MatchRule is { } rule
-                ? string.Format(AppStrings.InThisBranchFormat, rule.Describe())
-                : AppStrings.InThisKey;
+                ? string.Format(AppStrings.NoteScope_InThisBranchFormat, rule.Describe())
+                : AppStrings.NoteScope_InThisKey;
             this.Summary = this._note.Title
                            + criteria
                            + (this._value is null || this._context is null ? string.Empty :
-                               target.MatchesValue(this._context, this._value.Name, this._value) ? AppStrings.TheSelectedValueMatches :
-                               AppStrings.TheSelectedValueDoesNotMatch);
+                               target.MatchesValue(this._context, this._value.Name, this._value) ? AppStrings.NoteScope_ValueMatch :
+                               AppStrings.NoteScope_ValueMismatch);
             this._target = target;
         }
         catch (ArgumentException error)

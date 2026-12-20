@@ -460,7 +460,8 @@ internal sealed partial class RegistryProposalMcp(
                 turn.AddRead(
                     new(
                         scope.Key, RegistryReadOperation.Access, RegistryReadResult.Denied,
-                        scope.IncludeSubkeys ? AppStrings.ReadBranchDeclined : AppStrings.ReadRequestDeclined, scope.IncludeSubkeys));
+                        scope.IncludeSubkeys ? AppStrings.AgentRead_BranchDeclined : AppStrings.AgentRead_RequestDeclined,
+                        scope.IncludeSubkeys));
             }
         }
 
@@ -533,11 +534,13 @@ internal sealed partial class RegistryProposalMcp(
         }
 
         var omitted = page.Values.Count(snapshot => snapshot.Value is null);
-        var detail = PageDetail(page.Values.Count, page.TotalCount, offset, page.NextOffset is not null, AppStrings.ReadValuesReturned);
+        var detail = PageDetail(
+            page.Values.Count, page.TotalCount, offset, page.NextOffset is not null, AppStrings.AgentRead_ValuesReturned);
         turn.AddRead(
             new(
                 key, RegistryReadOperation.Values, omitted == 0 ? RegistryReadResult.Succeeded : RegistryReadResult.Incomplete,
-                detail + (omitted > 0 ? " " + string.Format(AppStrings.ReadDataUnavailable, omitted) : string.Empty), PageOffset: offset));
+                detail + (omitted > 0 ? " " + string.Format(AppStrings.AgentRead_DataUnavailable, omitted) : string.Empty),
+                PageOffset: offset));
         result["values"] = values;
         return ToolResult(result.ToJsonString());
     }

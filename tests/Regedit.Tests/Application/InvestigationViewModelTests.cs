@@ -67,7 +67,7 @@ internal static class InvestigationViewModelTests
         check(
             searchChanges is [NotifyCollectionChangedAction.Reset]
             && results.Rows.Count == 10000
-            && results.Description.Contains("2 inaccessible")
+            && results.Description.Contains("Keys that could not be fully searched: 2", StringComparison.Ordinal)
             && !results.OpenCommand.CanExecute(null), "A completed 10000-match search publishes one reset and requires a selection");
         results.Selected = [results.Rows[0]];
         results.OpenInBackgroundCommand.Execute(results.Rows[0]);

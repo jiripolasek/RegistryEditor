@@ -175,7 +175,7 @@
                     MinWidth="80"
                     CellTemplate="{StaticResource NameCell}"
                     FillWeight="2"
-                    Header="{loc:Localize Key=Name}"
+                    Header="{loc:Localize Key=RegistryColumn_Name}"
                     Id="Name"
                     IsEditable="True"
                     Sortable="True" />
@@ -183,14 +183,14 @@
                     MinWidth="80"
                     CellTemplate="{StaticResource TypeCell}"
                     DefaultWidth="170"
-                    Header="{loc:Localize Key=Type}"
+                    Header="{loc:Localize Key=RegistryColumn_Type}"
                     Id="Type"
                     Sortable="True" />
                 <lists:ListColumn
                     MinWidth="80"
                     CellTemplate="{StaticResource DataCell}"
                     FillWeight="3"
-                    Header="{loc:Localize Key=Data}"
+                    Header="{loc:Localize Key=RegistryColumn_Data}"
                     Id="Data"
                     Sortable="True" />
                 <lists:ListColumn
@@ -198,7 +198,7 @@
                     CellTemplate="{StaticResource LastWriteCell}"
                     DefaultVisible="False"
                     DefaultWidth="170"
-                    Header="{loc:Localize Key=KeyLastModified}"
+                    Header="{loc:Localize Key=RegistryColumn_KeyLastModified}"
                     Id="LastWrite"
                     Sortable="True" />
                 <lists:ListColumn
@@ -206,7 +206,7 @@
                     CellTemplate="{StaticResource NotesCell}"
                     DefaultVisible="False"
                     DefaultWidth="220"
-                    Header="{loc:Localize Key=Notes}"
+                    Header="{loc:Localize Key=RegistryColumn_Notes}"
                     Id="Notes"
                     Sortable="True" />
                 <lists:ListColumn
@@ -214,7 +214,7 @@
                     CellTemplate="{StaticResource ChildrenCell}"
                     DefaultVisible="False"
                     DefaultWidth="155"
-                    Header="{loc:Localize Key=Children}"
+                    Header="{loc:Localize Key=RegistryColumn_Children}"
                     Id="Children"
                     Sortable="True" />
                 <lists:ListColumn
@@ -222,7 +222,7 @@
                     CellTemplate="{StaticResource LinkTargetCell}"
                     DefaultVisible="False"
                     DefaultWidth="220"
-                    Header="{loc:Localize Key=LinkTarget}"
+                    Header="{loc:Localize Key=RegistryColumn_LinkTarget}"
                     Id="LinkTarget"
                     Sortable="True" />
                 <lists:ListColumn
@@ -230,7 +230,7 @@
                     CellTemplate="{StaticResource SizeCell}"
                     DefaultVisible="False"
                     DefaultWidth="110"
-                    Header="{loc:Localize Key=SizeBytes}"
+                    Header="{loc:Localize Key=RegistryColumn_SizeBytes}"
                     Id="Size"
                     Sortable="True" />
             </lists:ColumnListView.Columns>
@@ -249,11 +249,11 @@
             <TextBlock
                 HorizontalAlignment="Center"
                 FontSize="18"
-                Text="{loc:Localize Key=NoMatchingItems}" />
+                Text="{loc:Localize Key=RegistryFilter_NoMatchingItems}" />
             <TextBlock
                 HorizontalAlignment="Center"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{loc:Localize Key=TryADifferentFilter}" />
+                Text="{loc:Localize Key=RegistryFilter_TryDifferentFilter}" />
         </StackPanel>
         <ProgressRing
             x:Name="LoadingRing"
@@ -293,7 +293,7 @@
                 Margin="12,0,0,0"
                 VerticalAlignment="Center"
                 Command="{x:Bind ViewModel.EditValueCommand, Mode=OneWay}"
-                Content="{loc:Localize Key=EditValue}"
+                Content="{loc:Localize Key=RegistryCommand_EditValue}"
                 IsEnabled="{x:Bind ViewModel.IsPreviewCurrent, Mode=OneWay}" />
         </Grid>
     </Grid>

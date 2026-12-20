@@ -62,7 +62,7 @@ public sealed partial class RecentInspectionsView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
-            this.ErrorText.Text = AppStrings.RecentInspectionsCouldntUpdateInspectionHistoryTry;
+            this.ErrorText.Text = AppStrings.InspectionHistory_UpdateFailed;
             this.ErrorText.Visibility = Visibility.Visible;
         }
         finally
@@ -78,7 +78,7 @@ public sealed partial class RecentInspectionsView : UserControl
         var hasVisits = this._history.Visits.Length > 0;
         this.Recording.IsOn = this._history.IsRecording;
         this.ClearButton.IsEnabled = hasVisits;
-        this.StatusText.Text = hasVisits ? string.Empty : AppStrings.NoInspectionsRecorded;
+        this.StatusText.Text = hasVisits ? string.Empty : AppStrings.InspectionHistory_NoInspectionsRecorded;
         this.StatusText.Visibility = hasVisits ? Visibility.Collapsed : Visibility.Visible;
         this.Visits.Visibility = hasVisits ? Visibility.Visible : Visibility.Collapsed;
         this.Visits.ItemsSource = this._history.Visits;

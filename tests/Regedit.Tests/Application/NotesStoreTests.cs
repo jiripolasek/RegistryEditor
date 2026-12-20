@@ -303,8 +303,11 @@ internal static class NotesStoreTests
                 stale.ChangeScope(draft, destination);
                 throw new InvalidOperationException($"A concurrent {operation} should block the scope change.");
             }
-            catch (IOException error) when (error.Message.Contains("Another window changed Notes", StringComparison.Ordinal))
+            catch (IOException error)
             {
+                check(
+                    error.Message == string.Format(AppStrings.Preferences_Conflict, nameof(AppSettings.Notes)),
+                    "The conflict identifies the Notes setting");
                 check(
                     File.ReadAllText(path) == saved && draft.Target.HasSameTarget(source) && draft.Text == "Local edit" && draft.IsDirty,
                     $"A concurrent {operation} keeps the saved notes and the unsaved draft at its original scope");

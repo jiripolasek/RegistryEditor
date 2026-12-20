@@ -788,8 +788,9 @@ internal static class SettingsViewModelTests
             var refreshed = new List<string?>();
             peer.PropertyChanged += (_, args) => refreshed.Add(args.PropertyName);
             check(
-                model.LanguageIndex == 0 && preferences.Language is null && model.LanguageNames[0] == AppStrings.UseWindowsLanguage,
-                "Language defaults to following Windows");
+                model.LanguageIndex == 0
+                && preferences.Language is null
+                && model.LanguageNames[0] == AppStrings.Settings_UseWindowsLanguage, "Language defaults to following Windows");
             model.LanguageIndex = 0;
             model.LanguageIndex = -1;
             model.LanguageIndex = model.LanguageNames.Length;

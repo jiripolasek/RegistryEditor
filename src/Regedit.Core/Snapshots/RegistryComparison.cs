@@ -79,7 +79,7 @@ public sealed class RegistryComparison
             || !string.Equals(before.Root.Machine, after.Root.Machine, StringComparison.OrdinalIgnoreCase)
             || !before.Root.SubKey.Equals(after.Root.SubKey, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(CoreStrings.RegistryComparisonCompareSnapshotsSameBranchComputer);
+            throw new InvalidOperationException(CoreStrings.SnapshotComparison_LocationMismatch);
         }
     }
 
@@ -88,12 +88,12 @@ public sealed class RegistryComparison
         var selected = selection.Distinct().ToHashSet();
         if (selected.Count == 0)
         {
-            throw new InvalidOperationException(CoreStrings.SelectDifferencesToExport);
+            throw new InvalidOperationException(CoreStrings.SnapshotExport_SelectDifferences);
         }
 
         if (selected.Any(change => !this.Differences.Contains(change)))
         {
-            throw new ArgumentException(CoreStrings.RegistryComparisonSelectionBelongsAnotherComparison);
+            throw new ArgumentException(CoreStrings.SnapshotComparison_SelectionMismatch);
         }
 
         var deletedKeys = selected.Where(change => change.Kind == RegistryChangeKind.KeyRemoved).ToArray();
@@ -101,12 +101,13 @@ public sealed class RegistryComparison
         {
             if (this.Differences.Any(change => IsWithin(change.Location, deleted.Location) && !selected.Contains(change)))
             {
-                throw new InvalidOperationException(string.Format(CoreStrings.IncompleteKeyDeletion, deleted.Location.Address));
+                throw new InvalidOperationException(
+                    string.Format(CoreStrings.SnapshotExport_IncompleteKeyDeletion, deleted.Location.Address));
             }
 
             if (deleted.Location.Parent is null)
             {
-                throw new InvalidOperationException(CoreStrings.ARootHiveCannotBeDeleted);
+                throw new InvalidOperationException(CoreStrings.SnapshotExport_CannotDeleteRoot);
             }
         }
 

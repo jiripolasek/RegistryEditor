@@ -77,7 +77,7 @@ public static class RegistryExport
     {
         if (path.IndexOfAny(['\r', '\n']) >= 0)
         {
-            throw new IOException(CoreStrings.InvalidKeyNameForExport);
+            throw new IOException(CoreStrings.RegistryExport_InvalidKeyName);
         }
     }
 
@@ -85,7 +85,7 @@ public static class RegistryExport
     {
         if (name.IndexOfAny(['\r', '\n']) >= 0)
         {
-            throw new IOException(CoreStrings.InvalidValueNameForExport);
+            throw new IOException(CoreStrings.RegistryExport_InvalidValueName);
         }
 
         return name.Length == 0 ? "@" : $"\"{name.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";

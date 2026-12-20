@@ -17,7 +17,7 @@ public sealed record KeyModifiedFilter(TimeSpan? Within = null, DateOnly? From =
         {
             if (this.From is not null || this.Through is not null || !Presets.Contains(within))
             {
-                throw new ArgumentException(CoreStrings.KeyModifiedFilterChooseKeyLastModifiedPreset);
+                throw new ArgumentException(CoreStrings.SearchValidation_InvalidModifiedPreset);
             }
 
             return;
@@ -25,17 +25,17 @@ public sealed record KeyModifiedFilter(TimeSpan? Within = null, DateOnly? From =
 
         if (this.From is null && this.Through is null)
         {
-            throw new ArgumentException(CoreStrings.KeyModifiedFilterEnterStartEndDateKey);
+            throw new ArgumentException(CoreStrings.SearchValidation_MissingModifiedDate);
         }
 
         if (this.From > this.Through)
         {
-            throw new ArgumentException(CoreStrings.KeyModifiedFilterStartDateMustBeBefore);
+            throw new ArgumentException(CoreStrings.SearchValidation_ReversedDateRange);
         }
 
         if (this.From is { Year: < 1601 } || this.Through is { Year: < 1601 })
         {
-            throw new ArgumentException(CoreStrings.KeyModifiedFilterUseDates1601LaterKey);
+            throw new ArgumentException(CoreStrings.SearchValidation_DateBefore1601);
         }
     }
 

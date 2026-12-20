@@ -159,17 +159,17 @@ internal sealed class NotesStore : IDisposable
             || target.Location.IsComputer
             || !string.Equals(target.Location.Machine, original.Location.Machine, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(AppStrings.NotesStoreEnterRegistryKeySameComputer);
+            throw new ArgumentException(AppStrings.NoteScope_ComputerMismatch);
         }
 
         if (target.Location.View != original.Location.View)
         {
-            throw new ArgumentException(AppStrings.NotesStoreKeepNoteSameRegistryView);
+            throw new ArgumentException(AppStrings.NoteScope_ViewMismatch);
         }
 
         if (!string.Equals(target.ValueName, original.ValueName, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException(AppStrings.NotesStoreKeepOriginalValueNameWhen);
+            throw new ArgumentException(AppStrings.NoteScope_ValueNameMismatch);
         }
 
         target.Validate();
@@ -185,10 +185,10 @@ internal sealed class NotesStore : IDisposable
 
         var conflict = destination switch
         {
-            { CanUndoDelete: true } => AppStrings.NotesStoreUndoDeleteAvailableNoteAt,
+            { CanUndoDelete: true } => AppStrings.NoteDelete_UndoLimit,
             { HasContent: true } or { IsDirty: true } => target.MatchRule is null
-                ? AppStrings.NotesStoreNoteAlreadyExistsScope
-                : AppStrings.NotesStoreMatchingRuleAlreadyExistsValue,
+                ? AppStrings.NoteScope_DuplicateNote
+                : AppStrings.NoteScope_DuplicateRule,
             _ => null
         };
         return (destination, conflict);
@@ -198,13 +198,13 @@ internal sealed class NotesStore : IDisposable
     {
         if (note.Current != note)
         {
-            throw new InvalidOperationException(AppStrings.NotesStoreNoteScopeChangedCloseDialog);
+            throw new InvalidOperationException(AppStrings.NoteScope_ScopeChanged);
         }
 
         ValidateScope(note.Target, target);
         if (!note.HasContent)
         {
-            throw new InvalidOperationException(AppStrings.NotesStoreWriteNoteBeforeChangingWhere);
+            throw new InvalidOperationException(AppStrings.NoteScope_TextRequired);
         }
 
         var (destination, conflict) = this.CheckScopeDestination(note, target);
@@ -324,19 +324,19 @@ internal sealed class NotesStore : IDisposable
     {
         if (this.IsPaused)
         {
-            throw new InvalidOperationException(AppStrings.TheNoteStoreIsUnavailable);
+            throw new InvalidOperationException(AppStrings.NoteSave_StoreUnavailable);
         }
 
         note.Validate();
         if (string.IsNullOrWhiteSpace(note.Text))
         {
-            throw new ArgumentException(AppStrings.EnterANoteToSave);
+            throw new ArgumentException(AppStrings.NoteSave_EnterANoteToSave);
         }
 
         var saved = this.SavedNotes.FirstOrDefault(note.HasSameTarget);
         if (this.Find(note) is { IsDirty: true } || !string.Equals(saved?.Text, expectedText, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException(AppStrings.NotesStoreNoteChangedWhileDraftWas);
+            throw new InvalidOperationException(AppStrings.NoteSave_ConcurrentEdit);
         }
 
         if (saved?.Text != note.Text)

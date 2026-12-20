@@ -13,15 +13,16 @@ public sealed record RegistryFileDiagnostic(int Line, string Message)
 {
     public override string ToString()
     {
-        return string.Format(CoreStrings.FileDiagnostic, this.Line, this.Message);
+        return string.Format(CoreStrings.RegistryFile_LineDiagnostic, this.Line, this.Message);
     }
 }
 
 public sealed record RegistryFileValue(string Name, RegistryValue? Value, int Line)
 {
-    public string DisplayName => this.Name.Length == 0 ? CoreStrings.DefaultValueName : this.Name;
+    public string DisplayName => this.Name.Length == 0 ? CoreStrings.RegistryValue_DefaultName : this.Name;
 
-    public string Operation => this.Value is null ? CoreStrings.DeleteValue : CoreStrings.SetValue;
+    public string Operation =>
+        this.Value is null ? CoreStrings.RegistryFileOperation_DeleteValue : CoreStrings.RegistryFileOperation_SetValue;
 }
 
 public sealed record RegistryFileSection(string Path, bool IsDeletion, int Line, IReadOnlyList<RegistryFileValue> Values);
@@ -55,7 +56,7 @@ public sealed record RegistryFileDocument(
         var metadataAllowed = true;
         if (text.Contains('\0'))
         {
-            errors.Add(new(1, CoreStrings.TheSourceContainsANullCharacter));
+            errors.Add(new(1, CoreStrings.RegistryFile_NulInSource));
         }
 
         for (var index = 0; index < lines.Length; index++)
@@ -87,7 +88,7 @@ public sealed record RegistryFileDocument(
                 legacy = line.Equals("REGEDIT4", StringComparison.Ordinal);
                 if (!legacy && line != "Windows Registry Editor Version 5.00")
                 {
-                    errors.Add(new(lineNumber, CoreStrings.InvalidRegistryFileHeader));
+                    errors.Add(new(lineNumber, CoreStrings.RegistryFile_InvalidHeader));
                 }
 
                 header = true;
@@ -102,7 +103,7 @@ public sealed record RegistryFileDocument(
                     var closing = line.LastIndexOf(']');
                     if (closing < 0 || !IsCommentOrEmpty(line[(closing + 1)..]))
                     {
-                        throw new FormatException(CoreStrings.InvalidKeySection);
+                        throw new FormatException(CoreStrings.RegistryFile_InvalidKeySection);
                     }
 
                     var path = line[1..closing];
@@ -116,12 +117,12 @@ public sealed record RegistryFileDocument(
                     var canonicalHive = LocalHives.FirstOrDefault(name => name.Equals(hive, StringComparison.OrdinalIgnoreCase));
                     if (canonicalHive is null || path.Contains('\0') || path.EndsWith('\\'))
                     {
-                        throw new FormatException(CoreStrings.RegistryFileDocumentExpectedFullLocalRegistryKey);
+                        throw new FormatException(CoreStrings.RegistryFile_ExpectedLocalKey);
                     }
 
                     if (deleting && !path.Contains('\\'))
                     {
-                        throw new FormatException(CoreStrings.ARegistryHiveCannotBeDeleted);
+                        throw new FormatException(CoreStrings.RegistryFile_CannotDeleteHive);
                     }
 
                     path = canonicalHive + path[hive.Length..];
@@ -132,7 +133,7 @@ public sealed record RegistryFileDocument(
 
                 if (values is null || deleting)
                 {
-                    throw new FormatException(CoreStrings.RegistryFileDocumentValuesRequirePrecedingKeySection);
+                    throw new FormatException(CoreStrings.RegistryFile_MissingWritableKeySection);
                 }
 
                 var remaining = line;
@@ -149,7 +150,7 @@ public sealed record RegistryFileDocument(
 
                 if (!remaining.StartsWith('='))
                 {
-                    throw new FormatException(CoreStrings.ExpectedAfterTheValueName);
+                    throw new FormatException(CoreStrings.RegistryFile_ExpectedEquals);
                 }
 
                 remaining = remaining[1..].TrimStart();
@@ -162,7 +163,7 @@ public sealed record RegistryFileDocument(
                         continued.Append(remaining.AsSpan(0, remaining.Length - 1));
                         if (++index >= lines.Length)
                         {
-                            throw new FormatException(CoreStrings.UnfinishedHexadecimalContinuation);
+                            throw new FormatException(CoreStrings.RegistryFile_UnfinishedHexContinuation);
                         }
 
                         remaining = lines[index].Trim();
@@ -183,7 +184,7 @@ public sealed record RegistryFileDocument(
                     var data = ReadQuoted(ref remaining);
                     if (!IsCommentOrEmpty(remaining))
                     {
-                        throw new FormatException(CoreStrings.UnexpectedContentAfterTheString);
+                        throw new FormatException(CoreStrings.RegistryFile_UnexpectedAfterString);
                     }
 
                     value = new(name, RegistryValueType.String, Encoding.Unicode.GetBytes(data + '\0'));
@@ -194,7 +195,7 @@ public sealed record RegistryFileDocument(
                     if (numberText.Length is < 1 or > 8
                         || !uint.TryParse(numberText, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var number))
                     {
-                        throw new FormatException(CoreStrings.RegistryFileDocumentExpectedUpEightHexadecimalDWORD);
+                        throw new FormatException(CoreStrings.RegistryFile_ExpectedDword);
                     }
 
                     var bytes = new byte[4];
@@ -212,7 +213,7 @@ public sealed record RegistryFileDocument(
                             || !typeText.EndsWith(')')
                             || !uint.TryParse(typeText[4..^1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out type))
                         {
-                            throw new FormatException(CoreStrings.InvalidHexadecimalValueType);
+                            throw new FormatException(CoreStrings.RegistryFile_InvalidHexType);
                         }
                     }
 
@@ -230,7 +231,7 @@ public sealed record RegistryFileDocument(
                         if (part.Length is < 1 or > 2
                             || !byte.TryParse(part, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out bytes[i]))
                         {
-                            throw new FormatException(CoreStrings.RegistryFileDocumentExpectedCommaSeparatedHexadecimalBytes);
+                            throw new FormatException(CoreStrings.RegistryFile_ExpectedHexBytes);
                         }
                     }
 
@@ -244,7 +245,7 @@ public sealed record RegistryFileDocument(
                 }
                 else
                 {
-                    throw new FormatException(CoreStrings.InvalidRegistryFileValue);
+                    throw new FormatException(CoreStrings.RegistryFile_InvalidValue);
                 }
 
                 values.Add(new(name, value, lineNumber));
@@ -257,7 +258,7 @@ public sealed record RegistryFileDocument(
 
         if (!header)
         {
-            errors.Add(new(1, CoreStrings.TheRegistryFileIsEmpty));
+            errors.Add(new(1, CoreStrings.RegistryFile_Empty));
         }
 
         return new(sections, errors, legacy) { Metadata = metadata, KeyChanges = SummarizeKeys(sections) };
@@ -315,7 +316,7 @@ public sealed record RegistryFileDocument(
     {
         if (!remaining.StartsWith('"'))
         {
-            throw new FormatException(CoreStrings.ExpectedAQuotedValueNameOr);
+            throw new FormatException(CoreStrings.RegistryFile_ExpectedValueName);
         }
 
         var result = new StringBuilder();
@@ -332,7 +333,7 @@ public sealed record RegistryFileDocument(
             {
                 if (++i >= remaining.Length || remaining[i] is not ('\\' or '"'))
                 {
-                    throw new FormatException(CoreStrings.RegistryFileDocumentOnlyEscapedQuotesBackslashesAre);
+                    throw new FormatException(CoreStrings.RegistryFile_InvalidEscape);
                 }
 
                 character = remaining[i];
@@ -340,13 +341,13 @@ public sealed record RegistryFileDocument(
 
             if (character == '\0')
             {
-                throw new FormatException(CoreStrings.RegistryFileDocumentStringsNamesCannotContainNull);
+                throw new FormatException(CoreStrings.RegistryFile_NulInStringOrName);
             }
 
             result.Append(character);
         }
 
-        throw new FormatException(CoreStrings.UnterminatedQuotedString);
+        throw new FormatException(CoreStrings.RegistryFile_UnterminatedString);
     }
 
     private static bool IsCommentOrEmpty(string text)

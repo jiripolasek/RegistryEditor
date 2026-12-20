@@ -15,12 +15,12 @@ namespace JPSoftworks.Regedit.Services;
 
 internal sealed record InspectionVisit(RegistryLocation Location, string ValueName, DateTimeOffset LastInspectedUtc)
 {
-    public string DisplayName => this.ValueName.Length == 0 ? AppStrings.DefaultValueName : this.ValueName;
+    public string DisplayName => this.ValueName.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : this.ValueName;
 
     public string Address => this.Location.Address;
 
     public string Details =>
-        $"{(this.Location.View == RegistryView.Registry32 ? AppStrings.View32Bit : AppStrings.View64Bit)} · {this.LastInspectedUtc.LocalDateTime:g}";
+        $"{(this.Location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64)} · {this.LastInspectedUtc.LocalDateTime:g}";
 }
 
 internal sealed record InspectionHistory(bool IsRecording, InspectionVisit[] Visits);
@@ -98,7 +98,7 @@ internal sealed class InspectionHistoryStore(string path, ILogger<InspectionHist
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using var lease = ProfileFileLock.Acquire(path + ".lock", AppStrings.InspectionHistoryStoreAnotherWindowUpdatingInspectionHistory);
+        using var lease = ProfileFileLock.Acquire(path + ".lock", AppStrings.InspectionHistory_ConcurrentUpdate);
         var previous = this.Load();
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         var retained = previous.Visits.Where(visit => visit.LastInspectedUtc >= now - Retention).Take(VisitLimit).ToArray();
@@ -121,7 +121,7 @@ internal sealed class InspectionHistoryStore(string path, ILogger<InspectionHist
         var history = JsonSerializer.Deserialize(File.ReadAllText(path), InspectionHistoryJsonContext.Default.InspectionHistory);
         if (history?.Visits is null || history.Visits.Any(visit => visit?.ValueName is null))
         {
-            throw new JsonException(AppStrings.InspectionHistoryIsIncomplete);
+            throw new JsonException(AppStrings.InspectionHistory_Incomplete);
         }
 
         foreach (var visit in history.Visits)

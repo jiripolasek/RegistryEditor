@@ -42,7 +42,8 @@ public sealed partial record RegistryFilePreviewRow(
 
     public string AccessibleName => this.Line > 0
         ?
-        string.Format(AppStrings.FileRowAccessibleName, this.Operation, this.Name, this.Type, this.ChangeData, this.Line)
+        string.Format(
+            AppStrings.RegistryFilePreview_FileRowAccessibleName, this.Operation, this.Name, this.Type, this.ChangeData, this.Line)
         + (this.TargetKey is { } target ? $", {target.Address}" : string.Empty)
         : this.TargetKey is { } key
             ? $"{this.Operation}, {this.Name}, {key.Address}, {this.ChangeData}"

@@ -48,7 +48,7 @@ internal static class InlineRenameTests
         check(browser.RenameEntryError(value, unnamed.Name) is null, "The unnamed value does not reserve its display name");
         browser.Entries.Add(new RegistryEntry(null, value.Value! with { Name = unnamed.Name }));
         check(
-            browser.RenameEntryError(value, unnamed.Name.ToUpperInvariant()) == AppStrings.BrowserValueNameAlreadyExists,
+            browser.RenameEntryError(value, unnamed.Name.ToUpperInvariant()) == AppStrings.Browser_ValueNameAlreadyExists,
             "A stored value named like the default caption still blocks a duplicate");
         browser.Entries.Clear();
 

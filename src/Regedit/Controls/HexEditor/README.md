@@ -75,7 +75,7 @@ A host can also set selection brushes per control or in a WinUI style. Set `Inac
 
 ## Keyboard and automation
 
-Arrow keys move the caret. Shift extends the selection. Typing edits the byte at the moving end of a selection. Home and End move within a row, Ctrl+Home and Ctrl+End move across the document, and Ctrl+G accepts a hexadecimal offset. F6 switches between hexadecimal and printable ASCII input and preserves the selection. Type at the end to append. Delete removes the highlighted bytes. Ctrl+C copies the active column. Ctrl+V inserts before the current byte or replaces an explicitly selected range.
+Left and Right move the caret by one byte. Up and Down move it by one row. Shift extends the selection. Typing edits the byte at the moving end of a selection. Home and End move within a row, Ctrl+Home and Ctrl+End move across the document, and Ctrl+G accepts a hexadecimal offset. F6 switches between hexadecimal and printable ASCII input and preserves the selection. Type at the end to append. Delete removes the highlighted bytes. Ctrl+C copies the active column. Ctrl+V inserts before the current byte or replaces an explicitly selected range.
 
 **Paste overwrite** (Ctrl+Shift+V) writes from the first selected byte and preserves the document length. A shorter paste leaves the rest of the selection intact. A longer paste continues into the following bytes. If the bytes would run past the end, the entire paste is rejected. Both paste commands interpret the clipboard in the active pane. Hosts can invoke either command with `await Editor.PasteAsync()` or `await Editor.PasteAsync(overwrite: true)`.
 

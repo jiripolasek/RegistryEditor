@@ -36,28 +36,28 @@
             <AppBarButton
                 x:Name="ExportDifferencesButton"
                 Command="{x:Bind ViewModel.ExportCommand}"
-                Label="{loc:Localize Key=ExportSelected}">
+                Label="{loc:Localize Key=SnapshotExport_ExportSelected}">
                 <AppBarButton.Icon>
                     <local:CommandIcon Symbol="Save" />
                 </AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton Command="{x:Bind ViewModel.CopyPowerShellCommand}" Label="{loc:Localize Key=CopyPowerShell}">
+            <AppBarButton Command="{x:Bind ViewModel.CopyPowerShellCommand}" Label="{loc:Localize Key=ScriptCommand_CopyPowerShell}">
                 <AppBarButton.Icon>
                     <local:CommandIcon Symbol="Copy" />
                 </AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton Command="{x:Bind ViewModel.CopyRegExeCommand}" Label="{loc:Localize Key=CopyRegExeCommand}">
+            <AppBarButton Command="{x:Bind ViewModel.CopyRegExeCommand}" Label="{loc:Localize Key=ScriptCommand_CopyRegExeCommand}">
                 <AppBarButton.Icon>
                     <local:CommandIcon Symbol="Copy" />
                 </AppBarButton.Icon>
             </AppBarButton>
             <AppBarSeparator />
-            <AppBarButton Click="SelectAll_Click" Label="{loc:Localize Key=SelectAll}">
+            <AppBarButton Click="SelectAll_Click" Label="{loc:Localize Key=Selection_SelectAll}">
                 <AppBarButton.Icon>
                     <local:CommandIcon Symbol="SelectAll" />
                 </AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton Click="ClearSelection_Click" Label="{loc:Localize Key=ClearSelection}">
+            <AppBarButton Click="ClearSelection_Click" Label="{loc:Localize Key=SnapshotComparison_ClearSelection}">
                 <AppBarButton.Icon>
                     <local:CommandIcon Symbol="ClearSelection" />
                 </AppBarButton.Icon>
@@ -66,7 +66,7 @@
         <ListView
             x:Name="DifferencesList"
             Grid.Row="2"
-            AutomationProperties.Name="{loc:Localize Key=SnapshotDifferences}"
+            AutomationProperties.Name="{loc:Localize Key=SnapshotComparison_Differences}"
             ItemsSource="{x:Bind ViewModel.Comparison.Differences}"
             SelectionChanged="Selection_Changed"
             SelectionMode="Multiple">
@@ -120,14 +120,14 @@
             Grid.Row="2"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Text="{loc:Localize Key=SnapshotComparisonNoDifferencesKeysTypesRaw}"
+            Text="{loc:Localize Key=SnapshotComparison_NoDifferences}"
             TextWrapping="Wrap"
             Visibility="{x:Bind ViewModel.NoDifferences}" />
         <StackPanel Grid.Row="3" Spacing="12">
             <TextBox
                 x:Name="SelectedTarget"
                 MaxHeight="100"
-                Header="{loc:Localize Key=SelectedTarget}"
+                Header="{loc:Localize Key=SnapshotComparison_SelectedTarget}"
                 Style="{StaticResource ToolReadoutStyle}"
                 Text="{x:Bind ViewModel.Target, Mode=OneWay}"
                 Visibility="{x:Bind ViewModel.HasTarget, Mode=OneWay}" />
@@ -140,10 +140,10 @@
                     x:Name="BeforeData"
                     MaxHeight="170"
                     AcceptsReturn="True"
-                    AutomationProperties.Name="{loc:Localize Key=BeforeSnapshotValue}"
+                    AutomationProperties.Name="{loc:Localize Key=SnapshotComparison_BeforeSnapshotValue}"
                     FontFamily="Consolas"
                     FontSize="12"
-                    Header="{loc:Localize Key=Before}"
+                    Header="{loc:Localize Key=SnapshotComparison_Before}"
                     IsReadOnly="True"
                     Text="{x:Bind ViewModel.BeforeDetail, Mode=OneWay}"
                     TextWrapping="Wrap" />
@@ -152,10 +152,10 @@
                     Grid.Column="1"
                     MaxHeight="170"
                     AcceptsReturn="True"
-                    AutomationProperties.Name="{loc:Localize Key=AfterSnapshotValue}"
+                    AutomationProperties.Name="{loc:Localize Key=SnapshotComparison_AfterSnapshotValue}"
                     FontFamily="Consolas"
                     FontSize="12"
-                    Header="{loc:Localize Key=After}"
+                    Header="{loc:Localize Key=SnapshotComparison_After}"
                     IsReadOnly="True"
                     Text="{x:Bind ViewModel.AfterDetail, Mode=OneWay}"
                     TextWrapping="Wrap" />

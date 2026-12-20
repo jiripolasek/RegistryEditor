@@ -55,11 +55,11 @@ internal sealed partial class ApplicationRegistryViewModel(
         var browser = window.ContextBrowser;
         var location = browser?.Location ?? new RegistryLocation();
         await this.GuardAsync(
-            AppStrings.CouldntOpenTheRegistryFile, AppStrings.ImportCanceled, async () =>
+            AppStrings.RegistryFile_OpenFailed, AppStrings.RegistryFileImport_ImportCanceled, async () =>
             {
                 if (location.Machine is not null)
                 {
-                    throw new InvalidOperationException(AppStrings.ApplicationRegistryRegistryFilesAreImportedComputer);
+                    throw new InvalidOperationException(AppStrings.RegistryFile_LocalImportOnly);
                 }
 
                 file ??= await dialogs.PickOpenAsync(".reg");
@@ -70,7 +70,7 @@ internal sealed partial class ApplicationRegistryViewModel(
 
                 if (!string.Equals(Path.GetExtension(file), ".reg", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidOperationException(AppStrings.ApplicationRegistryChooseRegFilePreviewRegistry);
+                    throw new InvalidOperationException(AppStrings.RegistryFile_OpenPreviewHint);
                 }
 
                 if (this.OpenFilePreviewAsync is { } open)
@@ -112,7 +112,7 @@ internal sealed partial class ApplicationRegistryViewModel(
         try
         {
             await Task.Run(() => journal.Journal.RecordActivity(
-                "Import registry file", location, string.Format(AppStrings.ApplicationRegistryWindowsImportsMayAffectAnyFormat, source),
+                "Import registry file", location, string.Format(AppStrings.RegistryFile_ImportWarning, source),
                 () => RegistryService.RunRegAsync("import", snapshot, view == RegistryView.Registry32 ? "/reg:32" : "/reg:64").GetAwaiter()
                     .GetResult()));
         }
@@ -169,7 +169,7 @@ internal sealed partial class ApplicationRegistryViewModel(
     {
         var view = window.ContextLocation?.View ?? RegistryView.Registry64;
         await this.GuardAsync(
-            AppStrings.CouldntConnectToTheRemoteRegistry, AppStrings.ConnectionCanceled, async () =>
+            AppStrings.RemoteRegistry_ConnectFailed, AppStrings.RemoteRegistry_ConnectionCanceled, async () =>
             {
                 RegistryLocation? target = null;
                 IDisposable? connection = null;
@@ -210,7 +210,7 @@ internal sealed partial class ApplicationRegistryViewModel(
 
         var location = window.ContextLocation ?? new RegistryLocation();
         return this.GuardAsync(
-            AppStrings.CouldntOpenAStandardAccessWindow, AppStrings.WindowLaunchCanceled, () =>
+            AppStrings.WindowAccess_OpenStandardFailed, AppStrings.Window_LaunchCanceled, () =>
             {
                 this._startStandardAccess(Environment.ProcessPath!, location);
                 return Task.CompletedTask;
@@ -231,7 +231,7 @@ internal sealed partial class ApplicationRegistryViewModel(
         }
 
         return this.GuardAsync(
-            AppStrings.ApplicationRegistryCouldntOpenAnAdministratorWindow, AppStrings.ElevationCanceled, () =>
+            AppStrings.WindowAccess_AdminWindowFailed, AppStrings.WindowAccess_ElevationCanceled, () =>
             {
                 this._startProcess(RegistryLaunch.CreateElevationStartInfo(Environment.ProcessPath!, location));
                 return Task.CompletedTask;
@@ -246,11 +246,11 @@ internal sealed partial class ApplicationRegistryViewModel(
         }
         catch (OperationCanceledException)
         {
-            this.Notice?.Invoke(canceledTitle, AppStrings.TheOperationWasCanceled, NoticeKind.Information);
+            this.Notice?.Invoke(canceledTitle, AppStrings.Operation_Canceled, NoticeKind.Information);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            this.Notice?.Invoke(canceledTitle, AppStrings.TheOperationWasCanceled, NoticeKind.Information);
+            this.Notice?.Invoke(canceledTitle, AppStrings.Operation_Canceled, NoticeKind.Information);
         }
         catch (Exception ex)
         {

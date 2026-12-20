@@ -77,7 +77,7 @@ public sealed partial class BrowserPage : Page
         this.EntryList.NoteRequested += this.OpenNoteMarker;
         this.EntryList.RenameRejected += error =>
         {
-            this.ShowError(error, AppStrings.CouldntRenameTheItem);
+            this.ShowError(error, AppStrings.Browser_RenameFailed);
             this._keepRenameRejectionNotice = true;
         };
         this.TreePane.OpenInBackground += this._window.ViewModel.OpenInBackground;
@@ -121,19 +121,21 @@ public sealed partial class BrowserPage : Page
         };
         viewModel.Branches.Failed += ex => this._window.Logger.LogFailure(LogLevel.Warning, "Registry branch operation", ex);
         viewModel.Snapshots.SaveFileRequested += () => this._dialogs.PickSaveAsync(
-            string.Format(AppStrings.RegistrySnapshotFormat, DateTime.Now.ToString("yyyy-MM-dd HHmmss")), ".regsnap",
-            AppStrings.RegistryBranchSnapshot);
+            string.Format(AppStrings.SnapshotCapture_Name, DateTime.Now.ToString("yyyy-MM-dd HHmmss")), ".regsnap",
+            AppStrings.SnapshotCapture_FileType);
         viewModel.Snapshots.OpenFileRequested += () => this._dialogs.PickOpenAsync(".regsnap");
         viewModel.Snapshots.RemoteConfirmationRequested += root => this.ConfirmAsync(
-            AppStrings.CompareRemoteSnapshotQuestion, string.Format(AppStrings.CompareRemoteSnapshotPrompt, root.Machine, root.Path),
-            AppStrings.ConnectAndCompare);
+            AppStrings.SnapshotComparison_CompareRemoteSnapshotQuestion,
+            string.Format(AppStrings.SnapshotComparison_CompareRemoteSnapshotPrompt, root.Machine, root.Path),
+            AppStrings.SnapshotComparison_ConnectAndCompare);
         viewModel.Snapshots.ComparisonRequested += comparison => this.GuardAsync(
-            AppStrings.CouldntOpenTheComparison, AppStrings.OpeningTheComparisonWasCanceled, async () =>
+            AppStrings.SnapshotComparison_OpenFailed, AppStrings.SnapshotComparison_OpenCanceled, async () =>
             {
                 var content = new SnapshotComparisonView(
                     new SnapshotComparisonViewModel(
                         comparison,
-                        () => this._dialogs.PickSaveAsync(AppStrings.RegistryDifferences, ".reg", AppStrings.RegistryDifferences),
+                        () => this._dialogs.PickSaveAsync(
+                            AppStrings.SnapshotComparison_RegistryDifferences, ".reg", AppStrings.SnapshotComparison_RegistryDifferences),
                         ClipboardText.Set));
                 await content.ShowAsync(this._window.Root, this._window.Dialogs);
             });
@@ -163,16 +165,16 @@ public sealed partial class BrowserPage : Page
         viewModel.IsAdministrator = window.IsAdministrator;
         viewModel.ElevationRequested += window.RegistryMenu.ElevateLocationAsync;
         viewModel.EditPromptRequested += this.ShowEditPromptAsync;
-        viewModel.ConfirmHistoryChange = (title, message) => this.ConfirmAsync(title, message, AppStrings.CheckAndApply);
+        viewModel.ConfirmHistoryChange = (title, message) => this.ConfirmAsync(title, message, AppStrings.AgentProposal_CheckAndApply);
         viewModel.HistoryJournalRequested += id => this.GuardAsync(
-            AppStrings.CouldntOpenTheJournal, AppStrings.OpeningTheJournalWasCanceled, () => this._window.ShowHistoryJournalAsync(id));
+            AppStrings.Journal_OpenFailed, AppStrings.Journal_OpenCanceled, () => this._window.ShowHistoryJournalAsync(id));
         viewModel.HistoryNotice += (title, message, needsReview) =>
         {
             this.ShowMessage(
                 title, message, needsReview ? NoticeKind.Warning : NoticeKind.Success, (NotificationAction[])
                 [
                     new NotificationAction(
-                        needsReview ? AppStrings.ShowInJournal : AppStrings.GoToChange, _ =>
+                        needsReview ? AppStrings.JournalCommand_ShowInJournal : AppStrings.JournalCommand_GoToChange, _ =>
                         {
                             (needsReview ? viewModel.ShowHistoryJournalCommand : viewModel.GoToHistoryChangeCommand).Execute(null);
                             return Task.CompletedTask;
@@ -187,7 +189,7 @@ public sealed partial class BrowserPage : Page
         this.TreePane.LoadFailed += ex =>
         {
             this._window.Logger.LogFailure(LogLevel.Warning, "Load registry tree", ex);
-            this.ShowError(ex.Message, AppStrings.CouldntLoadTheRegistryTree);
+            this.ShowError(ex.Message, AppStrings.RegistryTree_LoadFailed);
         };
         this.EntryList.FilterTyped += character =>
         {
@@ -228,7 +230,7 @@ public sealed partial class BrowserPage : Page
 
             if (args.PropertyName == nameof(this.ViewModel.VisibleEntryCount))
             {
-                this.FilterCount.Text = string.Format(AppStrings.ShownCount, this.ViewModel.VisibleEntryCount);
+                this.FilterCount.Text = string.Format(AppStrings.RegistryFilter_ShownCount, this.ViewModel.VisibleEntryCount);
             }
 
             if (args.PropertyName is nameof(BrowserViewModel.Filter) or nameof(BrowserViewModel.Location))
@@ -275,12 +277,14 @@ public sealed partial class BrowserPage : Page
             });
         this.AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, viewModel.RefreshCommand);
         this.LayoutRoot.KeyDown += this.Browser_KeyDown;
-        this.AccessStatus.Content = this._window.IsAdministrator ? AppStrings.Administrator : AppStrings.StandardAccess;
+        this.AccessStatus.Content
+            = this._window.IsAdministrator ? AppStrings.WindowAccess_Administrator : AppStrings.WindowAccess_StandardAccess;
         this.AccessModePrompt.Text = this._window.IsAdministrator
-            ? AppStrings.BrowserOpenLocationNewStandardAccess
-            : AppStrings.BrowserOpenLocationNewAdministratorWindow;
-        this.AccessModeLaunchButton.Content
-            = this._window.IsAdministrator ? AppStrings.OpenWithStandardAccess : AppStrings.OpenAsAdministrator;
+            ? AppStrings.WindowAccess_OpenStandardTooltip
+            : AppStrings.WindowAccess_OpenAsAdministratorTooltip;
+        this.AccessModeLaunchButton.Content = this._window.IsAdministrator
+            ? AppStrings.WindowAccess_OpenWithStandardAccess
+            : AppStrings.WindowAccess_OpenAsAdministrator;
         this.AccessModeLaunchButton.Command = this._window.IsAdministrator
             ? this._window.RegistryMenu.OpenStandardAccessCommand
             : this._window.RegistryMenu.ElevateCommand;
@@ -301,7 +305,7 @@ public sealed partial class BrowserPage : Page
 
     public string RegistryViewLabel(bool is32Bit)
     {
-        return is32Bit ? AppStrings.Browser32BitRegistry : AppStrings.Browser64BitRegistry;
+        return is32Bit ? AppStrings.RegistryView_Label32Bit : AppStrings.RegistryView_Label64Bit;
     }
 
     private void AccessModeLaunch_Click(object sender, RoutedEventArgs args)
@@ -382,7 +386,7 @@ public sealed partial class BrowserPage : Page
             this._initialSelection = null;
             this.ViewModel.SetSelection(selection.Intersect(this.ViewModel.Entries));
             this.FilterArea.Visibility = this.ViewModel.Filter.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            this.FilterCount.Text = string.Format(AppStrings.ShownCount, this.ViewModel.VisibleEntryCount);
+            this.FilterCount.Text = string.Format(AppStrings.RegistryFilter_ShownCount, this.ViewModel.VisibleEntryCount);
         }
 
         var navigation = this.ViewModel.NavigationVersion;
@@ -402,7 +406,7 @@ public sealed partial class BrowserPage : Page
 
         if (this.Preferences.LoadError is { } error)
         {
-            this.ShowError(error, AppStrings.CouldntLoadSettings);
+            this.ShowError(error, AppStrings.Preferences_LoadFailed);
         }
     }
 
@@ -439,8 +443,8 @@ public sealed partial class BrowserPage : Page
 
         this.PopulateCopyPathMenu(this.TreeCopyPathAsMenu.Items, location);
         this.TreeFavoriteMenu.Text = this._window.Favorites.Contains(location)
-            ? AppStrings.RemoveFromFavorites
-            : AppStrings.AddToFavoritesEllipsis;
+            ? AppStrings.Favorites_RemoveFromFavorites
+            : AppStrings.Favorites_AddToFavoritesEllipsis;
         await this.ViewModel.NavigateAsync(location);
     }
 
@@ -477,15 +481,15 @@ public sealed partial class BrowserPage : Page
 
         this.AddressBar.SetLocation(location.Address, breadcrumbs);
         this.QuickSearch.PlaceholderText = location.IsComputer
-            ? AppStrings.SearchAllHives
-            : string.Format(AppStrings.SearchAndSubkeysFormat, location.Name);
+            ? AppStrings.SearchCommand_SearchAllHives
+            : string.Format(AppStrings.SearchScope_SearchAndSubkeysFormat, location.Name);
         ToolTipService.SetToolTip(this.QuickSearch, $"{location.Address} · {this.ViewModel.Connection}");
     }
 
     private async void Address_NavigationRequested(object? sender, OmniboxNavigationRequestedEventArgs args)
     {
         await this.GuardAsync(
-            AppStrings.CouldntOpenTheRegistryKey, AppStrings.NavigationCanceled, async () =>
+            AppStrings.Browser_OpenKeyFailed, AppStrings.Navigation_Canceled, async () =>
             {
                 var target = RegistryLocation.Parse(args.Address, this.ViewModel.Location.View);
                 var navigation = this.ViewModel.NavigateAsync(target);
@@ -587,7 +591,8 @@ public sealed partial class BrowserPage : Page
         this.EntryOpenMenu.Visibility = this.EntryNewTabMenu.Visibility = this.EntryCopyPathAsMenu.Visibility
             = this.EntryWebSearchMenu.Visibility = Visible(single && !entry.HasEmbeddedNul);
         this.EntryCopyPathMenu.Visibility = this.EntryOpenSeparator.Visibility = Visible(single);
-        this.EntryCopyPathMenu.Text = entry.HasEmbeddedNul ? AppStrings.CopyDisplayedPath : AppStrings.CopyKeyPath;
+        this.EntryCopyPathMenu.Text
+            = entry.HasEmbeddedNul ? AppStrings.RegistryCommand_CopyDisplayedPath : AppStrings.RegistryCommand_CopyKeyPath;
         this.EntryWebSearchMenu.IsEnabled = single && !this.EntryLocation(entry).IsComputer;
         if (single)
         {
@@ -601,8 +606,8 @@ public sealed partial class BrowserPage : Page
         var noteTarget = valueActions && this.ValueNoteTarget(entry) is { } target ? target : null;
         this.EntryValueNoteMenu.Visibility = Visible(noteTarget is not null);
         this.EntryValueNoteMenu.Text = noteTarget is not null && this._window.ViewModel.NoteStore.Find(noteTarget)?.HasContent == true
-            ? AppStrings.EditNote
-            : AppStrings.AddNoteEllipsis;
+            ? AppStrings.NoteCommand_EditNote
+            : AppStrings.RegistryCommand_AddNoteEllipsis;
         this.EntryRevealMenu.Visibility = Visible(valueActions && this.ViewModel.RevealFileCommand.CanExecute(null));
         this.EntryDuplicateMenu.Visibility = Visible(valueActions && entry.Value is not null);
         this.EntryOpenTargetMenu.Visibility = Visible(valueActions && entry.IsLink);
@@ -611,14 +616,17 @@ public sealed partial class BrowserPage : Page
         this.EntryFindAnomaliesMenu.Visibility = Visible(keyActions || single && entry.HasEmbeddedNul);
         this.EntryFindAnomaliesMenu.CommandParameter = entry.HasEmbeddedNul ? this.ViewModel.Location : entry.Key;
         this.EntryFavoriteMenu.Text = entry.Key is { } key && this._window.Favorites.Contains(key)
-            ? AppStrings.RemoveFromFavorites
-            : AppStrings.AddToFavoritesEllipsis;
-        this.EntryOpenMenu.Text = entry.IsParent ? AppStrings.OpenParentKey : entry.IsKey ? AppStrings.Open : AppStrings.ModifyEllipsis;
+            ? AppStrings.Favorites_RemoveFromFavorites
+            : AppStrings.Favorites_AddToFavoritesEllipsis;
+        this.EntryOpenMenu.Text = entry.IsParent ? AppStrings.Navigation_OpenParentKey :
+            entry.IsKey ? AppStrings.RegistryCommand_Open : AppStrings.RegistryCommand_ModifyEllipsis;
         this.EntryOpenMenu.Icon = new FontIcon
         {
             Glyph = SymbolGlyphs.Get(entry.IsParent ? Symbol.Up : entry.IsKey ? Symbol.OpenFile : Symbol.Edit)
         };
-        this.EntryNewTabMenu.Text = entry.IsKey || entry.IsParent ? AppStrings.OpenInNewTab : AppStrings.OpenKeyInNewTab;
+        this.EntryNewTabMenu.Text = entry.IsKey || entry.IsParent
+            ? AppStrings.Navigation_OpenInNewTab
+            : AppStrings.RegistryCommand_OpenKeyInNewTab;
         this.EntryNewTabMenu.IsEnabled = this.EntryCopyPathMenu.IsEnabled = single;
     }
 
@@ -634,12 +642,12 @@ public sealed partial class BrowserPage : Page
         var target = source?.GetAlternateHiveLocation();
         item.CommandParameter = source;
         item.Visibility = target is null ? Visibility.Collapsed : Visibility.Visible;
-        item.Text = target?.Hive == RegistryHive.CurrentUser ? AppStrings.GoToHKCU : AppStrings.GoToHKLM;
+        item.Text = target?.Hive == RegistryHive.CurrentUser ? AppStrings.Navigation_GoToHKCU : AppStrings.Navigation_GoToHKLM;
     }
 
     private void ShowError(string message, string? title = null)
     {
-        this.ShowMessage(title ?? AppStrings.CouldntCompleteTheOperation, message, NoticeKind.Error);
+        this.ShowMessage(title ?? AppStrings.Browser_OperationFailed, message, NoticeKind.Error);
     }
 
     private void ShowNotice(string title, string message, NoticeKind kind)
@@ -671,7 +679,7 @@ public sealed partial class BrowserPage : Page
         }
         catch (OperationCanceledException)
         {
-            this.ShowMessage(canceledTitle, AppStrings.TheOperationWasCanceled);
+            this.ShowMessage(canceledTitle, AppStrings.Operation_Canceled);
         }
         catch (Exception ex)
         {
@@ -719,7 +727,7 @@ public sealed partial class BrowserPage : Page
     {
         SavedSearch? search = null;
         var form = new RegistryFindOptions(options);
-        var layout = new DialogLayout(AppStrings.FindInRegistry, form, AppStrings.Find)
+        var layout = new DialogLayout(AppStrings.SearchCommand_FindInRegistry, form, AppStrings.SearchCommand_Find)
         {
             OnOpened = form.FocusInput,
             Accept = () =>
@@ -749,9 +757,9 @@ public sealed partial class BrowserPage : Page
     {
         var scope = new ComboBox
         {
-            Header = AppStrings.ScanIn,
+            Header = AppStrings.RegistryUsage_ScanIn,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            ItemsSource = new[] { AppStrings.CurrentKeyAndSubkeys, FindOptionsViewModel.FormatAllHivesLabel(location) },
+            ItemsSource = new[] { AppStrings.SearchScope_CurrentKeyAndSubkeys, FindOptionsViewModel.FormatAllHivesLabel(location) },
             SelectedIndex = location.IsComputer ? 1 : 0,
             IsEnabled = !location.IsComputer
         };
@@ -777,7 +785,7 @@ public sealed partial class BrowserPage : Page
                     : ToolPresentation.AnomalyScanDescription + " " + ToolPresentation.RemoteKeyNameScanCoverage,
                 TextWrapping = TextWrapping.Wrap
             });
-        var layout = new DialogLayout(AppStrings.FindAnomalies, body, AppStrings.Scan)
+        var layout = new DialogLayout(AppStrings.SearchCommand_FindAnomalies, body, AppStrings.RegistryUsage_Scan)
         {
             OnOpened = scope.IsEnabled ? () => scope.Focus(FocusState.Keyboard) : null
         };
@@ -897,9 +905,9 @@ public sealed partial class BrowserPage : Page
         items.Clear();
         foreach (var (label, format) in new[]
                  {
-                     (AppStrings.PowerShellDrivePath, RegistryPathFormat.PowerShellDrive),
-                     (AppStrings.PowerShellProviderPath, RegistryPathFormat.PowerShellProvider),
-                     (AppStrings.RegistryFileHeader, RegistryPathFormat.RegFileHeader)
+                     (AppStrings.RegistryPathFormat_PowerShellDrivePath, RegistryPathFormat.PowerShellDrive),
+                     (AppStrings.RegistryPathFormat_PowerShellProviderPath, RegistryPathFormat.PowerShellProvider),
+                     (AppStrings.RegistryPathFormat_RegistryFileHeader, RegistryPathFormat.RegFileHeader)
                  })
         {
             var path = location.FormatPath(format);
@@ -923,7 +931,7 @@ public sealed partial class BrowserPage : Page
         }
         catch (Exception ex)
         {
-            this.ShowError(ex.Message, AppStrings.CouldntCopyToTheClipboard);
+            this.ShowError(ex.Message, AppStrings.Clipboard_CopyFailed);
         }
     }
 
@@ -969,7 +977,7 @@ public sealed partial class BrowserPage : Page
     private async void EntryFavorite_Click(object sender, RoutedEventArgs args)
     {
         await this.GuardAsync(
-            AppStrings.CouldntUpdateFavorites, AppStrings.FavoriteUpdateCanceled,
+            AppStrings.Favorites_UpdateFailed, AppStrings.Favorites_FavoriteUpdateCanceled,
             () => this.ViewModel.SelectedEntry?.Key is { } location
                 ? this.ViewModel.ToggleFavoriteCommand.ExecuteAsync(location)
                 : Task.CompletedTask);
@@ -978,7 +986,7 @@ public sealed partial class BrowserPage : Page
     private async void TreeFavorite_Click(object sender, RoutedEventArgs args)
     {
         await this.GuardAsync(
-            AppStrings.CouldntUpdateFavorites, AppStrings.FavoriteUpdateCanceled,
+            AppStrings.Favorites_UpdateFailed, AppStrings.Favorites_FavoriteUpdateCanceled,
             () => this._treeContextLocation is { } location
                 ? this.ViewModel.ToggleFavoriteCommand.ExecuteAsync(location)
                 : Task.CompletedTask);

@@ -19,19 +19,23 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
 
     internal JournalArchiveChoice[] ArchiveChoices { get; } =
     [
-        new(JournalArchiveView.Active, AppStrings.Active), new(JournalArchiveView.All, AppStrings.All),
-        new(JournalArchiveView.Archived, AppStrings.Archived)
+        new(JournalArchiveView.Active, AppStrings.JournalFilter_Active), new(JournalArchiveView.All, AppStrings.JournalFilter_All),
+        new(JournalArchiveView.Archived, AppStrings.JournalFilter_Archived)
     ];
 
     internal JournalOperationChoice[] OperationChoices { get; } =
     [
-        new(null, AppStrings.AllOperations), new(JournalOperation.CreateKey, AppStrings.CreateKey),
-        new(JournalOperation.RenameKey, AppStrings.RenameKey),
-        new(JournalOperation.DeleteKey, AppStrings.DeleteKey), new(JournalOperation.CopyKey, AppStrings.CopyKey),
-        new(JournalOperation.CreateValue, AppStrings.CreateValue), new(JournalOperation.EditValue, AppStrings.EditValue),
-        new(JournalOperation.RenameValue, AppStrings.RenameValue), new(JournalOperation.DeleteValue, AppStrings.DeleteValue),
-        new(JournalOperation.Revert, AppStrings.Revert), new(JournalOperation.Activity, AppStrings.WindowsActivity),
-        new(JournalOperation.Unknown, AppStrings.Unknown)
+        new(null, AppStrings.JournalFilter_AllOperations), new(JournalOperation.CreateKey, AppStrings.JournalFilter_CreateKey),
+        new(JournalOperation.RenameKey, AppStrings.JournalFilter_RenameKey),
+        new(JournalOperation.DeleteKey, AppStrings.JournalFilter_DeleteKey),
+        new(JournalOperation.CopyKey, AppStrings.JournalFilter_CopyKey),
+        new(JournalOperation.CreateValue, AppStrings.JournalFilter_CreateValue),
+        new(JournalOperation.EditValue, AppStrings.JournalFilter_EditValue),
+        new(JournalOperation.RenameValue, AppStrings.JournalFilter_RenameValue),
+        new(JournalOperation.DeleteValue, AppStrings.JournalFilter_DeleteValue),
+        new(JournalOperation.Revert, AppStrings.JournalFilter_Revert),
+        new(JournalOperation.Activity, AppStrings.JournalFilter_WindowsActivity),
+        new(JournalOperation.Unknown, AppStrings.JournalFilter_Unknown)
     ];
 
     [ObservableProperty]
@@ -57,8 +61,8 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
     internal partial JournalLink[] Links { get; private set; } = [];
 
     internal string ArchiveAction => this.SelectedEntry is { } entry && this._history.ArchivedIds.Contains(entry.Id)
-        ? AppStrings.UnarchiveEdit
-        : AppStrings.ArchiveEdit;
+        ? AppStrings.JournalCommand_UnarchiveEdit
+        : AppStrings.JournalCommand_ArchiveEdit;
 
     internal string FilterSummary => (this.ArchiveFilter ?? this.ArchiveChoices[0]).Label
                                      + " · "
@@ -66,7 +70,8 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
 
     internal bool IsRevealing { get; private set; }
 
-    internal string BranchScopeLabel => string.Format(AppStrings.BranchFormat, ToolPresentation.Address(this._currentLocation()));
+    internal string BranchScopeLabel => string.Format(
+        AppStrings.JournalFilter_BranchFormat, ToolPresentation.Address(this._currentLocation()));
 
     internal IEnumerable<JournalEntry> VisibleEntries => this._history.Entries.Reverse().Where(this.Includes);
 
@@ -92,8 +97,10 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
     /// <summary>Describes which history is shown: its owner, scope and any non-default filters.</summary>
     internal string Context(bool administratorOnly)
     {
-        var text = (administratorOnly ? AppStrings.AdministratorOnlyHistory : AppStrings.UserProfileHistory)
-                   + (this.ScopeIndex == 1 ? " · " + ToolPresentation.Address(this._currentLocation()) : AppStrings.AllLocations);
+        var text = (administratorOnly ? AppStrings.Journal_AdministratorOnlyHistory : AppStrings.Journal_StandardAccessHistory)
+                   + (this.ScopeIndex == 1
+                       ? " · " + ToolPresentation.Address(this._currentLocation())
+                       : AppStrings.JournalFilter_AllLocationsSuffix);
         if (this.ArchiveFilter?.View != JournalArchiveView.Active || this.OperationFilter?.Operation is not null)
         {
             text += " · " + this.FilterSummary;
@@ -105,7 +112,7 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
     internal string Status(JournalEntry entry)
     {
         return ToolPresentation.JournalStatus(entry, this._history.RevertedIds.Contains(entry.Id))
-               + (this._history.ArchivedIds.Contains(entry.Id) ? AppStrings.ArchivedSuffix : string.Empty);
+               + (this._history.ArchivedIds.Contains(entry.Id) ? AppStrings.JournalStatus_ArchivedSuffix : string.Empty);
     }
 
     private bool Includes(JournalEntry entry)
@@ -145,7 +152,8 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
                || ToolPresentation.JournalTarget(entry).Contains(this.Query, StringComparison.OrdinalIgnoreCase)
                || this.Status(entry).Contains(this.Query, StringComparison.OrdinalIgnoreCase)
                || entry.Before.SelectMany(state => state.Scope.ValueNames ?? []).Any(name =>
-                   (name.Length == 0 ? AppStrings.DefaultValueName : name).Contains(this.Query, StringComparison.OrdinalIgnoreCase));
+                   (name.Length == 0 ? AppStrings.RegistryValue_DefaultValueName : name).Contains(
+                       this.Query, StringComparison.OrdinalIgnoreCase));
     }
 
     partial void OnSelectedEntryChanged(JournalEntry? value)
@@ -190,17 +198,20 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
         {
             if (entry.Reverts is { } id && this._history.FindEntry(id) is { } original)
             {
-                Add(AppStrings.OriginalEdit, original);
+                Add(AppStrings.JournalRevert_OriginalEdit, original);
             }
 
             foreach (var reverted in this._history.Entries.Where(candidate => candidate.Reverts == entry.Id))
             {
-                Add(reverted.After is not null && reverted.Error is null ? AppStrings.RevertEdit : AppStrings.RevertAttempt, reverted);
+                Add(
+                    reverted.After is not null && reverted.Error is null
+                        ? AppStrings.JournalRevert_SuccessfulReversal
+                        : AppStrings.JournalRevert_RevertAttempt, reverted);
             }
 
             if (this._history.BlockingEdit(entry) is { } blocker)
             {
-                Add(AppStrings.BlockingLaterEdit, blocker.Entry);
+                Add(AppStrings.JournalRevert_BlockingLaterEdit, blocker.Entry);
             }
         }
 
@@ -210,7 +221,7 @@ internal sealed partial class JournalSurfaceViewModel : ObservableObject
         {
             links.Add(
                 new JournalLink(
-                    label + (this._history.ArchivedIds.Contains(target.Id) ? AppStrings.ArchivedSuffix : string.Empty),
+                    label + (this._history.ArchivedIds.Contains(target.Id) ? AppStrings.JournalStatus_ArchivedSuffix : string.Empty),
                     $"{target.DisplayOperation} · {target.Time.ToLocalTime():G} · {target.Path}", target, this.NavigateCommand));
         }
     }

@@ -98,9 +98,8 @@ internal sealed partial class JournalViewModel : IDisposable
             await this.RefreshAsync();
             this._broadcaster?.PublishJournalChange(this);
             this.Notice?.Invoke(
-                archived ? AppStrings.EditArchived : AppStrings.EditUnarchived,
-                archived ? AppStrings.JournalEntryRemainsHistoryChooseAll : AppStrings.JournalEntryVisibleActiveHistoryAgain,
-                NoticeKind.Success);
+                archived ? AppStrings.JournalStatus_EditArchived : AppStrings.JournalStatus_EditUnarchived,
+                archived ? AppStrings.JournalStatus_ArchivedEntryHint : AppStrings.JournalStatus_EntryRestored, NoticeKind.Success);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -108,7 +107,7 @@ internal sealed partial class JournalViewModel : IDisposable
         catch (Exception ex)
         {
             this._logger.LogFailure(LogLevel.Warning, "Change journal archive state", ex);
-            this.Notice?.Invoke(AppStrings.CouldntUpdateTheArchive, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.Journal_ArchiveUpdateFailed, ex.Message, NoticeKind.Error);
         }
     }
 
@@ -139,8 +138,7 @@ internal sealed partial class JournalViewModel : IDisposable
         {
             this._logger.LogFailure(LogLevel.Warning, "Archive all journal edits", ex);
             this.Notice?.Invoke(
-                AppStrings.CouldNotArchiveAllEdits, string.Format(AppStrings.SomeEntriesMayAlreadyBeArchivedFormat, ex.Message),
-                NoticeKind.Error);
+                AppStrings.Journal_ArchiveAllFailed, string.Format(AppStrings.Journal_ArchivePartialFailure, ex.Message), NoticeKind.Error);
             return;
         }
         finally
@@ -149,7 +147,10 @@ internal sealed partial class JournalViewModel : IDisposable
             this._broadcaster?.PublishJournalChange(this);
         }
 
-        this.Notice?.Invoke(AppStrings.EditsArchived, AppStrings.JournalEntriesRemainHistoryChooseAll, NoticeKind.Success);
+        this.Notice?.Invoke(
+            AppStrings.JournalStatus_AllEditsArchived,
+            entries.Length == 1 ? AppStrings.JournalStatus_ArchivedEntryHint : AppStrings.JournalStatus_ArchivedEntriesHint,
+            NoticeKind.Success);
     }
 
     private (JournalHistory History, JournalArchiveState Archive, string? ArchiveError) ReadPresentation()
@@ -159,7 +160,9 @@ internal sealed partial class JournalViewModel : IDisposable
         {
             var archive = this.Journal.ReadArchiveState();
             return (history, archive,
-                archive.DamagedFiles.Length == 0 ? null : string.Format(AppStrings.UnreadableArchiveMarkers, archive.DamagedFiles.Length));
+                archive.DamagedFiles.Length == 0
+                    ? null
+                    : string.Format(AppStrings.JournalStatus_UnreadableArchiveMarkers, archive.DamagedFiles.Length));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -171,16 +174,16 @@ internal sealed partial class JournalViewModel : IDisposable
     {
         if (this.Error is not null)
         {
-            return AppStrings.JournalRevertRequiresCompleteReadableJournal;
+            return AppStrings.JournalRevert_ReadableHistoryRequired;
         }
 
         if (this._request != this._completedRequest)
         {
-            return AppStrings.RefreshingJournalHistoryEllipsis;
+            return AppStrings.Journal_RefreshingJournalHistoryEllipsis;
         }
 
         return selected is null || !this._byId.TryGetValue(selected.Id, out var entry)
-            ? AppStrings.SelectOneJournalEdit
+            ? AppStrings.JournalRevert_SelectOneJournalEdit
             : entry.RevertUnavailableReason(this.RevertedIds);
     }
 
@@ -191,7 +194,7 @@ internal sealed partial class JournalViewModel : IDisposable
             return this.BasicRevertUnavailableReason(selected)
                    ?? (this._eligibility.TryGetValue(selected!.Id, out var eligibility) && eligibility.Ready
                        ? eligibility.Error ?? eligibility.Conflict?.Reason
-                       : AppStrings.CheckingForLaterJournalEditsEllipsis);
+                       : AppStrings.JournalRevert_CheckingLaterEdits);
         }
     }
 
@@ -265,7 +268,7 @@ internal sealed partial class JournalViewModel : IDisposable
             }
 
             eligibility.Conflict = conflict;
-            eligibility.Error = failure is null ? null : string.Format(AppStrings.CouldNotCheckLaterJournalEditsFormat, failure.Message);
+            eligibility.Error = failure is null ? null : string.Format(AppStrings.JournalRevert_CheckLaterEditsFailed, failure.Message);
             eligibility.Ready = true;
         }
 
@@ -318,7 +321,7 @@ internal sealed partial class JournalViewModel : IDisposable
             this._logger.LogFailure(LogLevel.Warning, "Revert journal edit", ex);
             await this.RefreshAsync();
             this._broadcaster?.PublishJournalChange(this);
-            this.Notice?.Invoke(AppStrings.CouldNotRevertEdit, ex.Message, NoticeKind.Error);
+            this.Notice?.Invoke(AppStrings.JournalRevert_Failed, ex.Message, NoticeKind.Error);
             return;
         }
 
@@ -335,11 +338,12 @@ internal sealed partial class JournalViewModel : IDisposable
         {
             this._logger.LogFailure(LogLevel.Warning, "Refresh browser after journal revert", ex);
             this.Notice?.Invoke(
-                AppStrings.EditReverted, string.Format(AppStrings.TheBrowserCouldNotRefreshFormat, ex.Message), NoticeKind.Warning);
+                AppStrings.JournalStatus_EditReverted, string.Format(AppStrings.Browser_RefreshFailedDetails, ex.Message),
+                NoticeKind.Warning);
             return;
         }
 
-        this.Notice?.Invoke(AppStrings.EditReverted, AppStrings.JournalRevertRecordedAsNewJournal, NoticeKind.Success);
+        this.Notice?.Invoke(AppStrings.JournalStatus_EditReverted, AppStrings.JournalRevert_RecordedAsNewEdit, NoticeKind.Success);
     }
 
     public async Task RefreshAsync()
@@ -357,7 +361,7 @@ internal sealed partial class JournalViewModel : IDisposable
 
             var error = history.DamagedFiles.Length == 0
                 ? null
-                : string.Format(AppStrings.UnreadableJournalFiles, history.DamagedFiles.Length, history.DamagedFiles[0]);
+                : string.Format(AppStrings.JournalStatus_UnreadableJournalFiles, history.DamagedFiles.Length, history.DamagedFiles[0]);
             lock (this._eligibilityGate)
             {
                 if (request != this._request)

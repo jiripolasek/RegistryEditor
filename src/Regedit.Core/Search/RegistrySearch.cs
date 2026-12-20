@@ -22,7 +22,7 @@ public static partial class RegistrySearch
             location.Hive, location.View, StringComparer.OrdinalIgnoreCase.GetHashCode(location.Machine ?? string.Empty),
             StringComparer.OrdinalIgnoreCase.GetHashCode(location.SubKey)));
 
-    internal static string ValueSearchText(RegistryValue value)
+    private static string ValueSearchText(RegistryValue value)
     {
         return value.Type switch
         {
@@ -56,7 +56,7 @@ public static partial class RegistrySearch
                 }
             }
 
-            throw new ArgumentException(string.Format(CoreStrings.UnknownSearchValueType, part));
+            throw new ArgumentException(string.Format(CoreStrings.SearchSyntax_UnknownValueType, part));
         }).Distinct().ToArray();
     }
 
@@ -68,7 +68,7 @@ public static partial class RegistrySearch
             || search.Roots.Length == 0
             || search.Options is null)
         {
-            throw new ArgumentException(CoreStrings.RegistrySearchSavedSearchNeedsNameOptions);
+            throw new ArgumentException(CoreStrings.SavedSearch_MissingRequiredFields);
         }
 
         var options = search.Options;
@@ -77,7 +77,7 @@ public static partial class RegistrySearch
             || options.ActivityWithin is { } within
             && (options.Activity == SearchActivity.None || within.Ticks <= 0 || within.Ticks % TimeSpan.TicksPerHour != 0))
         {
-            throw new ArgumentException(CoreStrings.RegistrySearchChooseValidActivityTimeWindow);
+            throw new ArgumentException(CoreStrings.SearchValidation_InvalidActivityWindow);
         }
 
         options.KeyModified?.Validate();
@@ -90,7 +90,7 @@ public static partial class RegistrySearch
                 || options.Whole
                 || options.MatchCase))
         {
-            throw new ArgumentException(CoreStrings.RegistrySearchFindAnomaliesUsesOnlySearch);
+            throw new ArgumentException(CoreStrings.SearchValidation_InvalidAnomalyFilters);
         }
 
         if (!options.FindAnomalies
@@ -98,17 +98,17 @@ public static partial class RegistrySearch
             && (options.Text.Length == 0 && options.KeyModified is null
                 || !(options.MatchKeyResults || options.MatchValueResults || options.MatchNoteResults)))
         {
-            throw new ArgumentException(CoreStrings.RegistrySearchEnterSearchTextChooseFilter);
+            throw new ArgumentException(CoreStrings.SearchValidation_MissingCriteria);
         }
 
         if (options.Activity != SearchActivity.None && options.Notes)
         {
-            throw new ArgumentException(CoreStrings.RegistrySearchActivityFiltersMatchValuesOnly);
+            throw new ArgumentException(CoreStrings.SearchValidation_ActivityExcludesNotes);
         }
 
         if (options.Activity != SearchActivity.None && options.Text.Length > 0 && !(options.Values || options.Data))
         {
-            throw new ArgumentException(CoreStrings.RegistrySearchChooseValueNamesValueData);
+            throw new ArgumentException(CoreStrings.SearchValidation_ActivityRequiresValueFields);
         }
 
         foreach (var root in search.Roots)
@@ -252,7 +252,8 @@ public static partial class RegistrySearch
                 return false;
             }
 
-            var fields = note is null ? CoreStrings.KeyName : nameMatches ? CoreStrings.KeyNameAndNote : CoreStrings.KeyNote;
+            var fields = note is null ? CoreStrings.SearchResult_KeyName :
+                nameMatches ? CoreStrings.SearchResult_KeyNameAndNote : CoreStrings.SearchResult_KeyNote;
             var text = note ?? location.Name;
             Add(
                 new RegistrySearchMatch(location, null, null, fields, textless ? text : Excerpt(text))
@@ -369,13 +370,14 @@ public static partial class RegistrySearch
                     return false;
                 }
 
-                var fields = textless ? CoreStrings.Value :
-                    nameMatch && dataMatch ? CoreStrings.ValueNameAndData :
-                    nameMatch ? CoreStrings.ValueName : CoreStrings.Data;
+                var fields = textless ? CoreStrings.SearchResult_Value :
+                    nameMatch && dataMatch ? CoreStrings.SearchResult_ValueNameAndData :
+                    nameMatch ? CoreStrings.SearchResult_ValueName : CoreStrings.SearchResult_Data;
                 if (note is not null)
                 {
-                    fields = nameMatch && dataMatch ? CoreStrings.ValueNameDataAndNote :
-                        nameMatch || dataMatch ? string.Format(CoreStrings.MatchWithNote, fields) : CoreStrings.ValueNote;
+                    fields = nameMatch && dataMatch ? CoreStrings.SearchResult_ValueNameDataAndNote :
+                        nameMatch || dataMatch ? string.Format(CoreStrings.SearchResult_MatchWithNote, fields) :
+                        CoreStrings.SearchResult_ValueNote;
                 }
 
                 if (activity != SearchActivity.None)
@@ -433,7 +435,7 @@ public static partial class RegistrySearch
         var notesOnly = options.MatchNoteResults && !options.MatchKeyResults && !options.MatchValueResults;
         if (options.MatchNoteResults)
         {
-            foreach (var note in notes ?? throw new InvalidOperationException(CoreStrings.NotesAreUnavailable))
+            foreach (var note in notes ?? throw new InvalidOperationException(CoreStrings.SearchResult_NotesUnavailable))
             {
                 token.ThrowIfCancellationRequested();
                 if (!Matches(note.Text))
