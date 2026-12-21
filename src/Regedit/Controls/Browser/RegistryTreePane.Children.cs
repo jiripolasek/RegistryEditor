@@ -45,7 +45,9 @@ public sealed partial class RegistryTreePane
     private void ApplySnapshot(TreeViewNode node)
     {
         if (node.Content is not RegistryLocation { IsComputer: false } key
-            || !this.ViewModel.HasSnapshot || !this.ViewModel.Location.IsSameLocation(key) || this._treeLoads.ContainsKey(node))
+            || !this.ViewModel.HasSnapshot
+            || !this.ViewModel.Location.IsSameLocation(key)
+            || this._treeLoads.ContainsKey(node))
         {
             return;
         }
@@ -130,8 +132,12 @@ public sealed partial class RegistryTreePane
     private void ScheduleProbe()
     {
         this.CancelProbe();
-        if (this._probe.IsEnabledFor(this._treeMachine) && this._paneVisible && this._scroll is not null && this._treeLoads.Count == 0
-            && !this.ViewModel.IsLoading && this.ViewModel.CanPrompt)
+        if (this._probe.IsEnabledFor(this._treeMachine)
+            && this._paneVisible
+            && this._scroll is not null
+            && this._treeLoads.Count == 0
+            && !this.ViewModel.IsLoading
+            && this.ViewModel.CanPrompt)
         {
             this._probeTimer.Start();
         }
@@ -139,7 +145,8 @@ public sealed partial class RegistryTreePane
 
     private IEnumerable<TreeViewNode> VisibleKeyNodes()
     {
-        if (!this._paneVisible || this._scroll is not { ViewportHeight: > 0, ViewportWidth: > 0 } scroll
+        if (!this._paneVisible
+            || this._scroll is not { ViewportHeight: > 0, ViewportWidth: > 0 } scroll
             || this._list is not { ItemsPanelRoot: { } panel } list)
         {
             yield break;
@@ -150,7 +157,8 @@ public sealed partial class RegistryTreePane
         foreach (var row in panel.Children)
         {
             var top = row.TransformToVisual(scroll).TransformPoint(default).Y;
-            if (top < height && top + row.RenderSize.Height > 0
+            if (top < height
+                && top + row.RenderSize.Height > 0
                 && list.ItemFromContainer(row) is TreeViewNode { Content: RegistryLocation { IsComputer: false } } node)
             {
                 yield return node;
@@ -223,8 +231,12 @@ public sealed partial class RegistryTreePane
         void Apply(RegistryLocation key, bool? hasChildren)
         {
             var node = visible[key];
-            if (token.IsCancellationRequested || !ReferenceEquals(node.Content, key) || node.IsExpanded
-                || !node.HasUnrealizedChildren || this._treeLoads.ContainsKey(node) || !this.IsAttached(node))
+            if (token.IsCancellationRequested
+                || !ReferenceEquals(node.Content, key)
+                || node.IsExpanded
+                || !node.HasUnrealizedChildren
+                || this._treeLoads.ContainsKey(node)
+                || !this.IsAttached(node))
             {
                 return;
             }

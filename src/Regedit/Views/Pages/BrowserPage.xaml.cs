@@ -557,13 +557,14 @@ public sealed partial class BrowserPage : Page
             }
         };
         // A touch has no hover. Leave the action available after a tap in the pane.
-        this.LayoutRoot.AddHandler(PointerPressedEvent, new PointerEventHandler((_, args) =>
-        {
-            if (args.Pointer.PointerDeviceType == PointerDeviceType.Touch)
+        this.LayoutRoot.AddHandler(
+            PointerPressedEvent, new PointerEventHandler((_, args) =>
             {
-                Reveal(IsInside(args.OriginalSource as DependencyObject, this.NavigationPane));
-            }
-        }), true);
+                if (args.Pointer.PointerDeviceType == PointerDeviceType.Touch)
+                {
+                    Reveal(IsInside(args.OriginalSource as DependencyObject, this.NavigationPane));
+                }
+            }), true);
         button.GotFocus += (_, _) => Reveal(pointerOver);
         button.LostFocus += (_, _) => Reveal(pointerOver);
         this.NavigationPane.Unloaded += (_, _) => Reveal(false);
@@ -602,8 +603,11 @@ public sealed partial class BrowserPage : Page
 
     private void ApplyNavigationPaneVisibility(bool showTree)
     {
-        var moveFocus = this.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is DependencyObject focused
-                        && (IsInside(focused, this.NavigationPane) || IsInside(focused, this.PaneSplitter) || IsInside(focused, this.ShowNavigationPane));
+        var moveFocus = this.XamlRoot is { } root
+                        && FocusManager.GetFocusedElement(root) is DependencyObject focused
+                        && (IsInside(focused, this.NavigationPane)
+                            || IsInside(focused, this.PaneSplitter)
+                            || IsInside(focused, this.ShowNavigationPane));
         this.NavigationPane.Visibility = this.PaneSplitter.Visibility = showTree ? Visibility.Visible : Visibility.Collapsed;
         this.TreePane.SetPaneVisible(showTree);
         this.ShowNavigationPane.Visibility = showTree ? Visibility.Collapsed : Visibility.Visible;

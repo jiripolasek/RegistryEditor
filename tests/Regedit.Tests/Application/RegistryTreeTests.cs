@@ -27,8 +27,10 @@ internal static class RegistryTreeTests
         last.SetDetails(new RegistryKeyDetails(null, 1, 0, null), false);
         browser.ShowKeysInList = false;
         check(
-            browser.KnownHasSubKeys(root) == true && browser.KnownHasSubKeys(first.Key!) == false
-            && browser.KnownHasSubKeys(root.Child("key09999")) == true && browser.KnownHasSubKeys(root.Child(names[1])) is null,
+            browser.KnownHasSubKeys(root) == true
+            && browser.KnownHasSubKeys(first.Key!) == false
+            && browser.KnownHasSubKeys(root.Child("key09999")) == true
+            && browser.KnownHasSubKeys(root.Child(names[1])) is null,
             "The tree reuses available metadata at either end of a large snapshot even with key rows hidden");
         check(
             browser.KnownHasSubKeys(first.Key! with { View = RegistryView.Registry32 }) is null
@@ -41,7 +43,8 @@ internal static class RegistryTreeTests
         first.SetDetails(new RegistryKeyDetails(null, 0, 1, null), true);
         check(browser.KnownHasSubKeys(first.Key!) == false, "A confirmed ordinary key with values only is a leaf");
         await browser.NavigateAsync(first.Key!);
-        check(browser.KnownHasSubKeys(first.Key!) == false && browser.KnownHasSubKeys(last.Key!) is null,
+        check(
+            browser.KnownHasSubKeys(first.Key!) == false && browser.KnownHasSubKeys(last.Key!) is null,
             "The latest snapshot resolves its own key and drops the previous snapshot's metadata");
         browser.CancelPending();
 
@@ -54,7 +57,8 @@ internal static class RegistryTreeTests
         });
         RegistryLocation[] visible = [root.Child("Leaf"), root.Child("Denied"), root.Child("Branch")];
         await probe.ReadAsync(visible, (_, children) => results.Add(children), default);
-        check(reads.SequenceEqual(visible) && results is [false, null, true],
+        check(
+            reads.SequenceEqual(visible) && results is [false, null, true],
             "Probes read only the requested rows and preserve unknown state for inaccessible keys");
 
         var remote = RegistryLocation.Parse(@"\\server\HKLM");
@@ -67,7 +71,8 @@ internal static class RegistryTreeTests
         check(reads.SequenceEqual(visible) && results is [false, null, true], "Local subkey checks still run with remote checks disabled");
         probe.CheckRemoteSubKeys = true;
         await probe.ReadAsync([remote.Child("Branch")], (_, children) => results.Add(children), default);
-        check(reads.Count == 4 && reads[^1].Machine == remote.Machine && results[^1] == true,
+        check(
+            reads.Count == 4 && reads[^1].Machine == remote.Machine && results[^1] == true,
             "Re-enabling remote checks resumes reads on the same tree");
 
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -102,7 +107,8 @@ internal static class RegistryTreeTests
         }
 
         await current;
-        check(stale.IsCanceled && calls == 2 && published.SequenceEqual([remote]),
+        check(
+            stale.IsCanceled && calls == 2 && published.SequenceEqual([remote]),
             "A cancelled viewport drops the in-flight response and skips the rest of the remote queue");
     }
 }

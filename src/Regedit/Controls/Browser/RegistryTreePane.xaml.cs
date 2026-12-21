@@ -124,7 +124,8 @@ public sealed partial class RegistryTreePane : UserControl
             scroll.ViewChanged += Scrolled;
             var token = scroll.RegisterPropertyChangedCallback(
                 ScrollViewer.ComputedVerticalScrollBarVisibilityProperty, (_, _) => Position());
-            var opacityToken = button.RegisterPropertyChangedCallback(OpacityProperty, (_, _) => UpdateOverlayPadding(list, scroll, button));
+            var opacityToken = button.RegisterPropertyChangedCallback(
+                OpacityProperty, (_, _) => UpdateOverlayPadding(list, scroll, button));
             this._detachOverlay = () =>
             {
                 scroll.ViewChanged -= Scrolled;
@@ -913,7 +914,9 @@ public sealed partial class RegistryTreePane : UserControl
 
         this.RegistryTree.SelectedNode = node;
         this.ApplySnapshot(node);
-        if (expand && !location.IsComputer && (node.HasUnrealizedChildren || node.Children.Count != 0)
+        if (expand
+            && !location.IsComputer
+            && (node.HasUnrealizedChildren || node.Children.Count != 0)
             && location.IsSameLocation(node.Content as RegistryLocation))
         {
             node.IsExpanded = true;

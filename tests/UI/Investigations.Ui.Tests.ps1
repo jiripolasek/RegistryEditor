@@ -3239,8 +3239,7 @@ try {
         Ui @('invoke', 'SettingsResultCheckRemoteSubKeysRestore', '--action', 'invoke') | Out-Null
         Wait-Ui { param($items) $items.name -contains 'No matching settings' -and (Get-Content $settingsFile -Raw | ConvertFrom-Json).CheckRemoteSubKeys -eq $true }
         Select-SettingsScope 'All settings'
-        Ui @('send-keys', 'escape', '--via', 'send-input', '--target', 'SettingsSearchBox') | Out-Null
-        Select-SettingsSection 'General'
+        Open-Menu 'Close tab'
         Browser
     }
 

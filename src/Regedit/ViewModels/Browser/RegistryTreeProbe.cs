@@ -8,21 +8,24 @@ using JPSoftworks.Regedit.Core.Registry;
 
 namespace JPSoftworks.Regedit.ViewModels.Browser;
 
-internal sealed class RegistryTreeProbe(Func<RegistryLocation, CancellationToken, bool> hasSubKeys)
+internal sealed class RegistryTreeProbe
 {
+    private readonly Func<RegistryLocation, CancellationToken, bool> _hasSubKeys;
     private readonly SemaphoreSlim _worker = new(1);
 
     internal bool CheckRemoteSubKeys { get; set; } = true;
+
+    internal RegistryTreeProbe(Func<RegistryLocation, CancellationToken, bool> hasSubKeys)
+    {
+        this._hasSubKeys = hasSubKeys;
+    }
 
     internal bool IsEnabledFor(string? machine)
     {
         return machine is null || this.CheckRemoteSubKeys;
     }
 
-    internal async Task ReadAsync(
-        IReadOnlyList<RegistryLocation> visible,
-        Action<RegistryLocation, bool?> apply,
-        CancellationToken token)
+    internal async Task ReadAsync(IReadOnlyList<RegistryLocation> visible, Action<RegistryLocation, bool?> apply, CancellationToken token)
     {
         // All rows in a tree belong to the same computer.
         if (visible.Count == 0 || !this.IsEnabledFor(visible[0].Machine))
@@ -56,7 +59,7 @@ internal sealed class RegistryTreeProbe(Func<RegistryLocation, CancellationToken
             token.ThrowIfCancellationRequested();
             try
             {
-                return hasSubKeys(location, token);
+                return this._hasSubKeys(location, token);
             }
             catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
             {
