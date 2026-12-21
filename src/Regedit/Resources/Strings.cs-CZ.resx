@@ -2812,6 +2812,21 @@ Aktuální hodnoty musí stále odpovídat zaznamenanému stavu po úpravě. Zá
     <value>Počet nečitelných souborů deníku změn: {0} (včetně souboru „{1}“). Nepoškozené záznamy si můžete prohlédnout. K vrácení změn je potřeba úplná historie.</value>
     <comment>Journal integrity warning. {0} counts unreadable files and {1} names the first affected file.</comment>
   </data>
+  <data name="LanguageRestart_Description" xml:space="preserve">
+    <value>Zavřou se všechna okna této instance aplikace.</value>
+  </data>
+  <data name="LanguageRestart_Failed" xml:space="preserve">
+    <value>Aplikaci se nepodařilo restartovat</value>
+  </data>
+  <data name="LanguageRestart_Later" xml:space="preserve">
+    <value>Později</value>
+  </data>
+  <data name="LanguageRestart_RestartNow" xml:space="preserve">
+    <value>Restartovat nyní</value>
+  </data>
+  <data name="LanguageRestart_Title" xml:space="preserve">
+    <value>Nový jazyk se použije po restartování aplikace</value>
+  </data>
   <data name="Navigation_Back" xml:space="preserve">
     <value>Zpět</value>
   </data>

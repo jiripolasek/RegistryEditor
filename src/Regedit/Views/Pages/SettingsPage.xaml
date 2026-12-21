@@ -37,6 +37,34 @@
                     ToolTipService.ToolTip="{resources:Localize Key=Settings_RestoreDefault}" />
             </StackPanel>
         </DataTemplate>
+        <DataTemplate x:Key="LanguageRestartTemplate" x:DataType="services:AppPreferences">
+            <InfoBar
+                AutomationProperties.AutomationId="LanguageRestart"
+                AutomationProperties.HelpText="{resources:Localize Key=LanguageRestart_Description}"
+                AutomationProperties.Name="{resources:Localize Key=LanguageRestart_Title}"
+                IsClosable="False"
+                IsOpen="{x:Bind ShowLanguageRestart, Mode=OneWay}">
+                <toolkit:SettingsCard
+                    x:Name="LanguageRestartCard"
+                    Padding="0,14,16,14"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Description="{resources:Localize Key=LanguageRestart_Description}"
+                    Header="{resources:Localize Key=LanguageRestart_Title}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            AutomationProperties.AutomationId="RestartNow"
+                            Click="RestartNow_Click"
+                            Content="{resources:Localize Key=LanguageRestart_RestartNow}"
+                            Style="{StaticResource AccentButtonStyle}" />
+                        <Button
+                            AutomationProperties.AutomationId="RestartLater"
+                            Click="RestartLater_Click"
+                            Content="{resources:Localize Key=LanguageRestart_Later}" />
+                    </StackPanel>
+                </toolkit:SettingsCard>
+            </InfoBar>
+        </DataTemplate>
         <DataTemplate x:Key="ListSpacingEditorTemplate" x:DataType="local:SettingsEditor">
             <StackPanel Width="220" Spacing="4">
                 <Slider
@@ -280,6 +308,11 @@
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
                             </toolkit:SettingsCard>
+                            <ContentPresenter
+                                HorizontalContentAlignment="Stretch"
+                                Content="{x:Bind Preferences, Mode=OneTime}"
+                                ContentTemplate="{StaticResource LanguageRestartTemplate}"
+                                Visibility="{x:Bind Preferences.ShowLanguageRestart, Mode=OneWay}" />
                             <toolkit:SettingsCard
                                 x:Name="WindowBackdropCard"
                                 AutomationProperties.AutomationId="WindowBackdropCard"
@@ -1351,31 +1384,41 @@
                                 </local:SettingsSearchTemplates.Heading>
                                 <local:SettingsSearchTemplates.Editable>
                                     <DataTemplate x:DataType="local:SettingsSearchRow">
-                                        <Grid Style="{StaticResource SearchResultSurface}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <toolkit:SettingsCard
-                                                x:Name="ResultEditorCard"
-                                                AutomationProperties.AutomationId="{x:Bind Item.AutomationId}"
-                                                AutomationProperties.Name="{x:Bind Item.AccessibleName}"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                Description="{x:Bind Description}"
-                                                Header="{x:Bind Header}"
-                                                HeaderIcon="{x:Bind local:SettingsIcons.Create(Item.Target)}"
-                                                KeyDown="ResultEditor_KeyDown"
-                                                LostFocus="ResultEditor_LostFocus"
-                                                PreviewKeyDown="ResultEditor_PreviewKeyDown">
-                                                <ContentPresenter Content="{x:Bind Editor}" ContentTemplate="{x:Bind Template}" />
-                                            </toolkit:SettingsCard>
+                                        <StackPanel>
+                                            <Grid Style="{StaticResource SearchResultSurface}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <toolkit:SettingsCard
+                                                    x:Name="ResultEditorCard"
+                                                    AutomationProperties.AutomationId="{x:Bind Item.AutomationId}"
+                                                    AutomationProperties.Name="{x:Bind Item.AccessibleName}"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Description="{x:Bind Description}"
+                                                    Header="{x:Bind Header}"
+                                                    HeaderIcon="{x:Bind local:SettingsIcons.Create(Item.Target)}"
+                                                    KeyDown="ResultEditor_KeyDown"
+                                                    LostFocus="ResultEditor_LostFocus"
+                                                    PreviewKeyDown="ResultEditor_PreviewKeyDown">
+                                                    <ContentPresenter Content="{x:Bind Editor}" ContentTemplate="{x:Bind Template}" />
+                                                </toolkit:SettingsCard>
+                                                <ContentPresenter
+                                                    Grid.Column="1"
+                                                    Content="{x:Bind}"
+                                                    ContentTemplate="{StaticResource ResetSettingAction}"
+                                                    Visibility="{x:Bind RestoreVisibility}" />
+                                            </Grid>
                                             <ContentPresenter
-                                                Grid.Column="1"
-                                                Content="{x:Bind}"
-                                                ContentTemplate="{StaticResource ResetSettingAction}"
-                                                Visibility="{x:Bind RestoreVisibility}" />
-                                        </Grid>
+                                                x:Name="ResultLanguageRestart"
+                                                Margin="6,4,0,0"
+                                                HorizontalContentAlignment="Stretch"
+                                                x:Load="{x:Bind IsLanguageEditor, Mode=OneTime}"
+                                                Content="{x:Bind Preferences, Mode=OneTime}"
+                                                ContentTemplate="{StaticResource LanguageRestartTemplate}"
+                                                Visibility="{x:Bind Preferences.ShowLanguageRestart, Mode=OneWay}" />
+                                        </StackPanel>
                                     </DataTemplate>
                                 </local:SettingsSearchTemplates.Editable>
                                 <local:SettingsSearchTemplates.Link>

@@ -2812,6 +2812,21 @@ Os valores atuais ainda devem corresponder ao estado registrado após a alteraç
     <value>Arquivos do diário de alterações que não foi possível ler: {0} (incluindo {1}). É possível consultar as entradas intactas. Para reverter edições, é necessário o histórico completo.</value>
     <comment>Journal integrity warning. {0} counts unreadable files and {1} names the first affected file.</comment>
   </data>
+  <data name="LanguageRestart_Description" xml:space="preserve">
+    <value>Todas as janelas desta instância serão fechadas.</value>
+  </data>
+  <data name="LanguageRestart_Failed" xml:space="preserve">
+    <value>Não foi possível reiniciar o aplicativo</value>
+  </data>
+  <data name="LanguageRestart_Later" xml:space="preserve">
+    <value>Mais tarde</value>
+  </data>
+  <data name="LanguageRestart_RestartNow" xml:space="preserve">
+    <value>Reiniciar agora</value>
+  </data>
+  <data name="LanguageRestart_Title" xml:space="preserve">
+    <value>Reinicie o aplicativo para usar o novo idioma</value>
+  </data>
   <data name="Navigation_Back" xml:space="preserve">
     <value>Voltar</value>
   </data>

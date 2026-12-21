@@ -2812,6 +2812,21 @@ Bieżące wartości muszą nadal odpowiadać stanowi zapisanemu po zmianie. Zapi
     <value>Liczba nieczytelnych plików dziennika zmian: {0} (w tym {1}). Nieuszkodzone wpisy można nadal przeglądać. Cofanie zmian wymaga pełnej historii.</value>
     <comment>Journal integrity warning. {0} counts unreadable files and {1} names the first affected file.</comment>
   </data>
+  <data name="LanguageRestart_Description" xml:space="preserve">
+    <value>Wszystkie okna tego wystąpienia aplikacji zostaną zamknięte.</value>
+  </data>
+  <data name="LanguageRestart_Failed" xml:space="preserve">
+    <value>Nie udało się ponownie uruchomić aplikacji</value>
+  </data>
+  <data name="LanguageRestart_Later" xml:space="preserve">
+    <value>Później</value>
+  </data>
+  <data name="LanguageRestart_RestartNow" xml:space="preserve">
+    <value>Uruchom ponownie teraz</value>
+  </data>
+  <data name="LanguageRestart_Title" xml:space="preserve">
+    <value>Uruchom aplikację ponownie, aby użyć nowego języka</value>
+  </data>
   <data name="Navigation_Back" xml:space="preserve">
     <value>Wstecz</value>
   </data>

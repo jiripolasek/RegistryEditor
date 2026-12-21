@@ -238,6 +238,11 @@ public sealed partial class MainWindow : Window
                 browser.CancelWork();
             }
 
+            foreach (var settings in this._views.Values.OfType<SettingsPage>())
+            {
+                settings.StopTrackingBindings();
+            }
+
             this.ColumnLayouts.Flush();
             if (this.Shell.XamlRoot is { } root)
             {
@@ -544,6 +549,7 @@ public sealed partial class MainWindow : Window
         if (view is SettingsPage settingsPage)
         {
             settingsPage.MenuButton.Click += this.ApplicationMenu_Click;
+            settingsPage.RestartRequested += this.RequestRestart;
         }
 
         this._views.Add(tab, view);

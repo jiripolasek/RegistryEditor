@@ -801,7 +801,9 @@ internal static class SettingsViewModelTests
             model.LanguageIndex = -1;
             model.LanguageIndex = model.LanguageNames.Length;
             await preferences.FlushAsync();
-            check(!File.Exists(path) && refreshed.Count == 0, "Opening the selector and invalid selections never write preferences");
+            check(
+                !File.Exists(path) && refreshed.Count == 0 && !preferences.ShowLanguageRestart,
+                "Opening the selector and invalid selections never write preferences or offer a restart");
 
             var english = Array.FindIndex(AppLanguages.Supported, culture => culture.Name == "en-US") + 1;
             model.LanguageIndex = english;
@@ -809,14 +811,23 @@ internal static class SettingsViewModelTests
                 english > 0
                 && peer.LanguageIndex == english
                 && preferences.Language == "en-US"
+                && !preferences.ShowLanguageRestart
                 && refreshed.SequenceEqual([nameof(peer.LanguageIndex)]), "Both selectors reflect the shared language immediately");
             await preferences.FlushAsync();
+            check(peer.Model.ShowLanguageRestart, "Settings offers to restart after the language is saved");
             window.SaveSession([new SavedTab("HKCU")], false, path);
             var reopened = AppSettings.Load(path);
             using var restored = CreateForWindow(reopened);
             check(
-                reopened.Language == "en-US" && restored.LanguageIndex == english,
+                reopened.Language == "en-US" && restored.LanguageIndex == english && !restored.Model.ShowLanguageRestart,
                 "Saving an older window session preserves the explicit language for the next launch");
+
+            peer.Model.DeferLanguageRestart();
+            model.ThemeIndex = 2;
+            await preferences.FlushAsync();
+            check(
+                !model.Model.ShowLanguageRestart && AppSettings.Load(path).Language == "en-US",
+                "Later dismisses the prompt across windows and keeps the language through unrelated saves");
 
             using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
@@ -827,21 +838,27 @@ internal static class SettingsViewModelTests
                     && !peer.IsSaveErrorOpen
                     && model.LanguageIndex == english
                     && peer.LanguageIndex == english
+                    && !preferences.ShowLanguageRestart
                     && AppSettings.Load(path).Language == "en-US",
-                    "A failed save rolls back both selectors and reports the error in the originating window");
+                    "A failed save rolls back both selectors without reopening a deferred restart prompt");
             }
 
-            model.LanguageIndex = 0;
+            model.LanguageIndex = Array.FindIndex(AppLanguages.Supported, culture => culture.Name == "es-ES") + 1;
+            await preferences.FlushAsync();
+            check(preferences.ShowLanguageRestart, "Choosing a different language after Later offers to restart again");
+            model.RestoreDefault(SettingsTarget.AppLanguage);
             await preferences.FlushAsync();
             check(
-                !model.IsSaveErrorOpen && AppSettings.Load(path).Language is null && peer.LanguageIndex == 0,
-                "Selecting Use Windows language clears the override");
+                !model.IsSaveErrorOpen && AppSettings.Load(path).Language is null && peer.LanguageIndex == 0
+                && !preferences.ShowLanguageRestart,
+                "Restoring the startup language clears the override and removes the restart prompt");
 
             File.WriteAllText(path, """{"Language":"en-us","Theme":"Dark"}""");
             await monitor.ReloadAsync();
             check(
-                model.LanguageIndex == english && peer.LanguageIndex == english && preferences.Language == "en-US",
-                "An external language selection is normalized and shared across windows");
+                model.LanguageIndex == english && peer.LanguageIndex == english && preferences.Language == "en-US"
+                && preferences.ShowLanguageRestart,
+                "An external language selection is normalized and offers a restart in the running instance");
             peer.ThemeIndex = 1;
             await preferences.FlushAsync();
             check(

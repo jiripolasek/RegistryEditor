@@ -2812,6 +2812,21 @@
     <value>無法讀取的變更記錄檔案：{0} 個 (包括 {1})。您仍可檢視完好的項目。還原編輯需要完整的歷程記錄。</value>
     <comment>Journal integrity warning. {0} counts unreadable files and {1} names the first affected file.</comment>
   </data>
+  <data name="LanguageRestart_Description" xml:space="preserve">
+    <value>此執行個體的所有視窗都將關閉。</value>
+  </data>
+  <data name="LanguageRestart_Failed" xml:space="preserve">
+    <value>無法重新啟動應用程式</value>
+  </data>
+  <data name="LanguageRestart_Later" xml:space="preserve">
+    <value>稍後</value>
+  </data>
+  <data name="LanguageRestart_RestartNow" xml:space="preserve">
+    <value>立即重新啟動</value>
+  </data>
+  <data name="LanguageRestart_Title" xml:space="preserve">
+    <value>重新啟動應用程式以使用新語言</value>
+  </data>
   <data name="Navigation_Back" xml:space="preserve">
     <value>上一頁</value>
   </data>

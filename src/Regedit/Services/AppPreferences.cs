@@ -17,6 +17,9 @@ internal sealed class AppPreferences : INotifyPropertyChanged
 
     private readonly PreferenceWriter _writer;
     private readonly Func<string?, bool?>? _readCloseConfirmation;
+    private readonly string? _startupLanguage;
+    private string? _savedLanguage;
+    private bool _languageRestartDeferred;
     private PreferenceSnapshot _values;
     private bool _notifying;
     private long _confirmationVersion;
@@ -26,6 +29,9 @@ internal sealed class AppPreferences : INotifyPropertyChanged
     public string Theme => this._values.Theme;
 
     public string? Language => this._values.Language;
+
+    public bool ShowLanguageRestart =>
+        !this._languageRestartDeferred && this.Language == this._savedLanguage && this.Language != this._startupLanguage;
 
     public string Backdrop => this._values.Backdrop;
 
@@ -100,6 +106,7 @@ internal sealed class AppPreferences : INotifyPropertyChanged
         this._writer = writer;
         this._readCloseConfirmation = readCloseConfirmation;
         this._values = writer.Saved;
+        this._startupLanguage = this._savedLanguage = this.Language;
         this.ListColumns = Array.AsReadOnly(this._values.ListColumns.ToArray());
         writer.Reconciled += this.Apply;
     }
@@ -143,6 +150,12 @@ internal sealed class AppPreferences : INotifyPropertyChanged
         return this._writer.FlushAsync();
     }
 
+    internal void DeferLanguageRestart()
+    {
+        this._languageRestartDeferred = true;
+        this.OnPropertyChanged(nameof(this.ShowLanguageRestart));
+    }
+
     internal async Task<bool> ShouldConfirmCloseAsync()
     {
         if (this._readCloseConfirmation is null || !this._writer.TryGetBaseline(nameof(this.ConfirmCloseMultipleTabs), out var known))
@@ -157,6 +170,14 @@ internal sealed class AppPreferences : INotifyPropertyChanged
 
     private void Apply(PreferenceSnapshot saved)
     {
+        // Selectors reflect pending edits. Offer a restart only once the writer has confirmed the language on disk.
+        var wasVisible = this.ShowLanguageRestart;
+        if (saved.Language != this._savedLanguage && this._writer.TryGetBaseline(nameof(this.Language), out _))
+        {
+            this._savedLanguage = saved.Language;
+            this._languageRestartDeferred = false;
+        }
+
         var changed = Preference.Changed(this._values, saved).ToList();
         if (saved.ConfirmCloseMultipleTabs != this.ConfirmCloseMultipleTabs)
         {
@@ -169,6 +190,11 @@ internal sealed class AppPreferences : INotifyPropertyChanged
         }
 
         this._values = saved;
+        if (wasVisible != this.ShowLanguageRestart)
+        {
+            this.OnPropertyChanged(nameof(this.ShowLanguageRestart));
+        }
+
         if (changed.Count == 0)
         {
             return;

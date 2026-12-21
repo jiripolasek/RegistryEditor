@@ -5,10 +5,10 @@
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Shell;
-using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Views.Pages;
 using JPSoftworks.Regedit.Views.Tools;
 using Microsoft.Extensions.Logging;
@@ -532,6 +532,7 @@ public sealed partial class MainWindow
 
     private async Task<bool> ConfirmCloseMultipleTabsAsync(int tabCount)
     {
+        this.ActivateTabWindow();
         var dialog = new AppDialog(
             AppStrings.Window_CloseThisWindowQuestion, string.Format(AppStrings.Window_CloseWindowTabCount, tabCount),
             AppStrings.Window_CloseWindow, defaultButton: ContentDialogButton.Close);
@@ -540,6 +541,7 @@ public sealed partial class MainWindow
 
     private async Task<NoteCloseChoice> ConfirmDirtyNotesAsync(string? error)
     {
+        this.ActivateTabWindow();
         var dialog = new AppDialog(
             AppStrings.Window_UnsavedNotes, error ?? AppStrings.Window_SaveNoteChangesQuestion, AppStrings.Window_SaveNotes,
             defaultButton: ContentDialogButton.Close) { SecondaryButtonText = AppStrings.Window_DiscardNoteChanges };
@@ -551,30 +553,53 @@ public sealed partial class MainWindow
         };
     }
 
-    private async void RequestClose()
+    private void RequestClose()
+    {
+        this.CloseWindows(restart: false);
+    }
+
+    private void RequestRestart()
+    {
+        this.CloseWindows(restart: true);
+    }
+
+    private async void CloseWindows(bool restart)
     {
         try
         {
-            if (this.Dialogs.IsOpen)
+            var app = (App)Application.Current;
+            var language = this.Settings.Language;
+            MainWindow[] windows = restart ? app.MainWindows.OrderByDescending(window => window == this).ToArray() : [this];
+            if (windows.Any(window => window.Dialogs.IsOpen))
             {
                 this.ShowApplicationNotice(AppStrings.Window_CantCloseYet, AppStrings.Window_CloseDialogFirst, NoticeKind.Warning);
                 return;
             }
 
-            this.ColumnLayouts.Flush();
-            if (await this.ViewModel.TryCloseAsync(this.ConfirmCloseMultipleTabsAsync, this.ConfirmDirtyNotesAsync))
+            foreach (var window in windows)
             {
-                this.Close();
+                window.ColumnLayouts.Flush();
+            }
+
+            var requests = windows.Select(window => new MainWindowViewModel.CloseRequest(
+                window.ViewModel, window.ConfirmCloseMultipleTabsAsync, window.ConfirmDirtyNotesAsync)).ToArray();
+            if (await MainWindowViewModel.TryCloseWindowsAsync(requests, restart ? () => app.Restart(language) : null))
+            {
+                foreach (var window in windows)
+                {
+                    window.Close();
+                }
             }
         }
         catch (Exception ex)
         {
             if (ex is not OperationCanceledException)
             {
-                this.Logger.LogFailure(LogLevel.Warning, "Close window", ex);
+                this.Logger.LogFailure(LogLevel.Warning, restart ? "Restart application" : "Close window", ex);
             }
 
-            this.ShowApplicationNotice(AppStrings.Window_CloseFailed, ex.Message, NoticeKind.Error);
+            this.ShowApplicationNotice(
+                restart ? AppStrings.LanguageRestart_Failed : AppStrings.Window_CloseFailed, ex.Message, NoticeKind.Error);
         }
     }
 }
