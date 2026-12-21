@@ -1754,6 +1754,10 @@
     <value>Couldn't complete the registry action</value>
     <comment>Registry browser error notification. Use a past failure phrase for the operation that could not be completed.</comment>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Hide navigation pane</value>
+    <comment>Button tooltip and accessible name. Hide the registry key tree in the current tab to give the list more room.</comment>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>A key with this name already exists.</value>
     <comment>Browser name conflict. A sibling key under the same parent already has this name. Keep the distinction between keys and values.</comment>
@@ -1797,6 +1801,10 @@
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>This item cannot be renamed.</value>
     <comment>The selected registry item cannot be given a new name.</comment>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Show navigation pane</value>
+    <comment>Button tooltip and accessible name. Restore the registry key tree in the current tab without navigating away.</comment>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>A value with this name already exists.</value>
@@ -7009,6 +7017,10 @@
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Show or hide the Favorites bar</value>
     <comment>Shortcut reference for toggling the Favorites bar. Ctrl+Shift+B is shown separately.</comment>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Show or hide the navigation pane</value>
+    <comment>Shortcut reference for showing or hiding the registry key tree. Alt+L is shown separately.</comment>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Start typing</value>

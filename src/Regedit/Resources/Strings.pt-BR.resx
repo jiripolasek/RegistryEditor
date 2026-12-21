@@ -1431,6 +1431,9 @@ Cada edição será registrada no diário de alterações.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Não foi possível concluir a ação no Registro</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Ocultar painel de navegação</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Já existe uma chave com este nome.</value>
   </data>
@@ -1464,6 +1467,9 @@ Cada edição será registrada no diário de alterações.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>Este item não pode ser renomeado.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Mostrar painel de navegação</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Já existe um valor com este nome.</value>
@@ -5584,6 +5590,9 @@ Visualização dos dados brutos: {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Mostrar ou ocultar a barra de favoritos</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Mostrar ou ocultar o painel de navegação</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Começar a digitar</value>

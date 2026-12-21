@@ -175,6 +175,7 @@ internal static class LocalizationTests
                     (nameof(AppStrings.AgentAccess_RevokeAllLocalReads), nameof(AppStrings.AgentAccess_AllowAllLocalRegistryReads)),
                     (nameof(AppStrings.AgentChat_KeyWithPartialResults), nameof(AppStrings.AgentChat_KeyUnavailable)),
                     (nameof(AppStrings.AgentChat_KeysWithPartialResults), nameof(AppStrings.AgentChat_KeysUnavailable)),
+                    (nameof(AppStrings.Browser_HideNavigationPane), nameof(AppStrings.Browser_ShowNavigationPane)),
                     (nameof(AppStrings.Browser_KeyNameAlreadyExists), nameof(AppStrings.Browser_ValueNameAlreadyExists)),
                     (nameof(AppStrings.Navigation_OpenInNewTab), nameof(AppStrings.Navigation_OpenInNewWindow)),
                     (nameof(AppStrings.RegistryHive_LoadCanceled), nameof(AppStrings.RegistryHive_UnloadCanceled)),

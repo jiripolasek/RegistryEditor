@@ -59,6 +59,8 @@ Right-click the taskbar icon to open a **New window**, request a **New administr
 - Settings keeps your section, search text, filter, and scroll position. If the destination already has Settings open, the incoming tab replaces it.
 - In **Settings > General > Windows & tabs**, enable **Ask before closing a window with multiple tabs** if you want confirmation. Bottom-panel tabs count toward the total.
 
+Drag the tree divider to the left edge to give the list the full window width. You can also hover over the tree or tap in it to reveal **Hide navigation pane** in the upper-right corner. To restore the previous width, choose **Show navigation pane** at the left of the status bar. If the status bar is hidden, the button appears before **Back** in the address bar row. Alt+L toggles the pane in either layout. Each tab remembers its own layout.
+
 Select **Computer** or a server name above the hives to see its available hives. Whole-computer searches, exports, and printouts traverse `HKLM` and `HKU` once in the chosen view. Select an alias such as `HKCU` to work with it directly. Choose a hive or key before editing permissions, capturing a branch, or starting a watch.
 
 ### Filter and select rows
@@ -392,6 +394,7 @@ Press Ctrl+/ or choose **Application menu > Keyboard shortcuts** for the in-app 
 | Alt+Left / Alt+Right / Alt+Up | Back / forward / parent |
 | Backspace | Go back in the list, open the parent in the tree, or edit text in a field |
 | Ctrl+Shift+H | Open the current key's path in the other local hive, HKLM or HKCU |
+| Alt+L | Show or hide the navigation pane |
 | Alt+Shift+L | Sync the navigation tree to the current key, revealing it if hidden |
 | Ctrl+Shift+P | Open the command palette from a registry tab |
 

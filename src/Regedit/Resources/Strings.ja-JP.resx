@@ -1431,6 +1431,9 @@
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>レジストリの操作を完了できませんでした</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>ナビゲーション ウィンドウを非表示にする</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>同じ名前のキーが既に存在します。</value>
   </data>
@@ -1464,6 +1467,9 @@
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>この項目の名前は変更できません。</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>ナビゲーション ウィンドウを表示する</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>同じ名前の値が既に存在します。</value>
@@ -5584,6 +5590,9 @@ Windows を介してインポートすると、どのブランチも変更され
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>お気に入りバーの表示と非表示を切り替える</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>ナビゲーション ウィンドウの表示と非表示を切り替える</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>入力開始</value>

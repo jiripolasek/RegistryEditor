@@ -1431,6 +1431,9 @@ Každá změna se zaznamená do deníku změn.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Nepodařilo se dokončit akci v registru</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Skrýt navigační podokno</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Klíč s tímto názvem už existuje.</value>
   </data>
@@ -1464,6 +1467,9 @@ Každá změna se zaznamená do deníku změn.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>Tuto položku nelze přejmenovat.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Zobrazit navigační podokno</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Hodnota s tímto názvem už existuje.</value>
@@ -5584,6 +5590,9 @@ Náhled původních bajtů: {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Zobrazit nebo skrýt panel oblíbených položek</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Zobrazit nebo skrýt navigační podokno</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Začněte psát</value>

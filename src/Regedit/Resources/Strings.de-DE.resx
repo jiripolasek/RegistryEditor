@@ -1431,6 +1431,9 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Aktion in der Registrierung konnte nicht abgeschlossen werden</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Navigationsbereich ausblenden</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Ein Schlüssel mit diesem Namen existiert bereits.</value>
   </data>
@@ -1464,6 +1467,9 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>Dieses Element kann nicht umbenannt werden.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Navigationsbereich einblenden</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Ein Wert mit diesem Namen existiert bereits.</value>
@@ -5584,6 +5590,9 @@ Rohdatenvorschau: {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Favoritenleiste ein- oder ausblenden</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Navigationsbereich ein- oder ausblenden</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Mit der Eingabe beginnen</value>

@@ -33,9 +33,9 @@ public sealed partial class BrowserPage
 
     internal IEnumerable<(FrameworkElement Root, Action Focus)> GetFocusPanes()
     {
-        if (this.NavigationPane.Visibility == Visibility.Visible)
+        if (this.IsTreeVisible)
         {
-            yield return (this.TreePane, this.TreePane.FocusTree);
+            yield return (this.NavigationPane, this.TreePane.FocusTree);
         }
 
         yield return (this.EntryList, () => this.EntryList.FocusList(FocusState.Keyboard));
@@ -298,9 +298,27 @@ public sealed partial class BrowserPage
         }
     }
 
+    private static FontIcon CreateNavigationPaneIcon(bool hide)
+    {
+        return new FontIcon
+        {
+            FontSize = 16,
+            Glyph = hide ? "\uE89F" : "\uE8A0",
+            MirroredWhenRightToLeft = true,
+            RenderTransformOrigin = new Point(0.5, 0.5),
+            RenderTransform = new ScaleTransform { ScaleX = -1 }
+        };
+    }
+
     private void ViewMenu_Opening(object sender, object args)
     {
-        this.NavigationPaneMenu.IsChecked = this.ListNavigationPaneMenu.IsChecked = !this.ViewModel.Layout.TreeHidden;
+        this.UpdateViewMenu(this.NavigationPaneMenu);
+    }
+
+    private void UpdateViewMenu(ToggleMenuFlyoutItem paneItem)
+    {
+        paneItem.IsChecked = this.IsTreeVisible;
+        paneItem.Icon = CreateNavigationPaneIcon(this.IsTreeVisible);
         this.Registry32Menu.IsChecked = this.ListRegistry32Menu.IsChecked = this.ViewModel.Location.View == RegistryView.Registry32;
         this.Registry64Menu.IsChecked = this.ListRegistry64Menu.IsChecked = !this.Registry32Menu.IsChecked;
     }
@@ -312,8 +330,7 @@ public sealed partial class BrowserPage
 
     private void SyncTree_Click(object sender, RoutedEventArgs args)
     {
-        this.ViewModel.SetTreeLayout(this.ViewModel.Layout.TreeWidth, false);
-        this.UpdateNavigationPane(this.LayoutRoot.ActualWidth);
+        this.SetNavigationPaneVisible(true);
         this.TreePane.TrackLocation(this.ViewModel.Location);
     }
 }

@@ -1431,11 +1431,14 @@
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>無法完成登錄操作</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>隱藏導覽窗格</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>已有使用此名稱的機碼。</value>
   </data>
   <data name="Browser_NavigationPane" xml:space="preserve">
-    <value>瀏覽窗格</value>
+    <value>導覽窗格</value>
   </data>
   <data name="Browser_NewKey" xml:space="preserve">
     <value>新增機碼</value>
@@ -1464,6 +1467,9 @@
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>此項目無法重新命名。</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>顯示導覽窗格</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>已有使用此名稱的值。</value>
@@ -5584,6 +5590,9 @@
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>顯示或隱藏我的最愛列</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>顯示或隱藏導覽窗格</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>開始輸入</value>

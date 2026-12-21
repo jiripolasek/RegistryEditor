@@ -15,6 +15,7 @@ using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using JPSoftworks.Regedit.Models.Registry;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
@@ -22,6 +23,7 @@ using JPSoftworks.Regedit.ViewModels.Browser;
 using JPSoftworks.Regedit.ViewModels.Tools;
 using JPSoftworks.Regedit.Views.Shell;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -30,17 +32,23 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
 using Windows.System;
+using Windows.UI.ViewManagement;
 
 namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class BrowserPage : Page
 {
+    private const double TreeCollapseWidth = 32;
+    private const double NarrowPageWidth = 520;
+
+    private readonly UISettings _animationSettings = new();
     private readonly MainWindow _window;
     private readonly RegistryDialogs _dialogs;
     private readonly string _notificationKey = "browser-" + Guid.NewGuid().ToString("N");
     private readonly OperationNotification _exportNotification;
     private readonly OperationNotification _snapshotNotification;
     private bool _initialized;
+    private bool _showTreeWhileNarrow;
     private RegistryLocation? _treeContextLocation;
     private bool _keepRenameRejectionNotice;
     private bool _closed;
@@ -56,6 +64,8 @@ public sealed partial class BrowserPage : Page
 
     internal Button MenuButton => this.GlobalMenuButton;
 
+    private bool IsTreeVisible => this.NavigationPane.Visibility == Visibility.Visible;
+
     public BrowserPage(MainWindow window, BrowserViewModel viewModel, string? selectedValue = null, bool restoreSelection = false)
     {
         this._window = window;
@@ -64,12 +74,17 @@ public sealed partial class BrowserPage : Page
         this._initialSelection = restoreSelection && viewModel.HasSnapshot ? viewModel.SelectedEntries : null;
         viewModel.AddFavoriteRequested = this.AddFavoriteAsync;
         this.InitializeComponent();
+        this.ShowNavigationPane.Content = CreateNavigationPaneIcon(hide: false);
+        this.HideNavigationPane.Content = CreateNavigationPaneIcon(hide: true);
+        ToolTipService.SetToolTip(this.ShowNavigationPane, AppStrings.Browser_ShowNavigationPane + " (Alt+L)");
+        ToolTipService.SetToolTip(this.HideNavigationPane, AppStrings.Browser_HideNavigationPane + " (Alt+L)");
+        this.InitializeTreeOverlay();
+        this.UpdateNavigationPane();
         this.AddressBar.UseWindowPopups(window.AddressEditorPopup, window.BreadcrumbFlyout);
         this.InitializeToolbar();
         this.SearchSplitter.DragDelta += (_, args) => this.ResizeSearch(args.HorizontalChange);
-        this.PaneSplitter.DragDelta += (_, args) => this.ResizeTree(args.HorizontalChange);
-        this.PaneSplitter.DragCompleted += (_, _) =>
-            this.ViewModel.SetTreeLayout(this.TreeColumn.Width.Value, this.ViewModel.Layout.TreeHidden);
+        this.PaneSplitter.DragDelta += (_, args) => this.ResizeTree(args.HorizontalChange, TreeCollapseWidth);
+        this.PaneSplitter.DragCompleted += (_, args) => this.CompleteTreeResize(args.Canceled);
         this.GlobalMenuButton.Click += this._window.ApplicationMenu_Click;
         this.TreePane.Initialize(viewModel, (MenuFlyout)this.Resources["RegistryTreeMenu"]);
         this.EntryList.Initialize(
@@ -361,9 +376,9 @@ public sealed partial class BrowserPage : Page
 
     public void ApplyViewSettings()
     {
+        this.UpdateStatusBar();
         this.UpdateToolbar();
         this.AddressBar.IsTextMode = this.Settings.AlwaysShowAddressAsText;
-        this.StatusBar.Visibility = this.Settings.ShowStatusBar ? Visibility.Visible : Visibility.Collapsed;
         this.ViewModel.ShowKeysInList = this.Settings.ShowKeysInList;
         this.ViewModel.ShowParentKeyInList = this.Settings.ShowParentKeyInList;
         this.Commands.Visibility = this.Settings.ShowListToolbar ? Visibility.Visible : Visibility.Collapsed;
@@ -418,7 +433,7 @@ public sealed partial class BrowserPage : Page
             this._notification?.Dismiss();
         }
 
-        this.UpdateForwardButton();
+        this.UpdateNavigationButtons();
         this.UpdateAddressBar();
     }
 
@@ -513,13 +528,103 @@ public sealed partial class BrowserPage : Page
         this.UpdateNavigationPane(args.NewSize.Width);
     }
 
-    private void UpdateNavigationPane(double width)
+    private void InitializeTreeOverlay()
     {
-        var showTree = !this.ViewModel.Layout.TreeHidden && width >= 520;
-        var treeWidth = Math.Min(this.ViewModel.Layout.TreeWidth, Math.Max(160, width - 300));
+        var button = this.HideNavigationPane;
+        var pointerOver = false;
+
+        void Reveal(bool over)
+        {
+            pointerOver = over;
+            var show = over || button.FocusState != FocusState.Unfocused;
+            button.IsHitTestVisible = show;
+            this.FadePaneButton(button, show);
+        }
+
+        this.NavigationPane.PointerEntered += (_, args) =>
+        {
+            if (args.Pointer.PointerDeviceType != PointerDeviceType.Touch)
+            {
+                Reveal(true);
+            }
+        };
+        this.NavigationPane.PointerExited += (_, args) =>
+        {
+            if (args.Pointer.PointerDeviceType != PointerDeviceType.Touch)
+            {
+                Reveal(false);
+            }
+        };
+        // A touch has no hover. Leave the action available after a tap in the pane.
+        this.LayoutRoot.AddHandler(PointerPressedEvent, new PointerEventHandler((_, args) =>
+        {
+            if (args.Pointer.PointerDeviceType == PointerDeviceType.Touch)
+            {
+                Reveal(IsInside(args.OriginalSource as DependencyObject, this.NavigationPane));
+            }
+        }), true);
+        button.GotFocus += (_, _) => Reveal(pointerOver);
+        button.LostFocus += (_, _) => Reveal(pointerOver);
+        this.NavigationPane.Unloaded += (_, _) => Reveal(false);
+        this.TreePane.AttachOverlay(button);
+    }
+
+    private void FadePaneButton(Button button, bool show)
+    {
+        var opacity = show ? 1d : 0d;
+        if (button.Opacity == opacity)
+        {
+            return;
+        }
+
+        button.OpacityTransition = this.IsLoaded && this._animationSettings.AnimationsEnabled
+            ? new ScalarTransition { Duration = TimeSpan.FromMilliseconds(show ? 120 : 80) }
+            : null;
+        button.Opacity = opacity;
+    }
+
+    private void UpdateNavigationPane(double width = double.PositiveInfinity)
+    {
+        if (width >= NarrowPageWidth)
+        {
+            this._showTreeWhileNarrow = false;
+        }
+
+        var showTree = !this.ViewModel.Layout.TreeHidden && (width >= NarrowPageWidth || this._showTreeWhileNarrow);
+        var treeWidth = Math.Min(this.ViewModel.Layout.TreeWidth, BrowserLayout.TreeWidthLimit(width));
         this.TreeColumn.Width = new GridLength(showTree ? treeWidth : 0);
-        this.SplitterColumn.Width = new GridLength(showTree ? 6 : 0);
+        if (showTree != this.IsTreeVisible)
+        {
+            this.ApplyNavigationPaneVisibility(showTree);
+        }
+    }
+
+    private void ApplyNavigationPaneVisibility(bool showTree)
+    {
+        var moveFocus = this.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is DependencyObject focused
+                        && (IsInside(focused, this.NavigationPane) || IsInside(focused, this.PaneSplitter) || IsInside(focused, this.ShowNavigationPane));
         this.NavigationPane.Visibility = this.PaneSplitter.Visibility = showTree ? Visibility.Visible : Visibility.Collapsed;
+        this.ShowNavigationPane.Visibility = showTree ? Visibility.Collapsed : Visibility.Visible;
+        this.UpdateNavigationButtons();
+        this.FadePaneButton(this.ShowNavigationPane, !showTree);
+        this.Workspace.CornerRadius = showTree ? new CornerRadius(8, 0, 0, 0) : new CornerRadius(0);
+        if (moveFocus && showTree)
+        {
+            // A tab restored with the tree hidden has no focusable tree items until its first layout.
+            this.TreePane.UpdateLayout();
+            this.TreePane.FocusTree();
+        }
+        else if (moveFocus)
+        {
+            this.ShowNavigationPane.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void SetNavigationPaneVisible(bool visible)
+    {
+        this._showTreeWhileNarrow = visible && this.LayoutRoot.ActualWidth < NarrowPageWidth;
+        this.ViewModel.SetTreeLayout(this.ViewModel.Layout.TreeWidth, !visible);
+        this.UpdateNavigationPane(this.LayoutRoot.ActualWidth);
     }
 
     private void ResizeSearch(double delta)
@@ -536,10 +641,27 @@ public sealed partial class BrowserPage : Page
         this.SearchColumn.Width = new GridLength(total - width, GridUnitType.Star);
     }
 
-    private void ResizeTree(double delta)
+    private void ResizeTree(double delta, double minimum)
     {
-        var maximum = Math.Min(600, Math.Max(160, this.ContentGrid.ActualWidth - 300));
-        this.TreeColumn.Width = new GridLength(PaneResize.Apply(this.TreeColumn.Width.Value, delta, 160, maximum));
+        var maximum = BrowserLayout.TreeWidthLimit(this.ContentGrid.ActualWidth);
+        this.TreeColumn.Width = new GridLength(PaneResize.Apply(this.TreeColumn.Width.Value, delta, minimum, maximum));
+    }
+
+    private void CompleteTreeResize(bool canceled)
+    {
+        if (!canceled && this.IsTreeVisible)
+        {
+            // Commit only on release so reversing the drag or collapsing keeps the previous expanded width.
+            if (this.TreeColumn.Width.Value <= TreeCollapseWidth)
+            {
+                this.SetNavigationPaneVisible(false);
+                return;
+            }
+
+            this.ViewModel.SetTreeLayout(this.TreeColumn.Width.Value, false);
+        }
+
+        this.UpdateNavigationPane(this.LayoutRoot.ActualWidth);
     }
 
     private void Splitter_KeyDown(object sender, KeyRoutedEventArgs args)
@@ -553,8 +675,8 @@ public sealed partial class BrowserPage : Page
         args.Handled = true;
         if (ReferenceEquals(sender, this.PaneSplitter))
         {
-            this.ResizeTree(delta);
-            this.ViewModel.SetTreeLayout(this.TreeColumn.Width.Value, this.ViewModel.Layout.TreeHidden);
+            this.ResizeTree(delta, BrowserLayout.MinimumTreeWidth);
+            this.ViewModel.SetTreeLayout(this.TreeColumn.Width.Value, false);
         }
         else
         {
@@ -564,8 +686,7 @@ public sealed partial class BrowserPage : Page
 
     private void TogglePane_Click(object sender, RoutedEventArgs args)
     {
-        this.ViewModel.SetTreeLayout(this.ViewModel.Layout.TreeWidth, !this.ViewModel.Layout.TreeHidden);
-        this.UpdateNavigationPane(this.LayoutRoot.ActualWidth);
+        this.SetNavigationPaneVisible(!this.IsTreeVisible);
     }
 
     private void RegistryEntryMenu_Opening(object sender, object args)
@@ -632,7 +753,7 @@ public sealed partial class BrowserPage : Page
 
     private void RegistryListMenu_Opening(object sender, object args)
     {
-        this.ViewMenu_Opening(sender, args);
+        this.UpdateViewMenu(this.ListNavigationPaneMenu);
         this.PopulateCopyPathMenu(this.ListCopyPathAsMenu.Items, this.ViewModel.Location);
         UpdateHiveSwitchMenu(this.ListSwitchHiveMenu, this.ViewModel.Location);
     }
