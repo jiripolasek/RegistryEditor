@@ -1431,6 +1431,9 @@
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>无法完成注册表操作</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>隐藏导航窗格</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>已存在同名的项。</value>
   </data>
@@ -1464,6 +1467,9 @@
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>无法重命名此项目。</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>显示导航窗格</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>已存在同名的值。</value>
@@ -5584,6 +5590,9 @@
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>显示或隐藏收藏夹栏</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>显示或隐藏导航窗格</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>开始输入</value>

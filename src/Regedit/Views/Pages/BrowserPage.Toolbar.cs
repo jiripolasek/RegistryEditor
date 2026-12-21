@@ -46,7 +46,7 @@ public sealed partial class BrowserPage
         this.BackButton.Visibility = this.Settings.ShowBackButton ? Visibility.Visible : Visibility.Collapsed;
         this.UpButton.Visibility = this.Settings.ShowUpButton ? Visibility.Visible : Visibility.Collapsed;
         this.RefreshButton.Visibility = this.Settings.ShowRefreshButton ? Visibility.Visible : Visibility.Collapsed;
-        this.UpdateForwardButton();
+        this.UpdateNavigationButtons();
         var showSearch = this.Settings.ShowSearchBox;
         this.SearchArea.Visibility = this.SearchSplitter.Visibility = showSearch ? Visibility.Visible : Visibility.Collapsed;
         this.SearchColumn.MinWidth = showSearch ? 180 : 0;
@@ -63,13 +63,30 @@ public sealed partial class BrowserPage
                 : (int)((this.ToolbarShortcuts.MaxWidth - buttonWidth - spacing) / (buttonWidth + spacing)));
     }
 
-    private void UpdateForwardButton()
+    private void UpdateStatusBar()
+    {
+        var showStatus = this.Settings.ShowStatusBar;
+        var button = this.ShowNavigationPane;
+        // Settings can change while the browser tab is detached from the visual tree.
+        Panel previous = showStatus ? this.NavigationButtons : this.StatusBar;
+        if (previous.Children.Remove(button))
+        {
+            Panel host = showStatus ? this.StatusBar : this.NavigationButtons;
+            button.Style = (Style)Application.Current.Resources[showStatus ? "StatusButtonStyle" : "NavigationButton"];
+            host.Children.Insert(0, button);
+        }
+
+        this.StatusBar.Visibility = showStatus ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateNavigationButtons()
     {
         var showForward = this.Settings.ForwardButtonMode == ForwardButtonMode.Always
                           || this.Settings.ForwardButtonMode == ForwardButtonMode.WhenAvailable && this.ViewModel.CanGoForward;
         this.ForwardButton.Visibility = showForward ? Visibility.Visible : Visibility.Collapsed;
         this.NavigationButtons.Visibility
             = this.Settings.ShowBackButton || showForward || this.Settings.ShowUpButton || this.Settings.ShowRefreshButton
+              || (!this.Settings.ShowStatusBar && !this.IsTreeVisible)
                 ? Visibility.Visible
                 : Visibility.Collapsed;
     }

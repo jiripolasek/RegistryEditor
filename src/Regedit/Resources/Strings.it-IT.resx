@@ -1431,6 +1431,9 @@ Ogni modifica viene salvata nel registro delle modifiche.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Impossibile completare l’operazione sul Registro di sistema</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Nascondi riquadro di spostamento</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Esiste già una chiave con questo nome.</value>
   </data>
@@ -1464,6 +1467,9 @@ Ogni modifica viene salvata nel registro delle modifiche.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>Impossibile rinominare questo elemento.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Mostra riquadro di spostamento</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Esiste già un valore con questo nome.</value>
@@ -5584,6 +5590,9 @@ Anteprima dei dati grezzi: {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Mostra o nascondi la barra dei preferiti</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Mostra o nascondi il riquadro di spostamento</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Inizia a digitare</value>

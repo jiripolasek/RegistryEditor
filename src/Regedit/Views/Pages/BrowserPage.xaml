@@ -527,6 +527,7 @@
                 <ToggleMenuFlyoutItem
                     x:Name="ListNavigationPaneMenu"
                     Click="TogglePane_Click"
+                    KeyboardAcceleratorTextOverride="Alt+L"
                     Text="{loc:Localize Key=Browser_NavigationPane}" />
                 <ToggleMenuFlyoutItem IsChecked="{x:Bind Preferences.ShowListToolbar, Mode=TwoWay}" Text="{loc:Localize Key=RegistryBrowser_ListToolbar}" />
                 <ToggleMenuFlyoutItem IsChecked="{x:Bind Preferences.AutoSyncTree, Mode=TwoWay}" Text="{loc:Localize Key=RegistryBrowser_AutomaticallySyncTree}" />
@@ -874,7 +875,6 @@
                     Width="290"
                     MinWidth="0"
                     MaxWidth="600" />
-                <ColumnDefinition x:Name="SplitterColumn" Width="6" />
                 <ColumnDefinition Width="*" MinWidth="240" />
             </Grid.ColumnDefinitions>
             <Grid x:Name="NavigationPane" Background="Transparent">
@@ -886,18 +886,38 @@
                     IsHitTestVisible="False"
                     Visibility="{x:Bind FavoritesBar.Visibility, Mode=OneWay}" />
                 <browser:RegistryTreePane x:Name="TreePane" Margin="0,8,0,0" />
+                <Button
+                    x:Name="HideNavigationPane"
+                    Width="32"
+                    Height="32"
+                    Margin="0,8,4,0"
+                    Padding="6"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    AccessKey="L"
+                    AutomationProperties.AutomationId="HideNavigationPane"
+                    AutomationProperties.Name="{loc:Localize Key=Browser_HideNavigationPane}"
+                    Canvas.ZIndex="1"
+                    Click="TogglePane_Click"
+                    CornerRadius="4"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    IsHitTestVisible="False"
+                    Opacity="0"
+                    Style="{StaticResource NavigationButton}" />
             </Grid>
             <shared:ResizeThumb
                 x:Name="PaneSplitter"
                 Grid.Column="1"
-                HorizontalAlignment="Stretch"
+                Width="6"
+                HorizontalAlignment="Left"
                 VerticalAlignment="Stretch"
                 AutomationProperties.AutomationId="PaneSplitter"
                 AutomationProperties.Name="{loc:Localize Key=Splitter_ResizeNavigationPane}"
+                Canvas.ZIndex="1"
                 PreviewKeyDown="Splitter_KeyDown" />
             <Border
                 x:Name="Workspace"
-                Grid.Column="2"
+                Grid.Column="1"
                 Margin="0"
                 Background="{ThemeResource WorkspaceBackgroundBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -1047,6 +1067,7 @@
                                         <ToggleMenuFlyoutItem
                                             x:Name="NavigationPaneMenu"
                                             Click="TogglePane_Click"
+                                            KeyboardAcceleratorTextOverride="Alt+L"
                                             Text="{loc:Localize Key=Browser_NavigationPane}" />
                                         <ToggleMenuFlyoutItem IsChecked="{x:Bind Preferences.ShowListToolbar, Mode=TwoWay}" Text="{loc:Localize Key=RegistryBrowser_ListToolbar}" />
                                         <ToggleMenuFlyoutItem
@@ -1375,13 +1396,24 @@
                         Background="Transparent"
                         ColumnSpacing="4">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <Button
+                            x:Name="ShowNavigationPane"
+                            AccessKey="L"
+                            AutomationProperties.AutomationId="ShowNavigationPane"
+                            AutomationProperties.Name="{loc:Localize Key=Browser_ShowNavigationPane}"
+                            Click="TogglePane_Click"
+                            Opacity="0"
+                            Style="{StaticResource StatusButtonStyle}"
+                            Visibility="Collapsed" />
                         <TextBlock
-                            Margin="8,0"
+                            Grid.Column="1"
+                            Margin="4,0,8,0"
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="BrowserStatusText"
                             FontSize="12"
@@ -1390,7 +1422,7 @@
                             TextTrimming="CharacterEllipsis" />
                         <Button
                             x:Name="RegistryViewStatus"
-                            Grid.Column="1"
+                            Grid.Column="2"
                             AutomationProperties.AutomationId="RegistryViewStatus"
                             Content="{x:Bind RegistryViewLabel(ViewModel.Is32Bit), Mode=OneWay}"
                             Style="{StaticResource StatusButtonStyle}"
@@ -1410,7 +1442,7 @@
                         </Button>
                         <Button
                             x:Name="AccessStatus"
-                            Grid.Column="2"
+                            Grid.Column="3"
                             AutomationProperties.AutomationId="AccessStatus"
                             Content="{loc:Localize Key=WindowAccess_StandardAccess}"
                             Style="{StaticResource StatusButtonStyle}"
@@ -1429,7 +1461,7 @@
                         </Button>
                         <Button
                             x:Name="ConnectionStatus"
-                            Grid.Column="3"
+                            Grid.Column="4"
                             AutomationProperties.AutomationId="ConnectionStatus"
                             Command="{x:Bind _window.RegistryMenu.ConnectCommand}"
                             Content="{x:Bind ViewModel.ComputerName, Mode=OneWay}"

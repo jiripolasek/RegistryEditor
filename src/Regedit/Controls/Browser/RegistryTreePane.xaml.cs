@@ -39,6 +39,7 @@ public sealed partial class RegistryTreePane : UserControl
     private bool _autoSyncTree = true;
     private bool _expandInitialKey = true;
     private Action? _restoreEditViewport;
+    private Action? _detachOverlay;
     private int _viewportVersion;
     private RegistryLocation? _treeRestoreLocation;
     private string? _treeMachine;
@@ -85,6 +86,76 @@ public sealed partial class RegistryTreePane : UserControl
         this.RegistryTree.Focus(FocusState.Keyboard);
     }
 
+    internal void AttachOverlay(Button button)
+    {
+        // A tab restored with the tree collapsed has no scroll viewer at Loaded.
+        this.RegistryTree.SizeChanged += AttachWhenArranged;
+
+        void AttachWhenArranged(object sender, SizeChangedEventArgs args)
+        {
+            if (FindDescendant<ListView>(this.RegistryTree) is not { } list || FindDescendant<ScrollViewer>(list) is not { } scroll)
+            {
+                return;
+            }
+
+            this.RegistryTree.SizeChanged -= AttachWhenArranged;
+
+            void Position()
+            {
+                // Reserve the track while the tree can scroll, even when WinUI fades out the thumb.
+                var inset = scroll.ComputedVerticalScrollBarVisibility == Visibility.Visible ? 16 : 4;
+                button.Margin = new Thickness(0, button.Margin.Top, inset, 0);
+                UpdateOverlayPadding(list, scroll, button);
+            }
+
+            void Scrolled(object? sender, ScrollViewerViewChangedEventArgs args)
+            {
+                if (button.Opacity > 0)
+                {
+                    UpdateOverlayPadding(list, scroll, button);
+                }
+            }
+
+            scroll.ViewChanged += Scrolled;
+            var token = scroll.RegisterPropertyChangedCallback(
+                ScrollViewer.ComputedVerticalScrollBarVisibilityProperty, (_, _) => Position());
+            var opacityToken = button.RegisterPropertyChangedCallback(OpacityProperty, (_, _) => UpdateOverlayPadding(list, scroll, button));
+            this._detachOverlay = () =>
+            {
+                scroll.ViewChanged -= Scrolled;
+                scroll.UnregisterPropertyChangedCallback(ScrollViewer.ComputedVerticalScrollBarVisibilityProperty, token);
+                button.UnregisterPropertyChangedCallback(OpacityProperty, opacityToken);
+            };
+            Position();
+        }
+    }
+
+    private static void UpdateOverlayPadding(ListView list, ScrollViewer scroll, Button button)
+    {
+        if (list.ItemsPanelRoot is not { } panel)
+        {
+            return;
+        }
+
+        // Only trim the labels under the transparent glyph. The selection still fills the row.
+        var visible = button.Opacity > 0;
+        var inset = button.Width + button.Margin.Right;
+        foreach (var child in panel.Children)
+        {
+            if (child is not TreeViewItem row)
+            {
+                continue;
+            }
+
+            var top = visible ? row.TransformToVisual(scroll).TransformPoint(default).Y : double.PositiveInfinity;
+            var padding = top < button.Height && top + row.ActualHeight > 0 ? inset : 0;
+            if (row.Padding.Right != padding)
+            {
+                row.Padding = new Thickness(0, 0, padding, 0);
+            }
+        }
+    }
+
     internal async Task NavigateParentAsync()
     {
         if (this.RegistryTree.SelectedNode?.Parent is not { Content: RegistryLocation location } parent)
@@ -125,6 +196,8 @@ public sealed partial class RegistryTreePane : UserControl
 
     internal void Cancel()
     {
+        this._detachOverlay?.Invoke();
+        this._detachOverlay = null;
         this.ViewModel.Navigated -= this.LocationChanged;
         this.ViewModel.TreeRefreshRequested -= this.Rebuild;
         this.ViewModel.TreeBranchChanged -= this.RefreshBranchAsync;
