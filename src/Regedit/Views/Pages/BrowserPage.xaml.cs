@@ -369,6 +369,7 @@ public sealed partial class BrowserPage : Page
         this.Commands.Visibility = this.Settings.ShowListToolbar ? Visibility.Visible : Visibility.Collapsed;
         this.CommandRow.Padding = this.Settings.ShowListToolbar ? new Thickness(6, 4, 6, 4) : new Thickness(0);
         this.EntryList.ApplySettings(this.Preferences.DataFont, this.Settings.ShowValuePreview);
+        this.TreePane.SetRemoteSubKeyChecks(this.Settings.CheckRemoteSubKeys);
         this.TreePane.SetTracking(this.Settings.AutoSyncTree);
     }
 
@@ -520,6 +521,7 @@ public sealed partial class BrowserPage : Page
         this.TreeColumn.Width = new GridLength(showTree ? treeWidth : 0);
         this.SplitterColumn.Width = new GridLength(showTree ? 6 : 0);
         this.NavigationPane.Visibility = this.PaneSplitter.Visibility = showTree ? Visibility.Visible : Visibility.Collapsed;
+        this.TreePane.SetPaneVisible(showTree);
     }
 
     private void ResizeSearch(double delta)

@@ -528,6 +528,11 @@ internal static class SettingsViewModelTests
         using var second = new SettingsViewModel(first.Model, new AppSettings());
         var targets = Enum.GetValues<SettingsTarget>();
         check(!targets.Any(first.IsModified), "A new profile has no modified settings");
+        first.CheckRemoteSubKeys = false;
+        check(!second.CheckRemoteSubKeys && second.IsModified(SettingsTarget.CheckRemoteSubKeys) && second.AutoSyncTree,
+            "Disabling remote subkey checks applies across windows independently of automatic tree tracking");
+        second.RestoreDefault(SettingsTarget.CheckRemoteSubKeys);
+        check(first.CheckRemoteSubKeys && !targets.Any(first.IsModified), "Restoring remote subkey checks enables them across windows");
         first.ListRowPadding = 7;
         check(
             second.ListRowPadding == 7 && targets.Where(second.IsModified).SequenceEqual([SettingsTarget.ListSpacing]),

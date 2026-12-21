@@ -65,6 +65,11 @@ public sealed partial class RegistryTreePane : UserControl
     internal void Initialize(BrowserViewModel viewModel, MenuFlyout menu)
     {
         this.ViewModel = viewModel;
+        this._probe = new RegistryTreeProbe(viewModel.Registry.HasSubKeys);
+        this._probeTimer.Tick += this.ProbeVisibleNodes;
+        this.Loaded += this.TreeLoaded;
+        this.Unloaded += this.TreeUnloaded;
+        this.RegistryTree.Collapsed += this.Tree_Collapsed;
         viewModel.Navigated += this.LocationChanged;
         viewModel.TreeRefreshRequested += this.Rebuild;
         viewModel.TreeBranchChanged += this.RefreshBranchAsync;
@@ -125,6 +130,11 @@ public sealed partial class RegistryTreePane : UserControl
 
     internal void Cancel()
     {
+        this._probeTimer.Tick -= this.ProbeVisibleNodes;
+        this.Loaded -= this.TreeLoaded;
+        this.Unloaded -= this.TreeUnloaded;
+        this.RegistryTree.Collapsed -= this.Tree_Collapsed;
+        this.DetachViewport();
         this.ViewModel.Navigated -= this.LocationChanged;
         this.ViewModel.TreeRefreshRequested -= this.Rebuild;
         this.ViewModel.TreeBranchChanged -= this.RefreshBranchAsync;
@@ -229,6 +239,19 @@ public sealed partial class RegistryTreePane : UserControl
             this.Rebuild();
         }
 
+        var selected = this.RegistryTree.SelectedNode;
+        if (!this._autoSyncTree && !location.IsSameLocation(selected?.Content as RegistryLocation))
+        {
+            // With tracking paused, update the visible key without walking a potentially huge branch.
+            selected = this.VisibleKeyNodes().FirstOrDefault(node => location.IsSameLocation(node.Content as RegistryLocation));
+        }
+
+        if (selected is not null)
+        {
+            this.ApplySnapshot(selected);
+        }
+
+        this.ScheduleProbe();
         var target = this._autoSyncTree ? location : this._treeRestoreLocation;
         var expand = this._expandInitialKey;
         this._expandInitialKey = false;
@@ -241,6 +264,8 @@ public sealed partial class RegistryTreePane : UserControl
 
     internal void Rebuild()
     {
+        this.CancelProbe();
+        this._checkedKeys.Clear();
         this._treeRequest++;
         this._treeGeneration++;
         this._treeRestoreLocation
@@ -257,6 +282,7 @@ public sealed partial class RegistryTreePane : UserControl
         }
 
         this.RegistryTree.RootNodes.Add(computer);
+        this.ScheduleProbe();
     }
 
     public static string TreeGlyph(RegistryLocation location)
@@ -358,16 +384,32 @@ public sealed partial class RegistryTreePane : UserControl
 
     private async Task RefreshBranchAsync(RegistryLocation parent, (string OldName, string NewName)? rename)
     {
+        this.CancelProbe();
+        this._checkedKeys.Remove(parent);
         try
         {
-            if (this.FindNode(parent) is { } node && (!node.HasUnrealizedChildren || this._treeLoads.ContainsKey(node)))
+            if (this.FindNode(parent) is not { } node)
+            {
+                return;
+            }
+
+            if (node.Children.Count != 0 || node.IsExpanded || this._treeLoads.ContainsKey(node))
             {
                 await this.PopulateNodeAsync(node, true, rename);
+            }
+            else
+            {
+                // A previously empty key may have gained its first child. Keep unopened branches lazy.
+                node.HasUnrealizedChildren = true;
             }
         }
         catch (Exception ex)
         {
             this.LoadFailed?.Invoke(ex);
+        }
+        finally
+        {
+            this.ScheduleProbe();
         }
     }
 
@@ -391,6 +433,7 @@ public sealed partial class RegistryTreePane : UserControl
         }
 
         var generation = this._treeGeneration;
+        this.CancelProbe();
         var load = ReadAsync();
         this._treeLoads.Add(node, load);
         return await load;
@@ -418,6 +461,7 @@ public sealed partial class RegistryTreePane : UserControl
             finally
             {
                 this._treeLoads.Remove(node);
+                this.ScheduleProbe();
             }
         }
     }
@@ -500,6 +544,11 @@ public sealed partial class RegistryTreePane : UserControl
 
     private void EditStateChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName is nameof(BrowserViewModel.IsLoading) or nameof(BrowserViewModel.CanPrompt))
+        {
+            this.ScheduleProbe();
+        }
+
         if (args.PropertyName != nameof(BrowserViewModel.CanPrompt))
         {
             return;
@@ -790,7 +839,9 @@ public sealed partial class RegistryTreePane : UserControl
         }
 
         this.RegistryTree.SelectedNode = node;
-        if (expand && !location.IsComputer && location.IsSameLocation(node.Content as RegistryLocation))
+        this.ApplySnapshot(node);
+        if (expand && !location.IsComputer && (node.HasUnrealizedChildren || node.Children.Count != 0)
+            && location.IsSameLocation(node.Content as RegistryLocation))
         {
             node.IsExpanded = true;
             node = await this.PopulateNodeAsync(node);
@@ -835,6 +886,7 @@ public sealed partial class RegistryTreePane : UserControl
         try
         {
             await this.PopulateNodeAsync(args.Node);
+            this.ScheduleProbe();
         }
         catch (Exception ex)
         {

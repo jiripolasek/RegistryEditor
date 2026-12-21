@@ -5171,6 +5171,12 @@ Visualização dos dados brutos: {3}{4}</value>
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>Lista do Registro</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>Verificar automaticamente se as chaves remotas têm subchaves</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>Oculta as setas de expansão das chaves remotas sem subchaves. Desative esta opção para reduzir o tráfego de rede.</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>Redefinir</value>
   </data>
@@ -5394,6 +5400,9 @@ Visualização dos dados brutos: {3}{4}</value>
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>chave de API BYOK modelo instruções conexão caminho</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>árvore setas Registro de rede conexão</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>Resultados da pesquisa</value>

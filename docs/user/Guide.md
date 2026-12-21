@@ -329,6 +329,8 @@ Remote registry connections are a preview. In the application menu, choose **Net
 
 The connection first uses your Windows identity. If access or sign-in fails, Windows prompts for another account. The server’s hive list lets you open an accessible hive even if the other is restricted. Cancellation takes effect between Windows calls.
 
+By default, the tree checks visible remote keys for subkeys and hides the arrow beside keys that have none. To reduce network traffic, turn off **Settings > Registry browser > Navigation > Automatically check remote keys for subkeys**. You can still expand remote keys manually. Local browsing is unchanged.
+
 Use **Disconnect network registry** when finished. Credentials are held in memory while a tab or operation uses that computer. Closing or navigating away from the last such tab releases the sign-in after its outstanding operations finish. Passwords are excluded from settings. Live-server validation of access failures, disconnects, and journal reverts is still pending.
 
 ### Use PowerShell at a key

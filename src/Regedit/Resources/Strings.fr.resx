@@ -5171,6 +5171,12 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>Liste du Registre</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>Vérifier automatiquement si les clés distantes ont des sous-clés</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>Masquer les flèches de développement des clés distantes sans sous-clés. Désactivez cette option pour réduire le trafic réseau.</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>Réinitialiser</value>
   </data>
@@ -5394,6 +5400,9 @@ Aperçu des données brutes : {3}{4}</value>
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>clé API BYOK modèle instructions connexion chemin</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>arborescence chevrons Registre réseau connexion</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>Résultats de la recherche</value>

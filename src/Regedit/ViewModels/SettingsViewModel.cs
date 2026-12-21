@@ -354,6 +354,12 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         set => this.Update(Preference.AutoSyncTree.Set(value));
     }
 
+    public bool CheckRemoteSubKeys
+    {
+        get => this.Model.CheckRemoteSubKeys;
+        set => this.Update(Preference.CheckRemoteSubKeys.Set(value));
+    }
+
     internal SettingsViewModel(AppPreferences model, AppSettings windowSettings)
     {
         this.Model = model;

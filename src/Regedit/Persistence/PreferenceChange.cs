@@ -119,6 +119,9 @@ internal abstract class Preference(string name)
     internal static readonly Preference<bool> AutoSyncTree = Define(
         nameof(PreferenceSnapshot.AutoSyncTree), s => s.AutoSyncTree, (s, v) => s with { AutoSyncTree = v });
 
+    internal static readonly Preference<bool> CheckRemoteSubKeys = Define(
+        nameof(PreferenceSnapshot.CheckRemoteSubKeys), s => s.CheckRemoteSubKeys, (s, v) => s with { CheckRemoteSubKeys = v });
+
     internal static readonly Preference<bool> ShowValuePreview = Define(
         nameof(PreferenceSnapshot.ShowValuePreview), s => s.ShowValuePreview, (s, v) => s with { ShowValuePreview = v });
 

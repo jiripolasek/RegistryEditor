@@ -5171,6 +5171,12 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>레지스트리 목록</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>원격 키에 하위 키가 있는지 자동으로 확인</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>하위 키가 없는 원격 키의 확장 화살표를 숨깁니다. 이 옵션을 끄면 네트워크 트래픽을 줄일 수 있습니다.</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>재설정</value>
   </data>
@@ -5394,6 +5400,9 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>API 키 BYOK 모델 지침 연결 경로</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>트리 화살표 네트워크 레지스트리 연결</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>검색 결과</value>

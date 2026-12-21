@@ -6466,6 +6466,14 @@
     <value>Registry list</value>
     <comment>Registry browser preferences for the list of keys and values.</comment>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>Automatically check remote keys for subkeys</value>
+    <comment>Toggle for checking visible keys on a remote computer for subkeys in the background.</comment>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>Hide expansion arrows for remote keys that have no subkeys. Turn this off to reduce network traffic.</value>
+    <comment>Turning off these automatic checks still allows users to expand keys manually.</comment>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>Reset</value>
     <comment>Restore the selected preference to its original default.</comment>
@@ -6757,6 +6765,10 @@
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>API key BYOK model instructions connection path</value>
     <comment>Settings search keywords for agent provider configuration. Key means API credential. Preserve API and BYOK.</comment>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>tree chevrons network registry connection</value>
+    <comment>Settings search terms for the arrows that expand keys in the remote registry tree.</comment>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>Search results</value>

@@ -25,9 +25,11 @@ internal static class SettingsTests
             CheckOverlappingRecovery(Path.Combine(folder, "overlap.json"), check);
             CheckCloseConfirmation(Path.Combine(folder, "close.json"), check);
             check(new AppSettings().AutoSyncTree, "New settings keep automatic tree tracking enabled");
+            check(new AppSettings().CheckRemoteSubKeys, "New profiles check visible remote keys for subkeys");
             File.WriteAllText(file, "{}");
             var settings = AppSettings.Load(file);
             check(settings.AutoSyncTree, "Legacy settings retain automatic tree tracking when the preference is absent");
+            check(settings.CheckRemoteSubKeys, "Legacy profiles keep remote subkey checks enabled");
             check(!settings.ShowFavoritesBar && !settings.OpenFavoritesMenu, "Legacy settings keep both favorites access options off");
             check(
                 settings.Theme == "Default"
@@ -55,11 +57,13 @@ internal static class SettingsTests
                     ShowParentKeyInList = true,
                     ShowValuePreview = true,
                     AutoSyncTree = false,
+                    CheckRemoteSubKeys = false,
                     ShowFavoritesBar = true,
                     OpenFavoritesMenu = true
                 }, file);
             var loaded = AppSettings.Load(file);
             check(!loaded.AutoSyncTree, "Disabled automatic tree tracking survives saving and loading");
+            check(!loaded.CheckRemoteSubKeys, "The remote subkey check opt-out survives saving and loading");
             check(
                 loaded.TerminalFontFamily == "Courier New" && loaded.TerminalFontSize == 24,
                 "Terminal font preferences round-trip through the settings file");
@@ -131,6 +135,7 @@ internal static class SettingsTests
                             ShowParentKeyInList = false,
                             ShowValuePreview = false,
                             AutoSyncTree = true,
+                            CheckRemoteSubKeys = true,
                             ShowFavoritesBar = false,
                             OpenFavoritesMenu = false
                         }, file);
@@ -151,6 +156,7 @@ internal static class SettingsTests
                 && settings.ShowParentKeyInList
                 && settings.ShowValuePreview
                 && !settings.AutoSyncTree
+                && !settings.CheckRemoteSubKeys
                 && settings.ShowFavoritesBar
                 && settings.OpenFavoritesMenu
                 && saved.SequenceEqual(File.ReadAllBytes(file)),
@@ -160,6 +166,7 @@ internal static class SettingsTests
                 settings.CapturePreferences() with { Theme = "Default", ShowKeysInList = false, AutoSyncTree = true }, file);
             loaded = AppSettings.Load(file);
             check(loaded.AutoSyncTree, "Automatic tree tracking can be re-enabled after a failed settings write");
+            check(!loaded.CheckRemoteSubKeys, "Changing tree tracking preserves the remote subkey check opt-out");
             check(
                 loaded.Theme == "Default" && !loaded.ShowKeysInList && loaded.ShowParentKeyInList,
                 "Settings can be saved after a failure and retain the parent-row preference while keys are hidden");

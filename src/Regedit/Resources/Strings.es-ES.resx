@@ -5171,6 +5171,12 @@ Vista previa de los datos en bruto: {3}{4}</value>
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>Lista del Registro</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>Comprobar automáticamente si las claves remotas tienen subclaves</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>Oculta las flechas de expansión de las claves remotas sin subclaves. Desactiva esta opción para reducir el tráfico de red.</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>Restablecer</value>
   </data>
@@ -5394,6 +5400,9 @@ Vista previa de los datos en bruto: {3}{4}</value>
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>clave de API BYOK modelo instrucciones conexión ruta</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>árbol flechas Registro de red conexión</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>Resultados de la búsqueda</value>

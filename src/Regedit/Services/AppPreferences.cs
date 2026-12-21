@@ -89,6 +89,8 @@ internal sealed class AppPreferences : INotifyPropertyChanged
 
     public bool AutoSyncTree => this._values.AutoSyncTree;
 
+    public bool CheckRemoteSubKeys => this._values.CheckRemoteSubKeys;
+
     public bool ShowValuePreview => this._values.ShowValuePreview;
 
     public AgentChatShortcut EffectiveAgentChatShortcut => this.AgentChatShortcut ?? AppSettings.DefaultAgentChatShortcut;
