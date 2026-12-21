@@ -1431,6 +1431,9 @@ Elke wijziging wordt vastgelegd in het wijzigingslogboek.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Kan de registeractie niet voltooien</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Navigatievenster verbergen</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Er bestaat al een sleutel met deze naam.</value>
   </data>
@@ -1464,6 +1467,9 @@ Elke wijziging wordt vastgelegd in het wijzigingslogboek.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>De naam van dit item kan niet worden gewijzigd.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Navigatievenster weergeven</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Er bestaat al een waarde met deze naam.</value>
@@ -5593,6 +5599,9 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>De favorietenbalk tonen of verbergen</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Het navigatievenster weergeven of verbergen</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Begin met typen</value>

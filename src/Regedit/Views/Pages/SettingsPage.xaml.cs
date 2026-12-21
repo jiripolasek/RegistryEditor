@@ -75,6 +75,7 @@ public sealed partial class SettingsPage : Page
             ("BackListSelectParentTree", AppStrings.Shortcut_BackOrParent, "Backspace"),
             ("OpenTheParentKey", AppStrings.Shortcut_OpenTheParentKey, "Alt+Up"),
             ("SwitchBetweenHKLMAndHKCU", AppStrings.Navigation_SwitchBetweenHKLMAndHKCU, "Ctrl+Shift+H"),
+            ("ShowOrHideTheNavigationPane", AppStrings.Shortcut_ShowOrHideTheNavigationPane, "Alt+L"),
             ("SyncTreeToCurrentKey", AppStrings.RegistryBrowser_SyncTreeToCurrentKey, "Alt+Shift+L"),
             ("RefreshTheCurrentKey", AppStrings.Shortcut_RefreshTheCurrentKey, "F5"),
             ("CycleThroughVisiblePanes", AppStrings.Shortcut_CycleThroughVisiblePanes, "F6"),

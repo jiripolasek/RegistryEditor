@@ -989,12 +989,15 @@ try {
         }
         $scale = [UxTestWindow]::GetDpiForWindow([IntPtr]$mainWindow) / 96.0
         if (-not $scale) { throw 'Could not read the browser display scale.' }
-        foreach ($destination in 50, 1000) {
+        foreach ($targetWidth in 64, 750) {
             $splitter = @(Read-Ui | Where-Object automationId -eq 'PaneSplitter')[0]
+            $tree = @(Read-Ui | Where-Object automationId -eq 'RegistryTree')[0]
+            $destination = [int]($tree.x + ($targetWidth - 6) * $scale + $splitter.width / 2)
             Ui @('drag', 'PaneSplitter', ('{0},{1}' -f $destination, [int]($splitter.y + $splitter.height / 2))) | Out-Null
             $tree = @(Read-Ui | Where-Object automationId -eq 'RegistryTree')[0]
             $paneWidth = $tree.width + 6 * $scale
-            if ($paneWidth -lt 160 * $scale - 2 -or $paneWidth -gt 600 * $scale + 2) { throw 'Navigation resizing exceeded its width bounds.' }
+            $expected = [Math]::Clamp($targetWidth, 160, 600) * $scale
+            if ([Math]::Abs($paneWidth - $expected) -gt 2) { throw "Expected a $expected pixel pane, got $paneWidth." }
         }
         Ui @('send-keys', 'left', '--via', 'send-input', '--target', 'PaneSplitter') | Out-Null
         $savedWidth = @(Read-Ui | Where-Object automationId -eq 'RegistryTree')[0].width
@@ -1002,6 +1005,197 @@ try {
         $restoredWidth = @(Read-Ui | Where-Object automationId -eq 'RegistryTree')[0].width
         if ([Math]::Abs($restoredWidth - $savedWidth) -gt 2) { throw 'The resized navigation width did not survive restart.' }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'browser-splitters-restored.png')) | Out-Null
+    }
+
+    Test-Ui 'Browser navigation pane reveals the overlay on hover and keyboard focus without reserving an absent scrollbar' {
+        Browser
+        [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
+        $scale = [UxTestWindow]::GetDpiForWindow([IntPtr]$mainWindow) / 96.0
+        Ui @('click', (Pick 'TreeItem' 'Computer').selector) | Out-Null
+        Assert-TreeSelection 'Computer'
+        Ui @('invoke', (Pick 'TreeItem' 'HKEY_CURRENT_USER').selector, '--action', 'collapse') | Out-Null
+        Wait-Ui {
+            param($items)
+            $hide = @($items | Where-Object automationId -eq 'HideNavigationPane')[0]
+            $splitter = @($items | Where-Object automationId -eq 'PaneSplitter')[0]
+            $hide -and [Math]::Abs($splitter.x - $hide.x - $hide.width - 4 * $scale) -le 1
+        }
+        $hidden = Join-Path $ArtifactDirectory 'navigation-button-hidden.png'
+        $shown = Join-Path $ArtifactDirectory 'navigation-button-hover.png'
+        $restored = Join-Path $ArtifactDirectory 'navigation-button-restored.png'
+        $focused = Join-Path $ArtifactDirectory 'navigation-button-focused.png'
+        Ui @('hover', 'EntriesList', '--dwell-time', '200') | Out-Null
+        Ui @('screenshot', 'HideNavigationPane', '--output', $hidden) | Out-Null
+        Ui @('hover', 'RegistryTree', '--dwell-time', '200') | Out-Null
+        Ui @('screenshot', 'HideNavigationPane', '--output', $shown) | Out-Null
+        if ((Get-FileHash $hidden).Hash -eq (Get-FileHash $shown).Hash) { throw 'Hovering the tree did not reveal its toggle.' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-hover.png')) | Out-Null
+        Ui @('hover', 'EntriesList', '--dwell-time', '200') | Out-Null
+        Ui @('screenshot', 'HideNavigationPane', '--output', $restored) | Out-Null
+        if ((Get-FileHash $hidden).Hash -ne (Get-FileHash $restored).Hash) { throw 'The toggle remained visible outside the tree.' }
+        Ui @('send-keys', 'tab', '--via', 'send-input', '--target', (Pick 'TreeItem' 'Computer').selector) | Out-Null
+        Assert-FocusedPane 'Hide navigation pane'
+        Ui @('screenshot', 'HideNavigationPane', '--output', $focused) | Out-Null
+        if ((Get-FileHash $hidden).Hash -eq (Get-FileHash $focused).Hash) { throw 'Keyboard focus did not reveal the toggle.' }
+        Ui @('send-keys', 'space', '--via', 'send-input') | Out-Null
+        Assert-FocusedPane 'Show navigation pane'
+        Ui @('send-keys', 'alt+l', '--via', 'send-input') | Out-Null
+        Assert-TreeSelection 'Computer'
+        Go-ToKey $address
+        Assert-TreeSelection $address
+    }
+
+    Test-Ui 'Browser navigation pane collapses by dragging and restores its width and selection' {
+        Browser
+        [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
+        $scale = [UxTestWindow]::GetDpiForWindow([IntPtr]$mainWindow) / 96.0
+        Assert-TreeSelection $address
+        $items = @(Read-Ui)
+        $tree = @($items | Where-Object automationId -eq 'RegistryTree')[0]
+        $splitter = @($items | Where-Object automationId -eq 'PaneSplitter')[0]
+        $list = @($items | Where-Object automationId -eq 'EntriesList')[0]
+        if ([Math]::Abs($tree.x + $tree.width - $splitter.x) -gt 1 -or [Math]::Abs($list.x - $splitter.x - $scale) -gt 1) {
+            throw 'The navigation splitter must sit on the list side of the border, flush with the tree scrollbar.'
+        }
+        if ($tree.y - $splitter.y -gt 12 * $scale) { throw 'The tree lost its first row to a header.' }
+        $hide = @($items | Where-Object automationId -eq 'HideNavigationPane')[0]
+        if ([Math]::Abs($hide.y - $tree.y) -gt 1 -or [Math]::Abs($splitter.x - $hide.x - $hide.width - 16 * $scale) -gt 1) {
+            throw 'The collapse button should overlay the upper-right of the tree and leave the scrollbar clear.'
+        }
+        $scrollbar = '{0},{1}' -f [int]($splitter.x - 4 * $scale), [int]($tree.y + $tree.height / 2)
+        Ui @('hover', '--at', $scrollbar, '--dwell-time', '400') | Out-Null
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-scrollbar.png')) | Out-Null
+        $selected = @($items | Where-Object { $_.type -eq 'TreeItem' -and $_.name -eq $address })[0]
+        $downArrow = '{0},{1}' -f [int]($splitter.x - 7 * $scale), [int]($tree.y + $tree.height - 8 * $scale)
+        Ui @('click', '--at', $downArrow) | Out-Null
+        Wait-Ui {
+            param($items)
+            $row = @($items | Where-Object { $_.type -eq 'TreeItem' -and $_.name -eq $address })[0]
+            $button = @($items | Where-Object automationId -eq 'HideNavigationPane')[0]
+            $row -and $row.y -lt $selected.y -and $button.x -eq $hide.x -and $button.y -eq $hide.y
+        }
+        $labels = @(Read-Ui | Where-Object type -eq 'TreeItem' | ForEach-Object { $_.children } | Where-Object {
+            $_.type -eq 'Text' -and $_.y -lt $hide.y + $hide.height -and $_.y + $_.height -gt $hide.y
+        })
+        if (-not $labels.Count -or @($labels | Where-Object { $_.x + $_.width -gt $hide.x + 1 }).Count) {
+            throw 'The scrolled tree labels should stop before the visible overlay.'
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-scrolled.png')) | Out-Null
+        $targetWidth = 30
+        $destination = '{0},{1}' -f [int]($tree.x + ($targetWidth - 6) * $scale + $splitter.width / 2), [int]($splitter.y + $splitter.height / 2)
+        Ui @('drag', 'PaneSplitter', $destination, '--dwell-ms', '200') | Out-Null
+        Wait-Ui {
+            param($items)
+            $items.automationId -notcontains 'RegistryTree' -and $items.automationId -notcontains 'PaneSplitter' -and
+                $items.automationId -contains 'ShowNavigationPane'
+        }
+        $items = @(Read-Ui)
+        $fullList = @($items | Where-Object automationId -eq 'EntriesList')[0]
+        $show = @($items | Where-Object automationId -eq 'ShowNavigationPane')[0]
+        $count = @($items | Where-Object automationId -eq 'BrowserStatusText')[0]
+        if ([Math]::Abs($fullList.x - ($tree.x - 5 * $scale)) -gt 1) { throw 'A strip remained beside the collapsed list.' }
+        if (-not $count -or $show.x + $show.width -gt $count.x -or
+            [Math]::Abs(($show.y + $show.height / 2) - ($count.y + $count.height / 2)) -gt 1) {
+            throw 'The restore button must precede the item count in the status bar.'
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-collapsed.png')) | Out-Null
+        Restart-Editor
+        if ((Pick 'Button' 'Show navigation pane').automationId -ne 'ShowNavigationPane') { throw 'The collapsed pane was not restored.' }
+        Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'ShowNavigationPane') | Out-Null
+        Assert-TreeSelection $address
+        Assert-FocusedPane 'Registry keys'
+        $items = @(Read-Ui)
+        $restored = @($items | Where-Object automationId -eq 'RegistryTree')[0]
+        if ([Math]::Abs($restored.width - $tree.width) -gt 2) { throw 'The drag overwrote the expanded tree width.' }
+        $button = @($items | Where-Object automationId -eq 'HideNavigationPane')[0]
+        if ([Math]::Abs($restored.x + $restored.width - $button.x - $button.width - 16 * $scale) -gt 1) {
+            throw 'The restored overlay did not leave the scrollbar clear.'
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-expanded.png')) | Out-Null
+        Ui @('click', 'HideNavigationPane') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ShowNavigationPane' }
+        Ui @('click', 'ShowNavigationPane') | Out-Null
+        Assert-TreeSelection $address
+        if ((Read-Ui).automationId -contains 'ShowNavigationPane') { throw 'The restore button remained visible alongside the tree.' }
+    }
+
+    Test-Ui 'Browser navigation pane restores beside Back when the status bar is hidden' {
+        Browser
+        Ui @('send-keys', 'alt+l', '--via', 'send-input', '--target', (Select-Row 'Counter').selector) | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ShowNavigationPane' }
+        Open-Menu 'Settings'
+        Select-SettingsSection 'RegistryView'
+        Ui @('invoke', 'StatusBarSwitch', '--action', 'toggle-off') | Out-Null
+        Browser
+        Wait-Ui { param($items) $items.automationId -notcontains 'BrowserStatusText' }
+        $show = Pick 'Button' 'Show navigation pane'
+        $back = Pick 'Button' 'Back'
+        if ([Math]::Abs($show.y - $back.y) -gt 1 -or $show.x + $show.width -gt $back.x) {
+            throw 'The restore button was not placed immediately before Back.'
+        }
+        Ui @('hover', 'EntriesList') | Out-Null
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-fallback.png')) | Out-Null
+        Restart-Editor
+        Browser
+        Ui @('click', 'ShowNavigationPane') | Out-Null
+        Assert-TreeSelection $address
+        Assert-FocusedPane 'Registry keys'
+        Ui @('send-keys', 'alt+l', '--via', 'send-input') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ShowNavigationPane' }
+        Open-Menu 'Settings'
+        Select-SettingsSection 'RegistryView'
+        Ui @('invoke', 'StatusBarSwitch', '--action', 'toggle-on') | Out-Null
+        Open-Menu 'Close tab'
+        Browser
+        $show = Pick 'Button' 'Show navigation pane'
+        $status = @(Read-Ui | Where-Object automationId -eq 'RegistryViewStatus')[0]
+        if (-not $status -or [Math]::Abs($show.y - $status.y) -gt 1) { throw 'The restore button did not return to the status bar.' }
+        Ui @('send-keys', 'alt+l', '--via', 'send-input', '--target', (Select-Row 'Counter').selector) | Out-Null
+        Assert-TreeSelection $address
+    }
+
+    Test-Ui 'Browser navigation pane can reopen in a narrow window without losing the saved width' {
+        Browser
+        $scale = [UxTestWindow]::GetDpiForWindow([IntPtr]$mainWindow) / 96.0
+        [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
+        $before = @(Read-Ui | Where-Object automationId -eq 'RegistryTree')[0]
+        Ui @('focus', 'PaneSplitter') | Out-Null
+        try {
+            [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, [int](500 * $scale), 900, 0x16) | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'Show navigation pane' }
+            Assert-FocusedPane 'Show navigation pane'
+            Ui @('send-keys', 'alt+shift+l', '--via', 'send-input') | Out-Null
+            Assert-TreeSelection $address
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-narrow.png')) | Out-Null
+        } finally {
+            [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
+        }
+        $after = @(Read-Ui | Where-Object automationId -eq 'RegistryTree')[0]
+        if ([Math]::Abs($before.width - $after.width) -gt 2) { throw 'Narrow layout changed the saved width.' }
+    }
+
+    Test-Ui 'Browser navigation pane menus reflect visibility and toggle the same tree' {
+        Browser
+        [UxTestWindow]::SetWindowPos($mainWindow, 0, 0, 0, 1380, 900, 0x16) | Out-Null
+        Ui @('invoke', (Pick 'Button' 'View').selector, '--action', 'invoke') | Out-Null
+        $menu = Read-ContextMenu 'Navigation pane'
+        $item = @($menu.Items | Where-Object name -eq 'Navigation pane')[0]
+        $state = Ui @('get-property', $item.selector, '--property', 'ToggleState', '--json') -Window $menu.Window | ConvertFrom-Json
+        if ([string]$state.properties.ToggleState -notmatch '^(?:ToggleState_)?On$|^1$') { throw 'View did not mark the visible tree as checked.' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-view-menu.png')) -Window $menu.Window | Out-Null
+        Ui @('invoke', $item.selector) -Window $menu.Window | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'ShowNavigationPane' }
+
+        $context = Context-Menu 'EntriesList'
+        $view = @($context.Items | Where-Object name -eq 'View')[0]
+        Ui @('invoke', $view.selector, '--action', 'expand') -Window $context.Window | Out-Null
+        $menu = Read-ContextMenu 'Navigation pane'
+        $item = @($menu.Items | Where-Object name -eq 'Navigation pane')[0]
+        $state = Ui @('get-property', $item.selector, '--property', 'ToggleState', '--json') -Window $menu.Window | ConvertFrom-Json
+        if ([string]$state.properties.ToggleState -notmatch '^(?:ToggleState_)?Off$|^0$') { throw 'The context menu still marks the hidden tree as checked.' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'navigation-context-menu.png')) -Window $menu.Window | Out-Null
+        Ui @('invoke', $item.selector) -Window $menu.Window | Out-Null
+        Assert-TreeSelection $address
     }
 
     Test-Ui 'Command icons survive browser command overflow and tab reloads' {
@@ -2027,6 +2221,7 @@ try {
         Select-SettingsSection 'RegistryView'
         Ui @('scroll-into-view', 'CustomDataFontSwitch') | Out-Null
         Ui @('send-keys', 'space', '--via', 'send-input', '--target', 'CustomDataFontSwitch') | Out-Null
+        Ui @('scroll-into-view', 'DataFontSelector') | Out-Null
         $family = Pick 'ComboBox' 'Data column font family'
         Set-TestWindowForeground
         [UxTestWindow]::LeftClickAt([int]($family.x + 20), [int]($family.y + $family.height / 2))
@@ -2055,6 +2250,7 @@ try {
         if (@(Read-Ui | Where-Object automationId -eq 'Commands').Count -or (Cell-Heights)['needle one'] -ne $after['needle one']) {
             throw 'Restart lost the compact list or its Data font.'
         }
+        if ((Read-Ui).automationId -notcontains 'HideNavigationPane') { throw 'Restoring the hidden toolbar hid the tree overlay.' }
         Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'registry-data-font-compact.png')) | Out-Null
         Open-Menu 'Settings'
         Select-SettingsSection 'RegistryView'
@@ -2242,6 +2438,11 @@ try {
             Ui @('invoke', 'ListToolbarSwitch', '--action', 'toggle-off') | Out-Null
             Browser
             Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'New' }).Count -eq 0 }
+            if ((Read-Ui).automationId -notcontains 'HideNavigationPane') { throw 'Hiding the toolbar hid the tree overlay.' }
+            Ui @('send-keys', 'alt+l', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'ShowNavigationPane' }
+            Press 'Show navigation pane'
+            Wait-Ui { param($items) $items.automationId -contains 'RegistryTree' -and $items.automationId -notcontains 'Commands' }
             Ui @('send-keys', 'ctrl+n', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
             $popup = Read-ContextMenu 'Key'
             Close-ContextMenu $popup

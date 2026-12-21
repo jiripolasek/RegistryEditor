@@ -1431,6 +1431,9 @@
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>레지스트리 작업을 완료할 수 없습니다</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>탐색 창 숨기기</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>같은 이름의 키가 이미 있습니다.</value>
   </data>
@@ -1464,6 +1467,9 @@
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>이 항목의 이름은 바꿀 수 없습니다.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>탐색 창 표시</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>같은 이름의 값이 이미 있습니다.</value>
@@ -5593,6 +5599,9 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>즐겨찾기 모음 표시 또는 숨기기</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>탐색 창 표시 또는 숨기기</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>입력 시작</value>

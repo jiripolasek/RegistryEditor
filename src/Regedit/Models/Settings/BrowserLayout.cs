@@ -16,6 +16,14 @@ public sealed record BrowserLayout(
     bool SortDescending = false,
     Dictionary<string, double>? ExtraColumnWidths = null)
 {
+    internal const double MinimumTreeWidth = 160;
+    private const double MaximumTreeWidth = 600;
+
+    internal static double TreeWidthLimit(double availableWidth)
+    {
+        return Math.Clamp(availableWidth - 300, MinimumTreeWidth, MaximumTreeWidth);
+    }
+
     internal BrowserLayout Normalize()
     {
         return this with
@@ -23,7 +31,7 @@ public sealed record BrowserLayout(
             NameWidth = Column(this.NameWidth, 0),
             TypeWidth = Column(this.TypeWidth, 170),
             DataWidth = Column(this.DataWidth, 0),
-            TreeWidth = double.IsFinite(this.TreeWidth) ? Math.Clamp(this.TreeWidth, 160, 600) : 290,
+            TreeWidth = double.IsFinite(this.TreeWidth) ? Math.Clamp(this.TreeWidth, MinimumTreeWidth, MaximumTreeWidth) : 290,
             SortColumn = RegistryColumns.TryParse(this.SortColumn, out _) ? this.SortColumn : "Name"
         };
     }

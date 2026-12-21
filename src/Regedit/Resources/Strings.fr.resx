@@ -1431,6 +1431,9 @@ Chaque modification est consignée dans le journal des modifications.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Impossible de terminer l’action sur le Registre</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Masquer le volet de navigation</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Une clé de ce nom existe déjà.</value>
   </data>
@@ -1464,6 +1467,9 @@ Chaque modification est consignée dans le journal des modifications.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>Cet élément ne peut pas être renommé.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Afficher le volet de navigation</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Une valeur de ce nom existe déjà.</value>
@@ -5593,6 +5599,9 @@ Aperçu des données brutes : {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Afficher ou masquer la barre des favoris</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Afficher ou masquer le volet de navigation</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Commencer à taper</value>

@@ -62,11 +62,19 @@ public sealed partial class RegistryTreePane
 
     private void TreeLoaded(object sender, RoutedEventArgs args)
     {
+        // A tab restored with its tree hidden gets a scroll viewer only after the pane is shown.
+        this.RegistryTree.SizeChanged += this.AttachViewport;
+        this.AttachViewport(sender, args);
+    }
+
+    private void AttachViewport(object sender, RoutedEventArgs args)
+    {
         if (FindDescendant<ListView>(this.RegistryTree) is not { } list || FindDescendant<ScrollViewer>(list) is not { } scroll)
         {
             return;
         }
 
+        this.RegistryTree.SizeChanged -= this.AttachViewport;
         this._list = list;
         this._scroll = scroll;
         scroll.ViewChanged += this.TreeViewChanged;
@@ -82,6 +90,7 @@ public sealed partial class RegistryTreePane
     private void DetachViewport()
     {
         this.CancelProbe();
+        this.RegistryTree.SizeChanged -= this.AttachViewport;
         if (this._scroll is { } scroll)
         {
             scroll.ViewChanged -= this.TreeViewChanged;

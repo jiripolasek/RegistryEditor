@@ -1431,6 +1431,9 @@ Każda zmiana zostanie zapisana w dzienniku zmian.</value>
   <data name="Browser_ActionFailed" xml:space="preserve">
     <value>Nie można wykonać operacji na rejestrze</value>
   </data>
+  <data name="Browser_HideNavigationPane" xml:space="preserve">
+    <value>Ukryj okienko nawigacji</value>
+  </data>
   <data name="Browser_KeyNameAlreadyExists" xml:space="preserve">
     <value>Klucz o tej nazwie już istnieje.</value>
   </data>
@@ -1464,6 +1467,9 @@ Każda zmiana zostanie zapisana w dzienniku zmian.</value>
   </data>
   <data name="Browser_RenameUnavailable" xml:space="preserve">
     <value>Nie można zmienić nazwy tego elementu.</value>
+  </data>
+  <data name="Browser_ShowNavigationPane" xml:space="preserve">
+    <value>Pokaż okienko nawigacji</value>
   </data>
   <data name="Browser_ValueNameAlreadyExists" xml:space="preserve">
     <value>Wartość o tej nazwie już istnieje.</value>
@@ -5593,6 +5599,9 @@ Podgląd danych surowych: {3}{4}</value>
   </data>
   <data name="Shortcut_ShowOrHideTheFavoritesBar" xml:space="preserve">
     <value>Pokaż lub ukryj pasek ulubionych</value>
+  </data>
+  <data name="Shortcut_ShowOrHideTheNavigationPane" xml:space="preserve">
+    <value>Pokaż lub ukryj okienko nawigacji</value>
   </data>
   <data name="Shortcut_StartTyping" xml:space="preserve">
     <value>Zacznij pisać</value>
