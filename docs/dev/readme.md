@@ -59,7 +59,7 @@ Use `AppStrings.Settings_Title` in C#. In XAML, declare `xmlns:loc="using:JPSoft
 
 Use stable identifiers for comparisons, automation, storage and command syntax. For example, an omnibox item has a `GroupId` for grouping and a `Group` for the displayed heading.
 
-Settings → Appearance → App language defaults to **Use Windows language**. It uses the Windows display language when supported and falls back to English otherwise. The selector displays native names and saves the culture tag. Changes take effect on the next launch.
+**Settings > General > Appearance > App language** defaults to **Use Windows language**. It uses the Windows display language when supported and falls back to English otherwise. The selector displays native names and saves the culture tag. Changes take effect on the next launch.
 
 For each new language, add `Resources/Strings.<culture>.resx` to both projects. Keep the same keys, format placeholders and command syntax as the English catalogs. Register the culture in [AppLanguages.Supported](../../src/Regedit/Models/Settings/AppLanguages.cs) and `SatelliteResourceLanguages` in [Regedit.csproj](../../src/Regedit/Regedit.csproj). If the Windows App SDK uses a different locale for its MUI files, include that locale in [Directory.Build.targets](../../Directory.Build.targets). For example, French uses `fr` for the two catalogs and `fr-FR` for the SDK.
 

@@ -15,6 +15,8 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 
 ### Browse and edit
 
+- *[Choose an app language](docs/user/Guide.md#choose-an-app-language)* or follow the Windows display language. The 0.4.0 preview adds 13 translations for review.
+- *Search Settings* and change preferences directly in the results. Filter by **Modified settings** to find and reset individual changes.
 - *Browse in tabs* and drag them between windows. Save tabs, searches, and watches as a workspace.
 - *Search* names, value data, and notes. Filter by value type or the date a key last changed.
 - *Edit values* as text, numbers, or raw bytes. Preview `.reg` files before importing them.
@@ -33,7 +35,7 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 - *Back up a branch* as a hive file that preserves permissions. Load it under a temporary key for inspection, then unload it.
 - *Script changes* by copying selected snapshot differences as PowerShell or `reg.exe` commands. Open the experimental PowerShell 7 terminal at a local key.
 
-[User guide](docs/user/Guide.md) · [What’s new in 0.3.0](CHANGELOG.md#030---2026-12-12) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
+[User guide](docs/user/Guide.md) · [What’s new in 0.4.0-preview.1](CHANGELOG.md#040-preview1---2026-12-21) · [Review a translation](docs/user/Guide.md#review-a-translation) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
 
 ## Installation
 
