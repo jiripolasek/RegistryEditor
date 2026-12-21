@@ -15,6 +15,7 @@ using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Browser;
+using JPSoftworks.Regedit.ViewModels.Files;
 using JPSoftworks.Regedit.ViewModels.Tools;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -1098,49 +1099,122 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    internal async Task<bool> TryCloseAsync(Func<int, Task<bool>> confirmCloseTabs, Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
+    internal Task<bool> TryCloseAsync(Func<int, Task<bool>> confirmCloseTabs, Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
     {
-        if (this.IsClosing || this.CanCloseWindow || this.IsDialogOpen)
+        return TryCloseWindowsAsync([new(this, confirmCloseTabs, confirmDirtyNotes)]);
+    }
+
+    internal static async Task<bool> TryCloseWindowsAsync(CloseRequest[] requests, Action? restart = null, string? settingsPath = null)
+    {
+        if (requests.Any(request => request.Window.IsClosing || request.Window.CanCloseWindow || request.Window.IsDialogOpen))
         {
             return false;
         }
 
-        this.IsClosing = true;
+        // Keep all windows open until every window has agreed to close and the replacement process has started.
+        foreach (var request in requests)
+        {
+            request.Window.IsClosing = true;
+        }
+
         try
         {
-            var confirm = this.OpenTabCount > 1
-                ? await this._preferences.Model.ShouldConfirmCloseAsync()
-                : this._preferences.ConfirmCloseMultipleTabs;
-            var tabLimit = confirm ? Math.Max(1, this.OpenTabCount) : (int?)null;
-            if (tabLimit is > 1 && !await confirmCloseTabs(tabLimit.Value))
+            foreach (var request in requests)
             {
-                return false;
+                if (!await request.PrepareAsync())
+                {
+                    return false;
+                }
             }
 
-            return await this.FinishCloseAsync(tabLimit, confirmDirtyNotes);
+            foreach (var request in requests)
+            {
+                if (!await request.Window._preferences.FlushForCloseAsync())
+                {
+                    return false;
+                }
+            }
+
+            foreach (var request in requests)
+            {
+                request.CheckDrafts();
+                request.Window.FlushAgentChats?.Invoke();
+                request.Window.SaveLayout(settingsPath);
+            }
+
+            await Task.WhenAll(requests.Select(request => request.Window.StopWatchesAsync()));
+            foreach (var request in requests)
+            {
+                request.CheckDrafts();
+            }
+
+            restart?.Invoke();
+            foreach (var request in requests)
+            {
+                request.Complete();
+            }
+
+            return true;
         }
         finally
         {
-            this.IsClosing = false;
+            foreach (var request in requests)
+            {
+                request.Window.IsStoppingWatches = false;
+                request.Window.IsClosing = false;
+                if (!request.Window.CanCloseWindow)
+                {
+                    request.Cancel();
+                }
+            }
         }
     }
 
-    private async Task<bool> FinishCloseAsync(int? tabLimit, Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
+    private Task StopWatchesAsync()
     {
-        var files = this._registryFiles.ToArray();
-        this.NoteStore.Pause();
-        try
+        var stopped = Task.WhenAll(this.Watches.Select(watch => watch.Completion));
+        this.IsStoppingWatches = !stopped.IsCompleted;
+        foreach (var watch in this.Watches)
         {
-            if (!await PrepareRegistryFilesAsync(files))
+            watch.Stop();
+        }
+
+        return stopped;
+    }
+
+    internal sealed class CloseRequest(
+        MainWindowViewModel window,
+        Func<int, Task<bool>> confirmCloseTabs,
+        Func<string?, Task<NoteCloseChoice>> confirmDirtyNotes)
+    {
+        private int? _tabLimit;
+        private RegistryFilePreviewViewModel[]? _files;
+        private Dictionary<NoteDraft, string> _discarded = [];
+
+        internal MainWindowViewModel Window { get; } = window;
+
+        internal async Task<bool> PrepareAsync()
+        {
+            var confirm = this.Window.OpenTabCount > 1
+                ? await this.Window._preferences.Model.ShouldConfirmCloseAsync()
+                : this.Window._preferences.ConfirmCloseMultipleTabs;
+            this._tabLimit = confirm ? Math.Max(1, this.Window.OpenTabCount) : null;
+            if (this._tabLimit is > 1 && !await confirmCloseTabs(this._tabLimit.Value))
             {
                 return false;
             }
 
-            Dictionary<NoteDraft, string> discarded = [];
-            this.NoteStore.Flush();
-            while (this.Notes.Any(note => note.IsDirty))
+            this._files = this.Window._registryFiles.ToArray();
+            this.Window.NoteStore.Pause();
+            if (!await PrepareRegistryFilesAsync(this._files))
             {
-                var error = this.Notes.FirstOrDefault(note => note.SaveError is not null)?.SaveError;
+                return false;
+            }
+
+            this.Window.NoteStore.Flush();
+            while (this.Window.Notes.Any(note => note.IsDirty))
+            {
+                var error = this.Window.Notes.FirstOrDefault(note => note.SaveError is not null)?.SaveError;
                 var choice = await confirmDirtyNotes(error is null ? null : string.Format(AppStrings.NoteSave_FailedDetails, error));
                 if (choice == NoteCloseChoice.Cancel)
                 {
@@ -1149,68 +1223,57 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
                 if (choice == NoteCloseChoice.Discard)
                 {
-                    discarded = this.Notes.Where(note => note.IsDirty).ToDictionary(note => note, note => note.Text);
+                    this._discarded = this.Window.Notes.Where(note => note.IsDirty).ToDictionary(note => note, note => note.Text);
                     break;
                 }
 
-                this.NoteStore.Flush();
+                this.Window.NoteStore.Flush();
             }
 
-            void CheckDrafts()
+            return true;
+        }
+
+        internal void CheckDrafts()
+        {
+            if (this.Window.OpenTabCount > this._tabLimit)
             {
-                if (this.OpenTabCount > tabLimit)
-                {
-                    throw new InvalidOperationException(AppStrings.Window_TabOpened);
-                }
-
-                if (files.Any(model => !model.CanCompleteClose))
-                {
-                    throw new InvalidOperationException(AppStrings.Window_FileChanged);
-                }
-
-                if (this.Notes.Any(note => note.IsDirty && (!discarded.TryGetValue(note, out var text) || text != note.Text)))
-                {
-                    throw new InvalidOperationException(AppStrings.Window_NotesChanged);
-                }
+                throw new InvalidOperationException(AppStrings.Window_TabOpened);
             }
 
-            if (!await this._preferences.FlushForCloseAsync())
+            if (this._files!.Any(model => !model.CanCompleteClose))
             {
-                return false;
+                throw new InvalidOperationException(AppStrings.Window_FileChanged);
             }
 
-            CheckDrafts();
-            this.FlushAgentChats?.Invoke();
-            this.SaveLayout();
-            var watchesStopped = Task.WhenAll(this.Watches.Select(watch => watch.Completion));
-            this.IsStoppingWatches = !watchesStopped.IsCompleted;
-            foreach (var watch in this.Watches)
+            if (this.Window.Notes.Any(note => note.IsDirty && (!this._discarded.TryGetValue(note, out var text) || text != note.Text)))
             {
-                watch.Stop();
+                throw new InvalidOperationException(AppStrings.Window_NotesChanged);
             }
+        }
 
-            await watchesStopped;
-            CheckDrafts();
-            foreach (var model in files)
+        internal void Complete()
+        {
+            foreach (var model in this._files!)
             {
                 model.CompleteClose();
             }
 
-            this.CanCloseWindow = true;
-            return true;
+            this.Window.CanCloseWindow = true;
         }
-        finally
-        {
-            this.IsStoppingWatches = false;
-            if (!this.CanCloseWindow)
-            {
-                foreach (var model in files)
-                {
-                    model.CancelPendingClose();
-                }
 
-                this.NoteStore.Resume();
+        internal void Cancel()
+        {
+            if (this._files is null)
+            {
+                return;
             }
+
+            foreach (var model in this._files)
+            {
+                model.CancelPendingClose();
+            }
+
+            this.Window.NoteStore.Resume();
         }
     }
 

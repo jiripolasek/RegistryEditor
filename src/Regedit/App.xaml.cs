@@ -228,6 +228,26 @@ public partial class App : Application
         }
     }
 
+    internal void Restart(string? language)
+    {
+        // A window can open or the shared preference can change while a close confirmation is on screen.
+        var preferences = this._services.GetRequiredService<AppPreferences>();
+        if (!preferences.ShowLanguageRestart || preferences.Language != language
+            || this.MainWindows.Any(window => !window.ViewModel.IsClosing))
+        {
+            throw new InvalidOperationException(AppStrings.LanguageRestart_Failed);
+        }
+
+        if (this._windows.Count > 1)
+        {
+            this._agentChats?.FlushChats();
+        }
+
+        // Launch without the original activation arguments so startup restores the sessions we just saved.
+        using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false })
+                            ?? throw new InvalidOperationException(AppStrings.LanguageRestart_Failed);
+    }
+
     internal void ConfigureTaskbar(Window window)
     {
 #if !REGEDIT_UI_TESTS

@@ -2812,6 +2812,21 @@
     <value>无法读取的更改日志文件：{0} 个（包括 {1}）。仍可查看完好的条目。撤销更改需要完整的历史记录。</value>
     <comment>Journal integrity warning. {0} counts unreadable files and {1} names the first affected file.</comment>
   </data>
+  <data name="LanguageRestart_Description" xml:space="preserve">
+    <value>此实例的所有窗口都将关闭。</value>
+  </data>
+  <data name="LanguageRestart_Failed" xml:space="preserve">
+    <value>无法重启应用</value>
+  </data>
+  <data name="LanguageRestart_Later" xml:space="preserve">
+    <value>稍后</value>
+  </data>
+  <data name="LanguageRestart_RestartNow" xml:space="preserve">
+    <value>立即重启</value>
+  </data>
+  <data name="LanguageRestart_Title" xml:space="preserve">
+    <value>重启应用以使用新语言</value>
+  </data>
   <data name="Navigation_Back" xml:space="preserve">
     <value>后退</value>
   </data>

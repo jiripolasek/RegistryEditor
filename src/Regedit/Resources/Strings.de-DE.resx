@@ -2812,6 +2812,21 @@ Die aktuellen Werte müssen noch mit dem Zustand übereinstimmen, der unmittelba
     <value>Nicht lesbare Protokolldateien: {0} (darunter {1}). Intakte Einträge können Sie weiterhin einsehen. Zum Rückgängigmachen ist der vollständige Verlauf erforderlich.</value>
     <comment>Journal integrity warning. {0} counts unreadable files and {1} names the first affected file.</comment>
   </data>
+  <data name="LanguageRestart_Description" xml:space="preserve">
+    <value>Alle Fenster dieser Instanz werden geschlossen.</value>
+  </data>
+  <data name="LanguageRestart_Failed" xml:space="preserve">
+    <value>Die App konnte nicht neu gestartet werden</value>
+  </data>
+  <data name="LanguageRestart_Later" xml:space="preserve">
+    <value>Später</value>
+  </data>
+  <data name="LanguageRestart_RestartNow" xml:space="preserve">
+    <value>Jetzt neu starten</value>
+  </data>
+  <data name="LanguageRestart_Title" xml:space="preserve">
+    <value>App neu starten, um die neue Sprache zu verwenden</value>
+  </data>
   <data name="Navigation_Back" xml:space="preserve">
     <value>Zurück</value>
   </data>

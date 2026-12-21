@@ -751,6 +751,11 @@ function Restart-Editor {
     $start.UseShellExecute = $false
     if ($SandboxRun -eq [guid]::Empty) { $start.Environment['REGEDIT_UI_TEST_DATA'] = $dataFolder }
     $script:appProcess = [Diagnostics.Process]::Start($start)
+    Connect-TestEditor 'Registry keys and values'
+}
+function Connect-TestEditor([string] $RegistryListName) {
+    Assert-UiTestProcess $appProcess.Id -SandboxRun $SandboxRun
+    Assert-AppSid $appProcess.Id
     $appProcess.Id | Set-Content (Join-Path $ArtifactDirectory 'process.txt')
     $appProcess.WaitForInputIdle(15000) | Out-Null
     Invoke-WinAppChecked @('ui', 'wait-for', 'ToolsButton', '-a', "$($appProcess.Id)") | Out-Null
@@ -759,9 +764,7 @@ function Restart-Editor {
     if (-not $window) { throw 'The editor did not reopen its saved session.' }
     $script:mainWindow = [long]$window.hwnd
     [UxTestWindow]::TargetWindow = [IntPtr]$mainWindow
-    Wait-Ui { param($items) $items.name -contains 'Registry keys and values' }
-    Assert-UiTestProcess $appProcess.Id -SandboxRun $SandboxRun
-    Assert-AppSid $appProcess.Id
+    Wait-Ui { param($items) $items.name -contains $RegistryListName }
     Activate-Editor
 }
 function Middle-Open($Target, [string] $TabName) {
@@ -8773,6 +8776,32 @@ try {
             Ui @('send-keys', 'down', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
             Ui @('wait-for', 'LanguageSelector', '--value', 'English (United States)', '-t', '5000') -Window $other | Out-Null
             Wait-Ui { param($items) (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'en-US' }
+            Wait-Ui {
+                param($items)
+                $card = $items | Where-Object automationId -eq 'AppLanguageCard'
+                $bar = $items | Where-Object automationId -eq 'LanguageRestart'
+                $restart = $items | Where-Object automationId -eq 'RestartNow'
+                $later = $items | Where-Object automationId -eq 'RestartLater'
+                $backdrop = $items | Where-Object automationId -eq 'WindowBackdropCard'
+                if (-not ($card -and $bar -and $restart -and $later -and $backdrop)) { return $false }
+                $rightInset = ($bar.x + $bar.width) - ($later.x + $later.width)
+                $bottomInset = ($bar.y + $bar.height) - ($later.y + $later.height)
+                $bar.y -ge $card.y + $card.height -and $bar.y + $bar.height -le $backdrop.y -and
+                    $restart.x + $restart.width -lt $later.x -and $restart.y -eq $later.y -and
+                    $rightInset -ge 8 -and $rightInset -le $later.height -and $bottomInset -ge 8
+            } -Window $source
+            Ui @('set-value', 'SettingsSearchBox', 'app language') -Window $other | Out-Null
+            Wait-Ui {
+                param($items)
+                $result = $items | Where-Object automationId -eq 'SettingsResultAppLanguageCard'
+                $later = $items | Where-Object automationId -eq 'RestartLater'
+                $result -and $later -and $later.y -ge $result.y + $result.height
+            } -Window $other
+            Ui @('invoke', 'RestartLater') -Window $other | Out-Null
+            Wait-Ui { param($items) $items.automationId -notcontains 'RestartNow' } -Window $source
+            Ui @('set-value', 'SettingsSearchBox', '') -Window $other | Out-Null
+            Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' } -Window $other
+            Ui @('wait-for', 'LanguageSelector', '--value', 'English (United States)', '-t', '5000') -Window $source | Out-Null
             Use-TestEditorWindow $other
             Set-TestWindowForeground
             Ui @('send-keys', 'home', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
@@ -9761,6 +9790,35 @@ try {
         Ui @('hover', 'FavoriteBarFolder_hover-second') | Out-Null
         Ui @('click', 'FavoriteBarFolder_hover-second') | Out-Null
         [void](Read-ContextMenu 'Second folder key')
+    }
+
+    # Keep this last because the replacement process runs in Polish.
+    Test-Ui 'App language restarts in Polish and restores the current registry tab' {
+        Browser
+        Go-ToKey "$address\Child"
+        Open-Menu 'Settings'
+        Select-SettingsSection 'General'
+        Wait-Ui { param($items) $items.automationId -contains 'LanguageSelector' }
+        Ui @('send-keys', 'end up up up up', '--via', 'send-input', '--target', 'LanguageSelector') | Out-Null
+        Wait-Ui {
+            param($items)
+            $items.automationId -contains 'RestartNow' -and $items.automationId -contains 'RestartLater' -and
+                (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).Language -eq 'pl-PL'
+        }
+        Ui @('invoke', 'RestartNow') | Out-Null
+        if (-not $appProcess.WaitForExit(15000)) { throw 'Restart did not close the original editor.' }
+        $child = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($appProcess.Id)" |
+            Where-Object ExecutablePath -eq $Executable)
+        if ($child.Count -ne 1) { throw 'Expected one new editor launched by Restart now.' }
+        $script:appProcess = Get-Process -Id $child[0].ProcessId
+        Connect-TestEditor 'Klucze i wartości rejestru'
+        Wait-Ui { param($items) $items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'Child' } } -All
+        Open-Menu 'Ustawienia'
+        Wait-Ui {
+            param($items)
+            $items.name -contains 'Motyw aplikacji' -and $items.automationId -contains 'LanguageSelector' -and
+                $items.automationId -notcontains 'RestartNow'
+        }
     }
 
     if ($results.Count -eq 0) { throw "No UI test matched '$TestFilter'." }

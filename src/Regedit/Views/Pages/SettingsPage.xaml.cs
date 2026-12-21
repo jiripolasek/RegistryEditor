@@ -19,9 +19,13 @@ namespace JPSoftworks.Regedit.Views.Pages;
 
 public sealed partial class SettingsPage : Page
 {
+    internal event Action? RestartRequested;
+
     private readonly Func<Task<bool>> _confirmExperimentalTerminal;
 
     internal SettingsViewModel ViewModel { get; }
+
+    private AppPreferences Preferences => this.ViewModel.Model;
 
     internal Button MenuButton => this.GlobalMenuButton;
 
@@ -138,6 +142,16 @@ public sealed partial class SettingsPage : Page
         {
             preset.Command = null;
         }
+    }
+
+    private void RestartNow_Click(object sender, RoutedEventArgs args)
+    {
+        this.RestartRequested?.Invoke();
+    }
+
+    private void RestartLater_Click(object sender, RoutedEventArgs args)
+    {
+        this.Preferences.DeferLanguageRestart();
     }
 
     private async void ExperimentalTerminal_Toggled(object sender, RoutedEventArgs args)

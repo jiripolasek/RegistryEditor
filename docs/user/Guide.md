@@ -263,7 +263,9 @@ Resize a panel by dragging its inside edge, or focus the edge and use the arrow 
 
 ### Choose an app language
 
-Press Ctrl+, to open **Settings**. Under **General > Appearance > App language**, choose a language by its native name. Close all Registry Editor windows and reopen the app. Your regional formats stay the same.
+Press Ctrl+, to open **Settings**. Under **General > Appearance > App language**, choose a language by its native name. Your regional formats stay the same.
+
+Choose **Restart now** to close the windows in this instance and reopen Registry Editor in the new language with your registry tabs restored. Choose **Later** to keep working in the current language until the next launch.
 
 **Use Windows language** follows your Windows display language and falls back to English. You can also choose English explicitly to compare wording.
 

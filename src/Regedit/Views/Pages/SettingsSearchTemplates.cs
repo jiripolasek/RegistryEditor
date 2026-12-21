@@ -6,6 +6,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.WinUI.Controls;
 using JPSoftworks.Regedit.Models.Settings;
+using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -29,6 +30,10 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
     public SettingsEditor? Editor { get; } = source?.Content is ContentPresenter { Content: SettingsEditor editor }
         ? editor with { AutomationId = $"SettingsResult{item.Target}Editor" }
         : null;
+
+    public bool IsLanguageEditor => this.Item.Target == SettingsTarget.AppLanguage;
+
+    public AppPreferences? Preferences => this.Editor?.ViewModel.Model;
 
     public bool CanRestore { get; } = canRestore;
 

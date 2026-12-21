@@ -25,6 +25,7 @@ internal static class MainWindowViewModelTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         await CheckCloseConfirmationAsync(check);
+        await CheckRestartAsync(check);
         var settings = new AppSettings { Tabs = [new SavedTab("HKCU"), new SavedTab("InvalidHive"), new SavedTab("HKLM", true)] };
         var registry = new RegistryService();
         var shell = new MainWindowViewModel(
@@ -173,6 +174,22 @@ internal static class MainWindowViewModelTests
             !await coordinatedClose && !shell.IsClosing && shell.TryBeginDialog(),
             "Cancel releases closing state and allows an ordinary dialog to retry");
         shell.EndDialog();
+        var restarted = false;
+        var answer = new TaskCompletionSource<NoteCloseChoice>();
+        var restart = MainWindowViewModel.TryCloseWindowsAsync(
+            [
+                new(otherWindow, UnexpectedTabPrompt, _ => throw new InvalidOperationException("Unexpected dirty note")),
+                new(shell, UnexpectedTabPrompt, _ => answer.Task)
+            ], () => restarted = true);
+        check(
+            otherWindow.IsClosing && otherWindow.NoteStore.IsPaused && shell.IsClosing && !otherWindow.TryBeginDialog(),
+            "Restart holds the first window open while the second checks its unsaved notes");
+        answer.SetResult(NoteCloseChoice.Cancel);
+        check(
+            !await restart && !restarted && !otherWindow.CanCloseWindow && !shell.CanCloseWindow
+            && !otherWindow.IsClosing && !shell.IsClosing && !otherWindow.NoteStore.IsPaused && !shell.NoteStore.IsPaused
+            && note.IsDirty && shell.ActiveTab == active,
+            "Canceling a restart in another window releases both windows and preserves the dirty draft");
         shell.OpenSettingsCommand.Execute(null);
         check(ReferenceEquals(shell.GetNote(favorite), note), "A draft survives switching away from its browser");
 
@@ -363,17 +380,69 @@ internal static class MainWindowViewModelTests
         }
     }
 
+    private static MainWindowViewModel CreateWindow(RegistryService registry)
+    {
+        var settings = new AppSettings();
+        return new MainWindowViewModel(
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(settings));
+    }
+
+    private static async Task CheckRestartAsync(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditRestart.");
+        var first = CreateWindow(new RegistryService());
+        var second = CreateWindow(new RegistryService());
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            var firstTab = first.OpenBrowser(RegistryLocation.Parse(@"HKCU\Software"));
+            var secondTab = second.OpenBrowser(RegistryLocation.Parse("HKLM", RegistryView.Registry32));
+            MainWindowViewModel.CloseRequest[] Requests() =>
+            [
+                new(first, UnexpectedTabPrompt, _ => throw new InvalidOperationException("Unexpected dirty note")),
+                new(second, UnexpectedTabPrompt, _ => throw new InvalidOperationException("Unexpected dirty note"))
+            ];
+
+            var failure = new IOException("Cannot start the replacement process");
+            try
+            {
+                await MainWindowViewModel.TryCloseWindowsAsync(Requests(), () => throw failure, path);
+                check(false, "A failed relaunch must be reported");
+            }
+            catch (IOException error) when (error == failure)
+            {
+                check(
+                    !first.CanCloseWindow && !second.CanCloseWindow && !first.IsClosing && !second.IsClosing
+                    && !first.NoteStore.IsPaused && !second.NoteStore.IsPaused,
+                    "A failed relaunch leaves both windows usable for a retry");
+            }
+
+            var launches = 0;
+            var closed = await MainWindowViewModel.TryCloseWindowsAsync(
+                Requests(), () =>
+                {
+                    launches++;
+                    var tabs = AppSettings.Load(path).Tabs;
+                    check(
+                        !first.CanCloseWindow && !second.CanCloseWindow
+                        && tabs.Count == 2 && tabs.Any(tab => tab.Id == firstTab.Id)
+                        && tabs.Any(tab => tab.Id == secondTab.Id && tab.Is32Bit),
+                        "Both registry sessions are saved before relaunch and neither window has closed");
+                }, path);
+            check(closed && launches == 1 && first.CanCloseWindow && second.CanCloseWindow, "Restart launches once for both windows");
+        }
+        finally
+        {
+            first.WindowClosed();
+            second.WindowClosed();
+            directory.Delete(true);
+        }
+    }
+
     private static async Task TestTabTransferAsync(Action<bool, string> check)
     {
-        static MainWindowViewModel CreateWindow(RegistryService registry)
-        {
-            var settings = new AppSettings();
-            return new MainWindowViewModel(
-                settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
-                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
-                NotesStoreTests.CreateStore(settings));
-        }
-
         var sourceRegistry = new RegistryService();
         var source = CreateWindow(sourceRegistry);
         var registry = new RegistryService();
