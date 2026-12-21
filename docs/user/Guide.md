@@ -3,6 +3,7 @@
 To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter. Select a value and press Ctrl+I to inspect its data. Edits take effect immediately. [Backups, imports, and permissions](#data-and-permissions)
 
 - [Open a path or link](#open-a-registry-path-or-link) · [Browse and edit](#browse-and-edit) · [Search the registry](#search-the-registry)
+- [Choose an app language](#choose-an-app-language) · [Review a translation](#review-a-translation) · [Search Settings](#search-settings)
 - [Investigate a branch](#investigation-tools) · [Agent chat](#agent-chat-preview) · [Compare snapshots](#snapshots-and-comparison) · [Organize your work](#organize-your-work)
 - [Manage files and access](#data-and-permissions) · [Use PowerShell at a key](#use-powershell-at-a-key) · [Keyboard shortcuts](#keyboard)
 
@@ -260,6 +261,26 @@ Use **Tools** from the toolbar or application menu. Favorites and Notes open in 
 
 Resize a panel by dragging its inside edge, or focus the edge and use the arrow keys. **Open in tab** or **Open in main tab** expands the current tool or result set. **Show in panel** returns it with the same selection. Esc dismisses the active panel and returns focus. **Recent notifications** in the application menu reopens progress messages and follow-up actions.
 
+### Choose an app language
+
+Press Ctrl+, to open **Settings**. Under **General > Appearance > App language**, choose a language by its native name. Close all Registry Editor windows and reopen the app. Your regional formats stay the same.
+
+**Use Windows language** follows your Windows display language and falls back to English. You can also choose English explicitly to compare wording.
+
+### Review a translation
+
+The 0.4.0 preview includes machine-assisted translations. Close other versions before trying it. The portable and installed versions share [settings](#journal-storage-and-diagnostics). Reopen your usual version after testing to restore its [`regedit2://` links](#links-from-other-apps).
+
+You can check the following without editing the registry.
+
+1. Search Settings for the words you would use for *theme* or *list spacing*. Try a narrow window and look for labels that get cut off.
+2. Select a key and read its context menu. Compare the terms for keys, subkeys, and values. Press Esc to dismiss the menu. Press Alt+L to hide the tree, check the tooltip on the restore button, then press Alt+L again.
+3. To check an error message, save a text file containing only `test` as `translation-check.reg`. Drag it onto a standard Registry Editor window. Read the message in **Problems**, then close the preview without importing.
+
+When reporting a problem, include the language and region, the build shown under **Help and about** (F1), where you saw the text, the current wording, and your suggested replacement. For layout issues, include a cropped screenshot with any private names, paths, and data removed.
+
+### Search Settings
+
 Press Ctrl+, to open **Settings** and start typing to search. Select a section on the left, or use the section list at the top in a narrow window. Choosing a section clears the search. Each window keeps its own search and section selection.
 
 Press Ctrl+F to return to the search box. Pressing Ctrl+, in Settings also selects your current search text. Search looks at page names, headings, setting names, descriptions, and built-in choices. For example, `preview only` finds the default view for registry files. Matching words appear in bold.
@@ -272,7 +293,7 @@ Open the dropdown beside the magnifying glass in the search box and choose **Mod
 
 Try `Terminal` to open the page, `Terminal appearance` to jump to that group, or `terminal font size` to go straight to the control. Press Enter in the search box to open the best match. Esc clears the search.
 
-**Settings > General** contains the theme, app language, backdrop, list spacing, and window options. Under **Appearance**, choose **App language** to follow the Windows display language or select a specific language. The selection updates in every window immediately. Restart the app to use the new language. Regional formats stay the same.
+**Settings > General** contains the theme, [app language](#choose-an-app-language), backdrop, list spacing, and window options.
 
 Adjust **List spacing** under **General > Appearance** or **Registry browser > Registry list**. Both sliders change the spacing in registry and tool lists across all windows. From a registry tab, choose **View > List spacing** to go straight to the slider in Registry browser.
 

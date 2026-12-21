@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0-preview.1 - 2026-12-21
+
+This preview is for [translation review](docs/user/Guide.md#review-a-translation). The new translations are machine-assisted. Feedback on registry terminology, unclear commands, and text that gets cut off is especially welcome.
+
+### Added
+
+- *App language* adds Czech, Dutch, French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil and Portugal), Spanish, and Chinese (Simplified and Traditional). Choose a language in **Settings > General > Appearance** and restart the app. By default, Registry Editor follows the Windows display language and falls back to English.
+- *Settings search* groups results by heading and lets you change common preferences directly in the results. It also checks for typos and abbreviations when there’s no direct match. Filter by **Modified settings** to find changes and reset one preference at a time.
+
+### Changed
+
+- *Settings* are organized into sections. Preferences stay in sync across windows, while each window keeps its own tabs and layout. Adjust **List spacing** from either **General** or **Registry browser**.
+- *Tab dragging* shows where a tab will land and scrolls the tab strip near either edge. Move Settings between windows without losing your search, filter, or scroll position.
+- *Navigation pane* can be hidden entirely with Alt+L or by dragging the divider to the left edge. Each tab remembers its previous width. Restore the tree from the status bar or beside **Back** when the status bar is hidden.
+- *Registry tree* hides the arrow beside keys known to have no subkeys. You can turn off automatic checks for remote keys under **Settings > Registry browser > Navigation**.
+
+### Fixed
+
+- *Pinned sidebar* no longer slides the registry tree and list sideways when you open or close it.
+- *Agent registry access* shows the current policy in every Settings window and restores the previous selection if saving fails.
+
 ## 0.3.0 - 2026-12-12
 
 ### Added
