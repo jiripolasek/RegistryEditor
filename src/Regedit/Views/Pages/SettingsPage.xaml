@@ -745,6 +745,25 @@
                                 </ContentPresenter>
                             </toolkit:SettingsCard>
                             <toolkit:SettingsCard
+                                x:Name="CheckRemoteSubKeysCard"
+                                AutomationProperties.AutomationId="CheckRemoteSubKeysCard"
+                                Description="{resources:Localize Key=Settings_RemoteSubKeysDescription}"
+                                Header="{resources:Localize Key=Settings_RemoteSubKeys}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.CheckRemoteSubKeys)}">
+                                <ContentPresenter>
+                                    <ContentPresenter.ContentTemplate>
+                                        <DataTemplate x:DataType="local:SettingsEditor">
+                                            <ToggleSwitch
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{resources:Localize Key=Settings_RemoteSubKeys}"
+                                                IsOn="{x:Bind ViewModel.CheckRemoteSubKeys, Mode=TwoWay}"
+                                                OffContent="{resources:Localize Key=ToggleState_Off}"
+                                                OnContent="{resources:Localize Key=ToggleState_On}" />
+                                        </DataTemplate>
+                                    </ContentPresenter.ContentTemplate>
+                                </ContentPresenter>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
                                 x:Name="StatusBarCard"
                                 AutomationProperties.AutomationId="StatusBarCard"
                                 Description="{resources:Localize Key=Settings_CountsDescription}"

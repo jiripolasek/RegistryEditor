@@ -155,6 +155,8 @@ public sealed partial class AppSettings
 
     public bool AutoSyncTree { get; set; } = true;
 
+    public bool CheckRemoteSubKeys { get; set; } = true;
+
     public bool ShowValuePreview { get; set; }
 
     public bool ToolPanePinned { get; set; }
@@ -407,6 +409,7 @@ public sealed partial class AppSettings
         this.ShowKeysInList = saved.ShowKeysInList;
         this.ShowParentKeyInList = saved.ShowParentKeyInList;
         this.AutoSyncTree = saved.AutoSyncTree;
+        this.CheckRemoteSubKeys = saved.CheckRemoteSubKeys;
         this.ShowValuePreview = saved.ShowValuePreview;
     }
 
@@ -483,5 +486,6 @@ public sealed partial class AppSettings
         bool ConfirmCloseMultipleTabs = false,
         bool AgentChatSendOnEnter = false,
         AgentChatShortcut? AgentChatShortcut = null,
-        string? Language = null);
+        string? Language = null,
+        bool CheckRemoteSubKeys = true);
 }

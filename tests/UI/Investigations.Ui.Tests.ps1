@@ -3223,6 +3223,83 @@ try {
         try { if (($key.GetValue('MultilineFixture') -join '|') -cne 'line one|line two') { throw 'Multiline input did not retain both strings.' } } finally { $key.Dispose() }
     }
 
+    Test-Ui 'Remote subkey checks can be disabled and restored from Settings' {
+        Browser
+        Open-Menu 'Settings'
+        Select-SettingsSection 'RegistryView'
+        Wait-Ui { param($items) $items.automationId -contains 'CheckRemoteSubKeysSwitch' }
+        $state = Ui @('get-property', 'CheckRemoteSubKeysSwitch', '--property', 'ToggleState', '--json') | ConvertFrom-Json
+        if ([string]$state.properties.ToggleState -notmatch '^(?:ToggleState_)?On$|^1$') { throw 'Remote checks should default to on.' }
+        Ui @('invoke', 'CheckRemoteSubKeysSwitch', '--action', 'toggle-off') | Out-Null
+        Wait-Ui { param($items) (Get-Content $settingsFile -Raw | ConvertFrom-Json).CheckRemoteSubKeys -eq $false }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'remote-subkey-settings.png')) | Out-Null
+        Select-SettingsScope 'Modified settings'
+        Ui @('set-value', 'SettingsSearchBox', 'remote chevrons') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'Search results (1)' -and $items.automationId -contains 'SettingsResultCheckRemoteSubKeysRestore' }
+        Ui @('invoke', 'SettingsResultCheckRemoteSubKeysRestore', '--action', 'invoke') | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'No matching settings' -and (Get-Content $settingsFile -Raw | ConvertFrom-Json).CheckRemoteSubKeys -eq $true }
+        Select-SettingsScope 'All settings'
+        Open-Menu 'Close tab'
+        Browser
+    }
+
+    Test-Ui 'Tree chevrons distinguish visible leaves from unopened branches' {
+        function Assert-TreeState([string] $Path, [string] $Expected) {
+            $root = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$mainWindow)
+            $condition = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::NameProperty, $Path)
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            do {
+                $row = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                if ($row) {
+                    $state = $row.GetCurrentPropertyValue([System.Windows.Automation.ExpandCollapsePattern]::ExpandCollapseStateProperty)
+                    if ($state -eq $Expected) { return }
+                }
+                Start-Sleep -Milliseconds 100
+            } while ($watch.Elapsed.TotalSeconds -lt 5)
+            throw "Expected $Path to be $Expected, found $state."
+        }
+
+        Browser
+        $tabCount = @(Read-Ui -All | Where-Object type -eq 'TabItem').Count
+        Open-Menu 'New tab'
+        Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq $tabCount + 1 } -All
+        $branch = "$address\Chevrons"
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$subKey\Chevrons")
+        try {
+            $key.CreateSubKey('Branch\Child').Dispose()
+            $key.CreateSubKey('Empty').Dispose()
+            $values = $key.CreateSubKey('Values')
+            try { $values.SetValue('Marker', 'Value') } finally { $values.Dispose() }
+            foreach ($n in 1..80) { $key.CreateSubKey(('Z{0:D2}' -f $n)).Dispose() }
+            Go-ToKey "$branch\Branch"
+            Assert-TreeSelection "$branch\Branch"
+            Assert-TreeState "$branch\Branch" 'Collapsed'
+            Assert-TreeState "$branch\Empty" 'LeafNode'
+            Assert-TreeState "$branch\Values" 'LeafNode'
+            Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'tree-chevrons.png')) | Out-Null
+            Go-ToKey "$branch\Z80"
+            Assert-TreeSelection "$branch\Z80"
+            Assert-TreeState "$branch\Z79" 'LeafNode'
+            Go-ToKey "$branch\Empty"
+            Assert-TreeSelection "$branch\Empty"
+            $key.CreateSubKey('Empty\New').Dispose()
+            Press 'Refresh'
+            Assert-TreeState "$branch\Empty" 'Collapsed'
+            Ui @('invoke', (Pick 'TreeItem' "$branch\Empty").selector, '--action', 'expand') | Out-Null
+            Wait-Ui { param($items) $items.name -contains "$branch\Empty\New" }
+            Assert-TreeState "$branch\Empty\New" 'LeafNode'
+            $key.DeleteSubKey('Empty\New')
+            Press 'Refresh'
+            Assert-TreeState "$branch\Empty" 'LeafNode'
+            Open-Menu 'Close tab'
+            Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq $tabCount } -All
+            Browser
+        } finally { $key.Dispose() }
+        $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($subKey, $true)
+        try { $parent.DeleteSubKeyTree('Chevrons') } finally { $parent.Dispose() }
+    }
+
     Test-Ui 'Opening expanded HKCR in a new tab stays responsive' {
         $root = 'HKEY_CLASSES_ROOT'
         $hive = [Microsoft.Win32.RegistryKey]::OpenBaseKey('ClassesRoot', 'Registry64')

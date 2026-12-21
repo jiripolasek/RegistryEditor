@@ -81,6 +81,8 @@ internal sealed record PreferenceSnapshot
 
     internal bool AutoSyncTree { get; init; }
 
+    internal bool CheckRemoteSubKeys { get; init; }
+
     internal bool ShowValuePreview { get; init; }
 
     internal ImmutableDictionary<string, ColumnLayout> ColumnLayouts { get; init; }
@@ -121,6 +123,7 @@ internal sealed record PreferenceSnapshot
         this.ShowKeysInList = settings.ShowKeysInList;
         this.ShowParentKeyInList = settings.ShowParentKeyInList;
         this.AutoSyncTree = settings.AutoSyncTree;
+        this.CheckRemoteSubKeys = settings.CheckRemoteSubKeys;
         this.ShowValuePreview = settings.ShowValuePreview;
         this.ColumnLayouts = settings.ColumnLayouts.ToImmutableDictionary(
             pair => pair.Key, pair => pair.Value with { Columns = pair.Value.Columns.ToImmutableArray() }, StringComparer.Ordinal);
@@ -162,6 +165,7 @@ internal sealed record PreferenceSnapshot
         settings.ShowKeysInList = this.ShowKeysInList;
         settings.ShowParentKeyInList = this.ShowParentKeyInList;
         settings.AutoSyncTree = this.AutoSyncTree;
+        settings.CheckRemoteSubKeys = this.CheckRemoteSubKeys;
         settings.ShowValuePreview = this.ShowValuePreview;
         settings.ColumnLayouts = this.ColumnLayouts;
     }

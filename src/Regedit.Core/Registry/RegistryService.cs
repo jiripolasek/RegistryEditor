@@ -376,6 +376,13 @@ public sealed partial class RegistryService
             : null;
     }
 
+    public bool HasSubKeys(RegistryLocation location, CancellationToken cancellationToken)
+    {
+        using var key = this.Open(location, writable: false, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return key.SubKeyCount != 0;
+    }
+
     public string[] SubKeys(RegistryLocation location)
     {
         using var key = this.Open(location);

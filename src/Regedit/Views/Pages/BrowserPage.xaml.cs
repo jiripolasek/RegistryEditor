@@ -79,7 +79,6 @@ public sealed partial class BrowserPage : Page
         ToolTipService.SetToolTip(this.ShowNavigationPane, AppStrings.Browser_ShowNavigationPane + " (Alt+L)");
         ToolTipService.SetToolTip(this.HideNavigationPane, AppStrings.Browser_HideNavigationPane + " (Alt+L)");
         this.InitializeTreeOverlay();
-        this.UpdateNavigationPane();
         this.AddressBar.UseWindowPopups(window.AddressEditorPopup, window.BreadcrumbFlyout);
         this.InitializeToolbar();
         this.SearchSplitter.DragDelta += (_, args) => this.ResizeSearch(args.HorizontalChange);
@@ -87,6 +86,7 @@ public sealed partial class BrowserPage : Page
         this.PaneSplitter.DragCompleted += (_, args) => this.CompleteTreeResize(args.Canceled);
         this.GlobalMenuButton.Click += this._window.ApplicationMenu_Click;
         this.TreePane.Initialize(viewModel, (MenuFlyout)this.Resources["RegistryTreeMenu"]);
+        this.UpdateNavigationPane();
         this.EntryList.Initialize(
             viewModel, this.Preferences, (MenuFlyout)this.Resources["RegistryEntryMenu"], (MenuFlyout)this.Resources["RegistryListMenu"]);
         this.EntryList.NoteRequested += this.OpenNoteMarker;
@@ -384,6 +384,7 @@ public sealed partial class BrowserPage : Page
         this.Commands.Visibility = this.Settings.ShowListToolbar ? Visibility.Visible : Visibility.Collapsed;
         this.CommandRow.Padding = this.Settings.ShowListToolbar ? new Thickness(6, 4, 6, 4) : new Thickness(0);
         this.EntryList.ApplySettings(this.Preferences.DataFont, this.Settings.ShowValuePreview);
+        this.TreePane.SetRemoteSubKeyChecks(this.Settings.CheckRemoteSubKeys);
         this.TreePane.SetTracking(this.Settings.AutoSyncTree);
     }
 
@@ -556,13 +557,14 @@ public sealed partial class BrowserPage : Page
             }
         };
         // A touch has no hover. Leave the action available after a tap in the pane.
-        this.LayoutRoot.AddHandler(PointerPressedEvent, new PointerEventHandler((_, args) =>
-        {
-            if (args.Pointer.PointerDeviceType == PointerDeviceType.Touch)
+        this.LayoutRoot.AddHandler(
+            PointerPressedEvent, new PointerEventHandler((_, args) =>
             {
-                Reveal(IsInside(args.OriginalSource as DependencyObject, this.NavigationPane));
-            }
-        }), true);
+                if (args.Pointer.PointerDeviceType == PointerDeviceType.Touch)
+                {
+                    Reveal(IsInside(args.OriginalSource as DependencyObject, this.NavigationPane));
+                }
+            }), true);
         button.GotFocus += (_, _) => Reveal(pointerOver);
         button.LostFocus += (_, _) => Reveal(pointerOver);
         this.NavigationPane.Unloaded += (_, _) => Reveal(false);
@@ -601,9 +603,13 @@ public sealed partial class BrowserPage : Page
 
     private void ApplyNavigationPaneVisibility(bool showTree)
     {
-        var moveFocus = this.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is DependencyObject focused
-                        && (IsInside(focused, this.NavigationPane) || IsInside(focused, this.PaneSplitter) || IsInside(focused, this.ShowNavigationPane));
+        var moveFocus = this.XamlRoot is { } root
+                        && FocusManager.GetFocusedElement(root) is DependencyObject focused
+                        && (IsInside(focused, this.NavigationPane)
+                            || IsInside(focused, this.PaneSplitter)
+                            || IsInside(focused, this.ShowNavigationPane));
         this.NavigationPane.Visibility = this.PaneSplitter.Visibility = showTree ? Visibility.Visible : Visibility.Collapsed;
+        this.TreePane.SetPaneVisible(showTree);
         this.ShowNavigationPane.Visibility = showTree ? Visibility.Collapsed : Visibility.Visible;
         this.UpdateNavigationButtons();
         this.FadePaneButton(this.ShowNavigationPane, !showTree);

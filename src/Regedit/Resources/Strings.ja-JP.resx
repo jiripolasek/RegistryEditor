@@ -5177,6 +5177,12 @@ Windows を介してインポートすると、どのブランチも変更され
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>レジストリのリスト</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>リモート キーにサブキーがあるか自動的に確認する</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>サブキーのないリモート キーでは展開用の矢印を非表示にします。オフにするとネットワーク通信量を抑えられます。</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>リセット</value>
   </data>
@@ -5400,6 +5406,9 @@ Windows を介してインポートすると、どのブランチも変更され
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>API キー BYOK モデル 指示 接続 パス</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>ツリー 矢印 ネットワーク レジストリ 接続</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>検索結果</value>

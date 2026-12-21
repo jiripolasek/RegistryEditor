@@ -93,6 +93,9 @@ public sealed partial class SettingsPage
         registry.AddGroup(
             SettingsTarget.NavigationHeading, this.NavigationHeading,
             this.Editor(SettingsTarget.AutoSyncTree, this.AutoSyncTreeCard, "AutoSyncTreeSwitch", AppStrings.SettingsSearch_TreeKeywords),
+            this.Editor(
+                SettingsTarget.CheckRemoteSubKeys, this.CheckRemoteSubKeysCard, "CheckRemoteSubKeysSwitch",
+                AppStrings.SettingsSearch_RemoteTreeKeywords),
             this.Editor(SettingsTarget.StatusBar, this.StatusBarCard, "StatusBarSwitch"));
         registry.AddGroup(
             SettingsTarget.RegistryListHeading, this.RegistryListHeading,

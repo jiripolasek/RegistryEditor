@@ -48,6 +48,7 @@ internal sealed partial class SettingsViewModel
         SettingsTarget.SidebarButton => this.DefaultButton(ToolbarButtons.Sidebar),
         SettingsTarget.BottomPanelButton => this.DefaultButton(ToolbarButtons.BottomPanel),
         SettingsTarget.AutoSyncTree => Preference.AutoSyncTree.Set(Defaults.AutoSyncTree),
+        SettingsTarget.CheckRemoteSubKeys => Preference.CheckRemoteSubKeys.Set(Defaults.CheckRemoteSubKeys),
         SettingsTarget.StatusBar => Preference.ShowStatusBar.Set(Defaults.ShowStatusBar),
         SettingsTarget.ListToolbar => Preference.ShowListToolbar.Set(Defaults.ShowListToolbar),
         SettingsTarget.ShowKeys => Preference.ShowKeysInList.Set(Defaults.ShowKeysInList),

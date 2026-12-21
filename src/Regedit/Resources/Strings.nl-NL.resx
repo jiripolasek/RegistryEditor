@@ -5177,6 +5177,12 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>Registerlijst</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>Automatisch controleren of externe sleutels subsleutels hebben</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>Verberg de uitvouwpijlen bij externe sleutels zonder subsleutels. Schakel deze optie uit om het netwerkverkeer te beperken.</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>Opnieuw instellen</value>
   </data>
@@ -5400,6 +5406,9 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>API-sleutel BYOK model instructies verbinding pad</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>structuur pijlen netwerkregister verbinding</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>Zoekresultaten</value>

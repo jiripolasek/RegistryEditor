@@ -5177,6 +5177,12 @@
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>登錄清單</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>自動檢查遠端機碼是否有子機碼</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>隱藏沒有子機碼的遠端機碼旁的展開箭頭。關閉此選項可減少網路流量。</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>重設</value>
   </data>
@@ -5400,6 +5406,9 @@
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>API 金鑰 BYOK 模型 指示 連線 路徑</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>樹狀結構 箭頭 網路登錄 連線</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>搜尋結果</value>

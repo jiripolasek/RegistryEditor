@@ -195,7 +195,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
     public bool IsKeyLocation => !this.Location.IsComputer;
 
-    public bool HasSubKeys => this._allEntries.Any(item => item.IsKey);
+    public bool HasSubKeys => this._allEntries is [{ IsKey: true }, ..];
 
     public bool Is32Bit => this.Location.View == Microsoft.Win32.RegistryView.Registry32;
 
@@ -307,6 +307,71 @@ public sealed partial class BrowserViewModel : ObservableObject
     internal Task<string[]> ReadSubKeysAsync(RegistryLocation location)
     {
         return Task.Run(() => this.Registry.SubKeys(location));
+    }
+
+    internal bool? KnownHasSubKeys(RegistryLocation location)
+    {
+        if (!this.HasSnapshot || location.IsComputer)
+        {
+            return null;
+        }
+
+        if (this.Location.IsSameLocation(location))
+        {
+            return this.HasSubKeys;
+        }
+
+        if (location.Machine is not null || !this.Location.IsSameLocation(location.GetNavigationParent()))
+        {
+            return null;
+        }
+
+        var row = this.Location.IsComputer
+            ? this._allEntries.FirstOrDefault(entry => location.IsSameLocation(entry.Key))
+            : this.FindSnapshotKey(location);
+
+        // Local metadata describes the link itself. Expansion follows its target.
+        return row?.Details switch
+        {
+            { SubKeyCount: > 0 } => true,
+            { ValueCount: 0 } => false,
+            { LinkTarget: null } when row.LinkRead => false,
+            _ => null
+        };
+    }
+
+    private RegistryEntry? FindSnapshotKey(RegistryLocation location)
+    {
+        // The unfiltered snapshot starts with ordinally sorted subkeys, followed by values.
+        var first = 0;
+        var last = this._allEntries.Count - 1;
+        while (first <= last)
+        {
+            var middle = first + (last - first) / 2;
+            var entry = this._allEntries[middle];
+            if (entry.Key is not { } key)
+            {
+                last = middle - 1;
+                continue;
+            }
+
+            var order = StringComparer.OrdinalIgnoreCase.Compare(key.SubKey, location.SubKey);
+            if (order == 0)
+            {
+                return entry;
+            }
+
+            if (order < 0)
+            {
+                first = middle + 1;
+            }
+            else
+            {
+                last = middle - 1;
+            }
+        }
+
+        return null;
     }
 
     private string[] ReadBrowsableSubKeys(RegistryLocation location)

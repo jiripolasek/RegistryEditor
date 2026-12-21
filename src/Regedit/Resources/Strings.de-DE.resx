@@ -5177,6 +5177,12 @@ Rohdatenvorschau: {3}{4}</value>
   <data name="Settings_RegistryList" xml:space="preserve">
     <value>Registrierungsliste</value>
   </data>
+  <data name="Settings_RemoteSubKeys" xml:space="preserve">
+    <value>Remoteschlüssel automatisch auf Unterschlüssel prüfen</value>
+  </data>
+  <data name="Settings_RemoteSubKeysDescription" xml:space="preserve">
+    <value>Blendet die Pfeile zum Erweitern bei Remoteschlüsseln ohne Unterschlüssel aus. Deaktivieren Sie diese Option, um den Netzwerkverkehr zu reduzieren.</value>
+  </data>
   <data name="Settings_Reset" xml:space="preserve">
     <value>Zurücksetzen</value>
   </data>
@@ -5400,6 +5406,9 @@ Rohdatenvorschau: {3}{4}</value>
   </data>
   <data name="SettingsSearch_ProviderKeywords" xml:space="preserve">
     <value>API-Schlüssel BYOK Modell Anweisungen Verbindung Pfad</value>
+  </data>
+  <data name="SettingsSearch_RemoteTreeKeywords" xml:space="preserve">
+    <value>Strukturansicht Pfeile Netzwerkregistrierung Verbindung</value>
   </data>
   <data name="SettingsSearch_Results" xml:space="preserve">
     <value>Suchergebnisse</value>

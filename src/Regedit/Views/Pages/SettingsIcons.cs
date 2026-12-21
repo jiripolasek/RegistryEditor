@@ -55,6 +55,7 @@ internal static class SettingsIcons
         SettingsTarget.ChangeJournalButton or SettingsTarget.JournalRecovery => new FontIcon { Glyph = "\uE81C" },
         SettingsTarget.SavedSearchesButton => new FontIcon { Glyph = "\uE721" },
         SettingsTarget.WorkspacesButton or SettingsTarget.AutoSyncTree => new FontIcon { Glyph = "\uE8B7" },
+        SettingsTarget.CheckRemoteSubKeys => new FontIcon { Glyph = "\uE839" },
         SettingsTarget.AgentChatButton => new IconSourceElement { IconSource = ToolRowResources.AgentChatToolIcon },
         SettingsTarget.SidebarButton => new FontIcon { Glyph = "\uE90D" },
         SettingsTarget.StatusBar => new FontIcon { Glyph = "\uE9D9" },

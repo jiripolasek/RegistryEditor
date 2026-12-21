@@ -36,6 +36,7 @@ internal enum SettingsTarget
 
     RegistryView,
     AutoSyncTree,
+    CheckRemoteSubKeys,
     StatusBar,
     ListToolbar,
     ShowKeys,

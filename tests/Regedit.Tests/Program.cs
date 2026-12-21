@@ -568,6 +568,7 @@ AddAsync(
     "navigation-history", () => NavigationHistoryTests.RunAsync(Check, Throws<ArgumentOutOfRangeException>, args.Contains("--registry")));
 AddAsync("parent-key-row", () => ParentKeyRowTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("registry-list-columns", () => RegistryListColumnsTests.RunAsync(Check, args.Contains("--registry")));
+AddAsync("registry-tree", () => RegistryTreeTests.RunAsync(Check));
 AddAsync("watch-surface", () => WatchSurfaceTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("tool-page-design", () => ToolPageDesignTests.RunAsync(Check));
 AddAsync("watch-delivery", () => WatchDeliveryTests.RunAsync(Check));
