@@ -15,7 +15,7 @@
     <value>Adresse</value>
   </data>
   <data name="AddressBar_Breadcrumbs" xml:space="preserve">
-    <value>Pfadnavigation in der Adressleiste</value>
+    <value>Adresspfad</value>
   </data>
   <data name="AddressBar_ChildrenOfFormat" xml:space="preserve">
     <value>Untergeordnete Einträge von „{0}“</value>
@@ -53,7 +53,7 @@
     <value>Eine Adresse eingeben</value>
   </data>
   <data name="AddressBar_EnterAnAddressOrType" xml:space="preserve">
-    <value>Adresse eingeben oder @ tippen</value>
+    <value>Adresse oder @ eingeben</value>
   </data>
   <data name="AddressBar_FilterAncestors" xml:space="preserve">
     <value>Übergeordnete Einträge filtern</value>
@@ -238,7 +238,7 @@
     <value>Diesen Schlüssel überspringen</value>
   </data>
   <data name="AgentChat_AccessDenied" xml:space="preserve">
-    <value>Schlüssel mit verweigertem Zugriff</value>
+    <value>Schlüssel: Zugriff verweigert</value>
   </data>
   <data name="AgentChat_AccessWarning" xml:space="preserve">
     <value>Der Agentenchat erfordert ein Fenster ohne Administratorrechte</value>
@@ -478,7 +478,7 @@
     <value>1 Vorschlag</value>
   </data>
   <data name="AgentChat_QueryHint" xml:space="preserve">
-    <value>Nachricht an den Agenten eingeben</value>
+    <value>Nachricht für einen neuen Agentenchat eingeben</value>
   </data>
   <data name="AgentChat_ReadyToRetryTheLastRequest" xml:space="preserve">
     <value>Sie können die letzte Anfrage erneut senden.</value>
@@ -976,7 +976,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <comment>Accessible name of the session options control. {0} identifies the current choice.</comment>
   </data>
   <data name="AgentSession_ProtocolMismatch" xml:space="preserve">
-    <value>Mit {0} konnte ACP-Version 1 nicht ausgehandelt werden.</value>
+    <value>ACP-Version 1 konnte mit {0} nicht ausgehandelt werden.</value>
     <comment>Protocol negotiation failure with provider {0}. Preserve ACP and version 1.</comment>
   </data>
   <data name="AgentSession_ResponseTimeout" xml:space="preserve">
@@ -984,7 +984,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <comment>Response timeout while communicating with agent provider {0}.</comment>
   </data>
   <data name="AgentSession_SelectingFormatEllipsis" xml:space="preserve">
-    <value>„{0}“ wird ausgewählt…</value>
+    <value>Es wird zu „{0}“ gewechselt…</value>
     <comment>Progress while switching the chat session to option {0}.</comment>
   </data>
   <data name="AgentSession_SignInRequired" xml:space="preserve">
@@ -1094,7 +1094,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <value>Modell-ID bearbeiten</value>
   </data>
   <data name="AgentSettings_EnterAnAnthropicAPIKey" xml:space="preserve">
-    <value>Geben Sie einen API-Schlüssel für Anthropic ein.</value>
+    <value>Geben Sie einen Anthropic-API-Schlüssel ein.</value>
   </data>
   <data name="AgentSettings_EnterKeyHint" xml:space="preserve">
     <value>Ctrl+Enter sendet die Nachricht. Shift+Enter fügt einen Zeilenumbruch ein.</value>
@@ -1103,7 +1103,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <value>Eingabetaste im Agentenchat</value>
   </data>
   <data name="AgentSettings_EnterYourAnthropicAPIKey" xml:space="preserve">
-    <value>Geben Sie Ihren API-Schlüssel für Anthropic ein</value>
+    <value>Geben Sie Ihren Anthropic-API-Schlüssel ein</value>
   </data>
   <data name="AgentSettings_ExecutablePathRequired" xml:space="preserve">
     <value>Geben Sie den vollständigen Pfad zur ausführbaren Datei eines installierten Programms an.</value>
@@ -1125,7 +1125,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <comment>Agent model field placeholder. {0} is the identifier of the last model used.</comment>
   </data>
   <data name="AgentSettings_ModelDefault" xml:space="preserve">
-    <value>Standard des Modells</value>
+    <value>Modell-Standard</value>
   </data>
   <data name="AgentSettings_ModelIdHint" xml:space="preserve">
     <value>Verwenden Sie die Modell-ID, die Ihr API-Endpunkt erwartet.</value>
@@ -1189,7 +1189,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <value>Zugriff auf den aktuellen Kontext beschränken</value>
   </data>
   <data name="AgentSetup_AdapterArguments" xml:space="preserve">
-    <value>Um Startargumente zu übergeben, wählen Sie die ausführbare Datei aus, die das .cmd-Skript des Adapters startet.</value>
+    <value>Um Programmargumente zu übergeben, wählen Sie die ausführbare Datei aus, die das .cmd-Skript des Adapters startet.</value>
   </data>
   <data name="AgentSetup_ConfigureAcp" xml:space="preserve">
     <value>Konfigurieren Sie diesen ACP-Agenten unter Einstellungen → Agenten.</value>
@@ -1217,7 +1217,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <comment>Progress while preparing the adapter for provider {0}. Keep the protocol name ACP.</comment>
   </data>
   <data name="AgentSetup_LaunchArgumentsInvalid" xml:space="preserve">
-    <value>Geben Sie die Startargumente in einer Zeile ein.</value>
+    <value>Geben Sie die Programmargumente in einer Zeile ein.</value>
   </data>
   <data name="AgentSetup_ModelAndEndpointRequired" xml:space="preserve">
     <value>Geben Sie die Modell-ID ein, die Ihr API-Endpunkt erwartet.</value>
@@ -1282,7 +1282,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <value>Prüfen Sie den API-Endpunkt und die Verfügbarkeit des Anbieters. Wiederholen Sie dann den Test.</value>
   </data>
   <data name="AgentTest_CheckExecutable" xml:space="preserve">
-    <value>Prüfen Sie den Pfad zur ausführbaren Datei und die Startargumente. Verwenden Sie eine aktuelle Version der CLI oder des ACP-Adapters und wiederholen Sie den Test.</value>
+    <value>Prüfen Sie den Pfad zur ausführbaren Datei und die Programmargumente. Verwenden Sie eine aktuelle Version der CLI oder des ACP-Adapters und wiederholen Sie den Test.</value>
   </data>
   <data name="AgentTest_CheckModelId" xml:space="preserve">
     <value> Prüfen Sie die Modell-ID und wiederholen Sie den Test.</value>
@@ -1475,7 +1475,7 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <value>Ein Wert mit diesem Namen existiert bereits.</value>
   </data>
   <data name="ByteInterpreter_ASCIIStrict" xml:space="preserve">
-    <value>ASCII (streng)</value>
+    <value>ASCII (strikt)</value>
   </data>
   <data name="ByteInterpreter_BitsMostSignificantFirst" xml:space="preserve">
     <value>Bits (höchstwertiges Bit zuerst)</value>
@@ -1535,13 +1535,13 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <value>Unix-Zeit in Sekunden (64 Bit mit Vorzeichen, Little Endian)</value>
   </data>
   <data name="ByteInterpreter_UTF16BigEndianStrict" xml:space="preserve">
-    <value>UTF-16 Big Endian (streng)</value>
+    <value>UTF-16 Big Endian (strikt)</value>
   </data>
   <data name="ByteInterpreter_UTF16LittleEndianStrict" xml:space="preserve">
-    <value>UTF-16 Little Endian (streng)</value>
+    <value>UTF-16 Little Endian (strikt)</value>
   </data>
   <data name="ByteInterpreter_UTF8Strict" xml:space="preserve">
-    <value>UTF-8 (streng)</value>
+    <value>UTF-8 (strikt)</value>
   </data>
   <data name="ByteInterpreter_WindowsFILETIME64BitLittleEndian" xml:space="preserve">
     <value>Windows-FILETIME (64 Bit, Little Endian)</value>
@@ -1554,13 +1554,13 @@ Jede Änderung wird im Änderungsprotokoll erfasst.</value>
     <comment>Chat attachment rejected. {0} identifies the file.</comment>
   </data>
   <data name="ChatAttachment_RemoveAttachment" xml:space="preserve">
-    <value>Anhang entfernen</value>
+    <value>Anlage entfernen</value>
   </data>
   <data name="ChatAttachment_TextFilesRequired" xml:space="preserve">
-    <value>Als Anhänge sind nur Textdateien mit höchstens 16 KB zulässig.</value>
+    <value>Als Anlagen sind nur Textdateien mit höchstens 16 KB zulässig.</value>
   </data>
   <data name="ChatAttachment_TooLarge" xml:space="preserve">
-    <value>{0} ist größer als 16 KB. Fügen Sie eine kleinere Textdatei hinzu.</value>
+    <value>{0} ist größer als 16 KB. Hängen Sie eine kleinere Textdatei an.</value>
     <comment>Chat attachment rejected. {0} identifies the file.</comment>
   </data>
   <data name="ChatAttachment_Unsupported" xml:space="preserve">
@@ -1623,7 +1623,7 @@ Wählen Sie diesen Schlüssel aus, um ihn an den Chat anzuhängen.</value>
   </data>
   <data name="ChatContext_RemoveAttachmentHint" xml:space="preserve">
     <value>
-Entfernen Sie einen Anhang, um diesen Schlüssel hinzuzufügen.</value>
+Entfernen Sie eine Anlage, um diesen Schlüssel hinzuzufügen.</value>
   </data>
   <data name="ChatContext_RemoveFormat" xml:space="preserve">
     <value>{0} aus dem Chat entfernen</value>
@@ -1719,10 +1719,10 @@ Entfernen Sie einen Anhang, um diesen Schlüssel hinzuzufügen.</value>
     <comment>Accessible label of a chat details toggle. {0} is Show or Hide and {1} the registry path.</comment>
   </data>
   <data name="ChatMessage_ReferencedKeys" xml:space="preserve">
-    <value>Verweise auf Schlüssel</value>
+    <value>Schlüsselverweise</value>
   </data>
   <data name="ChatMessage_ReferencedKeysFormat" xml:space="preserve">
-    <value>Verweise auf Schlüssel ({0})</value>
+    <value>Schlüsselverweise ({0})</value>
     <comment>Dropdown label in chat when a list of referenced registry keys has no activity summary. {0} counts the listed keys. Match ChatMessage_ReferencedKeys in the export.</comment>
   </data>
   <data name="ChatMessage_Send" xml:space="preserve">
@@ -1749,7 +1749,7 @@ Entfernen Sie einen Anhang, um diesen Schlüssel hinzuzufügen.</value>
     <value>Nachricht schreiben…</value>
   </data>
   <data name="ChatStore_Busy" xml:space="preserve">
-    <value>Die Chats werden in einem anderen Fenster aktualisiert. Versuchen Sie es gleich noch einmal.</value>
+    <value>Die Chats werden in einem anderen Fenster aktualisiert. Versuchen Sie es in Kürze noch einmal.</value>
   </data>
   <data name="ChatStore_ConcurrentEdit" xml:space="preserve">
     <value>Dieser Chat wurde geändert oder gelöscht. Der Vorgang wurde abgebrochen.</value>
@@ -1780,7 +1780,7 @@ Entfernen Sie einen Anhang, um diesen Schlüssel hinzuzufügen.</value>
     <value>Kopieren in die Zwischenablage fehlgeschlagen</value>
   </data>
   <data name="Clipboard_ScriptCopied" xml:space="preserve">
-    <value>Skript kopiert</value>
+    <value>Skript wurde kopiert</value>
   </data>
   <data name="ColumnEdit_InlineRenameAccessibleName" xml:space="preserve">
     <value>{0} umbenennen</value>
@@ -1844,7 +1844,7 @@ Entfernen Sie einen Anhang, um diesen Schlüssel hinzuzufügen.</value>
     <value>Geben Sie einen Namen für den Agenten ein.</value>
   </data>
   <data name="CustomAgent_LaunchArgumentsOptional" xml:space="preserve">
-    <value>Startparameter (optional)</value>
+    <value>Programmargumente (optional)</value>
   </data>
   <data name="CustomAgent_Name" xml:space="preserve">
     <value>Name</value>
@@ -1890,7 +1890,7 @@ Entfernen Sie einen Anhang, um diesen Schlüssel hinzuzufügen.</value>
     <value>OK</value>
   </data>
   <data name="Dialog_Retry" xml:space="preserve">
-    <value>Erneut versuchen</value>
+    <value>Wiederholen</value>
   </data>
   <data name="Dialog_Save" xml:space="preserve">
     <value>Speichern</value>
@@ -2039,7 +2039,7 @@ Auf dieser Registerkarte kann keine Änderung rückgängig gemacht werden.</valu
     <value>Aktuellen Schlüssel hinzufügen</value>
   </data>
   <data name="Favorites_AddFavoriteEllipsis" xml:space="preserve">
-    <value>Favoriten hinzufügen…</value>
+    <value>Neuen Favoriten hinzufügen…</value>
   </data>
   <data name="Favorites_AddInFolderHint" xml:space="preserve">
     <value>Fügen Sie einen Favoriten hinzu oder erstellen Sie hier einen Unterordner.</value>
@@ -2099,7 +2099,7 @@ Ordner: {1}</value>
     <value>Aktualisierung des Favoriten abgebrochen</value>
   </data>
   <data name="Favorites_FindFavorites" xml:space="preserve">
-    <value>Favoriten suchen</value>
+    <value>Favoriten durchsuchen</value>
   </data>
   <data name="Favorites_Folder" xml:space="preserve">
     <value>Ordner</value>
@@ -2589,7 +2589,7 @@ Ordner: {1}</value>
     <value>Hier werden Änderungen angezeigt, die Sie mit dieser App vornehmen.</value>
   </data>
   <data name="Journal_NoRecordedEdits" xml:space="preserve">
-    <value>Keine Änderungen aufgezeichnet</value>
+    <value>Keine aufgezeichneten Änderungen</value>
   </data>
   <data name="Journal_OpenCanceled" xml:space="preserve">
     <value>Das Öffnen des Änderungsprotokolls wurde abgebrochen</value>
@@ -2722,7 +2722,7 @@ Ordner: {1}</value>
     <value>Unbekannt</value>
   </data>
   <data name="JournalFilter_WindowsActivity" xml:space="preserve">
-    <value>Windows-Aktivität</value>
+    <value>Aktivität von Windows</value>
   </data>
   <data name="JournalRevert_BlockingLaterEdit" xml:space="preserve">
     <value>Spätere Änderung, die die Rücknahme verhindert</value>
@@ -2766,7 +2766,7 @@ Die aktuellen Werte müssen noch mit dem Zustand übereinstimmen, der unmittelba
     <value>Wählen Sie genau eine Änderung im Änderungsprotokoll aus.</value>
   </data>
   <data name="JournalRevert_SuccessfulReversal" xml:space="preserve">
-    <value>Erfolgreiche Rücknahme der Änderung</value>
+    <value>Erfolgreiche Rücknahme einer Änderung</value>
   </data>
   <data name="JournalStatus_AllEditsArchived" xml:space="preserve">
     <value>Alle Änderungen archiviert</value>
@@ -2995,7 +2995,7 @@ Die aktuellen Werte müssen noch mit dem Zustand übereinstimmen, der unmittelba
     <value>Registrierungsschlüssel auswählen</value>
   </data>
   <data name="Notes_SelectRegistryKeyHint" xml:space="preserve">
-    <value>Wählen Sie auf einer Registerkarte mit Registrierungsansicht einen Schlüssel aus, um die zugehörige Notiz anzuzeigen oder zu schreiben.</value>
+    <value>Wählen Sie auf einer Registerkarte mit Registrierungsansicht einen Schlüssel aus, um die zugehörige Notiz anzuzeigen oder zu bearbeiten.</value>
   </data>
   <data name="NoteSave_ConcurrentEdit" xml:space="preserve">
     <value>Die Notiz wurde geändert, während dieser Entwurf geöffnet war. Prüfen Sie vor dem Speichern die aktuelle Notiz.</value>
@@ -3142,7 +3142,7 @@ Der ausgewählte Wert erfüllt die Bedingungen nicht.</value>
     <value>Benachrichtigung schließen</value>
   </data>
   <data name="Notification_ExpandedStackHelp" xml:space="preserve">
-    <value>Während Sie die Benachrichtigungen durchsehen, werden sie nicht automatisch geschlossen.</value>
+    <value>Während Sie die Benachrichtigungen durchsehen, werden diese nicht automatisch geschlossen.</value>
   </data>
   <data name="Notification_ExpandStack" xml:space="preserve">
     <value>Benachrichtigungsstapel erweitern</value>
@@ -3256,7 +3256,7 @@ Der ausgewählte Wert erfüllt die Bedingungen nicht.</value>
     <value>Die Einstellungen müssen als JSON-Objekt vorliegen.</value>
   </data>
   <data name="Preferences_InvalidLanguage" xml:space="preserve">
-    <value>Wählen Sie eine verfügbare App-Sprache aus.</value>
+    <value>Wählen Sie eine der verfügbaren App-Sprachen aus.</value>
   </data>
   <data name="Preferences_InvalidListSpacing" xml:space="preserve">
     <value>Wählen Sie für den Listenabstand einen Wert zwischen 0 und 10 aus.</value>
@@ -3430,7 +3430,7 @@ Der ausgewählte Wert erfüllt die Bedingungen nicht.</value>
     <value>Registrierungspfad</value>
   </data>
   <data name="RegistryColumn_SizeBytes" xml:space="preserve">
-    <value>Größe (Byte)</value>
+    <value>Größe (Bytes)</value>
   </data>
   <data name="RegistryColumn_Type" xml:space="preserve">
     <value>Typ</value>
@@ -3547,7 +3547,7 @@ Der ausgewählte Wert erfüllt die Bedingungen nicht.</value>
     <value>Registrierungsansicht wechseln</value>
   </data>
   <data name="RegistryCommand_UnloadHiveEllipsis" xml:space="preserve">
-    <value>Struktur entladen…</value>
+    <value>Struktur schließen…</value>
   </data>
   <data name="RegistryCount_HivePlural" xml:space="preserve">
     <value>{0:N0} Strukturen</value>
@@ -3657,7 +3657,7 @@ Wert: {0}</value>
     <value>Registrierungsexport</value>
   </data>
   <data name="RegistryExport_SkippedExportBranches" xml:space="preserve">
-    <value> · Nicht zugängliche Zweige (übersprungen und in der Datei vermerkt): {0}.</value>
+    <value> · Nicht zugängliche Zweige übersprungen und in der Datei vermerkt: {0}.</value>
     <comment>Suffix after a successful export with omissions. {0} counts inaccessible branches skipped and noted in the file. The count can be one. Keep the leading space and separator.</comment>
   </data>
   <data name="RegistryField_KeyName" xml:space="preserve">
@@ -3836,19 +3836,19 @@ Beim Import können in der gesamten Registrierung dieses Computers Schlüssel un
     <value>Einstellungen…</value>
   </data>
   <data name="RegistryFileOperation_CreateOpenKey" xml:space="preserve">
-    <value>Erstellen oder Öffnen eines Schlüssels</value>
+    <value>Erstellen/öffnen</value>
   </data>
   <data name="RegistryFileOperation_DeleteKey" xml:space="preserve">
-    <value>Löschen eines Schlüssels</value>
+    <value>Schlüssel löschen</value>
   </data>
   <data name="RegistryFileOperation_ExistingKey" xml:space="preserve">
     <value>Vorhandener Schlüssel</value>
   </data>
   <data name="RegistryFileOperation_RenameKey" xml:space="preserve">
-    <value>Umbenennen eines Schlüssels</value>
+    <value>Schlüssel umbenennen</value>
   </data>
   <data name="RegistryFileOperation_UpdateValue" xml:space="preserve">
-    <value>Aktualisieren eines Werts</value>
+    <value>Wert aktualisieren</value>
   </data>
   <data name="RegistryFilePreview_AboutThisFile" xml:space="preserve">
     <value>Informationen zu dieser Datei</value>
@@ -4041,7 +4041,7 @@ Empfehlungen in der Datei: {0}.</value>
   <data name="RegistryHive_ConfirmUnloadHive" xml:space="preserve">
     <value>{0}
 
-Die Änderungen werden in die Strukturdatei geschrieben. Anschließend wird die Struktur entladen. Für diesen Befehl sind Administratorrechte erforderlich.</value>
+Beim Schließen werden die Änderungen in die Strukturdatei geschrieben. Anschließend wird die Struktur aus der Registrierung entfernt. Für diesen Befehl sind Administratorrechte erforderlich.</value>
     <comment>Confirmation before unloading the hive at {0}. Windows writes changes to disk before detaching the hive.</comment>
   </data>
   <data name="RegistryHive_JournalUnavailable" xml:space="preserve">
@@ -4080,16 +4080,16 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Die Struktur konnte nicht gespeichert werden</value>
   </data>
   <data name="RegistryHive_Unload" xml:space="preserve">
-    <value>Entladen</value>
+    <value>Struktur schließen</value>
   </data>
   <data name="RegistryHive_UnloadCanceled" xml:space="preserve">
-    <value>Entladen der Struktur abgebrochen</value>
+    <value>Schließen der Struktur abgebrochen</value>
   </data>
   <data name="RegistryHive_UnloadFailed" xml:space="preserve">
-    <value>Struktur konnte nicht entladen werden</value>
+    <value>Die Struktur konnte nicht geschlossen werden</value>
   </data>
   <data name="RegistryHive_UnloadHiveQuestion" xml:space="preserve">
-    <value>Struktur entladen?</value>
+    <value>Struktur schließen?</value>
   </data>
   <data name="RegistryHive_UnloadWarning" xml:space="preserve">
     <value>Der Inhalt der Struktur wird in die zugehörige Datei geschrieben. Dieser Vorgang lässt sich über das Änderungsprotokoll nicht automatisch rückgängig machen.</value>
@@ -4153,7 +4153,7 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Geben Sie den Pfad eines Registrierungsschlüssels ein.</value>
   </data>
   <data name="RegistryTarget_HKCUSoftwareExample" xml:space="preserve">
-    <value>HKCU\Software\Example</value>
+    <value>HKCU\Software\Beispiel</value>
   </data>
   <data name="RegistryTarget_LocalWatchRequired" xml:space="preserve">
     <value>Nur lokale Registrierungsschlüssel können in Echtzeit überwacht werden.</value>
@@ -4186,7 +4186,7 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Binärwert</value>
   </data>
   <data name="RegistryType_DWORD32BitValue" xml:space="preserve">
-    <value>DWORD-Wert (32 Bit)</value>
+    <value>DWORD-Wert (32-Bit)</value>
   </data>
   <data name="RegistryType_ExpandableStringValue" xml:space="preserve">
     <value>Erweiterbare Zeichenfolge</value>
@@ -4204,7 +4204,7 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Übergeordnete Ebene</value>
   </data>
   <data name="RegistryType_QWORD64BitValue" xml:space="preserve">
-    <value>QWORD-Wert (64 Bit)</value>
+    <value>QWORD-Wert (64-Bit)</value>
   </data>
   <data name="RegistryType_StringValue" xml:space="preserve">
     <value>Zeichenfolge</value>
@@ -4334,7 +4334,7 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <comment>Registry usage scan. {0:N0} counts values. The complete phrase also appears in RegistryUsage_UsageSummary. Use the singular for one and, in French, for zero.</comment>
   </data>
   <data name="RegistryUsage_ValueDataBytes" xml:space="preserve">
-    <value>Wertdaten (Byte)</value>
+    <value>Wertdaten (Bytes)</value>
   </data>
   <data name="RegistryUsage_Values" xml:space="preserve">
     <value>Werte</value>
@@ -4352,10 +4352,10 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>(Wert nicht festgelegt)</value>
   </data>
   <data name="RegistryView_Bits32" xml:space="preserve">
-    <value>32 Bit</value>
+    <value>32-Bit</value>
   </data>
   <data name="RegistryView_Bits64" xml:space="preserve">
-    <value>64 Bit</value>
+    <value>64-Bit</value>
   </data>
   <data name="RegistryView_EditTarget32Bit" xml:space="preserve">
     <value>
@@ -4375,10 +4375,10 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>32-Bit-Registrierungsansicht</value>
   </data>
   <data name="RegistryView_Parenthetical32Bit" xml:space="preserve">
-    <value> (32 Bit)</value>
+    <value> (32-Bit)</value>
   </data>
   <data name="RegistryView_Parenthetical64Bit" xml:space="preserve">
-    <value> (64 Bit)</value>
+    <value> (64-Bit)</value>
   </data>
   <data name="RegistryView_Suffix32Bit" xml:space="preserve">
     <value> · 32-Bit-Registrierung</value>
@@ -4387,10 +4387,10 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value> · 64-Bit-Registrierung</value>
   </data>
   <data name="RegistryView_View32BitSuffix" xml:space="preserve">
-    <value> · 32 Bit</value>
+    <value> · 32-Bit</value>
   </data>
   <data name="RegistryView_View64BitSuffix" xml:space="preserve">
-    <value> · 64 Bit</value>
+    <value> · 64-Bit</value>
   </data>
   <data name="RemoteRegistry_ComputerName" xml:space="preserve">
     <value>Computername</value>
@@ -4402,7 +4402,7 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Verbindung mit der Remoteregistrierung konnte nicht hergestellt werden</value>
   </data>
   <data name="RemoteRegistry_ConnectionCanceled" xml:space="preserve">
-    <value>Verbindung abgebrochen</value>
+    <value>Verbindung wurde abgebrochen</value>
   </data>
   <data name="RemoteRegistry_ConnectionCanceledMessage" xml:space="preserve">
     <value>Die Verbindung wurde abgebrochen.</value>
@@ -4615,7 +4615,7 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Für gefundene Werte gilt der Zeitpunkt der letzten Änderung des Schlüssels, der sie enthält.</value>
   </data>
   <data name="SearchFilter_CustomDateRange" xml:space="preserve">
-    <value>Benutzerdefinierter Zeitraum</value>
+    <value>Eigener Zeitraum</value>
   </data>
   <data name="SearchFilter_EditedHelp" xml:space="preserve">
     <value>„Bearbeitet“ verwendet das Änderungsprotokoll. Die Aufzeichnung von Untersuchungen verwalten Sie unter Tools → Zuletzt untersucht.</value>
@@ -4642,10 +4642,10 @@ Das Einbinden der Struktur lässt sich über das Änderungsprotokoll nicht autom
     <value>Letzte Änderung des Schlüssels</value>
   </data>
   <data name="SearchFilter_KeyLastModifiedFrom" xml:space="preserve">
-    <value>Letzte Änderung des Schlüssels ab</value>
+    <value>Letzte Änderung des Schlüssels ab dem</value>
   </data>
   <data name="SearchFilter_KeyLastModifiedThrough" xml:space="preserve">
-    <value>Letzte Änderung des Schlüssels bis</value>
+    <value>Letzte Änderung des Schlüssels bis zum</value>
   </data>
   <data name="SearchFilter_KeyNames" xml:space="preserve">
     <value>Schlüsselnamen</value>
@@ -4918,10 +4918,10 @@ Rohdatenvorschau: {3}{4}</value>
     <value>Wert existiert nicht mehr</value>
   </data>
   <data name="SearchResults_WidenScopeHint" xml:space="preserve">
-    <value>Versuchen Sie es mit einem größeren Suchbereich oder einem längeren Zeitraum. Die Aufzeichnung von Untersuchungen verwalten Sie unter Tools → Zuletzt untersucht.</value>
+    <value>Versuchen Sie es mit einem größeren Suchbereich oder einem längeren Zeitraum. Die Aufzeichnung von Untersuchungen können Sie unter Tools → Zuletzt untersucht verwalten.</value>
   </data>
   <data name="SearchScope_AllHives" xml:space="preserve">
-    <value>Alle Strukturen · {0} · {1} Bit</value>
+    <value>Alle Strukturen auf {0} · {1}-Bit</value>
     <comment>Search scope covering every registry hive on computer {0}. {1} is the view width, 32 or 64.</comment>
   </data>
   <data name="SearchScope_CurrentKeyAndSubkeys" xml:space="preserve">
@@ -4932,7 +4932,7 @@ Rohdatenvorschau: {3}{4}</value>
     <comment>Quick search placeholder. {0} is the current registry key name. The search includes its subkeys.</comment>
   </data>
   <data name="SearchScope_ThisComputer" xml:space="preserve">
-    <value>Dieser Computer</value>
+    <value>diesem Computer</value>
   </data>
   <data name="SearchValidation_ActivityFiltersMatchValuesOnly" xml:space="preserve">
     <value>Aktivitätsfilter gelten nur für Werte.</value>
@@ -4953,7 +4953,7 @@ Rohdatenvorschau: {3}{4}</value>
     <value>1 Element ausgewählt</value>
   </data>
   <data name="Selection_SelectAll" xml:space="preserve">
-    <value>Alles auswählen</value>
+    <value>Alle auswählen</value>
   </data>
   <data name="Selection_SelectAllItems" xml:space="preserve">
     <value>Alle Elemente auswählen</value>
@@ -5713,7 +5713,7 @@ Rohdatenvorschau: {3}{4}</value>
     <value>Vergleich abgeschlossen</value>
   </data>
   <data name="SnapshotComparison_ComparisonTarget" xml:space="preserve">
-    <value>{0} · {1} · {2} Bit</value>
+    <value>{0} · {1} · {2}-Bit</value>
     <comment>Snapshot comparison scope. {0} is the root path, {1} the computer and {2} the registry view width in bits.</comment>
   </data>
   <data name="SnapshotComparison_ComputerMismatch" xml:space="preserve">
@@ -5912,7 +5912,7 @@ Das Einlesen des Zweigs dauert einige Zeit. Unterbrechen Sie für einen zuverlä
     <value>Den Registrierungsbrowser mit dem aktuellen Schlüssel auf dieser PowerShell-Registerkarte synchron halten.</value>
   </data>
   <data name="Terminal_FollowPowerShell" xml:space="preserve">
-    <value>PowerShell folgen</value>
+    <value>PowerShell-Pfad verfolgen</value>
   </data>
   <data name="Terminal_InvalidExecutable" xml:space="preserve">
     <value>Die ausgewählte ausführbare Datei ist nicht PowerShell 7.</value>
@@ -6002,7 +6002,7 @@ Das Einlesen des Zweigs dauert einige Zeit. Unterbrechen Sie für einen zuverlä
     <value>Windows PowerShell 5.1 konnte nicht gefunden werden.</value>
   </data>
   <data name="Terminal_WindowTitle" xml:space="preserve">
-    <value>Terminal für {0}</value>
+    <value>{0} · Terminal</value>
     <comment>Terminal label or startup status. {0} names the shell program.</comment>
   </data>
   <data name="Terminal_WrongArchitecture" xml:space="preserve">
@@ -6138,7 +6138,7 @@ Das Einlesen des Zweigs dauert einige Zeit. Unterbrechen Sie für einen zuverlä
     <value>Schlüssel fehlt</value>
   </data>
   <data name="ToolComparison_KeyExists" xml:space="preserve">
-    <value>Schlüssel existiert</value>
+    <value>Schlüssel vorhanden</value>
   </data>
   <data name="ToolComparison_ValueAbsent" xml:space="preserve">
     <value>Wert fehlt</value>
@@ -6445,7 +6445,7 @@ Nachher: {3}</value>
     <comment>Size of the inspected registry value. {0:N0} is the number of bytes, including zero and one. A unit symbol works for all counts.</comment>
   </data>
   <data name="ValueInspector_TruncatedValueData" xml:space="preserve">
-    <value>Wertdaten (erste {0} Byte)</value>
+    <value>Wertdaten (erste {0} Bytes)</value>
     <comment>Label above a truncated hex preview. {0} is the number of bytes shown from the start of the registry value (currently 32).</comment>
   </data>
   <data name="ValueInspector_UnavailableFormat" xml:space="preserve">
