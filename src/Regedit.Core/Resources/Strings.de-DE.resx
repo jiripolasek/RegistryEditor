@@ -45,7 +45,7 @@
     <comment>Journal label for an attempt to reverse an earlier edit. {0} identifies the original operation. The recorded status gives the outcome.</comment>
   </data>
   <data name="JournalOperation_UnloadHive" xml:space="preserve">
-    <value>Entladen einer Struktur</value>
+    <value>Schließen einer Struktur</value>
   </data>
   <data name="JournalRevert_AfterStateMismatch" xml:space="preserve">
     <value>Konflikt: Die Registrierung entspricht nicht mehr dem nach dieser Änderung aufgezeichneten Zustand. Diese Änderung wurde nicht rückgängig gemacht.</value>
@@ -289,7 +289,7 @@
     <value>In Zeichenfolgen können nur doppelte Anführungszeichen und umgekehrte Schrägstriche mit einem umgekehrten Schrägstrich maskiert werden.</value>
   </data>
   <data name="RegistryFile_InvalidHeader" xml:space="preserve">
-    <value>Als Kopfzeile wird „Windows Registry Editor Version 5.00“ oder „REGEDIT4“ erwartet.</value>
+    <value>Im Dateikopf wird „Windows Registry Editor Version 5.00“ oder „REGEDIT4“ erwartet.</value>
     <comment>The first nonblank line that is not a semicolon comment must be a header. Keep Windows Registry Editor Version 5.00 and REGEDIT4 exactly as written.</comment>
   </data>
   <data name="RegistryFile_InvalidHexType" xml:space="preserve">
@@ -334,10 +334,10 @@
     <value>Das schließende Anführungszeichen der Zeichenfolge fehlt.</value>
   </data>
   <data name="RegistryFileOperation_DeleteValue" xml:space="preserve">
-    <value>Löschen eines Werts</value>
+    <value>Wert löschen</value>
   </data>
   <data name="RegistryFileOperation_SetValue" xml:space="preserve">
-    <value>Festlegen eines Werts</value>
+    <value>Wert festlegen</value>
   </data>
   <data name="RegistryFileRestart_Explorer" xml:space="preserve">
     <value>Windows Explorer neu starten</value>
@@ -488,7 +488,7 @@
     <value>Der gespeicherte Vorschlag enthält eine ungültige Anzahl von Wertänderungen.</value>
   </data>
   <data name="RegistryProposal_InvalidReason" xml:space="preserve">
-    <value>Begründen Sie den Vorschlag kurz.</value>
+    <value>Geben Sie eine kurze Begründung für den Vorschlag an.</value>
   </data>
   <data name="RegistryProposal_InvalidRename" xml:space="preserve">
     <value>Geben Sie einen anderen Schlüsselnamen ohne Steuer- oder Formatierungszeichen ein.</value>
@@ -550,7 +550,7 @@
     <value>Der Zeitpunkt des letzten Schreibzugriffs auf den Schlüssel konnte nicht ermittelt werden.</value>
   </data>
   <data name="RegistryProposal_ViewComment" xml:space="preserve">
-    <value>Registrierungsansicht: {0} Bit</value>
+    <value>Registrierungsansicht: {0}-Bit</value>
     <comment>Single-line comment in an exported registry proposal. {0} is 32 or 64 and identifies the registry view. Do not insert line breaks.</comment>
   </data>
   <data name="RegistryReader_LocalOnly" xml:space="preserve">
@@ -796,7 +796,7 @@
     <value>Schlüssel hinzugefügt</value>
   </data>
   <data name="SnapshotChange_KeyExists" xml:space="preserve">
-    <value>Schlüssel existiert</value>
+    <value>Schlüssel vorhanden</value>
   </data>
   <data name="SnapshotChange_KeyPlaceholder" xml:space="preserve">
     <value>(Schlüssel)</value>
@@ -857,10 +857,10 @@
     <value>Diese Version des Dateiformats für Momentaufnahmen wird nicht unterstützt.</value>
   </data>
   <data name="ValueInspector_InvalidGuidLength" xml:space="preserve">
-    <value>Eine GUID erfordert genau 16 Byte.</value>
+    <value>Eine GUID erfordert genau 16 Bytes.</value>
   </data>
   <data name="ValueInspector_InvalidTimestampLength" xml:space="preserve">
-    <value>Dieses Zeitstempelformat erfordert genau 8 Byte.</value>
+    <value>Dieses Zeitstempelformat erfordert genau 8 Bytes.</value>
   </data>
   <data name="ValueInspector_SelectionOutOfRange" xml:space="preserve">
     <value>Die ausgewählten Bytes liegen außerhalb der Wertdaten.</value>

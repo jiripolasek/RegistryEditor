@@ -17,7 +17,9 @@ using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
+using JPSoftworks.Regedit.ViewModels.Browser;
 using JPSoftworks.Regedit.ViewModels.Tools;
+using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
@@ -179,6 +181,7 @@ internal static class LocalizationTests
                     (nameof(AppStrings.Browser_KeyNameAlreadyExists), nameof(AppStrings.Browser_ValueNameAlreadyExists)),
                     (nameof(AppStrings.Navigation_OpenInNewTab), nameof(AppStrings.Navigation_OpenInNewWindow)),
                     (nameof(AppStrings.RegistryHive_LoadCanceled), nameof(AppStrings.RegistryHive_UnloadCanceled)),
+                    (nameof(AppStrings.RegistryHive_Unload), nameof(AppStrings.Dialog_Close)),
                     (nameof(AppStrings.SearchFilter_NoStartDate), nameof(AppStrings.SearchFilter_NoEndDate)),
                     (nameof(AppStrings.SearchFilter_KeyLastModifiedFrom), nameof(AppStrings.SearchFilter_KeyLastModifiedThrough)),
                     (nameof(AppStrings.Shortcut_EnterKey), nameof(AppStrings.AgentSettings_EnterYourAnthropicAPIKey)),
@@ -207,6 +210,13 @@ internal static class LocalizationTests
             "Czech tab insertion previews refer to tabs in both directions");
         CheckCzechReadSummary(check);
         CheckCzechOperationLabels(check);
+
+        AppLanguages.ApplyOverride("de-DE");
+        var remote = new RegistryLocation(Machine: "SERVER", View: RegistryView.Registry32);
+        check(
+            FindOptionsViewModel.FormatAllHivesLabel(new RegistryLocation()) == "Alle Strukturen auf diesem Computer · 64-Bit"
+            && FindOptionsViewModel.FormatAllHivesLabel(remote) == "Alle Strukturen auf SERVER · 32-Bit",
+            "German search scopes use the dative for the local computer and preserve remote computer names");
 
         AppLanguages.ApplyOverride("nl-NL");
         CheckPartialResults(check);
