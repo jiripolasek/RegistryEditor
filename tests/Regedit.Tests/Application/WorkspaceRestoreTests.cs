@@ -176,6 +176,12 @@ internal static class WorkspaceRestoreTests
         check(
             shell.Tabs is [BrowserTab { Browser.PendingInspection: "Theme" }, BrowserTab { Browser.PendingInspection: null }],
             "A background inspection stays with its tab and does not open a dialog for a selection-only tab");
+        var link = RegistryLaunch.ParseUri("regedit2://HKCU/Environment?view=32&value=User%20Path");
+        await shell.NavigateFromToolsAsync(link.Location, link.ValueName, newTab: true);
+        check(
+            shell.Tabs.Count == 3 && shell.ContextLocation == link.Location
+            && shell.ActiveTab is BrowserTab { InitialValue: "User Path", Browser.PendingInspection: null },
+            "Following a registry link from a tool opens a new tab with the requested value selected for navigation");
         shell.WindowClosed();
 
         shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });

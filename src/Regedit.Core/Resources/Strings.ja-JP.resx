@@ -435,8 +435,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>レジストリ リンクで使用できるオプションは ?view=32 と ?view=64 のみです。キー名の ? は %3F としてエンコードしてください。</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>レジストリ リンクにはビュー (view=32 または view=64) と値の名前 (value=) を 1 つずつ指定できます。キー名の ? は %3F としてエンコードしてください。</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>コンピューター</value>

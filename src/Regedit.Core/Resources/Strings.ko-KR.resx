@@ -435,8 +435,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>레지스트리 링크는 ?view=32 및 ?view=64 옵션만 지원합니다. 키 이름의 ?는 %3F로 인코딩하세요.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>레지스트리 링크에는 보기(view=32 또는 view=64)와 값 이름(value=)을 각각 하나씩 지정할 수 있습니다. 키 이름의 ?는 %3F로 인코딩하세요.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>컴퓨터</value>

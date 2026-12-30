@@ -131,7 +131,7 @@ public partial class App : Application
                 {
                     targets
                         = activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol
-                            ? [new(RegistryLaunch.ParseUri(protocol.Uri.OriginalString))]
+                            ? [RegistryLaunch.ParseUri(protocol.Uri.OriginalString)]
                             : RegistryLaunch.ParseArguments(arguments);
                 }
             }

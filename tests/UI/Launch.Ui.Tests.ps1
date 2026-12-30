@@ -112,6 +112,11 @@ Test-Launch 'Select a named value in the last tab' `
     @('HKCU\Software', '--default', '--tab', 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', '--value', 'currentbuild') `
     'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedTabs @('Software', 'CurrentVersion') -ExpectedValue 'CurrentBuild'
 Test-Launch 'Select the unnamed default value' @('HKCU\Software', '--default') 'HKEY_CURRENT_USER\Software' -ExpectedValue '(Default)'
+Test-Launch 'Select a value from a registry link' @('--32', 'regedit2://HKLM/SOFTWARE/Microsoft/Windows%20NT/CurrentVersion?value=current%42uild&view=64') `
+    'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedValue 'CurrentBuild'
+Test-Launch 'Select the unnamed value from a registry link' @('regedit2://HKCR/exefile?view=64&value=') `
+    'HKEY_CLASSES_ROOT\exefile' -ExpectedValue '(Default)'
+Test-Launch 'Reject duplicate value options in a link' @('regedit2://HKCU?value=&value=Other') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Open the inspector for a named value' `
     @('HKCU\Software', '--tab', 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', '--inspect', 'currentbuild') `
     'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedInspector 'CurrentBuild'

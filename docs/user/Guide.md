@@ -81,10 +81,18 @@ Run the executable once from the location where you intend to keep it. This regi
 ```powershell
 Start-Process 'regedit2://HKCU/Software/Microsoft'
 Start-Process 'regedit2://HKEY_LOCAL_MACHINE/SOFTWARE?view=32'
+Start-Process 'regedit2://HKCU/Environment?value=TEMP&view=64'
+Start-Process 'regedit2://HKCR/exefile?value='
 .\regedit2.exe 'regedit2://HKCU/Software/My%20App'
 ```
 
-Use `regedit2://Computer` for the hive list. Separate path segments with `/` or `\`. Encode literal characters within a key name, for example `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. A link opens the key without writing to it. Its `?view=32` or `?view=64` takes precedence over that tab's `--32` or `--64` switch. For another computer, use a remote path. [Connect to a remote registry](#connect-to-a-remote-registry)
+Add `?value=TEMP` to select the value named `TEMP`. Use `?value=` for the unnamed **(Default)** row, or `?value=(Default)` for a value literally named `(Default)`. Omit `value` to open just the key. Following a value link selects the row without opening the inspector or writing to the registry. If the named value is missing, the key still opens.
+
+You can specify `view=32` or `view=64` and `value=` once each, in either order. Join them with `&`, as in `?view=32&value=Theme`. A link's view takes precedence over that tab's `--32` or `--64` switch. When the link already specifies a value, omit `--value`, `--default`, and `--inspect` for that tab.
+
+Separate key names with `/` or `\`. Encode each key name and the value name separately. Use `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. In a value name, encode `&` as `%26` and `=` as `%3D`. A plus sign stays literal. For example, `?value=A%26B%20Settings` selects `A&B Settings`.
+
+Use `regedit2://Computer` for the hive list. Only hives and keys can have values. For another computer, use a [remote path](#connect-to-a-remote-registry).
 
 ### Taskbar Jump List
 

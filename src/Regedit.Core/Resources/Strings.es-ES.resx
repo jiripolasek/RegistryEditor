@@ -435,8 +435,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>Los vínculos al Registro solo admiten las opciones ?view=32 y ?view=64. En los nombres de clave, codifica ? como %3F.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>Un vínculo al Registro puede especificar una vista (view=32 o view=64) y un nombre de valor (value=). En los nombres de clave, codifica ? como %3F.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Equipo</value>

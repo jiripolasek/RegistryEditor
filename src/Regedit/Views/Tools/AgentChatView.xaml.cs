@@ -741,10 +741,10 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
 
     private async void RegistryLink_Requested(Uri uri)
     {
-        RegistryLocation key;
+        RegistryLaunchTarget target;
         try
         {
-            key = RegistryLaunch.ParseUri(uri.OriginalString);
+            target = RegistryLaunch.ParseUri(uri.OriginalString);
         }
         catch (ArgumentException ex)
         {
@@ -752,10 +752,10 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
             return;
         }
 
-        await this.OpenReferencedKeyAsync(key, newTab: true);
+        await this.OpenReferencedKeyAsync(target.Location, newTab: true, valueName: target.ValueName);
     }
 
-    private async Task OpenReferencedKeyAsync(RegistryLocation key, bool newTab)
+    private async Task OpenReferencedKeyAsync(RegistryLocation key, bool newTab, string? valueName = null)
     {
         if (!this.CanInteract)
         {
@@ -765,7 +765,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         var chat = this._chat;
         try
         {
-            await this._window.ViewModel.NavigateFromToolsAsync(key, newTab);
+            await this._window.ViewModel.NavigateFromToolsAsync(key, valueName, newTab);
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException)
         {

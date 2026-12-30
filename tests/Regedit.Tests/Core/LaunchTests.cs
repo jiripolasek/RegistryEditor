@@ -178,12 +178,12 @@ internal static class LaunchTests
         foreach (var uri in new[] { "regedit2://HKCU/Software", "REGEDIT2://hkey_current_user/Software/", @"regedit2://HKCU\Software" })
         {
             check(
-                RegistryLaunch.ParseUri(uri) == RegistryLocation.Parse(@"HKCU\Software"),
-                "Registry URI accepts aliases, case and separators: " + uri);
+                RegistryLaunch.ParseUri(uri) == new RegistryLaunchTarget(RegistryLocation.Parse(@"HKCU\Software")),
+                "Key-only registry URI accepts aliases, case and separators without selecting a value: " + uri);
         }
 
         check(
-            RegistryLaunch.ParseUri("regedit2://HKLM/Software?view=32").View == RegistryView.Registry32,
+            RegistryLaunch.ParseUri("regedit2://HKLM/Software?view=32").Location.View == RegistryView.Registry32,
             "URI selects 32-bit registry view");
         check(
             RegistryLaunch.ParseArguments(["--32", "regedit2://HKLM/Software?view=64"]).Single().Location.View == RegistryView.Registry64,
@@ -191,19 +191,44 @@ internal static class LaunchTests
         check(
             RegistryLaunch.ParseArguments(["regedit2://HKCU/Software", "--32"]).Single().Location.View == RegistryView.Registry32,
             "Command line accepts a URI and registry view");
-        check(RegistryLaunch.ParseUri("regedit2://Computer").IsComputer, "URI accepts local computer overview");
+        check(RegistryLaunch.ParseUri("regedit2://Computer").Location.IsComputer, "URI accepts local computer overview");
         check(
-            RegistryLaunch.ParseUri("regedit2://HKCU/Software/My%20App/%C4%8Desk%C3%BD%20%F0%9F%90%88").SubKey
+            RegistryLaunch.ParseUri("regedit2://HKCU/Software/My%20App/%C4%8Desk%C3%BD%20%F0%9F%90%88").Location.SubKey
             == "Software\\My App\\český 🐈", "URI decodes spaces and Unicode");
         check(
-            RegistryLaunch.ParseUri("regedit2://HKCU/A%2FB%23C%3FD%25E+F%2520").SubKey == "A/B#C?D%E+F%20",
+            RegistryLaunch.ParseUri("regedit2://HKCU/A%2FB%23C%3FD%25E+F%2520").Location.SubKey == "A/B#C?D%E+F%20",
             "URI preserves escaped separators, reserved characters and literal plus signs with one decoding pass");
         check(
-            RegistryLaunch.ParseUri("regedit2://HKCU/./../Tail%20").SubKey == ".\\..\\Tail ", "URI preserves dot keys and trailing spaces");
+            RegistryLaunch.ParseUri("regedit2://HKCU/./../Tail%20").Location.SubKey == ".\\..\\Tail ",
+            "URI preserves dot keys and trailing spaces");
         check(
-            RegistryLaunch.ParseUri("regedit2://HKCU/%20/Tail%20?view=32")
+            RegistryLaunch.ParseUri("regedit2://HKCU/%20/Tail%20?view=32").Location
             == new RegistryLocation(RegistryHive.CurrentUser, " \\Tail ", View: RegistryView.Registry32),
             "URI preserves whitespace-only segments and trailing spaces in the selected view");
+
+        var link = new Uri("regedit2://HKCU/A%2FB?value=%C4%8D%26view%3D32%23%3F%5C%2F+%2520%20&view=64");
+        check(
+            RegistryLaunch.ParseUri(link.OriginalString, RegistryView.Registry32)
+            == new RegistryLaunchTarget(new RegistryLocation(RegistryHive.CurrentUser, "A/B"), "č&view=32#?\\/+%20 "),
+            "URI splits options before decoding the exact value name once and honors the explicit view");
+        check(
+            RegistryLaunch.ParseUri("regedit2://HKCU?value=(Default)").ValueName == "(Default)"
+            && RegistryLaunch.ParseUri("regedit2://HKCU?value=%20").ValueName == " ",
+            "A literal (Default) name and whitespace remain distinct from the unnamed value");
+        var linkedTabs = RegistryLaunch.ParseArguments(
+            [
+                "--32", "regedit2://HKCU/Environment?value=TEMP", "--tab", "regedit2://HKCR/exefile?view=32&value=",
+                "--tab", "regedit2://HKLM?value=--tab", "--tab", "HKCU"
+            ]);
+        check(
+            linkedTabs.SequenceEqual(
+                [
+                    new(RegistryLocation.Parse(@"HKCU\Environment", RegistryView.Registry32), "TEMP"),
+                    new(RegistryLocation.Parse(@"HKCR\exefile", RegistryView.Registry32), string.Empty),
+                    new(RegistryLocation.Parse("HKLM"), "--tab"),
+                    new(RegistryLocation.Parse("HKCU"))
+                ]),
+            "Links select named or unnamed values per tab without inspecting them or leaking a view or selection");
 
         foreach (var arguments in new[]
                  {
@@ -219,13 +244,16 @@ internal static class LaunchTests
                      ["--inspect", "Name"], ["HKCU", "--inspect", "--32"], ["Computer", "--inspect", "--default"],
                      ["HKCU", "--inspect", "--tab", "HKLM"], ["HKCU", "--inspect", "A", "--value", "B"],
                      ["HKCU", "--inspect", "A", "--default"], ["HKCU", "--value", "A", "--inspect=B"],
-                     ["HKCU", "--inspect", "--default", "--inspect", "B"], ["HKCU", "--inspect", "bad\0name"]
+                     ["HKCU", "--inspect", "--default", "--inspect", "B"], ["HKCU", "--inspect", "bad\0name"],
+                     ["regedit2://HKCU?value=A", "--value", "B"], ["--default", "regedit2://HKCU?value="],
+                     ["regedit2://HKCU?value=A", "--inspect", "A"], ["--inspect", "--default", "regedit2://HKCU?value=A"]
                  })
         {
             Reject(() => RegistryLaunch.ParseArguments(arguments), "Invalid launch arguments are rejected: " + string.Join(" ", arguments));
         }
 
         Reject(() => RegistryLaunch.ParseArguments(["HKCU", "--value", new string('a', 16384)]), "Launch rejects an oversized value name");
+        Reject(() => RegistryLaunch.ParseUri("regedit2://HKCU?value=" + new string('a', 16384)), "URI rejects an oversized value name");
 
         foreach (var uri in new[]
                  {
@@ -235,7 +263,11 @@ internal static class LaunchTests
                      "regedit2://HKCU/Bad%00Key", "regedit2://HKCU/A%5CB", "regedit2://HKCU//Key", "regedit2://HKCU/Software#fragment",
                      "regedit2://HKCU:/Software", "regedit2://Registry::HKCU/Software", "regedit2://%5BHKCU%5D/Software",
                      "regedit2://HKCU/Software?view=16", "regedit2://HKCU/Software?view=32&view=64",
-                     "regedit2://HKCU/Software?command=delete", "regedit2://HKCU/Software?inspect=Theme"
+                     "regedit2://HKCU/Software?command=delete", "regedit2://HKCU/Software?inspect=Theme",
+                     "regedit2://Computer?value=", "regedit2://HKCU?value", "regedit2://HKCU?value=A&value=B",
+                     "regedit2://HKCU?value=&value=A", "regedit2://HKCU?view=64&value=A&view=64",
+                     "regedit2://HKCU?value=A&", "regedit2://HKCU?value=A&inspect=B", "regedit2://HKCU?value=A#fragment",
+                     "regedit2://HKCU?value=bad%", "regedit2://HKCU?value=%GG", "regedit2://HKCU?value=%00"
                  })
         {
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);

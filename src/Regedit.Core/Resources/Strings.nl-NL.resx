@@ -435,8 +435,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>Registerkoppelingen ondersteunen alleen de opties ?view=32 en ?view=64. Vervang ? in sleutelnamen door %3F.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>Een registerkoppeling kan één weergave (view=32 of view=64) en één waardenaam (value=) bevatten. Vervang ? in sleutelnamen door %3F.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Computer</value>

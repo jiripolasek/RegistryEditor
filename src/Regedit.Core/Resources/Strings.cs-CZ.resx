@@ -435,8 +435,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>V odkazech na registr jsou podporovány jen možnosti ?view=32 a ?view=64. V názvech klíčů zapište znak ? jako %3F.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>V odkazu na registr můžete zadat jedno zobrazení (view=32 nebo view=64) a jeden název hodnoty (value=). V názvech klíčů zapište znak ? jako %3F.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Počítač</value>

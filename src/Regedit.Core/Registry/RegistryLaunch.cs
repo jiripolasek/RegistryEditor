@@ -94,15 +94,25 @@ public static partial class RegistryLaunch
         }
 
         var defaultView = view ?? RegistryView.Registry64;
-        var location = address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
+        var target = address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
             ? ParseUri(address, defaultView)
-            : RegistryLocation.Parse(address, defaultView);
-        if (valueName is not null && location.IsComputer)
+            : new RegistryLaunchTarget(RegistryLocation.Parse(address, defaultView));
+        if (valueName is null)
+        {
+            return target;
+        }
+
+        if (target.ValueName is not null)
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
+        }
+
+        if (target.Location.IsComputer)
         {
             throw new ArgumentException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
         }
 
-        return new RegistryLaunchTarget(location, valueName, inspect);
+        return target with { ValueName = valueName, Inspect = inspect };
     }
 
     private static string ParseValueName(ReadOnlySpan<string> arguments, ref int index)
@@ -143,7 +153,7 @@ public static partial class RegistryLaunch
         return name;
     }
 
-    public static RegistryLocation ParseUri(string uri, RegistryView view = RegistryView.Registry64)
+    public static RegistryLaunchTarget ParseUri(string uri, RegistryView view = RegistryView.Registry64)
     {
         const string prefix = Scheme + "://";
         if (!uri.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
@@ -157,15 +167,30 @@ public static partial class RegistryLaunch
             throw new ArgumentException(CoreStrings.RegistryLink_EncodeHash);
         }
 
+        string? valueName = null;
         var query = path.IndexOf('?');
         if (query >= 0)
         {
-            view = path[(query + 1)..] switch
+            RegistryView? linkView = null;
+            foreach (var option in path[(query + 1)..].Split('&'))
             {
-                "view=32" => RegistryView.Registry32,
-                "view=64" => RegistryView.Registry64,
-                _ => throw new ArgumentException(CoreStrings.RegistryLink_UnsupportedOptions)
-            };
+                if (linkView is null && option is "view=32" or "view=64")
+                {
+                    linkView = option == "view=32" ? RegistryView.Registry32 : RegistryView.Registry64;
+                }
+                else if (valueName is null && option.StartsWith("value=", StringComparison.Ordinal))
+                {
+                    // An empty value selects the unnamed row. Decode only after splitting the options.
+                    valueName = DecodeSegment(option["value=".Length..]);
+                    RegistryService.ValidateValueName(valueName);
+                }
+                else
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLink_UnsupportedOptions);
+                }
+            }
+
+            view = linkView ?? view;
             path = path[..query];
         }
 
@@ -190,7 +215,12 @@ public static partial class RegistryLaunch
             location = location.Child(DecodeSegment(part));
         }
 
-        return location;
+        if (location.IsComputer && valueName is not null)
+        {
+            throw new ArgumentException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
+        }
+
+        return new RegistryLaunchTarget(location, valueName);
     }
 
     private static string DecodeSegment(string segment)

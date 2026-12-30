@@ -435,8 +435,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>注册表链接仅支持 ?view=32 和 ?view=64 选项。请将项名称中的 ? 编码为 %3F。</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>注册表链接可以指定一个视图（view=32 或 view=64）和一个值名称（value=）。请将项名称中的 ? 编码为 %3F。</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>计算机</value>
