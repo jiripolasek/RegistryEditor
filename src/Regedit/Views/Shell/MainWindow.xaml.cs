@@ -167,6 +167,7 @@ public sealed partial class MainWindow : Window
         this.InitializeComponent();
         _ = new WindowToolTip(this, this.Shell);
         this.Shell.Children.Add(this.AddressEditorPopup);
+        this.AddressEditorPopup.Opened += (_, _) => this.ViewModel.CancelStartupWorkspace();
         this.RegisterTabDragInput();
         this.NotificationOverlay.Attach(this.Notifications);
         this.NotificationOverlay.ShadowReceiver = this.Shell;
@@ -324,14 +325,30 @@ public sealed partial class MainWindow : Window
         this.Shell.XamlRoot.Changed += this.TitleBarRoot_Changed;
         this.UpdateCaptionInsets();
         _ = this.Preferences.LoadDefaultDataFontAsync(SystemFonts.GetDefaultMonospaceFontFamily);
-        if (this._startupError is not { } error)
+        if (this._startupError is { } error)
         {
-            return;
+            this._startupError = null;
+            await this.Dialogs.ShowAsync(
+                new AppDialog(AppStrings.Window_StartupNotice, error, close: AppStrings.Dialog_OK, defaultButton: ContentDialogButton.Close));
         }
 
-        this._startupError = null;
-        await this.Dialogs.ShowAsync(
-            new AppDialog(AppStrings.Window_StartupNotice, error, close: AppStrings.Dialog_OK, defaultButton: ContentDialogButton.Close));
+        try
+        {
+            var result = await this.ViewModel.OpenStartupWorkspaceAsync(this.Dialogs.ConfirmWorkspaceConnectionsAsync);
+            if (result is { Errors.Length: > 0 })
+            {
+                this.ShowApplicationNotice(
+                    result.Tabs > 0 ? AppStrings.Workspace_PartialOpen : AppStrings.Workspace_OpenFailed,
+                    string.Join("\n", result.Errors), NoticeKind.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!this.ViewModel.CanCloseWindow)
+            {
+                this.ShowApplicationNotice(AppStrings.Workspace_OpenFailed, ex.Message, NoticeKind.Error);
+            }
+        }
     }
 
     private void TitleBarRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args)
@@ -451,6 +468,7 @@ public sealed partial class MainWindow : Window
                     refreshBrowsers = true;
                     break;
                 case nameof(AppPreferences.Language) or nameof(AppPreferences.RegistryFileLayout)
+                    or nameof(AppPreferences.StartupMode) or nameof(AppPreferences.StartupWorkspace) or nameof(AppPreferences.NewTabMode)
                     or nameof(AppPreferences.ConfirmCloseMultipleTabs) or nameof(AppPreferences.WebSearchUrl)
                     or nameof(AppPreferences.PowerShellPath) or nameof(AppPreferences.ExperimentalTerminalEnabled)
                     or nameof(AppPreferences.TerminalFontFamily) or nameof(AppPreferences.TerminalFontSize):

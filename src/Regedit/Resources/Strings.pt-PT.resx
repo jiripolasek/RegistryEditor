@@ -3265,6 +3265,12 @@ O valor selecionado não corresponde.</value>
     <value>A combinação das definições seria inválida. Volte a abrir uma janela para carregar as definições mais recentes antes de tentar novamente. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Definição inválida para novos separadores.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Definição de arranque inválida.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Indique uma família de tipos de letra e um tamanho entre 8 e 32 pontos para o terminal.</value>
   </data>
@@ -5023,6 +5029,9 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="Settings_Chat" xml:space="preserve">
     <value>Chat</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Escolha uma área de trabalho</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Pedir confirmação antes de fechar uma janela com vários separadores</value>
   </data>
@@ -5137,8 +5146,17 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>Botões de navegação</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>Novos separadores</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Guarde primeiro uma área de trabalho em Ferramentas &gt; Áreas de trabalho.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Disponibilizar o Windows PowerShell 5.1</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>No arranque</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>Abrir Ajuda e informações sobre a aplicação</value>
@@ -5253,6 +5271,12 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>Tamanho em pontos.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Área de trabalho no arranque</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>As pesquisas e as monitorizações guardadas não serão iniciadas automaticamente.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Barra de estado</value>
   </data>
@@ -5345,6 +5369,12 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Quando disponível</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Iniciar em Computador</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Abrir na localização atual</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>acerca de versão</value>
@@ -5441,6 +5471,9 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>densidade compacto confortável altura da linha espaçamento preenchimento</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>restaurar sessão reabrir última chave valor arranque</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell consola shell</value>
   </data>
@@ -5458,6 +5491,15 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Compacto</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Abrir área de trabalho guardada</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Restaurar separadores anteriores</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Iniciar em Computador</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Escuro</value>
@@ -6922,6 +6964,12 @@ As pesquisas guardadas estão prontas a executar. As monitorizações guardadas 
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Iniciar pesquisas e monitorizações guardadas</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>Esta área de trabalho não contém separadores do Registo nem pesquisas. Em alternativa, abriu-se a vista Computador.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>A área de trabalho selecionada não está disponível. Em alternativa, abriu-se a vista Computador.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>{0} separadores</value>

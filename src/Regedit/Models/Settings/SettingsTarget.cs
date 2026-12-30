@@ -12,6 +12,9 @@ internal enum SettingsTarget
     AppLanguage,
     WindowBackdrop,
     ListSpacing,
+    StartupMode,
+    StartupWorkspace,
+    NewTabMode,
     ConfirmCloseMultipleTabs,
     PanelTabsAtBottom,
 

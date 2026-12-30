@@ -3265,6 +3265,12 @@ Wybrana wartość nie spełnia warunków.</value>
     <value>Połączone ustawienia byłyby nieprawidłowe. Otwórz ponownie okno, aby wczytać najnowsze ustawienia, a następnie spróbuj ponownie. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Nieprawidłowe ustawienie nowych kart.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Nieprawidłowe ustawienie uruchamiania.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Podaj rodzinę czcionek terminala i rozmiar od 8 do 32 punktów.</value>
   </data>
@@ -5023,6 +5029,9 @@ Podgląd danych surowych: {3}{4}</value>
   <data name="Settings_Chat" xml:space="preserve">
     <value>Czat</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Wybierz obszar roboczy</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Pytaj przed zamknięciem okna z wieloma kartami</value>
   </data>
@@ -5137,8 +5146,17 @@ Podgląd danych surowych: {3}{4}</value>
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>Przyciski nawigacji</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>Nowe karty</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Najpierw zapisz obszar roboczy w menu Narzędzia &gt; Obszary robocze.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Udostępniaj Windows PowerShell 5.1</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>Przy uruchamianiu</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>Otwórz sekcję „Pomoc i informacje o aplikacji”</value>
@@ -5253,6 +5271,12 @@ Podgląd danych surowych: {3}{4}</value>
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>Rozmiar w punktach.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Obszar roboczy przy uruchamianiu</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>Zapisane wyszukiwania i obserwacje nie uruchomią się automatycznie.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Pasek stanu</value>
   </data>
@@ -5345,6 +5369,12 @@ Podgląd danych surowych: {3}{4}</value>
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Gdy przycisk jest dostępny</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Zacznij od widoku „Komputer”</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Otwórz w aktualnej lokalizacji</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>informacje o aplikacji wersja</value>
@@ -5441,6 +5471,9 @@ Podgląd danych surowych: {3}{4}</value>
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>gęstość kompaktowe wygodne wysokość wiersza odstępy marginesy</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>przywracanie sesji otwórz ponownie ostatni klucz wartość uruchamianie</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell konsola powłoka</value>
   </data>
@@ -5458,6 +5491,15 @@ Podgląd danych surowych: {3}{4}</value>
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Kompaktowe</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Otwórz zapisany obszar roboczy</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Przywróć poprzednie karty</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Zacznij od widoku „Komputer”</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Ciemny</value>
@@ -6922,6 +6964,12 @@ Zapisane wyszukiwania są gotowe do uruchomienia. Zapisane obserwacje nie zosta�
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Uruchom zapisane wyszukiwania i obserwacje</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>Ten obszar roboczy nie zawiera kart rejestru ani wyszukiwań. Zamiast niego otwarto widok „Komputer”.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>Wybrany obszar roboczy jest niedostępny. Zamiast niego otwarto widok „Komputer”.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>Karty: {0}</value>

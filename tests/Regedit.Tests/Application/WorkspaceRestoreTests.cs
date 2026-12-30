@@ -6,6 +6,8 @@ using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Core.Watching;
 using JPSoftworks.Regedit.Core.Workspaces;
+using JPSoftworks.Regedit.Models.Registry;
+using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
 using JPSoftworks.Regedit.Services;
@@ -13,6 +15,7 @@ using JPSoftworks.Regedit.ViewModels.Browser;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using JPSoftworks.Regedit.ViewModels.Tools;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
@@ -80,10 +83,114 @@ internal static class WorkspaceRestoreTests
         preview.SetResult(new WorkspaceRestoreOptions(OpenInNewWindow: true));
         await closed;
         check(restored == 1 && openedInNewWindow == 1, "Closing a workspace tab while preview is pending cannot install a late restore");
+        await CheckStartupAsync(check, workspace with { Tabs = [new RegistryLocation(View: RegistryView.Registry32)] });
         if (registryTests)
         {
             await RunRegistryAsync(check);
         }
+    }
+
+    private static async Task CheckStartupAsync(Action<bool, string> check, RegistryWorkspace workspace)
+    {
+        static Task<bool> UnexpectedPrompt(string[] machines) => throw new InvalidOperationException("Unexpected remote workspace prompt");
+
+        static MainWindowViewModel Start(
+            RegistryWorkspace? saved,
+            RegistryLocation? initial = null,
+            Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
+        {
+            var settings = new AppSettings
+            {
+                StartupMode = StartupMode.OpenWorkspace,
+                StartupWorkspace = "preview",
+                Workspaces = saved is null ? [] : [saved],
+                Tabs = [new SavedTab("HKU")]
+            };
+            var registry = new RegistryService();
+            var shell = new MainWindowViewModel(
+                settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+                location => location.Machine is null
+                    ? new BrowserViewModel(registry, location, new RegistryEntryClipboard(), readSnapshot: readSnapshot)
+                    : throw new InvalidOperationException("A declined remote tab must not be opened"),
+                NullLogger<MainWindowViewModel>.Instance, NotesStoreTests.CreateStore(settings));
+            shell.Initialize(initial);
+            return shell;
+        }
+
+        var shell = Start(workspace);
+        var result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        check(
+            result is { Tabs: 2, Searches: 0, Watches: 0, Errors.Length: 0 }
+            && shell.Tabs is [BrowserTab { Browser.HasSnapshot: true }] && shell.ContextLocation == workspace.Tabs[0]
+            && shell.BottomTabs is [SearchResultsViewModel { RunCommand.ExecutionTask: null }] && shell.Watches.Count == 0,
+            "Startup finds the workspace regardless of case, opens only its browser and leaves searches and watches idle");
+        check(
+            await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null && shell.Tabs.Count == 1 && shell.BottomTabs.Count == 1,
+            "The startup workspace opens only once");
+        shell.WindowClosed();
+
+        var target = RegistryLocation.Parse("HKLM");
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeout = TimeSpan.FromSeconds(10);
+        var reads = 0;
+        shell = Start(workspace with { Tabs = [target, target] }, readSnapshot: (_, _, token) =>
+        {
+            Interlocked.Increment(ref reads);
+            started.TrySetResult();
+            if (token.WaitHandle.WaitOne(timeout))
+            {
+                cancelled.TrySetResult();
+            }
+
+            return new RegistrySnapshot([], []);
+        });
+        var pending = shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        await started.Task.WaitAsync(timeout);
+        shell.CancelStartupWorkspace();
+        shell.ContextBrowser!.Search.Query = "draft";
+        await cancelled.Task.WaitAsync(timeout);
+        check(
+            await pending.WaitAsync(timeout) is null && reads == 1 && shell.ContextBrowser.Search.Query == "draft"
+            && shell.Tabs.Count == 1 && shell.BottomTabs.Count == 0,
+            "Editing during startup cancels the active read and preserves the draft without opening more workspace tabs");
+        shell.WindowClosed();
+
+        shell = Start(workspace, target);
+        check(
+            await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null && shell.ContextLocation == target && shell.Tabs.Count == 1,
+            "Explicit launch paths take precedence over a startup workspace");
+        shell.WindowClosed();
+
+        shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });
+        string[] prompted = [];
+        result = await shell.OpenStartupWorkspaceAsync(machines =>
+        {
+            prompted = machines;
+            return Task.FromResult(false);
+        });
+        check(
+            result is null && prompted is ["SERVER"] && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0,
+            "Declining a remote startup workspace keeps the local hive list without opening its searches");
+        shell.WindowClosed();
+
+        foreach (var unavailable in new RegistryWorkspace?[] { null, workspace with { Tabs = [], Searches = [] } })
+        {
+            shell = Start(unavailable);
+            result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+            check(
+                result is { Errors.Length: > 0 } && shell.ContextLocation == new RegistryLocation() && shell.Watches.Count == 0,
+                "A missing or watches-only startup workspace reports the problem and leaves Computer open");
+            shell.WindowClosed();
+        }
+
+        shell = Start(workspace with { Tabs = [], Watches = [] });
+        result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        check(
+            result is { Tabs: 1, Searches: 0, Errors.Length: 0 } && shell.ContextLocation == new RegistryLocation()
+            && shell.BottomTabs is [SearchResultsViewModel { RunCommand.ExecutionTask: null }],
+            "A search-only workspace keeps Computer open alongside the idle search");
+        shell.WindowClosed();
     }
 
     private static async Task RunRegistryAsync(Action<bool, string> check)

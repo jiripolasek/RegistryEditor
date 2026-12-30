@@ -63,7 +63,8 @@ public sealed partial class AppSettings
                 this.HiddenJumpListFavorites.ToArray(), this.WebSearchUrl, this.RegistryFileLayout, this.EditorFont,
                 this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
                 this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize, this.ExperimentalTerminalEnabled,
-                this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language, this.CheckRemoteSubKeys),
+                this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language, this.CheckRemoteSubKeys,
+                this.StartupMode, this.StartupWorkspace, this.NewTabMode),
             SettingsJsonContext.Default.SavedSettings)!.AsObject();
     }
 

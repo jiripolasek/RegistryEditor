@@ -109,6 +109,12 @@ public sealed partial class AppSettings
     /// <summary>Places the bottom panel tab strip below its content instead of above it.</summary>
     public bool PanelTabsAtBottom { get; set; }
 
+    public StartupMode StartupMode { get; set; } = StartupMode.RestorePreviousTabs;
+
+    public string? StartupWorkspace { get; set; }
+
+    public NewTabMode NewTabMode { get; set; } = NewTabMode.CurrentLocation;
+
     public bool ConfirmCloseMultipleTabs { get; set; }
 
     internal bool AgentChatSendOnEnter { get; set; }
@@ -390,6 +396,9 @@ public sealed partial class AppSettings
         this.TerminalFontSize = Math.Clamp(saved.TerminalFontSize, 8, 32);
         this.ShowListToolbar = saved.ShowListToolbar;
         this.PanelTabsAtBottom = saved.PanelTabsAtBottom;
+        this.StartupMode = Enum.IsDefined(saved.StartupMode) ? saved.StartupMode : StartupMode.RestorePreviousTabs;
+        this.StartupWorkspace = saved.StartupWorkspace;
+        this.NewTabMode = Enum.IsDefined(saved.NewTabMode) ? saved.NewTabMode : NewTabMode.CurrentLocation;
         this.ConfirmCloseMultipleTabs = saved.ConfirmCloseMultipleTabs;
         this.AgentChatSendOnEnter = saved.AgentChatSendOnEnter;
         this.AgentChatShortcut = saved.AgentChatShortcut is { } shortcut && shortcut.ValidationError() is null ? shortcut : null;
@@ -487,5 +496,8 @@ public sealed partial class AppSettings
         bool AgentChatSendOnEnter = false,
         AgentChatShortcut? AgentChatShortcut = null,
         string? Language = null,
-        bool CheckRemoteSubKeys = true);
+        bool CheckRemoteSubKeys = true,
+        StartupMode StartupMode = StartupMode.RestorePreviousTabs,
+        string? StartupWorkspace = null,
+        NewTabMode NewTabMode = NewTabMode.CurrentLocation);
 }

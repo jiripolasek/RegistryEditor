@@ -243,7 +243,7 @@ public partial class App : Application
             this._agentChats?.FlushChats();
         }
 
-        // Launch without the original activation arguments so startup restores the sessions we just saved.
+        // Omit the original activation arguments so the normal startup preference applies.
         using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false })
                             ?? throw new InvalidOperationException(AppStrings.LanguageRestart_Failed);
     }

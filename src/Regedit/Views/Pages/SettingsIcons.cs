@@ -36,6 +36,11 @@ internal static class SettingsIcons
         SettingsTarget.AppLanguage or SettingsTarget.WebSearch => new FontIcon { Glyph = "\uE774" },
         SettingsTarget.WindowBackdrop => new SymbolIcon(Symbol.Pictures),
         SettingsTarget.ListSpacing => new FontIcon { Glyph = "\uE8FD" },
+        SettingsTarget.StartupMode => new SymbolIcon(Symbol.Home),
+        SettingsTarget.NewTabMode => new FontIcon
+        {
+            FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily), Glyph = "\uEBE9"
+        },
         SettingsTarget.ConfirmCloseMultipleTabs => new SymbolIcon(Symbol.ClosePane),
         SettingsTarget.PanelTabsAtBottom or SettingsTarget.BottomPanelButton => new FontIcon { Glyph = "\uE90E" },
         SettingsTarget.AddressText => new FontIcon { Glyph = "\uE70F" },
@@ -54,7 +59,7 @@ internal static class SettingsIcons
         SettingsTarget.WatchesButton => new FontIcon { Glyph = "\uE7B3" },
         SettingsTarget.ChangeJournalButton or SettingsTarget.JournalRecovery => new FontIcon { Glyph = "\uE81C" },
         SettingsTarget.SavedSearchesButton => new FontIcon { Glyph = "\uE721" },
-        SettingsTarget.WorkspacesButton or SettingsTarget.AutoSyncTree => new FontIcon { Glyph = "\uE8B7" },
+        SettingsTarget.WorkspacesButton or SettingsTarget.StartupWorkspace or SettingsTarget.AutoSyncTree => new FontIcon { Glyph = "\uE8B7" },
         SettingsTarget.CheckRemoteSubKeys => new FontIcon { Glyph = "\uE839" },
         SettingsTarget.AgentChatButton => new IconSourceElement { IconSource = ToolRowResources.AgentChatToolIcon },
         SettingsTarget.SidebarButton => new FontIcon { Glyph = "\uE90D" },

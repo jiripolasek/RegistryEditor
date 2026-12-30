@@ -146,6 +146,7 @@ public sealed partial class SettingsPage
 
     private bool NeedsPrerequisite(SettingsTarget target) => target switch
     {
+        SettingsTarget.StartupMode => !this.ViewModel.UsesStartupWorkspace,
         SettingsTarget.ShowKeys => !this.ViewModel.ShowKeysInList,
         SettingsTarget.CustomDataFont => !this.ViewModel.UseCustomDataFont,
         _ => false
@@ -239,7 +240,7 @@ public sealed partial class SettingsPage
     {
         foreach (var row in this._results)
         {
-            if (row.Editor is null && row.Item.Group is not null)
+            if (row.Item.Target == SettingsTarget.StartupWorkspace || row.Editor is null && row.Item.Group is not null)
             {
                 row.UpdatePreview(this.ViewModel);
             }
@@ -255,7 +256,8 @@ public sealed partial class SettingsPage
 
         this.UpdatePreviews();
         if (!this.ModifiedOnly
-            && args.PropertyName is not (nameof(this.ViewModel.ShowKeysInList) or nameof(this.ViewModel.UseCustomDataFont)))
+            && args.PropertyName is not (nameof(this.ViewModel.ShowKeysInList) or nameof(this.ViewModel.UseCustomDataFont)
+                or nameof(this.ViewModel.UsesStartupWorkspace)))
         {
             return;
         }

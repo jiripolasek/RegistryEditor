@@ -4066,6 +4066,14 @@
     <value>The combined settings would be invalid. Reopen a window to load the latest settings before retrying. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Invalid setting for new tabs.</value>
+    <comment>Validation error when saving an unsupported new tab mode.</comment>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Invalid startup setting.</value>
+    <comment>Validation error when saving an unsupported startup mode.</comment>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Enter a terminal font family and a size between 8 and 32 points.</value>
     <comment>Font validation for the integrated terminal. Preserve the range of 8 to 32 points.</comment>
@@ -6270,6 +6278,10 @@
     <value>Chat</value>
     <comment>Heading for chat behavior in the Agents settings. Settings_Providers heads the separate provider configuration group.</comment>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Choose a workspace</value>
+    <comment>Placeholder in the startup workspace picker when no saved workspace matches the selected name.</comment>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Ask before closing a window with multiple tabs</value>
     <comment>Confirmation preference for closing a window containing several tabs, including tabs in the lower panel.</comment>
@@ -6422,9 +6434,21 @@
     <value>Navigation buttons</value>
     <comment>Group of toolbar buttons for going back, forward or up a level.</comment>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>New tabs</value>
+    <comment>Setting for the location opened by the New tab command.</comment>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Save a workspace in Tools &gt; Workspaces first.</value>
+    <comment>Help text when no saved workspaces are available for startup. Use the menu labels.</comment>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Offer Windows PowerShell 5.1</value>
     <comment>Settings for the integrated PowerShell terminal. Preserve shell product names and version numbers.</comment>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>On startup</value>
+    <comment>Heading for the dropdown that controls how the app opens when no path is specified.</comment>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>Open Help and about</value>
@@ -6574,6 +6598,14 @@
     <value>Size in points.</value>
     <comment>Description of the terminal font size control. The terminal measures its font size in typographic points.</comment>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Startup workspace</value>
+    <comment>Setting for choosing which saved workspace opens on startup.</comment>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>Saved searches and watches won’t start automatically.</value>
+    <comment>Opening a workspace on startup does not run searches or start monitoring registry keys.</comment>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Status bar</value>
     <comment>Status area below the list showing counts of registry items.</comment>
@@ -6698,6 +6730,14 @@
     <value>When available</value>
     <comment>Visibility option for the Forward navigation button. Availability means there is a location to go forward to.</comment>
   </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Start at Computer</value>
+    <comment>New tabs open the local hive list. Use the Computer label from RegistryLocation_Computer.</comment>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Open at the current location</value>
+    <comment>Default new tab option. Keep the current registry path, computer and registry view.</comment>
+  </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>about version</value>
     <comment>Settings search terms for the About page and product version. Use words people would search for.</comment>
@@ -6818,6 +6858,10 @@
     <value>density compact comfortable row height padding</value>
     <comment>Settings search synonyms for space between list rows. Include the labels for Compact and Comfortable.</comment>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>restore session reopen last key value launch</value>
+    <comment>Settings search terms for session restoration. Key and value refer to the registry.</comment>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell console shell</value>
     <comment>Settings search terms for the integrated terminal. Keep PowerShell as a product name.</comment>
@@ -6841,6 +6885,18 @@
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Compact</value>
     <comment>Registry and tool list row density. Comfortable adds space and Compact fits more rows.</comment>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Open a saved workspace</value>
+    <comment>Startup option. A second dropdown lets the user choose a saved workspace by name.</comment>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Restore previous tabs</value>
+    <comment>Default startup option. Restore saved registry tabs on startup.</comment>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Start at Computer</value>
+    <comment>Startup option. Open the local hive list. Use the Computer label from RegistryLocation_Computer.</comment>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Dark</value>
@@ -8697,6 +8753,14 @@
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Start saved searches and watches</value>
     <comment>Workspace restore options. Opening a workspace and starting its saved searches and watches are separate choices.</comment>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>This workspace has no registry tabs or searches. Opened Computer instead.</value>
+    <comment>Shown on startup for a workspace that only contains watches. Computer is the local registry root.</comment>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>The selected workspace is unavailable. Opened Computer instead.</value>
+    <comment>Shown on startup for a missing workspace. Computer is the local registry root.</comment>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>{0} tabs</value>

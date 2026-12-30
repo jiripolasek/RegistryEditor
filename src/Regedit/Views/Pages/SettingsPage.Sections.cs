@@ -52,6 +52,19 @@ public sealed partial class SettingsPage
         general.AddGroup(
             SettingsTarget.WindowsAndTabsHeading, this.WindowsAndTabsHeading,
             this.Editor(
+                SettingsTarget.StartupMode, this.StartupModeCard, "StartupModeSelector", AppStrings.SettingsSearch_StartupKeywords,
+                options: [AppStrings.SettingsStartup_RestorePreviousTabs, AppStrings.SettingsStartup_StartAtComputer,
+                    AppStrings.SettingsStartup_OpenWorkspace]),
+            this.Editor(
+                SettingsTarget.StartupWorkspace, this.StartupWorkspaceCard, "StartupWorkspaceSelector",
+                AppStrings.SettingsStartup_OpenWorkspace, this.StartupModeCard) with
+            {
+                Description = AppStrings.Settings_StartupWorkspaceDescription
+            },
+            this.Editor(
+                SettingsTarget.NewTabMode, this.NewTabModeCard, "NewTabModeSelector",
+                options: [AppStrings.SettingsNewTabs_CurrentLocation, AppStrings.SettingsNewTabs_Computer]),
+            this.Editor(
                 SettingsTarget.ConfirmCloseMultipleTabs, this.ConfirmCloseMultipleTabsCard, "ConfirmCloseMultipleTabsSwitch",
                 AppStrings.SettingsSearch_CloseKeywords),
             this.Editor(SettingsTarget.PanelTabsAtBottom, this.PanelTabsAtBottomCard, "PanelTabsAtBottomSwitch"));

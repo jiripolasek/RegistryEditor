@@ -36,6 +36,15 @@ internal sealed class WindowDialogPresenter
         return this.PresentAsync(() => this.ShowContentDialogAsync(dialog));
     }
 
+    internal async Task<bool> ConfirmWorkspaceConnectionsAsync(string[] computers)
+    {
+        var dialog = new AppDialog(
+            AppStrings.Workspace_ConnectComputersQuestion,
+            string.Format(AppStrings.Workspace_ConfirmWorkspaceConnections, string.Join(", ", computers)),
+            AppStrings.Workspace_ConnectAndOpen, defaultButton: ContentDialogButton.Close);
+        return await this.ShowAsync(dialog) == ContentDialogResult.Primary;
+    }
+
     internal Task<ContentDialogResult> ShowCloseConfirmationAsync(ContentDialog dialog)
     {
         return this.PresentAsync(() => this.ShowContentDialogAsync(dialog), closeConfirmation: true);

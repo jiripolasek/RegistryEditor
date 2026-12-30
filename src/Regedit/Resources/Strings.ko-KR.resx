@@ -3265,6 +3265,12 @@
     <value>설정을 병합하면 잘못된 조합이 됩니다. 창을 다시 열어 최신 설정을 불러온 후 다시 시도하세요. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>새 탭 설정이 올바르지 않습니다.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>시작 설정이 올바르지 않습니다.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>터미널의 글꼴 모음과 8~32포인트 사이의 크기를 입력하세요.</value>
   </data>
@@ -5023,6 +5029,9 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="Settings_Chat" xml:space="preserve">
     <value>채팅</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>작업 영역 선택</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>여러 탭이 있는 창을 닫기 전에 확인</value>
   </data>
@@ -5137,8 +5146,17 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>탐색 단추</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>새 탭</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>먼저 도구 &gt; 작업 영역에서 작업 영역을 저장하세요.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Windows PowerShell 5.1 사용 제안</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>시작할 때</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>도움말 및 앱 정보 열기</value>
@@ -5253,6 +5271,12 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>크기는 포인트 단위입니다.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>시작할 때 열 작업 영역</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>저장된 검색 및 모니터링은 자동으로 시작되지 않습니다.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>상태 표시줄</value>
   </data>
@@ -5345,6 +5369,12 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>앞으로 이동할 수 있을 때만 표시</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>컴퓨터에서 시작</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>현재 위치에서 열기</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>앱 정보 버전</value>
@@ -5441,6 +5471,9 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>밀도 좁게 넓게 행 높이 여백 간격</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>복원 세션 다시 열기 마지막 키 값 실행</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell 콘솔 셸</value>
   </data>
@@ -5458,6 +5491,15 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>좁게</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>저장된 작업 영역 열기</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>이전 탭 복원</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>컴퓨터에서 시작</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>어둡게</value>
@@ -6922,6 +6964,12 @@ regedit2:// 링크를 등록할 수 없습니다. {1}</value>
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>저장된 검색 및 모니터링 시작</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>이 작업 영역에 레지스트리 탭이나 검색이 없어 대신 컴퓨터를 열었습니다.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>선택한 작업 영역을 사용할 수 없어 대신 컴퓨터를 열었습니다.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>탭 {0}개</value>

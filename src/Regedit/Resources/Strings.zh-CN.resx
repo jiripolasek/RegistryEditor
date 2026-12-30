@@ -3265,6 +3265,12 @@
     <value>合并后的设置无效。请重新打开窗口加载最新设置后再重试。{0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>新选项卡设置无效。</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>启动设置无效。</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>请输入终端的字体系列和字号（8 到 32 磅）。</value>
   </data>
@@ -5023,6 +5029,9 @@
   <data name="Settings_Chat" xml:space="preserve">
     <value>聊天</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>选择工作区</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>关闭包含多个选项卡的窗口前询问</value>
   </data>
@@ -5137,8 +5146,17 @@
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>导航按钮</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>新选项卡</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>请先在“工具” &gt; “工作区”中保存工作区。</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>提供 Windows PowerShell 5.1</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>启动时</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>打开“帮助和关于”</value>
@@ -5253,6 +5271,12 @@
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>大小以磅为单位。</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>启动时打开的工作区</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>已保存的搜索和监视不会自动启动。</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>状态栏</value>
   </data>
@@ -5345,6 +5369,12 @@
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>可用时</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>从“计算机”开始</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>打开当前位置</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>关于 版本</value>
@@ -5441,6 +5471,9 @@
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>密度 紧凑 宽松 行高 间距 内边距</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>恢复 会话 重新打开 上次 项 键 值 启动</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell 控制台 命令行 shell</value>
   </data>
@@ -5458,6 +5491,15 @@
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>紧凑</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>打开已保存的工作区</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>恢复上次的选项卡</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>从“计算机”开始</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>深色</value>
@@ -6922,6 +6964,12 @@
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>启动已保存的搜索和监视</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>此工作区没有注册表选项卡或搜索，已改为打开“计算机”。</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>所选工作区不可用，已改为打开“计算机”。</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>{0} 个选项卡</value>

@@ -3265,6 +3265,12 @@ Vybraná hodnota pravidlu nevyhovuje.</value>
     <value>Sloučené nastavení by nebylo platné. Zavřete a znovu otevřete okno, aby se načetlo aktuální nastavení, a zkuste to znovu. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Neplatné nastavení nových karet.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Neplatné nastavení spuštění.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Pro terminál zadejte název písma a velikost od 8 do 32 bodů.</value>
   </data>
@@ -5023,6 +5029,9 @@ Náhled původních bajtů: {3}{4}</value>
   <data name="Settings_Chat" xml:space="preserve">
     <value>Chat</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Vyberte pracovní prostor</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Ptát se před zavřením okna s více kartami</value>
   </data>
@@ -5137,8 +5146,17 @@ Náhled původních bajtů: {3}{4}</value>
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>Navigační tlačítka</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>Nové karty</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Nejdřív si uložte pracovní prostor v nabídce Nástroje &gt; Pracovní prostory.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Nabízet Windows PowerShell 5.1</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>Při spuštění</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>Otevřít nápovědu a informace o aplikaci</value>
@@ -5253,6 +5271,12 @@ Náhled původních bajtů: {3}{4}</value>
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>Velikost v bodech.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Pracovní prostor při spuštění</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>Uložená hledání a sledování se nespustí automaticky.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Stavový řádek</value>
   </data>
@@ -5345,6 +5369,12 @@ Náhled původních bajtů: {3}{4}</value>
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Pokud je k dispozici</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Začít v zobrazení Počítač</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Otevřít v aktuálním umístění</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>o aplikaci verze informace</value>
@@ -5441,6 +5471,9 @@ Náhled původních bajtů: {3}{4}</value>
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>hustota mezery rozestupy kompaktní pohodlné výška řádku odsazení</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>obnovit relaci znovu otevřít poslední klíč hodnota spuštění</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell konzola příkazový řádek shell</value>
   </data>
@@ -5458,6 +5491,15 @@ Náhled původních bajtů: {3}{4}</value>
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Kompaktní</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Otevřít uložený pracovní prostor</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Obnovit předchozí karty</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Začít v zobrazení Počítač</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Tmavý</value>
@@ -6923,6 +6965,12 @@ Uložená hledání jsou připravená ke spuštění. Uložená sledování se n
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Spustit uložená hledání a sledování</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>Tento pracovní prostor neobsahuje žádné karty registru ani hledání. Místo něj se otevřelo zobrazení Počítač.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>Vybraný pracovní prostor není dostupný. Místo něj se otevřelo zobrazení Počítač.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>karty ({0})</value>

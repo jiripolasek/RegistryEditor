@@ -47,6 +47,12 @@ internal sealed record PreferenceSnapshot
 
     internal bool PanelTabsAtBottom { get; init; }
 
+    internal StartupMode StartupMode { get; init; }
+
+    internal string? StartupWorkspace { get; init; }
+
+    internal NewTabMode NewTabMode { get; init; }
+
     internal bool ConfirmCloseMultipleTabs { get; init; }
 
     internal bool AgentChatSendOnEnter { get; init; }
@@ -106,6 +112,9 @@ internal sealed record PreferenceSnapshot
         this.TerminalFontSize = settings.TerminalFontSize;
         this.ShowListToolbar = settings.ShowListToolbar;
         this.PanelTabsAtBottom = settings.PanelTabsAtBottom;
+        this.StartupMode = settings.StartupMode;
+        this.StartupWorkspace = settings.StartupWorkspace;
+        this.NewTabMode = settings.NewTabMode;
         this.ConfirmCloseMultipleTabs = settings.ConfirmCloseMultipleTabs;
         this.AgentChatSendOnEnter = settings.AgentChatSendOnEnter;
         this.AgentChatShortcut = settings.AgentChatShortcut;
@@ -148,6 +157,9 @@ internal sealed record PreferenceSnapshot
         settings.TerminalFontSize = this.TerminalFontSize;
         settings.ShowListToolbar = this.ShowListToolbar;
         settings.PanelTabsAtBottom = this.PanelTabsAtBottom;
+        settings.StartupMode = this.StartupMode;
+        settings.StartupWorkspace = this.StartupWorkspace;
+        settings.NewTabMode = this.NewTabMode;
         settings.ConfirmCloseMultipleTabs = this.ConfirmCloseMultipleTabs;
         settings.AgentChatSendOnEnter = this.AgentChatSendOnEnter;
         settings.AgentChatShortcut = this.AgentChatShortcut;
@@ -226,6 +238,16 @@ internal sealed record PreferenceSnapshot
         if ((this.ToolbarButtons & ~ToolbarButtons.All) != 0)
         {
             throw new ArgumentException(AppStrings.Preferences_UnsupportedToolbarButtons);
+        }
+
+        if (!Enum.IsDefined(this.StartupMode))
+        {
+            throw new ArgumentException(AppStrings.Preferences_InvalidStartupMode);
+        }
+
+        if (!Enum.IsDefined(this.NewTabMode))
+        {
+            throw new ArgumentException(AppStrings.Preferences_InvalidNewTabMode);
         }
 
         if (!Enum.IsDefined(this.ForwardButtonMode))
