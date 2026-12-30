@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Text;
+using JPSoftworks.Regedit.Core.Search;
 using JPSoftworks.Regedit.Core.Workspaces;
 using Microsoft.Win32;
 
@@ -48,7 +49,8 @@ public static partial class RegistryLaunch
     {
         string? address = null;
         string? valueName = null;
-        var inspect = false;
+        var action = RegistryLaunchAction.Browse;
+        string? query = null;
         RegistryView? view = null;
         for (var index = 0; index < arguments.Length; index++)
         {
@@ -72,8 +74,30 @@ public static partial class RegistryLaunch
                     throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
                 }
 
-                inspect = argument.StartsWith("--inspect", StringComparison.Ordinal);
+                if (argument.StartsWith("--inspect", StringComparison.Ordinal))
+                {
+                    SetAction(RegistryLaunchAction.Inspect);
+                }
+
                 valueName = ParseValueName(arguments, ref index);
+            }
+            else if (argument == "--search" || argument.StartsWith("--search=", StringComparison.Ordinal))
+            {
+                SetAction(RegistryLaunchAction.Search);
+                query = ReadOptionValue(arguments, ref index, CoreStrings.SearchValidation_MissingCriteria);
+            }
+            else if (argument == "--anomalies")
+            {
+                SetAction(RegistryLaunchAction.Search);
+                query = SearchQueryText.AnomaliesQuery;
+            }
+            else if (argument == "--watch")
+            {
+                SetAction(RegistryLaunchAction.Watch);
+            }
+            else if (argument == "--usage")
+            {
+                SetAction(RegistryLaunchAction.Usage);
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {
@@ -98,22 +122,58 @@ public static partial class RegistryLaunch
         var target = address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
             ? ParseUri(address, defaultView)
             : new RegistryLaunchTarget(RegistryLocation.Parse(address, defaultView));
-        if (valueName is null)
-        {
-            return target;
-        }
-
-        if (target.ValueName is not null)
+        if (valueName is not null && target.ValueName is not null)
         {
             throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
         }
 
-        if (target.Location.IsComputer)
+        valueName ??= target.ValueName;
+        if (valueName is not null && action is RegistryLaunchAction.Search or RegistryLaunchAction.Usage)
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_ConflictingActions);
+        }
+
+        if (target.Location.IsComputer && (valueName is not null || action is RegistryLaunchAction.Watch or RegistryLaunchAction.Usage))
         {
             throw new ArgumentException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
         }
 
-        return target with { ValueName = valueName, Inspect = inspect };
+        if (action == RegistryLaunchAction.Watch && target.Location.Machine is not null)
+        {
+            throw new ArgumentException(CoreStrings.RegistryWatch_LocalOnly);
+        }
+
+        SavedSearch? search = null;
+        if (query is not null)
+        {
+            search = SavedSearch.FromQuery(target.Location, query);
+            RegistrySearch.Validate(search);
+        }
+
+        return new RegistryLaunchTarget(target.Location, valueName, action, search);
+
+        void SetAction(RegistryLaunchAction requested)
+        {
+            if (action != RegistryLaunchAction.Browse)
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_ConflictingActions);
+            }
+
+            action = requested;
+        }
+    }
+
+    private static string ReadOptionValue(ReadOnlySpan<string> arguments, ref int index, string error)
+    {
+        var option = arguments[index];
+        var equals = option.IndexOf('=');
+        if (equals < 0 && (++index == arguments.Length || arguments[index].StartsWith("--", StringComparison.Ordinal)))
+        {
+            throw new ArgumentException(error);
+        }
+
+        var value = equals < 0 ? arguments[index] : option[(equals + 1)..];
+        return string.IsNullOrWhiteSpace(value) || value.Contains('\0') ? throw new ArgumentException(error) : value;
     }
 
     private static string ParseValueName(ReadOnlySpan<string> arguments, ref int index)

@@ -184,6 +184,24 @@ internal static class WorkspaceRestoreTests
             "Following a registry link from a tool opens a new tab with the requested value selected for navigation");
         shell.WindowClosed();
 
+        var tools = RegistryLaunch.ParseArguments(
+            [
+                @"HKCU\Environment", "--32", "--search", "TEMP match:names", "--tab", @"HKCU\Environment", "--anomalies",
+                "--tab", @"HKCU\Environment", "--usage"
+            ]);
+        shell = Start(workspace, tools);
+        check(
+            shell.Tabs is [BrowserTab { Browser.Search.Query: "TEMP match:names" }, BrowserTab, RegistryUsageTab usage]
+            && shell.ActiveTab == usage && usage.Scope == tools[2].Location && usage.ScanCommand.ExecutionTask is not null,
+            "An explicit usage tab starts its scan in order after the requested browser tabs");
+        check(
+            shell.BottomTabs is [SearchResultsViewModel first, SearchResultsViewModel second]
+            && first.Search.Roots.Single() == tools[0].Location && second.Search.Options.FindAnomalies
+            && first.RunCommand.ExecutionTask is not null && second.RunCommand.ExecutionTask is not null
+            && shell.ActiveBottomTab == second && await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null,
+            "Each requested investigation starts immediately and supersedes the configured workspace");
+        shell.WindowClosed();
+
         shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });
         string[] prompted = [];
         result = await shell.OpenStartupWorkspaceAsync(machines =>

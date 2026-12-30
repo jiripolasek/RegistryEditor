@@ -195,10 +195,25 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         {
             foreach (var target in initialTargets)
             {
-                var tab = this.OpenBrowser(target.Location, target.ValueName);
-                if (target.Inspect)
+                if (target.Action == RegistryLaunchAction.Usage)
                 {
-                    tab.Browser.PendingInspection = target.ValueName;
+                    this.OpenRegistryUsage(target.Location);
+                    continue;
+                }
+
+                var tab = this.OpenBrowser(target.Location, target.ValueName);
+                switch (target.Action)
+                {
+                    case RegistryLaunchAction.Inspect:
+                        tab.Browser.PendingInspection = target.ValueName;
+                        break;
+                    case RegistryLaunchAction.Search:
+                        var search = target.Search!;
+                        tab.Browser.Search.StartSearch(search, search.Name);
+                        break;
+                    case RegistryLaunchAction.Watch:
+                        this.OpenWatch(target.Location, target.ValueName);
+                        break;
                 }
             }
 

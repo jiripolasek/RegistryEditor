@@ -74,6 +74,24 @@ Use `--inspect` followed by a name to select the value and open the [Value inspe
 
 Each tab can have one selection or inspection. The dialog opens once when you first view that tab. Closing it leaves the value selected. If the value is missing or the default is unset, the key opens with a notice. Successful inspections appear in **Recently inspected** if you enabled inspection recording.
 
+### Start an investigation from the command line
+
+Give each tab a registry path or link and one investigation command. Investigations start immediately, including those in background tabs. Each uses its tab's registry view.
+
+```powershell
+.\regedit2.exe 'HKCU\Software' --search 'proxy match:names'
+.\regedit2.exe 'HKCU\Environment' --watch --value TEMP
+.\regedit2.exe 'HKLM\Software' --32 --usage
+.\regedit2.exe 'HKCU\Software' --anomalies --tab 'HKCU\Environment' --watch
+```
+
+- `--search` takes the same query as the search box, including filters such as `modified:24h`. Quote queries containing spaces. Use `--search=--text` for a query starting with `--`.
+- `--anomalies` checks the branch for unusual entries. Both search commands open results in the bottom panel. Use `Computer` to search across hives.
+- `--watch` monitors a local branch until you stop the watch or close the window. To watch just one value, add `--value` and its name, use `--default`, or supply a value link.
+- `--usage` opens a Registry Usage tab and scans the specified hive or key.
+
+Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Links alone never start investigations.
+
 ### Links from other apps
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.

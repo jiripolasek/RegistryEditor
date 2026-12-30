@@ -165,15 +165,47 @@ internal static class LaunchTests
         check(
             inspections.SequenceEqual(
                 [
-                    new(RegistryLocation.Parse(@"HKCU\Environment", RegistryView.Registry32), "User Path ", Inspect: true),
-                    new(RegistryLocation.Parse(@"HKCR\.txt"), string.Empty, Inspect: true),
+                    new(RegistryLocation.Parse(@"HKCU\Environment", RegistryView.Registry32), "User Path ", RegistryLaunchAction.Inspect),
+                    new(RegistryLocation.Parse(@"HKCR\.txt"), string.Empty, RegistryLaunchAction.Inspect),
                     new(RegistryLocation.Parse("HKCU"), "TEMP"),
-                    new(RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry32), "--tab", Inspect: true)
+                    new(RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry32), "--tab", RegistryLaunchAction.Inspect)
                 ]),
             "Inspection targets named and default values independently from selection and registry view in other tabs");
         check(
-            RegistryLaunch.ParseArguments(["HKCU", "--inspect=--default"]) is [{ Inspect: true, ValueName: "--default" }],
+            RegistryLaunch.ParseArguments(["HKCU", "--inspect=--default"])
+            is [{ Action: RegistryLaunchAction.Inspect, ValueName: "--default" }],
             "An inline inspection name can literally be --default");
+
+        var investigations = RegistryLaunch.ParseArguments(
+            [
+                "--search", "proxy match:names", @"HKCU\Software", "--32", "--tab", "--usage", @"HKLM\Software",
+                "--tab", "regedit2://HKCU/Environment?view=32&value=TEMP", "--watch", "--tab", "Computer", "--anomalies",
+                "--tab", "HKCR", "--default", "--watch", "--tab", "HKCU"
+            ]);
+        check(
+            investigations[0].Action == RegistryLaunchAction.Search
+            && investigations[0].Search is { Roots: [var scope], Options: { Text: "proxy", Values: true, Keys: false, Data: false } }
+            && scope == RegistryLocation.Parse(@"HKCU\Software", RegistryView.Registry32),
+            "Search uses the GUI query language and the tab's resolved registry view");
+        check(
+            investigations[1] == new RegistryLaunchTarget(RegistryLocation.Parse(@"HKLM\Software"), Action: RegistryLaunchAction.Usage)
+            && investigations[2] == new RegistryLaunchTarget(
+                RegistryLocation.Parse(@"HKCU\Environment", RegistryView.Registry32), "TEMP", RegistryLaunchAction.Watch)
+            && investigations[4] is { Action: RegistryLaunchAction.Watch, ValueName: "" }
+            && investigations[5] == new RegistryLaunchTarget(RegistryLocation.Parse("HKCU")),
+            "Usage and watch commands stay with their tabs and honor link and default value targets");
+        check(
+            investigations[3].Search is { Options.FindAnomalies: true, Roots: var roots }
+            && roots.SequenceEqual([RegistryLocation.Parse("HKLM"), RegistryLocation.Parse("HKU")]),
+            "Computer scans the same two non-overlapping roots as Find anomalies");
+        check(
+            RegistryLaunch.ParseArguments(["--watch", "HKCU"]) is [{ ValueName: null, Action: RegistryLaunchAction.Watch }]
+            && RegistryLaunch.ParseArguments(["HKCU", "--search=--tab"]) is [{ Search.Options.Text: "--tab" }],
+            "A branch watch needs no value and an inline query can start with two hyphens");
+        check(
+            RegistryLaunch.ParseArguments(["Computer", "--search", "modified:24h"]) is [{ Search.Options.KeyModified: not null }]
+            && RegistryLaunch.ParseArguments([@"\\SERVER\HKLM\Software", "--anomalies"]) is [{ Search.Roots: [{ Machine: "SERVER" }] }],
+            "Date filters and remote anomaly scopes are preserved");
 
         foreach (var uri in new[] { "regedit2://HKCU/Software", "REGEDIT2://hkey_current_user/Software/", @"regedit2://HKCU\Software" })
         {
@@ -277,7 +309,13 @@ internal static class LaunchTests
                      ["HKCU", "--inspect", "A", "--default"], ["HKCU", "--value", "A", "--inspect=B"],
                      ["HKCU", "--inspect", "--default", "--inspect", "B"], ["HKCU", "--inspect", "bad\0name"],
                      ["regedit2://HKCU?value=A", "--value", "B"], ["--default", "regedit2://HKCU?value="],
-                     ["regedit2://HKCU?value=A", "--inspect", "A"], ["--inspect", "--default", "regedit2://HKCU?value=A"]
+                     ["regedit2://HKCU?value=A", "--inspect", "A"], ["--inspect", "--default", "regedit2://HKCU?value=A"],
+                     ["--search", "proxy"], ["HKCU", "--search"], ["HKCU", "--search="], ["HKCU", "--search", " "],
+                     ["HKCU", "--search", "--64"], ["HKCU", "--search", "match:unknown"], ["HKCU", "--search", "match:names"],
+                     ["HKCU", "--usage", "--watch"], ["HKCU", "--anomalies", "--search", "query"], ["HKCU", "--watch", "--watch"],
+                     ["HKCU", "--inspect", "A", "--watch"], ["HKCU", "--usage", "--default"], ["HKCU", "--value=B", "--anomalies"],
+                     ["regedit2://HKCU?value=A", "--search=X"], ["Computer", "--usage"], ["Computer", "--watch"],
+                     [@"\\SERVER\HKLM\Software", "--watch"], ["HKCU", "--tab", "HKLM", "--search", "within:1h"]
                  })
         {
             Reject(() => RegistryLaunch.ParseArguments(arguments), "Invalid launch arguments are rejected: " + string.Join(" ", arguments));
@@ -298,7 +336,8 @@ internal static class LaunchTests
                      "regedit2://Computer?value=", "regedit2://HKCU?value", "regedit2://HKCU?value=A&value=B",
                      "regedit2://HKCU?value=&value=A", "regedit2://HKCU?view=64&value=A&view=64",
                      "regedit2://HKCU?value=A&", "regedit2://HKCU?value=A&inspect=B", "regedit2://HKCU?value=A#fragment",
-                     "regedit2://HKCU?value=bad%", "regedit2://HKCU?value=%GG", "regedit2://HKCU?value=%00"
+                     "regedit2://HKCU?value=bad%", "regedit2://HKCU?value=%GG", "regedit2://HKCU?value=%00",
+                     "regedit2://HKCU?search=needle", "regedit2://HKCU?watch", "regedit2://HKCU?usage", "regedit2://HKCU?anomalies"
                  })
         {
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);

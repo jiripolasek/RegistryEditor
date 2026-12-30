@@ -393,6 +393,10 @@
     <value>Kan het type registersleutel niet controleren (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>Kies één actie per tabblad. Alleen --watch kan met --value of --default worden gecombineerd.</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
     <value>Gebruik per tabblad alleen --32 of --64.</value>
     <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
@@ -418,8 +422,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Onbekende optie ‘{0}’. Geldige opties zijn --32, --64, --value, --default, --inspect en --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
+    <value>Onbekende optie ‘{0}’. Geldige opties zijn --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies en --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Vervang # in registerkoppelingen door %23.</value>

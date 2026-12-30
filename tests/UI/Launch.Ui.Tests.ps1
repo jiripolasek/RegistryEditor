@@ -22,7 +22,8 @@ function Get-Elements($Nodes) {
 
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
-    [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab
+    [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab,
+    [string] $ExpectedTool
 ) {
     $start = [Diagnostics.ProcessStartInfo]::new($Executable)
     $start.UseShellExecute = $false
@@ -41,7 +42,12 @@ function Test-Launch(
                     $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
                     $expectedTitle = ($ExpectedAddress -split '\\')[-1]
                     if ($Notice -and $elements.name -contains 'Startup notice') { break }
-                    if ($SelectTab) {
+                    if ($ExpectedTool) {
+                        $tool = $elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $ExpectedTool }
+                        if ($tool -and $elements.automationId -contains 'RegistryUsageSubkeys') { break }
+                        if ($tool -and $elements.automationId -contains 'BottomTabs' -and $elements.automationId -contains 'EntriesList') { break }
+                    }
+                    elseif ($SelectTab) {
                         $tab = $elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $SelectTab }
                         if ($tab -and $elements.automationId -contains 'EntriesList') {
                             if ($elements.automationId -contains 'PrimaryButton') { throw 'A background tab opened a dialog before activation.' }
@@ -69,7 +75,10 @@ function Test-Launch(
             }
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $deadline)
-        if ([DateTime]::UtcNow -ge $deadline) { throw "Expected UI did not appear for $Case." }
+        if ([DateTime]::UtcNow -ge $deadline) {
+            $visibleTabs = @($elements | Where-Object type -eq TabItem | ForEach-Object name)
+            throw "Expected UI did not appear for $Case. Visible tabs: $visibleTabs."
+        }
         if ($ExpectedTabs) {
             $tabs = @($elements | Where-Object type -eq TabItem | Sort-Object x | ForEach-Object name)
             if (($tabs -join ',') -ne ($ExpectedTabs -join ',')) { throw "Unexpected tabs for $Case. Found $tabs." }
@@ -84,11 +93,13 @@ function Test-Launch(
             & winapp ui invoke $close.selector --action invoke -w "$hwnd" --on local | Out-Null
             if ($LASTEXITCODE) { throw 'Could not close the value inspector.' }
         }
-        if (-not $process.CloseMainWindow() -or -not $process.WaitForExit(15000) -or $process.ExitCode -ne 0) {
-            throw "Window did not close cleanly for $Case."
-        }
+        if (-not $process.CloseMainWindow()) { throw "Could not request window close for $Case." }
+        if (-not $process.WaitForExit(15000)) { throw "Timed out closing the window for $Case." }
+        if ($process.ExitCode -ne 0) { throw "App exited with code $($process.ExitCode) for $Case." }
         $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-        if ($ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) { throw "Session for $Case is missing $ExpectedAddress." }
+        if ($ExpectedAddress -and $ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) {
+            throw "Session for $Case is missing $ExpectedAddress."
+        }
         $logFiles = Get-ChildItem -LiteralPath (Join-Path $profilePath 'Logs') -Filter '*.log'
         foreach ($event in 'started', 'stopped') {
             $entries = @($logFiles | Select-String -SimpleMatch "[$($process.Id)] JPSoftworks.Regedit.App: Registry Editor $event")
@@ -130,6 +141,11 @@ Test-Launch 'Report a missing value without opening the inspector' `
 Test-Launch 'Reject a missing value name' @('HKCU', '--value', '--tab', 'HKLM') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Reject an incomplete second tab' @('HKU', '--tab') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Malformed activation presents a startup notice' @('invalid-hive\key') 'Computer' -Notice
+Test-Launch 'Run a search' @('HKCU\Environment', '--search', 'TEMP') 'HKEY_CURRENT_USER\Environment' -ExpectedTool 'Find: TEMP'
+Test-Launch 'Scan for anomalies' @('--anomalies', 'HKCU\Environment') 'HKEY_CURRENT_USER\Environment' -ExpectedTool 'Find: Anomalies'
+Test-Launch 'Watch a local value' @('HKCU\Environment', '--watch', '--value', 'TEMP') 'HKEY_CURRENT_USER\Environment' -ExpectedTool 'Watches'
+Test-Launch 'Open Registry Usage' @('HKCU\Environment', '--usage') -ExpectedTool 'Registry Usage'
+Test-Launch 'Reject an invalid query before opening tabs' @('HKCU', '--tab', 'HKLM', '--search', 'match:bogus') 'Computer' -Notice
 
 if ($ResultsFile) {
     @{ results = $results.ToArray() } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ResultsFile -Encoding utf8

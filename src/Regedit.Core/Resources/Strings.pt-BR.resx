@@ -393,6 +393,10 @@
     <value>Não foi possível verificar o tipo da chave do Registro (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>Escolha uma ação por guia. Apenas --watch pode ser combinado com --value ou --default.</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
     <value>Use apenas uma das opções --32 e --64 por guia.</value>
     <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
@@ -418,8 +422,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>A opção “{0}” não foi reconhecida. As opções válidas são --32, --64, --value, --default, --inspect e --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
+    <value>A opção “{0}” não foi reconhecida. As opções válidas são --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies e --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Nos links do Registro, codifique # como %23.</value>
