@@ -45,6 +45,7 @@ public sealed partial class MainWindow : Window
     private readonly WindowPlacementController _windowPlacement;
 
     private string? _startupError;
+    private RegistryFilePreviewLaunch? _startupPreview;
     private NotificationHandle? _preferenceNotice;
 
     internal AppPreferences Settings => this.Preferences.Model;
@@ -192,6 +193,7 @@ public sealed partial class MainWindow : Window
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
         if (!empty)
         {
+            this._startupPreview = initialTargets is [RegistryFilePreviewLaunch preview] ? preview : null;
             this.ViewModel.Initialize(initialTargets);
         }
 
@@ -330,6 +332,21 @@ public sealed partial class MainWindow : Window
             this._startupError = null;
             await this.Dialogs.ShowAsync(
                 new AppDialog(AppStrings.Window_StartupNotice, error, close: AppStrings.Dialog_OK, defaultButton: ContentDialogButton.Close));
+        }
+
+        if (this._startupPreview is { } preview)
+        {
+            this._startupPreview = null;
+            try
+            {
+                await this.OpenRegistryFileAsync(preview.File, preview.View);
+            }
+            catch (Exception ex)
+            {
+                this.ShowApplicationNotice(AppStrings.RegistryFile_OpenFailed, ex.Message, NoticeKind.Error);
+            }
+
+            return;
         }
 
         try

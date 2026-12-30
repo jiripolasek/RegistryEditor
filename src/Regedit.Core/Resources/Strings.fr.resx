@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Le shell du Bureau Windows s’exécute avec des droits d’administrateur. L’accès standard n’est pas disponible.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Utilisez --preview avec un seul fichier .reg et, si nécessaire, --32 ou --64.</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
     <value>Sélectionnez une seule valeur par onglet. Indiquez un nom après --value ou --inspect. Utilisez --default pour sélectionner la valeur sans nom ou --inspect --default pour l’inspecter.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
@@ -422,8 +426,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>L’option « {0} » est inconnue. Les options valides sont --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies et --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies and --tab unchanged.</comment>
+    <value>L’option « {0} » est inconnue. Les options valides sont --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview et --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Dans les liens vers le Registre, remplacez # par %23.</value>

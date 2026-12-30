@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Prostředí plochy systému Windows běží se zvýšenými oprávněními. Standardní přístup není dostupný.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Za --preview zadejte jeden soubor .reg a volitelně --32 nebo --64.</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
     <value>Pro každou kartu vyberte jednu hodnotu. Za --value nebo --inspect zadejte název. Výchozí hodnotu vyberete pomocí --default a zobrazíte v inspektoru pomocí --inspect --default.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
@@ -422,8 +426,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Neznámá možnost „{0}“. Platné možnosti jsou --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies a --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies and --tab unchanged.</comment>
+    <value>Neznámá možnost „{0}“. Platné možnosti jsou --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview a --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>V odkazech na registr zapište znak # jako %23.</value>

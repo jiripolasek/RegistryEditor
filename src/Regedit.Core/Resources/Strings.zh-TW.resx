@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 桌面殼層正以系統管理員權限執行，無法使用標準權限開啟視窗。</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>使用 --preview 指定一個 .reg 檔案，並視需要加上 --32 或 --64。</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
     <value>每個索引標籤只能選取一個值。請在 --value 或 --inspect 後指定名稱。使用 --default 選取未命名的值，或使用 --inspect --default 檢查該值。</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
@@ -422,8 +426,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>未知的選項：{0}。有效的選項為 --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies 和 --tab。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies and --tab unchanged.</comment>
+    <value>未知的選項：{0}。有效的選項為 --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies、--preview 和 --tab。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>在登錄連結中將 # 編碼為 %23。</value>

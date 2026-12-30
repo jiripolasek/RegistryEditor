@@ -512,6 +512,10 @@
     <value>The Windows desktop shell is elevated. Standard access is unavailable.</value>
     <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Use --preview with one .reg file and optionally --32 or --64.</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
     <value>Select one value per tab. Use --value or --inspect followed by a name, --default to select the unnamed value, or --inspect --default to inspect it.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
@@ -533,8 +537,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unknown option {0}. Valid options are --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, and --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies and --tab unchanged.</comment>
+    <value>Unknown option {0}. Valid options are --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, and --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Encode # in registry links as %23.</value>

@@ -23,11 +23,12 @@ function Get-Elements($Nodes) {
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
     [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab,
-    [string] $ExpectedTool
+    [string] $ExpectedTool, [string] $ExpectedPreview
 ) {
     $start = [Diagnostics.ProcessStartInfo]::new($Executable)
     $start.UseShellExecute = $false
     $start.Environment['REGEDIT_UI_TEST_DATA'] = $profilePath
+    if ($ExpectedPreview) { $start.WorkingDirectory = $profilePath }
     foreach ($arg in $Arguments) { $start.ArgumentList.Add($arg) }
     $process = [Diagnostics.Process]::Start($start)
     try {
@@ -35,6 +36,25 @@ function Test-Launch(
         do {
             $process.Refresh()
             if ($process.HasExited) { throw "The test window exited during $Case." }
+            if ($ExpectedPreview) {
+                $windows = & winapp ui list-windows --json --on local | ConvertFrom-Json
+                $preview = $windows | Where-Object { $_.processId -eq $process.Id -and $_.title -like "*$ExpectedPreview*" }
+                if ($preview) {
+                    $tree = & winapp ui inspect -w "$($preview.hwnd)" -d 14 --json --on local
+                    $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
+                    $target = $elements | Where-Object automationId -eq 'RegFileTarget'
+                    $import = $elements | Where-Object automationId -eq 'RegFileImport'
+                    if ($import.isEnabled -and $target.name -eq 'Import registry view: 32-bit') {
+                        [UxTestWindow]::CloseWindow([long]$preview.hwnd)
+                        do {
+                            $remaining = & winapp ui list-windows --json --on local | ConvertFrom-Json
+                        } while ($preview.hwnd -in $remaining.hwnd -and [DateTime]::UtcNow -lt $deadline)
+                        break
+                    }
+                }
+                Start-Sleep -Milliseconds 150
+                continue
+            }
             $hwnd = $process.MainWindowHandle.ToInt64()
             if ($hwnd -ne 0) {
                 $tree = & winapp ui inspect -w "$hwnd" -d 14 --json --on local
@@ -76,6 +96,10 @@ function Test-Launch(
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $deadline)
         if ([DateTime]::UtcNow -ge $deadline) {
+            if ($ExpectedPreview) {
+                $titles = ($windows | Where-Object processId -eq $process.Id).title -join ', '
+                throw "Timed out waiting for $Case. Windows: $titles. Import enabled: $($import.isEnabled). Target: $($target.name)."
+            }
             $visibleTabs = @($elements | Where-Object type -eq TabItem | ForEach-Object name)
             throw "Expected UI did not appear for $Case. Visible tabs: $visibleTabs."
         }
@@ -93,6 +117,7 @@ function Test-Launch(
             & winapp ui invoke $close.selector --action invoke -w "$hwnd" --on local | Out-Null
             if ($LASTEXITCODE) { throw 'Could not close the value inspector.' }
         }
+        $process.Refresh()
         if (-not $process.CloseMainWindow()) { throw "Could not request window close for $Case." }
         if (-not $process.WaitForExit(15000)) { throw "Timed out closing the window for $Case." }
         if ($process.ExitCode -ne 0) { throw "App exited with code $($process.ExitCode) for $Case." }
@@ -146,6 +171,15 @@ Test-Launch 'Scan for anomalies' @('--anomalies', 'HKCU\Environment') 'HKEY_CURR
 Test-Launch 'Watch a local value' @('HKCU\Environment', '--watch', '--value', 'TEMP') 'HKEY_CURRENT_USER\Environment' -ExpectedTool 'Watches'
 Test-Launch 'Open Registry Usage' @('HKCU\Environment', '--usage') -ExpectedTool 'Registry Usage'
 Test-Launch 'Reject an invalid query before opening tabs' @('HKCU', '--tab', 'HKLM', '--search', 'match:bogus') 'Computer' -Notice
+
+. (Join-Path $PSScriptRoot 'UiTestWindow.ps1')
+$previewName = 'Launch preview.reg'
+$previewKey = 'Software\RegeditPreview-' + [guid]::NewGuid().ToString('N')
+$previewPath = Join-Path $profilePath $previewName
+[IO.File]::WriteAllLines($previewPath, @('Windows Registry Editor Version 5.00', '', "[HKEY_CURRENT_USER\$previewKey]", '"Test"="Sample"'), [Text.Encoding]::Unicode)
+Test-Launch 'Preview a relative file without importing it' @('--preview', $previewName, '--32') 'Computer' -ExpectedPreview $previewName
+if (Test-Path -LiteralPath "HKCU:\$previewKey") { throw 'Opening a preview applied the registry file.' }
+Test-Launch 'Reject a non-registry file' @('--preview', 'not-a-registry-file.txt') 'Computer' -Notice
 
 if ($ResultsFile) {
     @{ results = $results.ToArray() } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ResultsFile -Encoding utf8

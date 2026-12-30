@@ -39,18 +39,19 @@ public static partial class RegistryLaunch
         var index = 0;
         foreach (var range in arguments.Split(separator))
         {
-            targets[index++] = ParseTab(arguments[range]);
+            targets[index++] = ParseTab(arguments[range], targets.Length == 1);
         }
 
         return targets;
     }
 
-    private static RegistryLaunchTarget ParseTab(ReadOnlySpan<string> arguments)
+    private static RegistryLaunchTarget ParseTab(ReadOnlySpan<string> arguments, bool standalone)
     {
         string? address = null;
         string? valueName = null;
         var action = RegistryLaunchAction.Browse;
         string? query = null;
+        string? previewFile = null;
         RegistryView? view = null;
         for (var index = 0; index < arguments.Length; index++)
         {
@@ -80,6 +81,15 @@ public static partial class RegistryLaunch
                 }
 
                 valueName = ParseValueName(arguments, ref index);
+            }
+            else if (argument == "--preview" || argument.StartsWith("--preview=", StringComparison.Ordinal))
+            {
+                if (!standalone || previewFile is not null)
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidPreview);
+                }
+
+                previewFile = ReadOptionValue(arguments, ref index, CoreStrings.RegistryLaunch_InvalidPreview);
             }
             else if (argument == "--search" || argument.StartsWith("--search=", StringComparison.Ordinal))
             {
@@ -113,12 +123,30 @@ public static partial class RegistryLaunch
             }
         }
 
+        var defaultView = view ?? RegistryView.Registry64;
+        if (previewFile is not null)
+        {
+            if (address is not null || valueName is not null || action != RegistryLaunchAction.Browse
+                || !string.Equals(Path.GetExtension(previewFile), ".reg", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidPreview);
+            }
+
+            try
+            {
+                return new RegistryFilePreviewLaunch(Path.GetFullPath(previewFile), defaultView);
+            }
+            catch (Exception ex) when (ex is IOException or NotSupportedException)
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidPreview, ex);
+            }
+        }
+
         if (address is null)
         {
             throw new ArgumentException(CoreStrings.RegistryLaunch_TabPathRequired);
         }
 
-        var defaultView = view ?? RegistryView.Registry64;
         var target = address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
             ? ParseUri(address, defaultView)
             : new RegistryLaunchTarget(RegistryLocation.Parse(address, defaultView));

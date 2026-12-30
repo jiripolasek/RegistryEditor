@@ -92,6 +92,17 @@ Give each tab a registry path or link and one investigation command. Investigati
 
 Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Links alone never start investigations.
 
+### Preview a registry file from the command line
+
+```powershell
+.\regedit2.exe --preview '.\My changes.reg'
+.\regedit2.exe --32 --preview 'C:\Backups\Settings.reg'
+```
+
+`--preview` opens one `.reg` file in the preview editor with a **Computer** window behind it. Relative paths start in the directory where you run the command. Use this command on its own with an optional `--32` or `--64`. The default is 64-bit.
+
+Opening the file makes no registry changes. To apply changes, [review the file](#preview-and-import-a-registry-file), choose **Import…**, and confirm the target.
+
 ### Links from other apps
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.
@@ -397,7 +408,7 @@ Edits are written immediately with the permissions of your Windows account. Choo
 
 ### Preview and import a registry file
 
-1. Choose **Import registry file…** to open a `.reg` file. In a standard window, you can also drop one file onto the main window. An administrator window uses the menu. The preview reads the file without applying it.
+1. Choose **Import registry file…** or [use `--preview`](#preview-a-registry-file-from-the-command-line) to open a `.reg` file. In a standard window, you can also drop one file onto the main window. The preview reads the file without applying it.
 2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.
 3. Choose **32-bit** or **64-bit** in the preview’s status bar. Select **Import…** and confirm the target. Windows applies the current source, including unsaved edits. Import leaves the file on disk as it was and records journal activity. An error can leave earlier instructions applied. The journal cannot automatically revert an import.
 

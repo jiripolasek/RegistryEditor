@@ -176,6 +176,18 @@ internal static class LaunchTests
             is [{ Action: RegistryLaunchAction.Inspect, ValueName: "--default" }],
             "An inline inspection name can literally be --default");
 
+        var previewPath = Path.Combine("My files", "changes.REG");
+        var preview = RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments($"--32 --preview \"{previewPath}\""));
+        check(
+            preview is [RegistryFilePreviewLaunch { View: RegistryView.Registry32, Location.IsComputer: true } file]
+            && file.File == Path.GetFullPath(previewPath),
+            "A quoted .reg file opens in a separate preview with its absolute path and requested view");
+        check(
+            RegistryLaunch.ParseArguments(["--preview=--tab.reg"]) is [RegistryFilePreviewLaunch { View: RegistryView.Registry64 }]
+            && RegistryLaunch.ParseArguments(["--preview", "missing.reg", "--32"])
+            is [RegistryFilePreviewLaunch { View: RegistryView.Registry32 }],
+            "Preview accepts inline paths and trailing view switches and leaves file access to the editor");
+
         var investigations = RegistryLaunch.ParseArguments(
             [
                 "--search", "proxy match:names", @"HKCU\Software", "--32", "--tab", "--usage", @"HKLM\Software",
@@ -310,6 +322,10 @@ internal static class LaunchTests
                      ["HKCU", "--inspect", "--default", "--inspect", "B"], ["HKCU", "--inspect", "bad\0name"],
                      ["regedit2://HKCU?value=A", "--value", "B"], ["--default", "regedit2://HKCU?value="],
                      ["regedit2://HKCU?value=A", "--inspect", "A"], ["--inspect", "--default", "regedit2://HKCU?value=A"],
+                     ["--preview"], ["--preview="], ["--preview", "--32"], ["--preview", "bad\0.reg"], ["--preview", "file.txt"],
+                     ["--preview", "a.reg", "HKCU"], ["--preview=a.reg", "--inspect", "X"], ["--watch", "--preview", "a.reg"],
+                     ["--preview", "a.reg", "--preview=b.reg"], ["--preview", "a.reg", "--tab", "HKCU"],
+                     ["HKCU", "--tab", "--preview", "a.reg"], ["--32", "--preview", "a.reg", "--64"],
                      ["--search", "proxy"], ["HKCU", "--search"], ["HKCU", "--search="], ["HKCU", "--search", " "],
                      ["HKCU", "--search", "--64"], ["HKCU", "--search", "match:unknown"], ["HKCU", "--search", "match:names"],
                      ["HKCU", "--usage", "--watch"], ["HKCU", "--anomalies", "--search", "query"], ["HKCU", "--watch", "--watch"],
@@ -337,7 +353,8 @@ internal static class LaunchTests
                      "regedit2://HKCU?value=&value=A", "regedit2://HKCU?view=64&value=A&view=64",
                      "regedit2://HKCU?value=A&", "regedit2://HKCU?value=A&inspect=B", "regedit2://HKCU?value=A#fragment",
                      "regedit2://HKCU?value=bad%", "regedit2://HKCU?value=%GG", "regedit2://HKCU?value=%00",
-                     "regedit2://HKCU?search=needle", "regedit2://HKCU?watch", "regedit2://HKCU?usage", "regedit2://HKCU?anomalies"
+                     "regedit2://HKCU?search=needle", "regedit2://HKCU?watch", "regedit2://HKCU?usage", "regedit2://HKCU?anomalies",
+                     "regedit2://HKCU?preview=changes.reg"
                  })
         {
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);
