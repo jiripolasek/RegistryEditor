@@ -393,19 +393,15 @@
     <value>レジストリ キーの種類を確認できませんでした (NTSTATUS 0x{0:X8})。</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>各タブには --32 または --64 のどちらか一方だけを指定してください。</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows デスクトップ シェルが管理者権限で実行されているため、標準権限で起動できません。</value>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>レジストリ パスまたは regedit2:// リンクを 1 つ指定してください。空白を含むパスは二重引用符で囲んでください。</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
-  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>起動引数に null 文字は使用できません。</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>--32 を使用する場合は、レジストリ パスまたは regedit2:// リンクを指定してください。</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>このレジストリ パスは長すぎるため、標準権限のウィンドウで開けません。</value>
@@ -413,9 +409,13 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>標準権限で起動するには、Windows デスクトップ シェルが実行されている必要があります。</value>
   </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>タブごとにレジストリ パスまたは regedit2:// リンクを 1 つ指定してください。タブは --tab で区切ってください。空白を含むパスは二重引用符で囲んでください。</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>不明なオプションです: {0}。レジストリ パスまたは regedit2:// リンクを指定し、必要に応じて末尾に --32 を追加してください。</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>オプション {0} は不明です。有効なオプションは --32、--64、--tab です。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>レジストリ リンク内の # は %23 としてエンコードしてください。</value>

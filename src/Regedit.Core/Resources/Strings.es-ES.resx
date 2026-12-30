@@ -393,19 +393,15 @@
     <value>No se pudo verificar el tipo de clave del Registro (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>Usa solo una de las opciones --32 o --64 por pestaña.</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>El shell del escritorio de Windows se ejecuta con privilegios de administrador. El acceso estándar no está disponible.</value>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>Especifica una sola ruta del Registro o un único vínculo regedit2://. Escribe las rutas que contengan espacios entre comillas dobles.</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
-  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Los argumentos de inicio no pueden contener caracteres nulos.</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>Con --32, especifica una ruta del Registro o un vínculo regedit2://.</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>Esta ruta del Registro es demasiado larga para abrirse en una ventana de acceso estándar.</value>
@@ -413,9 +409,13 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Para usar el acceso estándar, el shell del escritorio de Windows debe estar en ejecución.</value>
   </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>Especifica una ruta del Registro o un vínculo regedit2:// por pestaña. Separa las pestañas con --tab. Escribe las rutas que contengan espacios entre comillas dobles.</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>No se reconoce la opción «{0}». Usa una ruta del Registro o un vínculo regedit2://. Si lo necesitas, añade --32 al final.</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>No se reconoce la opción «{0}». Las opciones válidas son --32, --64 y --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>En los vínculos al Registro, codifica # como %23.</value>

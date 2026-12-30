@@ -91,7 +91,7 @@ public partial class App : Application
             }
 #endif
 
-            RegistryLocation? location = null;
+            RegistryLocation[] locations;
             string? startupError = null;
             try
             {
@@ -124,21 +124,22 @@ public partial class App : Application
                     {
                         this._logger.LogFailure(LogLevel.Warning, "Launch administrator task", ex);
                         startupError = string.Format(AppStrings.WindowAccess_LaunchError, ex.Message);
-                        location = RegistryLocation.Parse("Computer");
+                        locations = [new RegistryLocation()];
                     }
                 }
                 else
                 {
-                    location = activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol
-                        ? RegistryLaunch.ParseUri(protocol.Uri.OriginalString)
-                        : RegistryLaunch.ParseArguments(arguments);
+                    locations
+                        = activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol
+                            ? [RegistryLaunch.ParseUri(protocol.Uri.OriginalString)]
+                            : RegistryLaunch.ParseArguments(arguments);
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or Win32Exception)
             {
                 this._logger.LogFailure(LogLevel.Warning, "Parse activation", ex);
                 startupError = ex.Message;
-                location = RegistryLocation.Parse("Computer");
+                locations = [new RegistryLocation()];
             }
 
 #if !REGEDIT_UI_TESTS
@@ -157,7 +158,7 @@ public partial class App : Application
             }
 #endif
 
-            this.CreateMainWindow(location, startupError).Activate();
+            this.CreateMainWindow(locations, startupError).Activate();
             var dispatcher = DispatcherQueue.GetForCurrentThread();
             this._services.GetRequiredService<SharedSettingsMonitor>()
                 .Start(reload => dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => reload()));
@@ -173,7 +174,7 @@ public partial class App : Application
     }
 
     internal MainWindow CreateMainWindow(
-        RegistryLocation? location = null,
+        IReadOnlyList<RegistryLocation>? locations = null,
         string? startupError = null,
         bool empty = false,
         WindowPlacement? placement = null,
@@ -190,7 +191,7 @@ public partial class App : Application
             window = new MainWindow(
                 services.GetRequiredService<ILogger<MainWindow>>(), services.GetRequiredService<RegistryService>(),
                 services.GetRequiredService<JournalViewModel>(), this._favorites, services.GetRequiredService<SettingsViewModel>(),
-                services.GetRequiredService<MainWindowViewModel>(), services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location,
+                services.GetRequiredService<MainWindowViewModel>(), services.GetRequiredService<Func<WatchSurfaceViewModel>>(), locations,
                 startupError, empty, placement, position);
             this._windows.Add(window);
             window.ViewModel.Tabs.CollectionChanged += this.BrowserTabs_Changed;

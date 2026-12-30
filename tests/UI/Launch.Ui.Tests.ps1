@@ -47,7 +47,7 @@ function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAd
         if ([DateTime]::UtcNow -ge $deadline) { throw "Expected UI did not appear for $Case." }
         if ($ExpectedTabs) {
             $tabs = @($elements | Where-Object type -eq TabItem | Sort-Object x | ForEach-Object name)
-            if (($tabs -join ',') -ne ($ExpectedTabs -join ',')) { throw "Restored tab order was $tabs." }
+            if (($tabs -join ',') -ne ($ExpectedTabs -join ',')) { throw "Unexpected tabs for $Case. Found $tabs." }
         }
         if ($Notice) {
             $ok = @($elements | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'OK' })
@@ -77,6 +77,9 @@ function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAd
 Test-Launch 'Fresh launch and clean shutdown' @() 'HKEY_CURRENT_USER'
 Test-Launch 'Explicit registry location' @('HKCU\Software') 'HKEY_CURRENT_USER\Software'
 Test-Launch 'Restore saved registry locations' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
+Test-Launch 'Open both registry views in one window' @('HKLM\Software', '--32', '--tab', '--64', 'HKLM\Software') `
+    'HKEY_LOCAL_MACHINE\Software' -ExpectedTabs @('Software · 32-bit', 'Software')
+Test-Launch 'Reject an incomplete second tab' @('HKU', '--tab') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Malformed activation presents a startup notice' @('invalid-hive\key') 'Computer' -Notice
 
 if ($ResultsFile) {

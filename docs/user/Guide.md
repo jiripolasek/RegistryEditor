@@ -9,7 +9,7 @@ To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter
 
 ## Open a registry path or link
 
-Paste a path into the address bar, or pass one to `regedit2.exe` from its directory. A path argument opens a new window at that location, regardless of your startup setting.
+Paste a path into the address bar, or pass one or more paths to `regedit2.exe` from its directory. Explicit paths open in a new window regardless of your startup setting.
 
 Under **Settings > General > Windows & tabs**, use **On startup** to choose what opens when you launch without a path.
 
@@ -25,7 +25,7 @@ For **New tabs**, choose **Open at the current location** (default) or **Start a
 .\regedit2.exe '\\SERVER\HKLM\Software'
 ```
 
-The default registry view is 64-bit. Put `--32` before or after a path to open the 32-bit view. Quote paths containing spaces on the command line. The address bar, launch arguments, and favorites accept these forms.
+Put `--32` or `--64` before or after a path to select the registry view. The default is 64-bit. Quote paths containing spaces on the command line. The address bar, launch arguments, and favorites accept these forms.
 
 | Form | Example |
 | --- | --- |
@@ -35,6 +35,19 @@ The default registry view is 64-bit. Put `--32` before or after a path to open t
 | Remote path (preview) | `\\SERVER\HKLM\Software` |
 
 The fully qualified `Microsoft.PowerShell.Core\Registry::` prefix also works. Pasted paths can have matching single or double quotes. Spaces at the end of a key name, including a name made entirely of spaces, are significant. Padding outside quotes or a `.reg` header is ignored.
+
+### Open multiple tabs from the command line
+
+Put `--tab` between locations to open them in one window. Tabs open in the order you specify, with the last tab active. Each tab takes one path or link and defaults to the 64-bit view.
+
+```powershell
+.\regedit2.exe 'HKLM\SOFTWARE' --32 --tab --64 'HKLM\SOFTWARE'
+.\regedit2.exe --32 'HKCU\Software\My App' --tab 'regedit2://HKLM/Software'
+```
+
+The first command opens both views of the same key. In the second command, `--32` applies only to `My App`. The link opens in the 64-bit view.
+
+If you leave a tab empty, omit `--tab` between paths, or use both `--32` and `--64` in one tab, the app shows a startup notice and opens **Computer** without opening any of the requested tabs.
 
 ### Links from other apps
 
@@ -46,7 +59,7 @@ Start-Process 'regedit2://HKEY_LOCAL_MACHINE/SOFTWARE?view=32'
 .\regedit2.exe 'regedit2://HKCU/Software/My%20App'
 ```
 
-Use `regedit2://Computer` for the hive list. Separate path segments with `/` or `\`. Encode literal characters within a key name, for example `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. A link opens the key without writing to it. Its `?view=32` or `?view=64` takes precedence over `--32`. For another computer, use a remote path. [Connect to a remote registry](#connect-to-a-remote-registry)
+Use `regedit2://Computer` for the hive list. Separate path segments with `/` or `\`. Encode literal characters within a key name, for example `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. A link opens the key without writing to it. Its `?view=32` or `?view=64` takes precedence over that tab's `--32` or `--64` switch. For another computer, use a remote path. [Connect to a remote registry](#connect-to-a-remote-registry)
 
 ### Taskbar Jump List
 

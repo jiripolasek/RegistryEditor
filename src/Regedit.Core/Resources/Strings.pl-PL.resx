@@ -393,19 +393,15 @@
     <value>Nie można zweryfikować typu klucza rejestru (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>Dla każdej karty użyj tylko jednej z opcji --32 i --64.</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Powłoka pulpitu systemu Windows działa z podwyższonymi uprawnieniami. Nie można otworzyć okna bez uprawnień administratora.</value>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>Podaj jedną ścieżkę rejestru lub jedno łącze regedit2://. Ścieżki zawierające spacje ujmij w podwójny cudzysłów.</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
-  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Argumenty uruchamiania nie mogą zawierać znaku NUL.</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>Wraz z opcją --32 podaj ścieżkę rejestru lub łącze regedit2://.</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>Ta ścieżka rejestru jest za długa, aby otworzyć ją w oknie bez uprawnień administratora.</value>
@@ -413,9 +409,13 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Aby otworzyć okno bez uprawnień administratora, trzeba uruchomić powłokę pulpitu systemu Windows.</value>
   </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>Dla każdej karty podaj jedną ścieżkę rejestru lub jedno łącze regedit2://. Oddziel karty opcją --tab. Ścieżki zawierające spacje ujmij w podwójny cudzysłów.</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Nieznana opcja „{0}”. Podaj ścieżkę rejestru lub łącze regedit2://. W razie potrzeby dodaj opcję --32.</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>Nieznana opcja „{0}”. Prawidłowe opcje to --32, --64 i --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>W łączach do rejestru zapisuj znak # jako %23.</value>

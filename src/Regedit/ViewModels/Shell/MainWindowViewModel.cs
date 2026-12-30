@@ -189,15 +189,19 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.OnPropertyChanged(nameof(this.IsDialogOpen));
     }
 
-    internal void Initialize(RegistryLocation? initialLocation)
+    internal void Initialize(IReadOnlyList<RegistryLocation>? initialLocations)
     {
-        this._replaceRestored = initialLocation is null;
-        if (initialLocation is not null)
+        if (initialLocations is { Count: > 0 })
         {
-            this.OpenBrowser(initialLocation);
+            foreach (var location in initialLocations)
+            {
+                this.OpenBrowser(location);
+            }
+
             return;
         }
 
+        this._replaceRestored = true;
         if (this._settings.RestoredLayout is { } layout)
         {
             this.Placement = layout.Placement;

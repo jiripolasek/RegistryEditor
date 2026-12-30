@@ -47,11 +47,12 @@ See [Development](docs/dev/readme.md) to build and run from source.
 
 ## Usage
 
-Open a registry location with the address bar, or pass a path to the executable:
+Open a registry location with the address bar or pass a path to the executable. Use `--tab` between paths to open them in one window. Each tab defaults to the 64-bit view.
 
 ```powershell
 .\regedit2.exe 'HKCU\Software\Microsoft'
 .\regedit2.exe 'HKLM\SOFTWARE' --32
+.\regedit2.exe 'HKLM\SOFTWARE' --32 --tab 'HKLM\SOFTWARE' --64
 ```
 
 After the first launch, `regedit2://` links can open local registry locations. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.

@@ -25,15 +25,39 @@ public static partial class RegistryLaunch
         return start;
     }
 
-    public static RegistryLocation? ParseArguments(IEnumerable<string> arguments)
+    public static RegistryLocation[] ParseArguments(ReadOnlySpan<string> arguments)
+    {
+        if (arguments.IsEmpty)
+        {
+            return [];
+        }
+
+        const string separator = "--tab";
+        var locations = new RegistryLocation[arguments.Count(separator) + 1];
+        var index = 0;
+        foreach (var range in arguments.Split(separator))
+        {
+            locations[index++] = ParseTab(arguments[range]);
+        }
+
+        return locations;
+    }
+
+    private static RegistryLocation ParseTab(ReadOnlySpan<string> arguments)
     {
         string? address = null;
-        var view = RegistryView.Registry64;
+        RegistryView? view = null;
         foreach (var argument in arguments)
         {
-            if (argument == "--32")
+            if (argument is "--32" or "--64")
             {
-                view = RegistryView.Registry32;
+                var requested = argument == "--32" ? RegistryView.Registry32 : RegistryView.Registry64;
+                if (view is not null && view != requested)
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_ConflictingViews);
+                }
+
+                view = requested;
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {
@@ -41,7 +65,7 @@ public static partial class RegistryLaunch
             }
             else if (address is not null)
             {
-                throw new ArgumentException(CoreStrings.RegistryLaunch_MultiplePaths);
+                throw new ArgumentException(CoreStrings.RegistryLaunch_TabPathRequired);
             }
             else
             {
@@ -51,17 +75,13 @@ public static partial class RegistryLaunch
 
         if (address is null)
         {
-            if (view == RegistryView.Registry32)
-            {
-                throw new ArgumentException(CoreStrings.RegistryLaunch_PathRequiredFor32Bit);
-            }
-
-            return null;
+            throw new ArgumentException(CoreStrings.RegistryLaunch_TabPathRequired);
         }
 
+        var defaultView = view ?? RegistryView.Registry64;
         return address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
-            ? ParseUri(address, view)
-            : RegistryLocation.Parse(address, view);
+            ? ParseUri(address, defaultView)
+            : RegistryLocation.Parse(address, defaultView);
     }
 
     public static RegistryLocation ParseUri(string uri, RegistryView view = RegistryView.Registry64)

@@ -78,7 +78,7 @@ internal static class LaunchTests
             check(true, "Standard access rejects command lines beyond the Windows API limit");
         }
 
-        check(RegistryLaunch.ParseArguments([]) is null, "No launch path restores the session");
+        check(RegistryLaunch.ParseArguments([]).Length == 0, "No arguments leave startup to the user's settings");
         foreach (var path in new[]
                  {
                      @"HKCU\Software", @"HKEY_CURRENT_USER\Software", @"Computer\HKCU\Software", "\"HKCU\\Software\"",
@@ -86,25 +86,53 @@ internal static class LaunchTests
                  })
         {
             check(
-                RegistryLaunch.ParseArguments([path, "--32"]) == RegistryLocation.Parse(@"HKCU\Software", RegistryView.Registry32),
+                RegistryLaunch.ParseArguments([path, "--32"]).Single() == RegistryLocation.Parse(@"HKCU\Software", RegistryView.Registry32),
                 "Launch accepts registry path formats and preserves the view: " + path);
         }
 
         check(
-            RegistryLaunch.ParseArguments([@"HKCU\Software\My App", "--32"])
+            RegistryLaunch.ParseArguments([@"HKCU\Software\My App", "--32"]).Single()
             == RegistryLocation.Parse(@"HKCU\Software\My App", RegistryView.Registry32), "Launch preserves spaces and 32-bit view");
         check(
-            RegistryLaunch.ParseArguments(["--32", @"\\SERVER\HKLM\Software"])
+            RegistryLaunch.ParseArguments(["--32", @"\\SERVER\HKLM\Software"]).Single()
             == RegistryLocation.Parse(@"\\SERVER\HKLM\Software", RegistryView.Registry32),
             "Launch preserves remote paths and leading view option");
-        check(RegistryLaunch.ParseArguments(["Computer"])!.IsComputer, "Launch accepts computer overview");
+        check(RegistryLaunch.ParseArguments(["Computer"]) is [{ IsComputer: true }], "Launch accepts computer overview");
         check(
-            RegistryLaunch.ParseArguments(["HKCU\\Tail ", "--32"])
+            RegistryLaunch.ParseArguments(["HKCU\\Tail ", "--32"]).Single()
             == new RegistryLocation(RegistryHive.CurrentUser, "Tail ", View: RegistryView.Registry32),
             "Command-line paths preserve trailing key spaces after shell quote removal");
         check(
-            RegistryLaunch.ParseArguments(["\\\\SERVER\\HKLM\\ "]) == new RegistryLocation(RegistryHive.LocalMachine, " ", "SERVER"),
+            RegistryLaunch.ParseArguments(["\\\\SERVER\\HKLM\\ "]).Single()
+            == new RegistryLocation(RegistryHive.LocalMachine, " ", "SERVER"),
             "Remote launch paths preserve whitespace-only key names");
+
+        check(
+            RegistryLaunch.ParseArguments(["--32", "HKCU", "--32"]) is [{ View: RegistryView.Registry32 }],
+            "Repeating the same view switch still opens one tab");
+        check(
+            RegistryLaunch.ParseArguments(["--64", "HKCU"]).Single() == RegistryLocation.Parse("HKCU")
+            && RegistryLaunch.ParseArguments(["HKCU", "--64"]).Single() == RegistryLocation.Parse("HKCU"),
+            "An explicit 64-bit view works before or after a path");
+        var tabs = RegistryLaunch.ParseArguments(
+            [
+                @"HKLM\Software", "--32", "--tab", @"HKLM\Software", "--tab", "--32", @"\\SERVER\HKLM\My App",
+                "--tab", "regedit2://HKCU/Software?view=32", "--64"
+            ]);
+        check(
+            tabs.SequenceEqual(
+                [
+                    RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry32),
+                    RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry64),
+                    RegistryLocation.Parse(@"\\SERVER\HKLM\My App", RegistryView.Registry32),
+                    RegistryLocation.Parse(@"HKCU\Software", RegistryView.Registry32)
+                ]),
+            "Tabs preserve order, reset the view at each separator, and honor a link's explicit view over --64");
+        var packaged = RegistryLaunch.SplitArguments("""--32 "HKCU\Key --tab Name" --tab "HKLM\My App" --64""");
+        check(
+            RegistryLaunch.ParseArguments(packaged).SequenceEqual(
+                [RegistryLocation.Parse(@"HKCU\Key --tab Name", RegistryView.Registry32), RegistryLocation.Parse(@"HKLM\My App")]),
+            "Packaged launch treats only a separate --tab argument as a separator");
 
         foreach (var uri in new[] { "regedit2://HKCU/Software", "REGEDIT2://hkey_current_user/Software/", @"regedit2://HKCU\Software" })
         {
@@ -117,10 +145,10 @@ internal static class LaunchTests
             RegistryLaunch.ParseUri("regedit2://HKLM/Software?view=32").View == RegistryView.Registry32,
             "URI selects 32-bit registry view");
         check(
-            RegistryLaunch.ParseArguments(["--32", "regedit2://HKLM/Software?view=64"])!.View == RegistryView.Registry64,
+            RegistryLaunch.ParseArguments(["--32", "regedit2://HKLM/Software?view=64"]).Single().View == RegistryView.Registry64,
             "Explicit URI view overrides the command-line default");
         check(
-            RegistryLaunch.ParseArguments(["regedit2://HKCU/Software", "--32"])!.View == RegistryView.Registry32,
+            RegistryLaunch.ParseArguments(["regedit2://HKCU/Software", "--32"]).Single().View == RegistryView.Registry32,
             "Command line accepts a URI and registry view");
         check(RegistryLaunch.ParseUri("regedit2://Computer").IsComputer, "URI accepts local computer overview");
         check(
@@ -138,7 +166,10 @@ internal static class LaunchTests
 
         foreach (var arguments in new[]
                  {
-                     new[] { "--unknown" }, ["--32"], ["HKCU", "HKLM"], [string.Empty], ["UNKNOWN\\Key"], ["https://HKCU/Software"]
+                     new[] { "--unknown" }, ["--32"], ["--64"], [string.Empty], ["UNKNOWN\\Key"], ["https://HKCU/Software"],
+                     ["HKCU", "HKLM"], ["--tab"], ["--tab", "HKCU"], ["HKCU", "--tab"], ["HKCU", "--tab", "--tab", "HKLM"],
+                     ["--32", "--tab", "HKCU"], ["HKCU", "--tab", "--64"], ["HKCU", "--tab", "HKLM", "HKU"],
+                     ["--32", "HKCU", "--64"], ["HKCU", "--tab", "--64", "--32", "HKLM"], ["HKCU", "--tab", "UNKNOWN\\Key"]
                  })
         {
             Reject(() => RegistryLaunch.ParseArguments(arguments), "Invalid launch arguments are rejected: " + string.Join(" ", arguments));

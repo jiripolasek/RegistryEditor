@@ -393,19 +393,15 @@
     <value>Der Typ des Registrierungsschlüssels konnte nicht überprüft werden (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>Verwenden Sie pro Registerkarte entweder --32 oder --64.</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Die Windows-Desktop-Shell wird mit Administratorrechten ausgeführt. Ein Start ohne Administratorrechte ist nicht möglich.</value>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>Geben Sie genau einen Registrierungspfad oder regedit2://-Link an. Setzen Sie Pfade mit Leerzeichen in doppelte Anführungszeichen.</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
-  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Startargumente dürfen keine Nullzeichen enthalten.</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>Geben Sie zusammen mit --32 einen Registrierungspfad oder einen regedit2://-Link an.</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>Dieser Registrierungspfad ist zu lang, um ihn in einem Fenster ohne Administratorrechte zu öffnen.</value>
@@ -413,9 +409,13 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Für den Start ohne Administratorrechte muss die Windows-Desktop-Shell ausgeführt werden.</value>
   </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>Geben Sie pro Registerkarte genau einen Registrierungspfad oder regedit2://-Link an. Trennen Sie die Registerkarten mit --tab. Setzen Sie Pfade mit Leerzeichen in doppelte Anführungszeichen.</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unbekannte Option „{0}“. Geben Sie einen Registrierungspfad oder einen regedit2://-Link an. Bei Bedarf können Sie --32 anfügen.</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>Unbekannte Option „{0}“. Gültige Optionen sind --32, --64 und --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Codieren Sie # in Registrierungslinks als %23.</value>

@@ -96,7 +96,7 @@ internal static class WorkspaceRestoreTests
 
         static MainWindowViewModel Start(
             RegistryWorkspace? saved,
-            RegistryLocation? initial = null,
+            IReadOnlyList<RegistryLocation>? initial = null,
             Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
         {
             var settings = new AppSettings
@@ -156,10 +156,19 @@ internal static class WorkspaceRestoreTests
             "Editing during startup cancels the active read and preserves the draft without opening more workspace tabs");
         shell.WindowClosed();
 
-        shell = Start(workspace, target);
+        shell = Start(workspace, [target]);
         check(
             await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null && shell.ContextLocation == target && shell.Tabs.Count == 1,
             "Explicit launch paths take precedence over a startup workspace");
+        shell.WindowClosed();
+
+        var tabs = RegistryLaunch.ParseArguments([@"HKLM\Software", "--32", "--tab", "--64", @"HKLM\Software"]);
+        shell = Start(workspace, tabs);
+        check(
+            await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null
+            && shell.Tabs.Cast<BrowserTab>().Select(tab => tab.Browser.Location).SequenceEqual(tabs)
+            && shell.ContextLocation == tabs[1] && shell.BottomTabs.Count == 0,
+            "Explicit tabs open in order with the last tab active and skip the startup workspace");
         shell.WindowClosed();
 
         shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });

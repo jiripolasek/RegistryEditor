@@ -74,7 +74,7 @@ internal static class LayoutStateTests
                 && reopened.SelectedTool == ToolKind.Journal,
                 "A restored tab retains independent column widths, tree layout and typed sort state");
             var explicitLaunch = Shell(loaded);
-            explicitLaunch.Initialize(RegistryLocation.Parse("HKLM"));
+            explicitLaunch.Initialize([RegistryLocation.Parse("HKLM")]);
             check(
                 explicitLaunch.Tabs.Count == 1
                 && explicitLaunch.IsPanePinned
@@ -245,7 +245,7 @@ internal static class LayoutStateTests
             "Saving a fresh session replaces the skipped tabs without accumulating old sessions");
 
         var targeted = Shell(AppSettings.Load(path));
-        targeted.Initialize(remote);
+        targeted.Initialize([remote]);
         check(targeted.ContextLocation == remote, "An explicit launch path takes precedence over Start at Computer");
         targeted.NewTabCommand.Execute(null);
         check(
