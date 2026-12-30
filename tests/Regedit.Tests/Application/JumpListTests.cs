@@ -47,14 +47,14 @@ internal static class JumpListTests
                 entries.Length == 5 && entries[0].FavoriteId is null && entries[1].FavoriteId is null,
                 "Jump List provides two tasks followed by favorites");
             check(
-                RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments(entries[0].Arguments)) is [{ IsComputer: true }],
+                RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments(entries[0].Arguments)) is [{ Location.IsComputer: true }],
                 "New window opens Computer without restoring the previous session");
             check(
                 JumpListEntries.IsAdministratorTask(RegistryLaunch.SplitArguments(entries[1].Arguments))
                 && !JumpListEntries.IsAdministratorTask([entries[1].Arguments, "HKLM"]),
                 "Administrator task requires an exact standalone command");
             check(
-                RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments(entries[2].Arguments)).Single()
+                RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments(entries[2].Arguments)).Single().Location
                 == RegistryLocation.Parse(remote.Address, RegistryView.Registry32),
                 "Favorite activation preserves remote paths, quotes, trailing spaces, and 32-bit view");
             var removed = JumpListEntries.RemovedFavoriteIds(

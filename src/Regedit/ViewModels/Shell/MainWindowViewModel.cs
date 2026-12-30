@@ -189,13 +189,13 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.OnPropertyChanged(nameof(this.IsDialogOpen));
     }
 
-    internal void Initialize(IReadOnlyList<RegistryLocation>? initialLocations)
+    internal void Initialize(IReadOnlyList<RegistryLaunchTarget>? initialTargets)
     {
-        if (initialLocations is { Count: > 0 })
+        if (initialTargets is { Count: > 0 })
         {
-            foreach (var location in initialLocations)
+            foreach (var target in initialTargets)
             {
-                this.OpenBrowser(location);
+                this.OpenBrowser(target.Location, target.ValueName);
             }
 
             return;

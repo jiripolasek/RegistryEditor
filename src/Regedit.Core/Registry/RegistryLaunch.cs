@@ -25,7 +25,7 @@ public static partial class RegistryLaunch
         return start;
     }
 
-    public static RegistryLocation[] ParseArguments(ReadOnlySpan<string> arguments)
+    public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments)
     {
         if (arguments.IsEmpty)
         {
@@ -33,22 +33,24 @@ public static partial class RegistryLaunch
         }
 
         const string separator = "--tab";
-        var locations = new RegistryLocation[arguments.Count(separator) + 1];
+        var targets = new RegistryLaunchTarget[arguments.Count(separator) + 1];
         var index = 0;
         foreach (var range in arguments.Split(separator))
         {
-            locations[index++] = ParseTab(arguments[range]);
+            targets[index++] = ParseTab(arguments[range]);
         }
 
-        return locations;
+        return targets;
     }
 
-    private static RegistryLocation ParseTab(ReadOnlySpan<string> arguments)
+    private static RegistryLaunchTarget ParseTab(ReadOnlySpan<string> arguments)
     {
         string? address = null;
+        string? valueName = null;
         RegistryView? view = null;
-        foreach (var argument in arguments)
+        for (var index = 0; index < arguments.Length; index++)
         {
+            var argument = arguments[index];
             if (argument is "--32" or "--64")
             {
                 var requested = argument == "--32" ? RegistryView.Registry32 : RegistryView.Registry64;
@@ -58,6 +60,15 @@ public static partial class RegistryLaunch
                 }
 
                 view = requested;
+            }
+            else if (argument is "--value" or "--default" || argument.StartsWith("--value=", StringComparison.Ordinal))
+            {
+                if (valueName is not null)
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
+                }
+
+                valueName = argument == "--default" ? string.Empty : ParseValueName(arguments, ref index);
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {
@@ -79,9 +90,42 @@ public static partial class RegistryLaunch
         }
 
         var defaultView = view ?? RegistryView.Registry64;
-        return address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
+        var location = address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
             ? ParseUri(address, defaultView)
             : RegistryLocation.Parse(address, defaultView);
+        if (valueName is not null && location.IsComputer)
+        {
+            throw new ArgumentException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
+        }
+
+        return new RegistryLaunchTarget(location, valueName);
+    }
+
+    private static string ParseValueName(ReadOnlySpan<string> arguments, ref int index)
+    {
+        string name;
+        if (arguments[index] == "--value")
+        {
+            index++;
+            if (index == arguments.Length || arguments[index].StartsWith("--", StringComparison.Ordinal))
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
+            }
+
+            name = arguments[index];
+        }
+        else
+        {
+            name = arguments[index]["--value=".Length..];
+        }
+
+        if (name.Length == 0)
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
+        }
+
+        RegistryService.ValidateValueName(name);
+        return name;
     }
 
     public static RegistryLocation ParseUri(string uri, RegistryView view = RegistryView.Registry64)

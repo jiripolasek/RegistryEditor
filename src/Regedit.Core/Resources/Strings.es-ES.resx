@@ -400,6 +400,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>El shell del escritorio de Windows se ejecuta con privilegios de administrador. El acceso estándar no está disponible.</value>
   </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>Especifica un nombre después de --value o usa --default para el valor sin nombre. Selecciona solo un valor por pestaña.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Los argumentos de inicio no pueden contener caracteres nulos.</value>
   </data>
@@ -414,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>No se reconoce la opción «{0}». Las opciones válidas son --32, --64 y --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
+    <value>No se reconoce la opción «{0}». Las opciones válidas son --32, --64, --value, --default y --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>En los vínculos al Registro, codifica # como %23.</value>

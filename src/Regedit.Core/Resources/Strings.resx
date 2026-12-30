@@ -508,6 +508,10 @@
     <value>The Windows desktop shell is elevated. Standard access is unavailable.</value>
     <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>Use --value followed by a name or --default for the unnamed value. Select only one value per tab.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Launch arguments cannot contain a null character.</value>
     <comment>Windows command line validation. A null character is a character with code zero.</comment>
@@ -525,8 +529,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unknown option {0}. Valid options are --32, --64, and --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
+    <value>Unknown option {0}. Valid options are --32, --64, --value, --default, and --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Encode # in registry links as %23.</value>

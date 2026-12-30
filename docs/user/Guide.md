@@ -49,6 +49,19 @@ The first command opens both views of the same key. In the second command, `--32
 
 If you leave a tab empty, omit `--tab` between paths, or use both `--32` and `--64` in one tab, the app shows a startup notice and opens **Computer** without opening any of the requested tabs.
 
+### Select a value from the command line
+
+Use `--value` followed by a name to select a value when the key opens. Use `--default` for the unnamed **(Default)** row, even if it has no data. Each tab can select one value.
+
+```powershell
+.\regedit2.exe 'HKCU\Environment' --value TEMP
+.\regedit2.exe 'HKCU\Control Panel\Desktop' --value 'Wallpaper' --tab 'HKCR\.txt' --default
+```
+
+Names are matched without regard to case. Quote names containing spaces. For names starting with `--`, use the equals sign, as in `--value=--tab`. A literal `--value '(Default)'` selects a named value called `(Default)`.
+
+Selection opens no editor and makes no registry changes. If a named value is missing, the key still opens. Supply a hive or key for each selection. The **Computer** and remote server overviews have no values.
+
 ### Links from other apps
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.

@@ -51,11 +51,12 @@ Open a registry location with the address bar or pass a path to the executable. 
 
 ```powershell
 .\regedit2.exe 'HKCU\Software\Microsoft'
+.\regedit2.exe 'HKCU\Environment' --value TEMP
 .\regedit2.exe 'HKLM\SOFTWARE' --32
 .\regedit2.exe 'HKLM\SOFTWARE' --32 --tab 'HKLM\SOFTWARE' --64
 ```
 
-After the first launch, `regedit2://` links can open local registry locations. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
+Use `--value` with a name to select a value or `--default` to select the unnamed value. After the first launch, `regedit2://` links can open local registry locations. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
 
 Direct registry edits apply immediately. Agent proposals require your review and confirmation. See [data and permissions](docs/user/Guide.md#data-and-permissions) for backup, import, and recovery behavior.
 

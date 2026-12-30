@@ -400,6 +400,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 桌面殼層正以系統管理員權限執行，無法使用標準權限開啟視窗。</value>
   </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>請在 --value 後指定名稱，或使用 --default 選取未命名的值。每個索引標籤只能選取一個值。</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>啟動參數不能包含空字元。</value>
   </data>
@@ -414,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>未知的選項：{0}。有效的選項為 --32、--64 和 --tab。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64 and --tab unchanged.</comment>
+    <value>未知的選項：{0}。有效的選項為 --32、--64、--value、--default 和 --tab。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>在登錄連結中將 # 編碼為 %23。</value>

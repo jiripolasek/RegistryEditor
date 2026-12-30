@@ -97,7 +97,7 @@ public sealed partial class MainWindow : Window
         SettingsViewModel preferences,
         MainWindowViewModel viewModel,
         Func<WatchSurfaceViewModel> createWatchSurface,
-        IReadOnlyList<RegistryLocation>? initialLocations,
+        IReadOnlyList<RegistryLaunchTarget>? initialTargets,
         string? startupError,
         bool empty,
         WindowPlacement? initialPlacement,
@@ -192,7 +192,7 @@ public sealed partial class MainWindow : Window
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
         if (!empty)
         {
-            this.ViewModel.Initialize(initialLocations);
+            this.ViewModel.Initialize(initialTargets);
         }
 
         this.InitializeTools();

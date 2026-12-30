@@ -96,7 +96,7 @@ internal static class WorkspaceRestoreTests
 
         static MainWindowViewModel Start(
             RegistryWorkspace? saved,
-            IReadOnlyList<RegistryLocation>? initial = null,
+            IReadOnlyList<RegistryLaunchTarget>? initial = null,
             Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
         {
             var settings = new AppSettings
@@ -156,19 +156,23 @@ internal static class WorkspaceRestoreTests
             "Editing during startup cancels the active read and preserves the draft without opening more workspace tabs");
         shell.WindowClosed();
 
-        shell = Start(workspace, [target]);
+        shell = Start(workspace, [new(target)]);
         check(
             await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null && shell.ContextLocation == target && shell.Tabs.Count == 1,
             "Explicit launch paths take precedence over a startup workspace");
         shell.WindowClosed();
 
-        var tabs = RegistryLaunch.ParseArguments([@"HKLM\Software", "--32", "--tab", "--64", @"HKLM\Software"]);
+        var tabs = RegistryLaunch.ParseArguments(
+            [@"HKLM\Software", "--32", "--value", "Theme", "--tab", "--64", @"HKLM\Software", "--default"]);
         shell = Start(workspace, tabs);
         check(
             await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null
-            && shell.Tabs.Cast<BrowserTab>().Select(tab => tab.Browser.Location).SequenceEqual(tabs)
-            && shell.ContextLocation == tabs[1] && shell.BottomTabs.Count == 0,
+            && shell.Tabs.Cast<BrowserTab>().Select(tab => tab.Browser.Location).SequenceEqual(tabs.Select(tab => tab.Location))
+            && shell.ContextLocation == tabs[1].Location && shell.BottomTabs.Count == 0,
             "Explicit tabs open in order with the last tab active and skip the startup workspace");
+        check(
+            shell.Tabs is [BrowserTab { InitialValue: "Theme" }, BrowserTab { InitialValue: "" }],
+            "Each browser tab receives its own named or default value selection");
         shell.WindowClosed();
 
         shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });

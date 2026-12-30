@@ -20,7 +20,10 @@ function Get-Elements($Nodes) {
     }
 }
 
-function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice, [string[]] $ExpectedTabs) {
+function Test-Launch(
+    [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
+    [string[]] $ExpectedTabs, [string] $ExpectedValue
+) {
     $start = [Diagnostics.ProcessStartInfo]::new($Executable)
     $start.UseShellExecute = $false
     $start.Environment['REGEDIT_UI_TEST_DATA'] = $profilePath
@@ -39,7 +42,14 @@ function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAd
                     $expectedTitle = ($ExpectedAddress -split '\\')[-1]
                     if ($Notice -and $elements.name -contains 'Startup notice') { break }
                     if (-not $Notice -and $elements.automationId -contains 'EntriesList' -and
-                        @($elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $expectedTitle }).Count) { break }
+                        @($elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $expectedTitle }).Count) {
+                        if (-not $ExpectedValue) { break }
+                        $row = $elements | Where-Object { $_.type -eq 'ListItem' -and $_.name -like "$ExpectedValue,*" } | Select-Object -First 1
+                        if ($row) {
+                            $selected = & winapp ui get-property $row.selector --property IsSelected -w "$hwnd" --json --on local
+                            if ($LASTEXITCODE -eq 0 -and ($selected | ConvertFrom-Json).properties.IsSelected -eq 'True') { break }
+                        }
+                    }
                 }
             }
             Start-Sleep -Milliseconds 150
@@ -79,6 +89,11 @@ Test-Launch 'Explicit registry location' @('HKCU\Software') 'HKEY_CURRENT_USER\S
 Test-Launch 'Restore saved registry locations' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
 Test-Launch 'Open both registry views in one window' @('HKLM\Software', '--32', '--tab', '--64', 'HKLM\Software') `
     'HKEY_LOCAL_MACHINE\Software' -ExpectedTabs @('Software · 32-bit', 'Software')
+Test-Launch 'Select a named value in the last tab' `
+    @('HKCU\Software', '--default', '--tab', 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', '--value', 'currentbuild') `
+    'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedTabs @('Software', 'CurrentVersion') -ExpectedValue 'CurrentBuild'
+Test-Launch 'Select the unnamed default value' @('HKCU\Software', '--default') 'HKEY_CURRENT_USER\Software' -ExpectedValue '(Default)'
+Test-Launch 'Reject a missing value name' @('HKCU', '--value', '--tab', 'HKLM') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Reject an incomplete second tab' @('HKU', '--tab') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Malformed activation presents a startup notice' @('invalid-hive\key') 'Computer' -Notice
 
