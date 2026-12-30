@@ -767,9 +767,11 @@ public sealed partial class RegistryService
         }
     }
 
+    internal static bool IsValidValueName(string name) => name.Length <= 16383 && !name.Contains('\0');
+
     public static void ValidateValueName(string name)
     {
-        if (name.Length > 16383 || name.Contains('\0'))
+        if (!IsValidValueName(name))
         {
             throw new ArgumentException(CoreStrings.RegistryValue_InvalidName);
         }

@@ -215,6 +215,37 @@ internal static class LaunchTests
             RegistryLaunch.ParseUri("regedit2://HKCU?value=(Default)").ValueName == "(Default)"
             && RegistryLaunch.ParseUri("regedit2://HKCU?value=%20").ValueName == " ",
             "A literal (Default) name and whitespace remain distinct from the unnamed value");
+
+        foreach (var root in RegistryLocation.Roots)
+        {
+            var hive = new RegistryLocation(root.Hive);
+            check(
+                RegistryLaunch.FormatUri(hive) == $"regedit2://{root.Alias}?view=64",
+                "A copied hive link uses its alias and explicit default view: " + root.Name);
+        }
+
+        var linkKey = new RegistryLocation(RegistryHive.CurrentUser, @"My App\A/B#?%\č ", View: RegistryView.Registry32);
+        const string keyUri = "regedit2://HKCU/My%20App/A%2FB%23%3F%25/%C4%8D%20?view=32";
+        check(
+            RegistryLaunch.FormatUri(linkKey) == keyUri
+            && RegistryLaunch.FormatUri(linkKey, "") == keyUri + "&value="
+            && RegistryLaunch.FormatUri(linkKey, @"A&B=+ \%20") == keyUri + "&value=A%26B%3D%2B%20%5C%2520",
+            "Copied links escape each key and the value name separately and distinguish an empty name from no selection");
+        foreach (var name in new string?[] { null, "", "(Default)", " ", "český 🐈\r\n", @"A&B=+ \%20", "--tab", "a#?/b" })
+        {
+            var uri = RegistryLaunch.FormatUri(linkKey, name);
+            check(
+                uri is not null && RegistryLaunch.ParseUri(new Uri(uri).OriginalString) == new RegistryLaunchTarget(linkKey, name),
+                "A copied link reopens the exact key, view and value name: " + name);
+        }
+
+        check(
+            RegistryLaunch.FormatUri(linkKey.GetComputer()) is null
+            && RegistryLaunch.FormatUri(RegistryLocation.Parse(@"\\SERVER\HKLM\Software"), "Name") is null
+            && RegistryLaunch.FormatUri(linkKey, "bad\0name") is null
+            && RegistryLaunch.FormatUri(linkKey, new string('a', 16384)) is null,
+            "Copy as link skips overviews, remote locations and unaddressable value names");
+
         var linkedTabs = RegistryLaunch.ParseArguments(
             [
                 "--32", "regedit2://HKCU/Environment?value=TEMP", "--tab", "regedit2://HKCR/exefile?view=32&value=",

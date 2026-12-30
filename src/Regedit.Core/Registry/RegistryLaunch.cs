@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using System.Diagnostics;
+using System.Text;
 using JPSoftworks.Regedit.Core.Workspaces;
 using Microsoft.Win32;
 
@@ -151,6 +152,39 @@ public static partial class RegistryLaunch
 
         RegistryService.ValidateValueName(name);
         return name;
+    }
+
+    public static bool CanFormatUri(RegistryLocation? location, string? valueName = null)
+    {
+        return location is { Machine: null, IsComputer: false }
+               && (valueName is null || RegistryService.IsValidValueName(valueName));
+    }
+
+    public static string? FormatUri(RegistryLocation location, string? valueName = null)
+    {
+        if (!CanFormatUri(location, valueName))
+        {
+            return null;
+        }
+
+        RegistryWorkspace.ValidateLocation(location);
+        var root = RegistryLocation.Roots.First(root => root.Hive == location.Hive);
+        var link = new StringBuilder(Scheme + "://").Append(root.Alias);
+        if (location.SubKey.Length > 0)
+        {
+            foreach (var name in location.SubKey.Split('\\'))
+            {
+                link.Append('/').Append(Uri.EscapeDataString(name));
+            }
+        }
+
+        link.Append(location.View == RegistryView.Registry32 ? "?view=32" : "?view=64");
+        if (valueName is not null)
+        {
+            link.Append("&value=").Append(Uri.EscapeDataString(valueName));
+        }
+
+        return link.ToString();
     }
 
     public static RegistryLaunchTarget ParseUri(string uri, RegistryView view = RegistryView.Registry64)

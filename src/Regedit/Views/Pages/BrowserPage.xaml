@@ -204,6 +204,11 @@
                     <FontIcon Glyph="&#xE62F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                x:Name="EntryCopyLinkMenu"
+                Command="{x:Bind ViewModel.CopyEntryLinkCommand}"
+                Icon="Link"
+                Text="{loc:Localize Key=RegistryCommand_CopyAsLink}" />
             <MenuFlyoutSubItem x:Name="EntryCopyPathAsMenu" Text="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">
                 <MenuFlyoutSubItem.Icon>
                     <FontIcon Glyph="&#xE62F;" />
@@ -349,6 +354,11 @@
                     <FontIcon Glyph="&#xE62F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                x:Name="TreeCopyLinkMenu"
+                Command="{x:Bind ViewModel.CopyKeyLinkCommand}"
+                Icon="Link"
+                Text="{loc:Localize Key=RegistryCommand_CopyAsLink}" />
             <MenuFlyoutSubItem x:Name="TreeCopyPathAsMenu" Text="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">
                 <MenuFlyoutSubItem.Icon>
                     <FontIcon Glyph="&#xE62F;" />
@@ -481,6 +491,11 @@
                     <FontIcon Glyph="&#xE62F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Command="{x:Bind ViewModel.CopyKeyLinkCommand}"
+                CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
+                Icon="Link"
+                Text="{loc:Localize Key=RegistryCommand_CopyCurrentKeyAsLink}" />
             <MenuFlyoutSubItem x:Name="ListCopyPathAsMenu" Text="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">
                 <MenuFlyoutSubItem.Icon>
                     <FontIcon Glyph="&#xE62F;" />
@@ -1226,6 +1241,14 @@
                                     Label="{loc:Localize Key=RegistryCommand_CopyCurrentKeyPath}">
                                     <AppBarButton.Icon>
                                         <shared:CommandIcon Glyph="&#xE62F;" />
+                                    </AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarButton
+                                    Command="{x:Bind ViewModel.CopyKeyLinkCommand}"
+                                    CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
+                                    Label="{loc:Localize Key=RegistryCommand_CopyCurrentKeyAsLink}">
+                                    <AppBarButton.Icon>
+                                        <shared:CommandIcon Symbol="Link" />
                                     </AppBarButton.Icon>
                                 </AppBarButton>
                                 <AppBarButton Label="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">

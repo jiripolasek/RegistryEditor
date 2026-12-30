@@ -3447,6 +3447,14 @@ La valeur sélectionnée ne respecte pas les critères.</value>
   <data name="RegistryCommand_Copy" xml:space="preserve">
     <value>Copier</value>
   </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>Copier en tant que lien</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>Copier la clé actuelle en tant que lien</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
+  </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>Copier le chemin de la clé actuelle</value>
   </data>

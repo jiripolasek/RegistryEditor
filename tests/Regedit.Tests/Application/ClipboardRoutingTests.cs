@@ -42,6 +42,50 @@ internal static class ClipboardRoutingTests
             && other.PasteIntoCommand.CanExecute(root),
             "Tree Copy captures the selected key and path independently of the list and notifies typed Paste");
         var copiedKey = clipboard.Entry;
+        var treeKey = root.Child("Tree Source") with { View = RegistryView.Registry32 };
+        check(browser.CopyKeyLinkCommand.CanExecute(treeKey), "Copy as link accepts a local tree key");
+        browser.CopyKeyLinkCommand.Execute(treeKey);
+        check(
+            text is not null && RegistryLaunch.ParseUri(text) == new RegistryLaunchTarget(treeKey)
+            && ReferenceEquals(clipboard.Entry, copiedKey),
+            "Copying the explicit tree key link ignores the selected list value and leaves registry Paste intact");
+        foreach (var row in new[]
+                 {
+                     new RegistryEntry(root.Child("Child"), null), value, new RegistryEntry(null, null, IsDefaultPlaceholder: true),
+                     new RegistryEntry(null, value.Value! with { Name = "" }),
+                     new RegistryEntry(null, value.Value! with { Name = "(Default)" })
+                 })
+        {
+            browser.SelectedEntry = row;
+            text = null;
+            browser.CopyEntryLinkCommand.Execute(null);
+            var target = new RegistryLaunchTarget(row.Key ?? root, row.IsDefaultPlaceholder ? "" : row.Value?.Name);
+            check(
+                browser.CopyEntryLinkCommand.CanExecute(null) && text is not null && RegistryLaunch.ParseUri(text) == target
+                && ReferenceEquals(clipboard.Entry, copiedKey),
+                "Copy as link targets just the selected row without replacing the registry clipboard: " + row.Name);
+        }
+
+        text = null;
+        foreach (var key in new RegistryLocation?[] { null, root.GetComputer(), remote })
+        {
+            browser.CopyKeyLinkCommand.Execute(key);
+            check(!browser.CopyKeyLinkCommand.CanExecute(key) && text is null, "Unavailable key links leave the text clipboard untouched");
+        }
+
+        foreach (var selection in new RegistryEntry[][]
+                 {
+                     [], [value, copiedKey!], [RegistryEntry.ForSubKey(root, "bad\0key")], [new(null, null, ParentLocation: root)],
+                     [new(remote, null)], [RegistryEntry.ForValue(value.Value, null, remote)]
+                 })
+        {
+            browser.SetSelection(selection);
+            browser.CopyEntryLinkCommand.Execute(null);
+            check(
+                !browser.CopyEntryLinkCommand.CanExecute(null) && text is null && ReferenceEquals(clipboard.Entry, copiedKey),
+                "An unsupported list selection cannot copy a misleading link");
+        }
+
         foreach (var target in new RegistryLocation?[] { null, root.GetComputer() })
         {
             check(

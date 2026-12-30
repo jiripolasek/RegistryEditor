@@ -454,6 +454,7 @@ public sealed partial class BrowserPage : Page
         this.TreeExportMenu.CommandParameter = this.TreePermissionsMenu.CommandParameter = this._treeContextLocation;
         this.TreeRenameMenu.CommandParameter = this.TreeDeleteMenu.CommandParameter = this._treeContextLocation;
         this.TreeFindAnomaliesMenu.CommandParameter = this._treeContextLocation;
+        this.TreeCopyLinkMenu.CommandParameter = this._treeContextLocation;
         if (this._treeContextLocation is not { } location)
         {
             ((MenuFlyout)sender).Hide();
@@ -721,6 +722,7 @@ public sealed partial class BrowserPage : Page
         this.EntryOpenMenu.Visibility = this.EntryNewTabMenu.Visibility = this.EntryCopyPathAsMenu.Visibility
             = this.EntryWebSearchMenu.Visibility = Visible(single && !entry.HasEmbeddedNul);
         this.EntryCopyPathMenu.Visibility = this.EntryOpenSeparator.Visibility = Visible(single);
+        this.EntryCopyLinkMenu.Visibility = Visible(itemActions);
         this.EntryCopyPathMenu.Text
             = entry.HasEmbeddedNul ? AppStrings.RegistryCommand_CopyDisplayedPath : AppStrings.RegistryCommand_CopyKeyPath;
         this.EntryWebSearchMenu.IsEnabled = single && !this.EntryLocation(entry).IsComputer;

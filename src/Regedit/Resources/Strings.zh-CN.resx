@@ -3447,6 +3447,14 @@
   <data name="RegistryCommand_Copy" xml:space="preserve">
     <value>复制</value>
   </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>复制为链接</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>将当前项复制为链接</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
+  </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>复制当前项路径</value>
   </data>

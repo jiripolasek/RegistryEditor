@@ -3447,6 +3447,14 @@ De geselecteerde waarde voldoet niet aan de criteria.</value>
   <data name="RegistryCommand_Copy" xml:space="preserve">
     <value>Kopiëren</value>
   </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>Als koppeling kopiëren</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>Huidige sleutel als koppeling kopiëren</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
+  </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>Pad van huidige sleutel kopiëren</value>
   </data>

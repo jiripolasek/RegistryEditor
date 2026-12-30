@@ -59,7 +59,7 @@ Open a registry location with the address bar or pass a path to the executable. 
 
 Use `--value` with a name to select a value or `--default` to select the unnamed value. Use `--inspect` with a name or `--inspect --default` to open the Value inspector dialog.
 
-After the first launch, `regedit2://` links can open local keys and select individual values. For example, `regedit2://HKCU/Environment?value=TEMP` selects `TEMP`. Leave `value=` empty for the unnamed value. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
+The first launch registers `regedit2://` links for your Windows account. Right-click a local key or value and choose **Copy as link** to preserve its registry view. For example, `regedit2://HKCU/Environment?view=64&value=TEMP` selects `TEMP` in the 64-bit view. Leave `value=` empty for the unnamed value. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
 
 Direct registry edits apply immediately. Agent proposals require your review and confirmation. See [data and permissions](docs/user/Guide.md#data-and-permissions) for backup, import, and recovery behavior.
 

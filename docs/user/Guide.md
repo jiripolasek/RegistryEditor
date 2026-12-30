@@ -78,6 +78,8 @@ Each tab can have one selection or inspection. The dialog opens once when you fi
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.
 
+Right-click a local key in the tree or a single key or value in the list and choose **Copy as link**. The link includes the registry view and, for a value, its name. It never includes value data. Anyone who opens the link sees the corresponding location on their own computer.
+
 ```powershell
 Start-Process 'regedit2://HKCU/Software/Microsoft'
 Start-Process 'regedit2://HKEY_LOCAL_MACHINE/SOFTWARE?view=32'
@@ -136,6 +138,8 @@ Type with the registry list focused, or press Ctrl+Alt+F, to filter the current 
 Ctrl+C copies the selected tree key or a single stored item in the list. Ctrl+V pastes into the focused tree key or the current list key and asks for a name. The source and destination must share a computer and registry view. Paste requires a new name and rejects copying a key into itself or a descendant. A failed key copy can leave a partial destination.
 
 **Duplicate value…** makes a copy in the current key, including a stored default value. It preserves the type and exact bytes and leaves the clipboard available. Ctrl+Shift+C copies only the path. **Copy path as…** offers **PowerShell drive path** for local `HKLM` and `HKCU`. For any local hive, choose **PowerShell provider path** or **Key heading in a .reg file**. The latter puts the key path in square brackets. These are literal paths. Select the corresponding registry view in the receiving tool and quote paths as needed.
+
+Choose **Copy as link** to [link to a local key or value](#links-from-other-apps), including the **(Default)** row even when unset. To link to the current key regardless of selection, right-click empty space in the list or open **See more** and choose **Copy current key as link**. Copying a link leaves the last registry item available for Ctrl+V in Registry Editor.
 
 ### Edit raw bytes
 

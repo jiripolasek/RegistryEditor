@@ -4294,6 +4294,14 @@
     <value>Copy</value>
     <comment>Copy the selected registry key or values to the clipboard for pasting elsewhere in the registry.</comment>
   </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>Copy as link</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>Copy current key as link</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
+  </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>Copy current key path</value>
     <comment>Copy the registry location as text. Copy path as offers a choice of path formats.</comment>
