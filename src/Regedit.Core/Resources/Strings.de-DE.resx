@@ -401,8 +401,8 @@
     <value>Die Windows-Desktop-Shell wird mit Administratorrechten ausgeführt. Ein Start ohne Administratorrechte ist nicht möglich.</value>
   </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
-    <value>Geben Sie nach --value einen Namen an oder verwenden Sie --default für den unbenannten Wert. Wählen Sie pro Registerkarte nur einen Wert aus.</value>
-    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+    <value>Wählen Sie pro Registerkarte einen Wert aus. Geben Sie nach --value oder --inspect einen Namen an. Verwenden Sie für den unbenannten Wert --default zur Auswahl oder --inspect --default zur Überprüfung.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Startargumente dürfen keine Nullzeichen enthalten.</value>
@@ -418,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unbekannte Option „{0}“. Gültige Optionen sind --32, --64, --value, --default und --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
+    <value>Unbekannte Option „{0}“. Gültige Optionen sind --32, --64, --value, --default, --inspect und --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Codieren Sie # in Registrierungslinks als %23.</value>

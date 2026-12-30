@@ -163,7 +163,7 @@ internal static class WorkspaceRestoreTests
         shell.WindowClosed();
 
         var tabs = RegistryLaunch.ParseArguments(
-            [@"HKLM\Software", "--32", "--value", "Theme", "--tab", "--64", @"HKLM\Software", "--default"]);
+            [@"HKLM\Software", "--32", "--inspect", "Theme", "--tab", "--64", @"HKLM\Software", "--default"]);
         shell = Start(workspace, tabs);
         check(
             await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null
@@ -173,6 +173,9 @@ internal static class WorkspaceRestoreTests
         check(
             shell.Tabs is [BrowserTab { InitialValue: "Theme" }, BrowserTab { InitialValue: "" }],
             "Each browser tab receives its own named or default value selection");
+        check(
+            shell.Tabs is [BrowserTab { Browser.PendingInspection: "Theme" }, BrowserTab { Browser.PendingInspection: null }],
+            "A background inspection stays with its tab and does not open a dialog for a selection-only tab");
         shell.WindowClosed();
 
         shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });

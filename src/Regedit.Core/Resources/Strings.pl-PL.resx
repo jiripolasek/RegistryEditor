@@ -401,8 +401,8 @@
     <value>Powłoka pulpitu systemu Windows działa z podwyższonymi uprawnieniami. Nie można otworzyć okna bez uprawnień administratora.</value>
   </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
-    <value>Podaj nazwę po opcji --value lub użyj opcji --default dla wartości bez nazwy. Wybierz tylko jedną wartość na kartę.</value>
-    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+    <value>Wybierz jedną wartość na kartę. Podaj nazwę po opcji --value lub --inspect. Użyj --default, aby wybrać wartość bez nazwy, lub --inspect --default, aby ją sprawdzić.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Argumenty uruchamiania nie mogą zawierać znaku NUL.</value>
@@ -418,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Nieznana opcja „{0}”. Prawidłowe opcje to --32, --64, --value, --default i --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
+    <value>Nieznana opcja „{0}”. Prawidłowe opcje to --32, --64, --value, --default, --inspect i --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>W łączach do rejestru zapisuj znak # jako %23.</value>

@@ -62,6 +62,18 @@ Names are matched without regard to case. Quote names containing spaces. For nam
 
 Selection opens no editor and makes no registry changes. If a named value is missing, the key still opens. Supply a hive or key for each selection. The **Computer** and remote server overviews have no values.
 
+### Inspect a value from the command line
+
+Use `--inspect` followed by a name to select the value and open the [Value inspector](#inspect-a-value) dialog, even when the detail panel is visible. Use `--inspect --default` for the unnamed value. For a name that starts with `--`, use the equals sign, as in `--inspect=--tab`.
+
+```powershell
+.\regedit2.exe 'HKCU\Environment' --inspect TEMP
+.\regedit2.exe 'HKCR\.txt' --inspect --default
+.\regedit2.exe 'HKCU\Software' --tab 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion' --inspect CurrentBuild
+```
+
+Each tab can have one selection or inspection. The dialog opens once when you first view that tab. Closing it leaves the value selected. If the value is missing or the default is unset, the key opens with a notice. Successful inspections appear in **Recently inspected** if you enabled inspection recording.
+
 ### Links from other apps
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.

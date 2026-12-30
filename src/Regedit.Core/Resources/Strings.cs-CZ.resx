@@ -401,8 +401,8 @@
     <value>Prostředí plochy systému Windows běží se zvýšenými oprávněními. Standardní přístup není dostupný.</value>
   </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
-    <value>Za přepínač --value zadejte název nebo pro výchozí hodnotu použijte --default. Pro každou kartu vyberte jen jednu hodnotu.</value>
-    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+    <value>Pro každou kartu vyberte jednu hodnotu. Za --value nebo --inspect zadejte název. Výchozí hodnotu vyberete pomocí --default a zobrazíte v inspektoru pomocí --inspect --default.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Argumenty příkazového řádku nesmí obsahovat znak NUL.</value>
@@ -418,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Neznámá možnost „{0}“. Platné možnosti jsou --32, --64, --value, --default a --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
+    <value>Neznámá možnost „{0}“. Platné možnosti jsou --32, --64, --value, --default, --inspect a --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>V odkazech na registr zapište znak # jako %23.</value>

@@ -121,6 +121,24 @@ public sealed partial class BrowserPage
         return ValueInspector.ShowDialogAsync(inspector, this._window.Dialogs, this.ConfigureInspectorNotes);
     }
 
+    private async Task InspectInitialValueAsync()
+    {
+        // A tab can finish loading after the user has switched to another one.
+        if (this.ViewModel.PendingInspection is null || !this.IsLoaded || this._closed)
+        {
+            return;
+        }
+
+        try
+        {
+            await this.ViewModel.InspectInitialValueAsync();
+        }
+        catch (Exception ex)
+        {
+            this.ShowError(ex.Message, AppStrings.SearchResults_InspectFailed);
+        }
+    }
+
     private void ToggleValueInspector_Click(object sender, RoutedEventArgs args)
     {
         this.ViewModel.IsInspectorOpen = !this.ViewModel.IsInspectorOpen;

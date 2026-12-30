@@ -401,8 +401,8 @@
     <value>De Windows-bureaubladshell wordt uitgevoerd met beheerdersrechten. Standaardtoegang is niet beschikbaar.</value>
   </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
-    <value>Geef na --value een naam op of gebruik --default voor de naamloze waarde. Selecteer slechts één waarde per tabblad.</value>
-    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+    <value>Selecteer één waarde per tabblad. Geef na --value of --inspect een naam op. Gebruik --default om de naamloze waarde te selecteren of --inspect --default om deze te inspecteren.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Startargumenten kunnen geen nulteken bevatten.</value>
@@ -418,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Onbekende optie ‘{0}’. Geldige opties zijn --32, --64, --value, --default en --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
+    <value>Onbekende optie ‘{0}’. Geldige opties zijn --32, --64, --value, --default, --inspect en --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Vervang # in registerkoppelingen door %23.</value>

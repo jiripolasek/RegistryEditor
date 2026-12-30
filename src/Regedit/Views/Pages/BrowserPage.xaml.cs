@@ -392,6 +392,7 @@ public sealed partial class BrowserPage : Page
     {
         if (this._initialized)
         {
+            await this.InspectInitialValueAsync();
             return;
         }
 
@@ -424,6 +425,8 @@ public sealed partial class BrowserPage : Page
         {
             this.ShowError(error, AppStrings.Preferences_LoadFailed);
         }
+
+        await this.InspectInitialValueAsync();
     }
 
     private void ViewModel_Navigated(object? sender, EventArgs args)

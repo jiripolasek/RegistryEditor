@@ -21,6 +21,33 @@ public sealed partial class BrowserViewModel
 
     internal Task PendingPreview { get; private set; } = Task.CompletedTask;
 
+    internal string? PendingInspection { get; set; }
+
+    internal async Task InspectInitialValueAsync()
+    {
+        if (this.PendingInspection is not { } name || this.IsLoading || this._closed)
+        {
+            return;
+        }
+
+        this.PendingInspection = null;
+        if (this.NavigationVersion != 0 || !this.HasSnapshot)
+        {
+            return;
+        }
+
+        if (this.SingleEntry?.Value is not { } value)
+        {
+            this.Error = name.Length == 0 ? AppStrings.RegistryValue_ValueNotSet : AppStrings.SearchResults_ValueMissing;
+            return;
+        }
+
+        if (string.Equals(name, value.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            await this.InspectValueAsync(showDialog: true);
+        }
+    }
+
     [ObservableProperty]
     internal partial bool IsPreviewCurrent { get; private set; } = true;
 

@@ -157,6 +157,24 @@ internal static class LaunchTests
             RegistryLaunch.ParseArguments(["HKCU", "--value", " "]) is [{ ValueName: " " }],
             "Whitespace-only value names remain distinct from the default value");
 
+        var inspections = RegistryLaunch.ParseArguments(
+            [
+                @"HKCU\Environment", "--inspect", "User Path ", "--32", "--tab", "--inspect", "--default", @"HKCR\.txt",
+                "--tab", "HKCU", "--value", "TEMP", "--tab", "--inspect=--tab", "regedit2://HKLM/Software?view=32"
+            ]);
+        check(
+            inspections.SequenceEqual(
+                [
+                    new(RegistryLocation.Parse(@"HKCU\Environment", RegistryView.Registry32), "User Path ", Inspect: true),
+                    new(RegistryLocation.Parse(@"HKCR\.txt"), string.Empty, Inspect: true),
+                    new(RegistryLocation.Parse("HKCU"), "TEMP"),
+                    new(RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry32), "--tab", Inspect: true)
+                ]),
+            "Inspection targets named and default values independently from selection and registry view in other tabs");
+        check(
+            RegistryLaunch.ParseArguments(["HKCU", "--inspect=--default"]) is [{ Inspect: true, ValueName: "--default" }],
+            "An inline inspection name can literally be --default");
+
         foreach (var uri in new[] { "regedit2://HKCU/Software", "REGEDIT2://hkey_current_user/Software/", @"regedit2://HKCU\Software" })
         {
             check(
@@ -197,7 +215,11 @@ internal static class LaunchTests
                      ["HKCU", "--value", "--32"], ["HKCU", "--value", "--tab", "HKLM"], ["HKCU", "--value", "A", "--value", "B"],
                      ["HKCU", "--default", "--value=B"], ["HKCU", "--value", "A", "--default"], ["HKCU", "--default", "--default"],
                      ["Computer", "--default"], [@"\\SERVER", "--value", "Name"], ["regedit2://Computer", "--value=X"],
-                     ["HKCU", "--value", "bad\0name"]
+                     ["HKCU", "--value", "bad\0name"], ["HKCU", "--inspect"], ["HKCU", "--inspect="], ["HKCU", "--inspect", ""],
+                     ["--inspect", "Name"], ["HKCU", "--inspect", "--32"], ["Computer", "--inspect", "--default"],
+                     ["HKCU", "--inspect", "--tab", "HKLM"], ["HKCU", "--inspect", "A", "--value", "B"],
+                     ["HKCU", "--inspect", "A", "--default"], ["HKCU", "--value", "A", "--inspect=B"],
+                     ["HKCU", "--inspect", "--default", "--inspect", "B"], ["HKCU", "--inspect", "bad\0name"]
                  })
         {
             Reject(() => RegistryLaunch.ParseArguments(arguments), "Invalid launch arguments are rejected: " + string.Join(" ", arguments));
@@ -213,7 +235,7 @@ internal static class LaunchTests
                      "regedit2://HKCU/Bad%00Key", "regedit2://HKCU/A%5CB", "regedit2://HKCU//Key", "regedit2://HKCU/Software#fragment",
                      "regedit2://HKCU:/Software", "regedit2://Registry::HKCU/Software", "regedit2://%5BHKCU%5D/Software",
                      "regedit2://HKCU/Software?view=16", "regedit2://HKCU/Software?view=32&view=64",
-                     "regedit2://HKCU/Software?command=delete"
+                     "regedit2://HKCU/Software?command=delete", "regedit2://HKCU/Software?inspect=Theme"
                  })
         {
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);

@@ -47,6 +47,7 @@ public static partial class RegistryLaunch
     {
         string? address = null;
         string? valueName = null;
+        var inspect = false;
         RegistryView? view = null;
         for (var index = 0; index < arguments.Length; index++)
         {
@@ -61,14 +62,17 @@ public static partial class RegistryLaunch
 
                 view = requested;
             }
-            else if (argument is "--value" or "--default" || argument.StartsWith("--value=", StringComparison.Ordinal))
+            else if (argument is "--value" or "--default" or "--inspect"
+                     || argument.StartsWith("--value=", StringComparison.Ordinal)
+                     || argument.StartsWith("--inspect=", StringComparison.Ordinal))
             {
                 if (valueName is not null)
                 {
                     throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
                 }
 
-                valueName = argument == "--default" ? string.Empty : ParseValueName(arguments, ref index);
+                inspect = argument.StartsWith("--inspect", StringComparison.Ordinal);
+                valueName = ParseValueName(arguments, ref index);
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {
@@ -98,15 +102,26 @@ public static partial class RegistryLaunch
             throw new ArgumentException(CoreStrings.RegistryLocation_HiveOrKeyRequired);
         }
 
-        return new RegistryLaunchTarget(location, valueName);
+        return new RegistryLaunchTarget(location, valueName, inspect);
     }
 
     private static string ParseValueName(ReadOnlySpan<string> arguments, ref int index)
     {
+        var option = arguments[index];
+        if (option == "--default")
+        {
+            return string.Empty;
+        }
+
         string name;
-        if (arguments[index] == "--value")
+        if (option is "--value" or "--inspect")
         {
             index++;
+            if (option == "--inspect" && index < arguments.Length && arguments[index] == "--default")
+            {
+                return string.Empty;
+            }
+
             if (index == arguments.Length || arguments[index].StartsWith("--", StringComparison.Ordinal))
             {
                 throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
@@ -116,7 +131,7 @@ public static partial class RegistryLaunch
         }
         else
         {
-            name = arguments[index]["--value=".Length..];
+            name = option[(option.IndexOf('=') + 1)..];
         }
 
         if (name.Length == 0)

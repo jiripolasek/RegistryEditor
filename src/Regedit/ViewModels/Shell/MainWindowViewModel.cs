@@ -195,7 +195,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         {
             foreach (var target in initialTargets)
             {
-                this.OpenBrowser(target.Location, target.ValueName);
+                var tab = this.OpenBrowser(target.Location, target.ValueName);
+                if (target.Inspect)
+                {
+                    tab.Browser.PendingInspection = target.ValueName;
+                }
             }
 
             return;

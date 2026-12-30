@@ -22,6 +22,7 @@ public sealed partial class BrowserViewModel
         this._historyValue = source._historyValue;
         this.Search.CopyTabStateFrom(source.Search);
         this.IsInspectorOpen = source.IsInspectorOpen;
+        this.PendingInspection = source.PendingInspection;
         this.ShowKeysInList = source.ShowKeysInList;
         this.ShowParentKeyInList = source.ShowParentKeyInList;
         this.Filter = source.Filter;

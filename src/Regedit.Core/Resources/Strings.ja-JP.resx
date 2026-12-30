@@ -401,8 +401,8 @@
     <value>Windows デスクトップ シェルが管理者権限で実行されているため、標準権限で起動できません。</value>
   </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
-    <value>--value の後に名前を指定するか、名前のない値には --default を使用してください。タブごとに選択できる値は 1 つだけです。</value>
-    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+    <value>タブごとに値を 1 つ選択してください。--value または --inspect の後に名前を指定します。名前のない値を選択するには --default、検査するには --inspect --default を使用してください。</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>起動引数に null 文字は使用できません。</value>
@@ -418,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>オプション {0} は不明です。有効なオプションは --32、--64、--value、--default、--tab です。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
+    <value>オプション {0} は不明です。有効なオプションは --32、--64、--value、--default、--inspect、--tab です。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>レジストリ リンク内の # は %23 としてエンコードしてください。</value>

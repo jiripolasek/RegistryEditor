@@ -401,8 +401,8 @@
     <value>Le shell du Bureau Windows s’exécute avec des droits d’administrateur. L’accès standard n’est pas disponible.</value>
   </data>
   <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
-    <value>Indiquez un nom après --value ou utilisez --default pour la valeur sans nom. Sélectionnez une seule valeur par onglet.</value>
-    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value and --default unchanged.</comment>
+    <value>Sélectionnez une seule valeur par onglet. Indiquez un nom après --value ou --inspect. Utilisez --default pour sélectionner la valeur sans nom ou --inspect --default pour l’inspecter.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Les arguments de lancement ne peuvent pas contenir de caractère nul.</value>
@@ -418,8 +418,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>L’option « {0} » est inconnue. Les options valides sont --32, --64, --value, --default et --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default and --tab unchanged.</comment>
+    <value>L’option « {0} » est inconnue. Les options valides sont --32, --64, --value, --default, --inspect et --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Dans les liens vers le Registre, remplacez # par %23.</value>

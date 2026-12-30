@@ -22,7 +22,7 @@ function Get-Elements($Nodes) {
 
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
-    [string[]] $ExpectedTabs, [string] $ExpectedValue
+    [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab
 ) {
     $start = [Diagnostics.ProcessStartInfo]::new($Executable)
     $start.UseShellExecute = $false
@@ -41,7 +41,22 @@ function Test-Launch(
                     $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
                     $expectedTitle = ($ExpectedAddress -split '\\')[-1]
                     if ($Notice -and $elements.name -contains 'Startup notice') { break }
-                    if (-not $Notice -and $elements.automationId -contains 'EntriesList' -and
+                    if ($SelectTab) {
+                        $tab = $elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $SelectTab }
+                        if ($tab -and $elements.automationId -contains 'EntriesList') {
+                            if ($elements.automationId -contains 'PrimaryButton') { throw 'A background tab opened a dialog before activation.' }
+                            & winapp ui invoke $tab.selector --action select -w "$hwnd" --on local | Out-Null
+                            if ($LASTEXITCODE) { throw "Could not activate $SelectTab." }
+                            $SelectTab = $null
+                        }
+                    }
+                    elseif ($ExpectedInspector) {
+                        $close = $elements | Where-Object { $_.automationId -eq 'PrimaryButton' -and $_.name -eq 'Close' }
+                        $heading = $elements | Where-Object { $_.automationId -eq 'ValueNameHeading' -and $_.value -eq $ExpectedInspector }
+                        if ($close -and $heading -and $elements.name -contains 'Value inspector') { break }
+                    }
+                    elseif (-not $Notice -and $elements.automationId -contains 'EntriesList' -and
+                        (-not $ExpectedWarning -or $elements.name -contains $ExpectedWarning) -and
                         @($elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $expectedTitle }).Count) {
                         if (-not $ExpectedValue) { break }
                         $row = $elements | Where-Object { $_.type -eq 'ListItem' -and $_.name -like "$ExpectedValue,*" } | Select-Object -First 1
@@ -64,6 +79,10 @@ function Test-Launch(
             if ($ok.Count -ne 1) { throw 'Expected one OK button on the startup notice.' }
             & winapp ui invoke $ok[0].selector --action invoke -w "$hwnd" --on local | Out-Null
             if ($LASTEXITCODE) { throw 'Could not dismiss the startup notice.' }
+        }
+        if ($ExpectedInspector) {
+            & winapp ui invoke $close.selector --action invoke -w "$hwnd" --on local | Out-Null
+            if ($LASTEXITCODE) { throw 'Could not close the value inspector.' }
         }
         if (-not $process.CloseMainWindow() -or -not $process.WaitForExit(15000) -or $process.ExitCode -ne 0) {
             throw "Window did not close cleanly for $Case."
@@ -93,6 +112,16 @@ Test-Launch 'Select a named value in the last tab' `
     @('HKCU\Software', '--default', '--tab', 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', '--value', 'currentbuild') `
     'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedTabs @('Software', 'CurrentVersion') -ExpectedValue 'CurrentBuild'
 Test-Launch 'Select the unnamed default value' @('HKCU\Software', '--default') 'HKEY_CURRENT_USER\Software' -ExpectedValue '(Default)'
+Test-Launch 'Open the inspector for a named value' `
+    @('HKCU\Software', '--tab', 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', '--inspect', 'currentbuild') `
+    'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedInspector 'CurrentBuild'
+Test-Launch 'Inspect the stored default when a background tab is activated' `
+    @('HKCR\exefile', '--inspect', '--default', '--tab', 'HKCU\Software') `
+    'HKEY_CLASSES_ROOT\exefile' -SelectTab 'exefile' -ExpectedInspector '(Default)'
+Test-Launch 'Report an unset default without opening the inspector' `
+    @('HKCU\Software', '--inspect', '--default') 'HKEY_CURRENT_USER\Software' -ExpectedWarning '(value not set)'
+Test-Launch 'Report a missing value without opening the inspector' `
+    @('HKCU\Software', '--inspect', 'MissingInspectionTarget') 'HKEY_CURRENT_USER\Software' -ExpectedWarning 'Value missing'
 Test-Launch 'Reject a missing value name' @('HKCU', '--value', '--tab', 'HKLM') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Reject an incomplete second tab' @('HKU', '--tab') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Malformed activation presents a startup notice' @('invalid-hive\key') 'Computer' -Notice
