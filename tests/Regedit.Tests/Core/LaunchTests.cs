@@ -176,6 +176,15 @@ internal static class LaunchTests
             is [{ Action: RegistryLaunchAction.Inspect, ValueName: "--default" }],
             "An inline inspection name can literally be --default");
 
+        check(
+            RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments("--workspace \"Windows Explorer\""))
+            is [RegistryWorkspaceLaunch { Name: "Windows Explorer" }],
+            "A quoted workspace name opens a single workspace");
+        check(
+            RegistryLaunch.ParseArguments(["--workspace=--tab"]) is [RegistryWorkspaceLaunch { Name: "--tab" }]
+            && RegistryLaunch.ParseArguments(["--workspace", " Work = 1 "]) is [RegistryWorkspaceLaunch { Name: "Work = 1" }],
+            "Inline names can look like options and workspace names are trimmed as when saving");
+
         var previewPath = Path.Combine("My files", "changes.REG");
         var preview = RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments($"--32 --preview \"{previewPath}\""));
         check(
@@ -322,6 +331,11 @@ internal static class LaunchTests
                      ["HKCU", "--inspect", "--default", "--inspect", "B"], ["HKCU", "--inspect", "bad\0name"],
                      ["regedit2://HKCU?value=A", "--value", "B"], ["--default", "regedit2://HKCU?value="],
                      ["regedit2://HKCU?value=A", "--inspect", "A"], ["--inspect", "--default", "regedit2://HKCU?value=A"],
+                     ["--workspace"], ["--workspace="], ["--workspace", " "], ["--workspace", "bad\0name"],
+                     ["--workspace", "--32"], ["--workspace", "Name", "--64"], ["--32", "--workspace=Name"],
+                     ["--workspace", "A", "--workspace=B"], ["--workspace", "A", "B"], ["HKCU", "--workspace", "A"],
+                     ["--workspace", "A", "--tab", "HKCU"], ["HKCU", "--tab", "--workspace=A"],
+                     ["--preview=a.reg", "--workspace=A"], ["--workspace", "A", "--search", "needle"],
                      ["--preview"], ["--preview="], ["--preview", "--32"], ["--preview", "bad\0.reg"], ["--preview", "file.txt"],
                      ["--preview", "a.reg", "HKCU"], ["--preview=a.reg", "--inspect", "X"], ["--watch", "--preview", "a.reg"],
                      ["--preview", "a.reg", "--preview=b.reg"], ["--preview", "a.reg", "--tab", "HKCU"],
@@ -354,7 +368,7 @@ internal static class LaunchTests
                      "regedit2://HKCU?value=A&", "regedit2://HKCU?value=A&inspect=B", "regedit2://HKCU?value=A#fragment",
                      "regedit2://HKCU?value=bad%", "regedit2://HKCU?value=%GG", "regedit2://HKCU?value=%00",
                      "regedit2://HKCU?search=needle", "regedit2://HKCU?watch", "regedit2://HKCU?usage", "regedit2://HKCU?anomalies",
-                     "regedit2://HKCU?preview=changes.reg"
+                     "regedit2://HKCU?preview=changes.reg", "regedit2://HKCU?workspace=Name"
                  })
         {
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);

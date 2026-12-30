@@ -6,6 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $results = [Collections.Generic.List[object]]::new()
+$launchesById = @{}
 . (Join-Path $PSScriptRoot 'UiTestProfile.ps1')
 Assert-UiTestBuild $Executable
 if ($ResultsFile) { Assert-UiTestPath $ResultsFile }
@@ -125,10 +126,12 @@ function Test-Launch(
         if ($ExpectedAddress -and $ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) {
             throw "Session for $Case is missing $ExpectedAddress."
         }
+        # All launches share this profile's logs, and Windows can reuse an earlier process ID.
+        $launchesById[$process.Id]++
         $logFiles = Get-ChildItem -LiteralPath (Join-Path $profilePath 'Logs') -Filter '*.log'
         foreach ($event in 'started', 'stopped') {
             $entries = @($logFiles | Select-String -SimpleMatch "[$($process.Id)] JPSoftworks.Regedit.App: Registry Editor $event")
-            if ($entries.Count -ne 1) { throw "Expected one '$event' log entry for the $Case process." }
+            if ($entries.Count -ne $launchesById[$process.Id]) { throw "Expected one new '$event' log entry for the $Case process." }
         }
         $results.Add(@{ name = $Case; status = 'PASS' })
         Write-Output "PASS: $Case"
@@ -180,6 +183,22 @@ $previewPath = Join-Path $profilePath $previewName
 Test-Launch 'Preview a relative file without importing it' @('--preview', $previewName, '--32') 'Computer' -ExpectedPreview $previewName
 if (Test-Path -LiteralPath "HKCU:\$previewKey") { throw 'Opening a preview applied the registry file.' }
 Test-Launch 'Reject a non-registry file' @('--preview', 'not-a-registry-file.txt') 'Computer' -Notice
+
+$environment = @{ Hive = [int][Microsoft.Win32.RegistryHive]::CurrentUser; SubKey = 'Environment' }
+$software = @{ Hive = [int][Microsoft.Win32.RegistryHive]::LocalMachine; SubKey = 'Software'; View = [int][Microsoft.Win32.RegistryView]::Registry32 }
+$settings = @{
+    StartupMode = 2
+    StartupWorkspace = 'Usual'
+    Workspaces = @(
+        @{ Name = 'Usual'; Tabs = @($environment); Searches = @(); Watches = @() }
+        @{ Name = 'CLI check'; Tabs = @($software, $environment); Searches = @(); Watches = @() }
+    )
+}
+[IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 6))
+Test-Launch 'Open a named workspace with its saved views' @('--workspace', 'cli CHECK') `
+    'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Software · 32-bit', 'Environment')
+Test-Launch 'Report a missing workspace' @('--workspace=Missing') 'Computer' -ExpectedTabs @('Computer') -ExpectedWarning 'Could not open workspace'
+Test-Launch 'Keep the configured workspace on the next launch' @() 'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Environment')
 
 if ($ResultsFile) {
     @{ results = $results.ToArray() } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ResultsFile -Encoding utf8

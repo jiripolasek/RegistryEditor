@@ -520,6 +520,10 @@
     <value>Select one value per tab. Use --value or --inspect followed by a name, --default to select the unnamed value, or --inspect --default to inspect it.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>Use --workspace with one saved workspace name and no other arguments.</value>
+    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Launch arguments cannot contain a null character.</value>
     <comment>Windows command line validation. A null character is a character with code zero.</comment>
@@ -537,8 +541,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unknown option {0}. Valid options are --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, and --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
+    <value>Unknown option {0}. Valid options are --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace, and --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Encode # in registry links as %23.</value>

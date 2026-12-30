@@ -412,6 +412,10 @@
     <value>每个选项卡只能选择一个值。请在 --value 或 --inspect 后指定名称。使用 --default 选择未命名的值，或使用 --inspect --default 检查该值。</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>使用 --workspace 时，请仅指定一个已保存的工作区名称，不要添加其他参数。</value>
+    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>启动参数不能包含空字符。</value>
   </data>
@@ -426,8 +430,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>未知选项：{0}。有效选项为 --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies、--preview 和 --tab。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
+    <value>未知选项：{0}。有效选项为 --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies、--preview、--workspace 和 --tab。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>在注册表链接中用 %23 代替 #。</value>

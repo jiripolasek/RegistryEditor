@@ -82,6 +82,17 @@ public static partial class RegistryLaunch
 
                 valueName = ParseValueName(arguments, ref index);
             }
+            else if (argument == "--workspace" || argument.StartsWith("--workspace=", StringComparison.Ordinal))
+            {
+                var first = index == 0;
+                var name = ReadOptionValue(arguments, ref index, CoreStrings.RegistryLaunch_InvalidWorkspace);
+                if (!standalone || !first || index != arguments.Length - 1)
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWorkspace);
+                }
+
+                return new RegistryWorkspaceLaunch(name.Trim());
+            }
             else if (argument == "--preview" || argument.StartsWith("--preview=", StringComparison.Ordinal))
             {
                 if (!standalone || previewFile is not null)

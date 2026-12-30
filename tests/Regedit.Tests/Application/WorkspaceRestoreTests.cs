@@ -129,6 +129,25 @@ internal static class WorkspaceRestoreTests
             "The startup workspace opens only once");
         shell.WindowClosed();
 
+        var requested = RegistryLaunch.ParseArguments(["--workspace", "MY work"]);
+        shell = Start(workspace with { Name = "My Work" }, requested);
+        result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        check(
+            result is { Tabs: 2, Searches: 0, Watches: 0, Errors.Length: 0 }
+            && shell.Tabs is [BrowserTab { Browser.HasSnapshot: true }] && shell.ContextLocation == workspace.Tabs[0]
+            && shell.BottomTabs is [SearchResultsViewModel { RunCommand.ExecutionTask: null }] && shell.Watches.Count == 0
+            && await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null,
+            "An explicit workspace overrides startup once, preserves its view and leaves searches and watches idle");
+        shell.WindowClosed();
+
+        shell = Start(workspace, requested);
+        result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        check(
+            result is { Errors: [var error] } && error == AppStrings.Workspace_StartupUnavailable
+            && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0 && shell.Watches.Count == 0,
+            "A missing explicit workspace leaves Computer open without falling back to the configured workspace");
+        shell.WindowClosed();
+
         var target = RegistryLocation.Parse("HKLM");
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -202,17 +221,20 @@ internal static class WorkspaceRestoreTests
             "Each requested investigation starts immediately and supersedes the configured workspace");
         shell.WindowClosed();
 
-        shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });
-        string[] prompted = [];
-        result = await shell.OpenStartupWorkspaceAsync(machines =>
+        foreach (var initial in new[] { null, RegistryLaunch.ParseArguments(["--workspace=Preview"]) })
         {
-            prompted = machines;
-            return Task.FromResult(false);
-        });
-        check(
-            result is null && prompted is ["SERVER"] && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0,
-            "Declining a remote startup workspace keeps the local hive list without opening its searches");
-        shell.WindowClosed();
+            shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] }, initial);
+            string[] prompted = [];
+            result = await shell.OpenStartupWorkspaceAsync(machines =>
+            {
+                prompted = machines;
+                return Task.FromResult(false);
+            });
+            check(
+                result is null && prompted is ["SERVER"] && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0,
+                "Declining remote connections for either startup path keeps Computer open without opening searches");
+            shell.WindowClosed();
+        }
 
         foreach (var unavailable in new RegistryWorkspace?[] { null, workspace with { Tabs = [], Searches = [] } })
         {

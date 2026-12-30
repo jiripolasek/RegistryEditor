@@ -412,6 +412,10 @@
     <value>Selecciona un valor por pestaña. Especifica un nombre después de --value o --inspect. Para el valor sin nombre, usa --default para seleccionarlo o --inspect --default para inspeccionarlo.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>Use --workspace con el nombre de un espacio de trabajo guardado y sin otros argumentos.</value>
+    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Los argumentos de inicio no pueden contener caracteres nulos.</value>
   </data>
@@ -426,8 +430,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>No se reconoce la opción «{0}». Las opciones válidas son --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview y --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
+    <value>No se reconoce la opción «{0}». Las opciones válidas son --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace y --tab.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>En los vínculos al Registro, codifica # como %23.</value>

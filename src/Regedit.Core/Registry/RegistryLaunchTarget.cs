@@ -26,3 +26,5 @@ public record RegistryLaunchTarget(
 // The preview needs an owner window. Open it at Computer without restoring the previous session.
 public sealed record RegistryFilePreviewLaunch(string File, RegistryView View)
     : RegistryLaunchTarget(new RegistryLocation(View: View));
+
+public sealed record RegistryWorkspaceLaunch(string Name) : RegistryLaunchTarget(new RegistryLocation());

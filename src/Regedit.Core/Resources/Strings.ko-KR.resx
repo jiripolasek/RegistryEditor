@@ -412,6 +412,10 @@
     <value>탭마다 값을 하나만 선택하세요. --value 또는 --inspect 뒤에 이름을 지정하세요. 이름이 없는 값을 선택하려면 --default를, 검사하려면 --inspect --default를 사용하세요.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>--workspace에는 저장된 작업 영역 이름 하나만 지정하고 다른 인수는 사용하지 마세요.</value>
+    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>시작 인수에 null 문자를 사용할 수 없습니다.</value>
   </data>
@@ -426,8 +430,8 @@
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>알 수 없는 옵션입니다({0}). 유효한 옵션은 --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --tab입니다.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview and --tab unchanged.</comment>
+    <value>알 수 없는 옵션입니다({0}). 유효한 옵션은 --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace, --tab입니다.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>레지스트리 링크의 #은 %23으로 인코딩하세요.</value>

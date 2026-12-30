@@ -103,6 +103,18 @@ Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Li
 
 Opening the file makes no registry changes. To apply changes, [review the file](#preview-and-import-a-registry-file), choose **Import…**, and confirm the target.
 
+### Open a workspace from the command line
+
+```powershell
+.\regedit2.exe --workspace 'Windows Explorer'
+```
+
+Use `--workspace` on its own with the name of a [saved workspace](#save-and-reopen-a-workspace). Names are case-insensitive. Quote names containing spaces. For a name starting with `--`, use the equals sign, as in `--workspace=--lab`.
+
+The workspace opens with its saved tabs and registry views for this launch only. Your startup setting stays the same. Saved searches open without running, and watches stay off.
+
+Registry Editor asks before connecting to remote computers. If you decline, the window stays at **Computer**. A missing workspace or one that contains only watches also leaves **Computer** open and shows a warning.
+
 ### Links from other apps
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.
@@ -339,6 +351,8 @@ To reuse a value note, choose **Show on matching values**, select a branch, and 
 ### Save and reopen a workspace
 
 A workspace stores up to 64 tabs, searches, and watch definitions. Open **Tools > Workspaces** to save or reopen one. Saving with an existing name updates that workspace.
+
+You can also [open a workspace from the command line](#open-a-workspace-from-the-command-line) or a shortcut.
 
 **Open workspace** lists its targets first. **Add workspace** keeps the tabs you already have. **Open in new window** restores it separately. **Replace browser and search tabs** keeps tool tabs, note drafts, and existing watches. Select **Start saved searches and watches** to run them immediately. Existing watches on the same target are reused. Earlier watch observations stay in their original window.
 

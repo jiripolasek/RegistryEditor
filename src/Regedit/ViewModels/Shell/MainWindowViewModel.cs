@@ -55,7 +55,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
-    private BrowserTab? _startupTab;
+    private (BrowserTab Tab, string? Name)? _startupWorkspace;
     private CancellationTokenSource? _startupRestore;
 
     internal InspectionHistoryStore? InspectionHistory { get; }
@@ -191,6 +191,12 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     internal void Initialize(IReadOnlyList<RegistryLaunchTarget>? initialTargets)
     {
+        if (initialTargets is [RegistryWorkspaceLaunch workspace])
+        {
+            this.PrepareStartupWorkspace(workspace.Name);
+            return;
+        }
+
         if (initialTargets is { Count: > 0 })
         {
             foreach (var target in initialTargets)
@@ -237,8 +243,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 this.OpenBrowser(new RegistryLocation());
                 break;
             case StartupMode.OpenWorkspace:
-                // Keep Computer available until the window can prompt for remote connections.
-                this._startupTab = this.OpenBrowser(new RegistryLocation());
+                this.PrepareStartupWorkspace(this._preferences.Model.StartupWorkspace);
                 break;
             default:
                 this.RestoreBrowserTabs();
@@ -251,16 +256,22 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    private void PrepareStartupWorkspace(string? name)
+    {
+        // Keep Computer available until the window can prompt for remote connections.
+        this._startupWorkspace = (this.OpenBrowser(new RegistryLocation()), name);
+    }
+
     internal async Task<WorkspaceRestoreResult?> OpenStartupWorkspaceAsync(Func<string[], Task<bool>> confirmRemote)
     {
-        if (this._startupTab is not { } initial || !this.CanReceiveTab)
+        if (this._startupWorkspace is not { } startup || !this.CanReceiveTab)
         {
             return null;
         }
 
-        this._startupTab = null;
-        var name = this._preferences.Model.StartupWorkspace;
-        var workspace = this._investigations.Workspaces.FirstOrDefault(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        this._startupWorkspace = null;
+        var workspace = this._investigations.Workspaces.FirstOrDefault(
+            item => item.Name.Equals(startup.Name, StringComparison.OrdinalIgnoreCase));
         if (workspace is null)
         {
             return new WorkspaceRestoreResult(0, 0, 0, false, [AppStrings.Workspace_StartupUnavailable]);
@@ -281,7 +292,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 return null;
             }
 
-            return await this.RestoreWorkspaceAsync(workspace, new WorkspaceRestoreOptions(), restore.Token, initial);
+            return await this.RestoreWorkspaceAsync(workspace, new WorkspaceRestoreOptions(), restore.Token, startup.Tab);
         }
         catch (OperationCanceledException) when (restore.IsCancellationRequested)
         {
