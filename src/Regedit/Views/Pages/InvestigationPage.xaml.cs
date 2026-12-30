@@ -155,7 +155,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
         if (this.Workspaces is { } workspaces)
         {
             workspaces.PreviewRequested += this.PreviewWorkspaceAsync;
-            workspaces.ConfirmRemote += this.ConfirmRemoteAsync;
+            workspaces.ConfirmRemote += this._dialogs.ConfirmWorkspaceConnectionsAsync;
         }
 
         if (this.Search is { } search)
@@ -415,15 +415,6 @@ public sealed partial class InvestigationPage : Page, IPanelView
             ContentDialogResult.Secondary => form.Options with { ReplaceTabs = false, OpenInNewWindow = true },
             _ => null
         };
-    }
-
-    private async Task<bool> ConfirmRemoteAsync(string[] computers)
-    {
-        var dialog = new AppDialog(
-            AppStrings.Workspace_ConnectComputersQuestion,
-            string.Format(AppStrings.Workspace_ConfirmWorkspaceConnections, string.Join(", ", computers)),
-            AppStrings.Workspace_ConnectAndOpen, defaultButton: ContentDialogButton.Close);
-        return await this._dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
     private void Results_KeyDown(object sender, KeyRoutedEventArgs args)

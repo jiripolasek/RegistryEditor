@@ -65,6 +65,15 @@ internal abstract class Preference(string name)
     internal static readonly Preference<bool> PanelTabsAtBottom = Define(
         nameof(PreferenceSnapshot.PanelTabsAtBottom), s => s.PanelTabsAtBottom, (s, v) => s with { PanelTabsAtBottom = v });
 
+    internal static readonly Preference<StartupMode> StartupMode = Define(
+        nameof(PreferenceSnapshot.StartupMode), s => s.StartupMode, (s, v) => s with { StartupMode = v });
+
+    internal static readonly Preference<string?> StartupWorkspace = Define(
+        nameof(PreferenceSnapshot.StartupWorkspace), s => s.StartupWorkspace, (s, v) => s with { StartupWorkspace = v });
+
+    internal static readonly Preference<NewTabMode> NewTabMode = Define(
+        nameof(PreferenceSnapshot.NewTabMode), s => s.NewTabMode, (s, v) => s with { NewTabMode = v });
+
     internal static readonly Preference<bool> ConfirmCloseMultipleTabs = Define(
         nameof(PreferenceSnapshot.ConfirmCloseMultipleTabs), s => s.ConfirmCloseMultipleTabs,
         (s, v) => s with { ConfirmCloseMultipleTabs = v });

@@ -55,6 +55,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
+    private BrowserTab? _startupTab;
+    private CancellationTokenSource? _startupRestore;
 
     internal InspectionHistoryStore? InspectionHistory { get; }
 
@@ -206,6 +208,72 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             this.BottomPaneHeight = layout.BottomPaneHeight;
         }
 
+        switch (this._preferences.Model.StartupMode)
+        {
+            case StartupMode.StartAtComputer:
+                this.OpenBrowser(new RegistryLocation());
+                break;
+            case StartupMode.OpenWorkspace:
+                // Keep Computer available until the window can prompt for remote connections.
+                this._startupTab = this.OpenBrowser(new RegistryLocation());
+                break;
+            default:
+                this.RestoreBrowserTabs();
+                break;
+        }
+
+        if (this._settings.RestoredLayout is { BottomPaneOpen: true, BottomTool: "Journal" or "Watches" } bottom)
+        {
+            this.OpenBottomTool(Enum.Parse<ToolKind>(bottom.BottomTool));
+        }
+    }
+
+    internal async Task<WorkspaceRestoreResult?> OpenStartupWorkspaceAsync(Func<string[], Task<bool>> confirmRemote)
+    {
+        if (this._startupTab is not { } initial || !this.CanReceiveTab)
+        {
+            return null;
+        }
+
+        this._startupTab = null;
+        var name = this._preferences.Model.StartupWorkspace;
+        var workspace = this._investigations.Workspaces.FirstOrDefault(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (workspace is null)
+        {
+            return new WorkspaceRestoreResult(0, 0, 0, false, [AppStrings.Workspace_StartupUnavailable]);
+        }
+
+        if (workspace.Tabs.Length == 0 && workspace.Searches.Length == 0)
+        {
+            return new WorkspaceRestoreResult(0, 0, 0, false, [AppStrings.Workspace_StartupNoTabs]);
+        }
+
+        using var restore = new CancellationTokenSource();
+        this._startupRestore = restore;
+        try
+        {
+            if (!await WorkspacesViewModel.ConfirmConnectionsAsync(workspace, confirmRemote)
+                || restore.IsCancellationRequested || !this.CanReceiveTab)
+            {
+                return null;
+            }
+
+            return await this.RestoreWorkspaceAsync(workspace, new WorkspaceRestoreOptions(), restore.Token, initial);
+        }
+        catch (OperationCanceledException) when (restore.IsCancellationRequested)
+        {
+            return null;
+        }
+        finally
+        {
+            this._startupRestore = null;
+        }
+    }
+
+    internal void CancelStartupWorkspace() => this._startupRestore?.Cancel();
+
+    private void RestoreBrowserTabs()
+    {
         var restoredTabIds = new HashSet<Guid>();
         foreach (var tab in this._settings.Tabs)
         {
@@ -225,15 +293,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         {
             this.OpenBrowser(RegistryLocation.Parse("HKCU"));
         }
-
-        if (this._settings.RestoredLayout is { BottomPaneOpen: true, BottomTool: "Journal" or "Watches" } bottom)
-        {
-            this.OpenBottomTool(Enum.Parse<ToolKind>(bottom.BottomTool));
-        }
     }
 
     partial void OnActiveTabChanged(WindowTab? value)
     {
+        this.CancelStartupWorkspace();
         if (value is SearchResultsViewModel search)
         {
             this._activeSearch = search;
@@ -271,6 +335,11 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private void ContextNavigated(object? sender, EventArgs args)
     {
+        if (this.ContextBrowser is { NavigationVersion: > 0 })
+        {
+            this.CancelStartupWorkspace();
+        }
+
         this.OnPropertyChanged(nameof(this.ContextLocation));
         this.DisconnectCommand.NotifyCanExecuteChanged();
     }
@@ -317,7 +386,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     {
         if (this.CanReceiveTab)
         {
-            this.OpenBrowser(this.ContextLocation ?? new RegistryLocation());
+            var location = this._preferences.Model.NewTabMode == NewTabMode.StartAtComputer ? null : this.ContextLocation;
+            this.OpenBrowser(location ?? new RegistryLocation());
         }
     }
 
@@ -712,10 +782,19 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private WorkspacesViewModel CreateWorkspaces() => new(this._investigations, this.CaptureWorkspace, this.RestoreWorkspaceAsync);
 
-    internal async Task<WorkspaceRestoreResult> RestoreWorkspaceAsync(
+    internal Task<WorkspaceRestoreResult> RestoreWorkspaceAsync(
         RegistryWorkspace workspace,
         WorkspaceRestoreOptions options,
         CancellationToken token)
+    {
+        return this.RestoreWorkspaceAsync(workspace, options, token, null);
+    }
+
+    private async Task<WorkspaceRestoreResult> RestoreWorkspaceAsync(
+        RegistryWorkspace workspace,
+        WorkspaceRestoreOptions options,
+        CancellationToken token,
+        BrowserTab? startupTab)
     {
         workspace.Validate();
         var originalTabs = this.Tabs.Concat(this.BottomTabs).Where(tab => tab is BrowserTab or SearchResultsViewModel).ToArray();
@@ -741,6 +820,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             CheckCurrent();
             foreach (var location in workspace.Tabs)
             {
+                token.ThrowIfCancellationRequested();
                 BrowserViewModel? browser = null;
                 try
                 {
@@ -852,6 +932,16 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                         (watch.Error?.Message ?? AppStrings.WatchStatus_StoppedDuringPreparation)));
             }
 
+            if (startupTab is not null)
+            {
+                // End input cancellation before attaching the restored tabs changes the active tab.
+                this._startupRestore = null;
+                if (this.ActiveTab != startupTab || startupTab.OpenBrowser is not { NavigationVersion: 0 })
+                {
+                    return new WorkspaceRestoreResult(0, 0, 0, false, []);
+                }
+            }
+
             foreach (var browser in stagedBrowsers)
             {
                 this.AttachBrowser(browser, false);
@@ -876,6 +966,12 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             }
 
             committed = true;
+            if (startupTab is not null && stagedBrowsers.Count > 0)
+            {
+                this.RemoveTopTab(startupTab, this.Tabs.IndexOf(startupTab));
+                this.CancelTab(startupTab);
+            }
+
             var replaced = options.ReplaceTabs && errors.Count == 0 && stagedBrowsers.Count + stagedSearches.Count > 0;
             if (replaced)
             {
@@ -1285,6 +1381,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
 
         this.CanCloseWindow = true;
+        this.CancelStartupWorkspace();
         this.NoteStore.Changed -= this.NotesChanged;
         this.NoteStore.SaveFailed -= this.NoteSaveFailed;
         this.NoteStore.Dispose();

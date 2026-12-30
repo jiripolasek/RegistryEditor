@@ -3265,6 +3265,12 @@ La valeur sélectionnée ne respecte pas les critères.</value>
     <value>La combinaison de ces paramètres serait incorrecte. Rouvrez une fenêtre pour charger les derniers paramètres avant de réessayer. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Le paramètre des nouveaux onglets n’est pas valide.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Le paramètre de démarrage n’est pas valide.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Indiquez une famille de polices et une taille de 8 à 32 points pour le terminal.</value>
   </data>
@@ -5023,6 +5029,9 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="Settings_Chat" xml:space="preserve">
     <value>Conversation</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Choisir un espace de travail</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Demander confirmation avant de fermer une fenêtre contenant plusieurs onglets</value>
   </data>
@@ -5137,8 +5146,17 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>Boutons de navigation</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>Nouveaux onglets</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Enregistrez d’abord un espace de travail dans Outils &gt; Espaces de travail.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Proposer Windows PowerShell 5.1</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>Au démarrage</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>Ouvrir « Aide et informations sur l’application »</value>
@@ -5253,6 +5271,12 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>Taille en points.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Espace de travail au démarrage</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>Les recherches et les surveillances enregistrées ne démarreront pas automatiquement.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Barre d’état</value>
   </data>
@@ -5345,6 +5369,12 @@ Aperçu des données brutes : {3}{4}</value>
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Si disponible</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Démarrer sur « Ordinateur »</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Ouvrir à l’emplacement actuel</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>à propos version</value>
@@ -5441,6 +5471,9 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>densité compact confortable hauteur de ligne espacement marge</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>restaurer session rouvrir dernière clé valeur lancement</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell console shell</value>
   </data>
@@ -5458,6 +5491,15 @@ Aperçu des données brutes : {3}{4}</value>
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Compact</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Espace de travail enregistré</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Restaurer les onglets précédents</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Démarrer sur « Ordinateur »</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Sombre</value>
@@ -6922,6 +6964,12 @@ Les recherches enregistrées sont prêtes à être lancées. Les surveillances e
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Démarrer les recherches et les surveillances enregistrées</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>Cet espace de travail ne contient ni onglets du Registre ni recherches. « Ordinateur » a été ouvert à la place.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>L’espace de travail sélectionné n’est pas disponible. « Ordinateur » a été ouvert à la place.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>{0} onglets</value>

@@ -12,6 +12,7 @@ using JPSoftworks.Regedit.Services;
 using JPSoftworks.Regedit.ViewModels.Browser;
 using JPSoftworks.Regedit.ViewModels.Shell;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
@@ -22,6 +23,7 @@ internal static class LayoutStateTests
         var directory = Directory.CreateTempSubdirectory("RegeditLayout.");
         try
         {
+            CheckStartAtComputer(Path.Combine(directory.FullName, "startup.json"), check);
             var file = Path.Combine(directory.FullName, "settings.json");
             File.WriteAllText(
                 file, "{\"Tabs\":[{\"Address\":\"HKCU\"}],\"ToolPanePinned\":true,\"ToolPaneWidth\":420,\"SelectedTool\":\"Notes\"}");
@@ -198,6 +200,75 @@ internal static class LayoutStateTests
         {
             directory.Delete(true);
         }
+    }
+
+    private static void CheckStartAtComputer(string path, Action<bool, string> check)
+    {
+        var remote = RegistryLocation.Parse(@"\\server\HKLM\Software", RegistryView.Registry32);
+        var profile = new AppSettings();
+        profile.SaveSession(
+            [new SavedTab("HKCU"), new SavedTab(remote.Address, true)], true, path,
+            new WindowLayout(PaneWidth: 450, BottomPaneOpen: true, BottomTool: "Watches"));
+        var settings = AppSettings.Load(path);
+        var original = Shell(settings);
+        original.Initialize(null);
+        original.NewTabCommand.Execute(null);
+        check(
+            original.Tabs.Count == 3 && original.ContextLocation == remote,
+            "By default, New tab inherits the last restored location, machine and registry view");
+        original.WindowClosed();
+
+        var tabsOnly = AppSettings.Load(path);
+        tabsOnly.NewTabMode = NewTabMode.StartAtComputer;
+        var restored = Shell(tabsOnly);
+        restored.Initialize(null);
+        check(
+            restored.Tabs.Count == 2 && restored.ContextLocation == remote,
+            "Starting new tabs at Computer still restores the previous session");
+        restored.NewTabCommand.Execute(null);
+        check(
+            restored.Tabs.Count == 3 && restored.ContextLocation == new RegistryLocation(),
+            "New tab opens Computer independently of session restoration");
+        restored.WindowClosed();
+
+        settings.SavePreferences(settings.CapturePreferences() with { StartupMode = StartupMode.StartAtComputer }, path);
+        var fresh = Shell(AppSettings.Load(path));
+        fresh.Initialize(null);
+        check(
+            fresh.Tabs is [BrowserTab { InitialValue: null }] && fresh.ContextLocation == new RegistryLocation()
+            && fresh.PaneWidth == 450 && fresh.IsBottomPaneOpen && fresh.ActiveBottomTab is ToolTab { Tool: ToolKind.Watches },
+            "Start at Computer skips all saved paths while preserving the window layout and bottom tool");
+        fresh.SaveLayout(path);
+        fresh.WindowClosed();
+        check(
+            AppSettings.Load(path).Tabs is [{ Address: "Computer" }],
+            "Saving a fresh session replaces the skipped tabs without accumulating old sessions");
+
+        var targeted = Shell(AppSettings.Load(path));
+        targeted.Initialize(remote);
+        check(targeted.ContextLocation == remote, "An explicit launch path takes precedence over Start at Computer");
+        targeted.NewTabCommand.Execute(null);
+        check(
+            targeted.Tabs.Count == 2 && targeted.ContextLocation == remote,
+            "Starting at Computer still lets New tab inherit the current location");
+        targeted.WindowClosed();
+
+        settings.NewTabMode = NewTabMode.StartAtComputer;
+        var combined = Shell(settings);
+        combined.Initialize(null);
+        check(
+            combined.Tabs.Count == 1 && combined.ContextLocation == new RegistryLocation(),
+            "Choosing Computer for both options skips the saved remote tab on startup");
+        var source = combined.OpenBrowser(remote, "Counter");
+        combined.OpenSettingsCommand.Execute(null);
+        combined.NewTabCommand.Execute(null);
+        check(
+            combined.ActiveTab is BrowserTab { InitialValue: null } && combined.ContextLocation == new RegistryLocation()
+            && source.InitialValue == "Counter" && source.Browser.Location == remote,
+            "New tab from Settings opens the local hive list and leaves the remote source tab intact");
+        combined.DuplicateTab(source);
+        check(combined.ContextLocation == remote, "Duplicating a tab still opens its original location");
+        combined.WindowClosed();
     }
 
     private static MainWindowViewModel Shell(AppSettings settings)

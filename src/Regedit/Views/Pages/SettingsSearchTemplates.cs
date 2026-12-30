@@ -23,6 +23,8 @@ internal sealed record SettingsEditor(SettingsViewModel ViewModel, string Automa
 
 internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? source, string[] terms, bool canRestore) : ObservableObject
 {
+    private string? _workspaceHint;
+
     public SettingsSearchItem Item { get; } = item;
 
     public DataTemplate? Template { get; } = (source?.Content as ContentPresenter)?.ContentTemplate;
@@ -49,7 +51,7 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
     {
         get
         {
-            var text = this.Item.Description ?? (this.Item.Group is null ? this.Item.Location : null);
+            var text = this._workspaceHint ?? this.Item.Description ?? (this.Item.Group is null ? this.Item.Location : null);
             if (this.Item.MatchingOption(terms) is { } option)
             {
                 var match = string.Format(AppStrings.SettingsSearch_MatchingOptionFormat, option);
@@ -98,6 +100,12 @@ internal sealed class SettingsSearchRow(SettingsSearchItem item, SettingsCard? s
     // Keep live values out of the search index, including any user-supplied paths.
     public void UpdatePreview(SettingsViewModel settings)
     {
+        if (this.Item.Target == SettingsTarget.StartupWorkspace)
+        {
+            this.SetProperty(ref this._workspaceHint, settings.StartupWorkspaceHint, nameof(this.Description));
+            return;
+        }
+
         this.Preview = this.Item.Target switch
         {
             SettingsTarget.EnableTerminal => settings.ExperimentalTerminalEnabled

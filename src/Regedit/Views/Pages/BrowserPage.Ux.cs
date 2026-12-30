@@ -196,6 +196,7 @@ public sealed partial class BrowserPage
 
     private void QuickSearch_GotFocus(object sender, RoutedEventArgs args)
     {
+        this._window.ViewModel.CancelStartupWorkspace();
         this.UpdateQuickSearchSuggestions(this.QuickSearch, string.Empty);
     }
 

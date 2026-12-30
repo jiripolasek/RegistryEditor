@@ -23,6 +23,7 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
     internal event Action<Exception>? SaveFailed;
 
     private readonly AppSettings _windowSettings;
+    private readonly InvestigationStore? _investigations;
     private readonly Dictionary<string, ColumnLayout> _pendingLayouts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ColumnLayout> _layouts;
     private readonly string _layoutKey = Guid.NewGuid().ToString("N");
@@ -277,6 +278,54 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         set => this.Update(Preference.PanelTabsAtBottom.Set(value));
     }
 
+    public int StartupModeIndex
+    {
+        get => (int)this.Model.StartupMode;
+        set
+        {
+            var mode = (StartupMode)value;
+            if (Enum.IsDefined(mode))
+            {
+                this.Update(Preference.StartupMode.Set(mode));
+            }
+        }
+    }
+
+    public bool UsesStartupWorkspace => this.Model.StartupMode == StartupMode.OpenWorkspace;
+
+    public string[] WorkspaceNames { get; private set; }
+
+    public bool CanChooseStartupWorkspace => this.UsesStartupWorkspace && this.WorkspaceNames.Length > 0;
+
+    public string StartupWorkspaceHint => this.WorkspaceNames.Length == 0
+        ? AppStrings.Settings_NoStartupWorkspaces
+        : AppStrings.Settings_StartupWorkspaceDescription;
+
+    public int StartupWorkspaceIndex
+    {
+        get => Array.FindIndex(this.WorkspaceNames, name => name.Equals(this.Model.StartupWorkspace, StringComparison.OrdinalIgnoreCase));
+        set
+        {
+            if (value >= 0 && value < this.WorkspaceNames.Length)
+            {
+                this.Update(Preference.StartupWorkspace.Set(this.WorkspaceNames[value]));
+            }
+        }
+    }
+
+    public int NewTabModeIndex
+    {
+        get => (int)this.Model.NewTabMode;
+        set
+        {
+            var mode = (NewTabMode)value;
+            if (Enum.IsDefined(mode))
+            {
+                this.Update(Preference.NewTabMode.Set(mode));
+            }
+        }
+    }
+
     public bool ConfirmCloseMultipleTabs
     {
         get => this.Model.ConfirmCloseMultipleTabs;
@@ -360,18 +409,42 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         set => this.Update(Preference.CheckRemoteSubKeys.Set(value));
     }
 
-    internal SettingsViewModel(AppPreferences model, AppSettings windowSettings)
+    internal SettingsViewModel(AppPreferences model, AppSettings windowSettings, InvestigationStore? investigations = null)
     {
         this.Model = model;
         this._windowSettings = windowSettings;
+        this._investigations = investigations;
+        this.WorkspaceNames = this.GetWorkspaceNames();
+        if (investigations is not null)
+        {
+            investigations.WorkspacesChanged += this.RefreshWorkspaces;
+        }
+
         this._layouts = new Dictionary<string, ColumnLayout>(windowSettings.ColumnLayouts, StringComparer.Ordinal);
         model.Changed += this.ApplyPreferences;
+    }
+
+    private string[] GetWorkspaceNames() =>
+        (this._investigations?.Workspaces ?? this._windowSettings.Workspaces)
+        .Select(workspace => workspace.Name).Order(StringComparer.CurrentCultureIgnoreCase).ToArray();
+
+    private void RefreshWorkspaces()
+    {
+        this.WorkspaceNames = this.GetWorkspaceNames();
+        this.OnPropertyChanged(nameof(this.WorkspaceNames));
+        this.OnPropertyChanged(nameof(this.StartupWorkspaceIndex));
+        this.OnPropertyChanged(nameof(this.CanChooseStartupWorkspace));
+        this.OnPropertyChanged(nameof(this.StartupWorkspaceHint));
     }
 
     public void Dispose()
     {
         this._disposed = true;
         this.Model.Changed -= this.ApplyPreferences;
+        if (this._investigations is not null)
+        {
+            this._investigations.WorkspacesChanged -= this.RefreshWorkspaces;
+        }
     }
 
     internal async Task<bool> FlushForCloseAsync()
@@ -643,6 +716,11 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         {
             switch (property)
             {
+                case nameof(AppPreferences.StartupMode):
+                    this.OnPropertyChanged(nameof(this.StartupModeIndex));
+                    this.OnPropertyChanged(nameof(this.UsesStartupWorkspace));
+                    this.OnPropertyChanged(nameof(this.CanChooseStartupWorkspace));
+                    break;
                 case nameof(AppPreferences.DataFont):
                     this.OnPropertyChanged(nameof(this.UseCustomDataFont));
                     this.OnPropertyChanged(nameof(this.DataFontFamily));
@@ -666,6 +744,8 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
                             nameof(AppPreferences.Theme) => nameof(this.ThemeIndex),
                             nameof(AppPreferences.Language) => nameof(this.LanguageIndex),
                             nameof(AppPreferences.Backdrop) => nameof(this.BackdropIndex),
+                            nameof(AppPreferences.StartupWorkspace) => nameof(this.StartupWorkspaceIndex),
+                            nameof(AppPreferences.NewTabMode) => nameof(this.NewTabModeIndex),
                             nameof(AppPreferences.RegistryFileLayout) => nameof(this.EditorLayoutIndex),
                             nameof(AppPreferences.ForwardButtonMode) => nameof(this.ForwardButtonModeIndex),
                             nameof(AppPreferences.AgentChatSendOnEnter) => nameof(this.AgentChatEnterBehaviorIndex),

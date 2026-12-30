@@ -348,6 +348,64 @@
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="{resources:Localize Key=Settings_WindowsAndTabs}" />
                             <toolkit:SettingsCard
+                                x:Name="StartupModeCard"
+                                AutomationProperties.AutomationId="StartupModeCard"
+                                Header="{resources:Localize Key=Settings_OnStartup}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.StartupMode)}">
+                                <ContentPresenter>
+                                    <ContentPresenter.ContentTemplate>
+                                        <DataTemplate x:DataType="local:SettingsEditor">
+                                            <ComboBox
+                                                Width="272"
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{resources:Localize Key=Settings_OnStartup}"
+                                                ItemsSource="{x:Bind Options}"
+                                                SelectedIndex="{x:Bind ViewModel.StartupModeIndex, Mode=TwoWay}" />
+                                        </DataTemplate>
+                                    </ContentPresenter.ContentTemplate>
+                                </ContentPresenter>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="StartupWorkspaceCard"
+                                AutomationProperties.AutomationId="StartupWorkspaceCard"
+                                Description="{x:Bind ViewModel.StartupWorkspaceHint, Mode=OneWay}"
+                                Header="{resources:Localize Key=Settings_StartupWorkspace}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.StartupWorkspace)}"
+                                Visibility="{x:Bind ViewModel.UsesStartupWorkspace, Mode=OneWay}">
+                                <ContentPresenter>
+                                    <ContentPresenter.ContentTemplate>
+                                        <DataTemplate x:DataType="local:SettingsEditor">
+                                            <ComboBox
+                                                Width="272"
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{resources:Localize Key=Settings_StartupWorkspace}"
+                                                IsEnabled="{x:Bind ViewModel.CanChooseStartupWorkspace, Mode=OneWay}"
+                                                ItemsSource="{x:Bind ViewModel.WorkspaceNames, Mode=OneWay}"
+                                                PlaceholderText="{resources:Localize Key=Settings_ChooseWorkspace}"
+                                                SelectedIndex="{x:Bind ViewModel.StartupWorkspaceIndex, Mode=TwoWay}" />
+                                        </DataTemplate>
+                                    </ContentPresenter.ContentTemplate>
+                                </ContentPresenter>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="NewTabModeCard"
+                                AutomationProperties.AutomationId="NewTabModeCard"
+                                Header="{resources:Localize Key=Settings_NewTabs}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.NewTabMode)}">
+                                <ContentPresenter>
+                                    <ContentPresenter.ContentTemplate>
+                                        <DataTemplate x:DataType="local:SettingsEditor">
+                                            <ComboBox
+                                                Width="272"
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{resources:Localize Key=Settings_NewTabs}"
+                                                ItemsSource="{x:Bind Options}"
+                                                SelectedIndex="{x:Bind ViewModel.NewTabModeIndex, Mode=TwoWay}" />
+                                        </DataTemplate>
+                                    </ContentPresenter.ContentTemplate>
+                                </ContentPresenter>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
                                 x:Name="ConfirmCloseMultipleTabsCard"
                                 AutomationProperties.AutomationId="ConfirmCloseMultipleTabsCard"
                                 Description="{resources:Localize Key=Window_IncludesTabsInTheBottomPanel}"
@@ -1396,7 +1454,7 @@
                                                     AutomationProperties.Name="{x:Bind Item.AccessibleName}"
                                                     Background="Transparent"
                                                     BorderThickness="0"
-                                                    Description="{x:Bind Description}"
+                                                    Description="{x:Bind Description, Mode=OneWay}"
                                                     Header="{x:Bind Header}"
                                                     HeaderIcon="{x:Bind local:SettingsIcons.Create(Item.Target)}"
                                                     KeyDown="ResultEditor_KeyDown"

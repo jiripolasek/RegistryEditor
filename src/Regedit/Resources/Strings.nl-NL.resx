@@ -3265,6 +3265,12 @@ De geselecteerde waarde voldoet niet aan de criteria.</value>
     <value>De combinatie van instellingen zou ongeldig zijn. Open een venster opnieuw om de nieuwste instellingen te laden en probeer het dan opnieuw. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Ongeldige instelling voor nieuwe tabbladen.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Ongeldige opstartinstelling.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Geef voor de terminal een lettertypefamilie en een grootte van 8 tot en met 32 punten op.</value>
   </data>
@@ -5023,6 +5029,9 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   <data name="Settings_Chat" xml:space="preserve">
     <value>Chat</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Kies een werkruimte</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Om bevestiging vragen voordat een venster met meerdere tabbladen wordt gesloten</value>
   </data>
@@ -5137,8 +5146,17 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>Navigatieknoppen</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>Nieuwe tabbladen</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Sla eerst een werkruimte op via Extra &gt; Werkruimten.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Windows PowerShell 5.1 aanbieden</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>Bij het opstarten</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>‘Help en informatie over de app’ openen</value>
@@ -5253,6 +5271,12 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>Grootte in punten.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Werkruimte bij het opstarten</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>Opgeslagen zoekopdrachten en bewakingen worden niet automatisch gestart.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Statusbalk</value>
   </data>
@@ -5345,6 +5369,12 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Wanneer beschikbaar</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Beginnen bij Computer</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Openen op de huidige locatie</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>over versie informatie</value>
@@ -5441,6 +5471,9 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>dichtheid compact ruim rijhoogte opvulling afstand</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>herstellen sessie opnieuw openen laatste sleutel waarde starten</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell console shell</value>
   </data>
@@ -5458,6 +5491,15 @@ Voorbeeld van onbewerkte gegevens: {3}{4}</value>
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Compact</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Opgeslagen werkruimte openen</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Vorige tabbladen herstellen</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Beginnen bij Computer</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Donker</value>
@@ -6922,6 +6964,12 @@ De opgeslagen zoekopdrachten staan klaar om te worden uitgevoerd. De opgeslagen 
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Opgeslagen zoekopdrachten en bewakingen starten</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>Deze werkruimte bevat geen registertabbladen of zoekopdrachten. In plaats daarvan is Computer geopend.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>De gekozen werkruimte is niet beschikbaar. In plaats daarvan is Computer geopend.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>{0} tabbladen</value>

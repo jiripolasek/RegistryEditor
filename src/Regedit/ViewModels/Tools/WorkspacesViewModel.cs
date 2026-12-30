@@ -85,6 +85,13 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
             : (AppStrings.Workspace_PartialOpen, summary + "\n\n" + string.Join("\n", result.Errors), NoticeKind.Warning);
     }
 
+    internal static async Task<bool> ConfirmConnectionsAsync(RegistryWorkspace workspace, Func<string[], Task<bool>>? confirm)
+    {
+        var machines = workspace.Tabs.Concat(workspace.Searches.SelectMany(search => search.Roots)).Select(location => location.Machine)
+            .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return machines.Length == 0 || confirm is not null && await confirm(machines);
+    }
+
     private void Refresh()
     {
         this.ReplaceNamedRows(
@@ -143,9 +150,7 @@ internal sealed partial class WorkspacesViewModel : InvestigationViewModel
                 return;
             }
 
-            var machines = workspace.Tabs.Concat(workspace.Searches.SelectMany(search => search.Roots)).Select(location => location.Machine)
-                .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            if (machines.Length > 0 && (this.ConfirmRemote is null || !await this.ConfirmRemote(machines)))
+            if (!await ConfirmConnectionsAsync(workspace, this.ConfirmRemote))
             {
                 return;
             }

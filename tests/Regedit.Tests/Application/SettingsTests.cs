@@ -26,8 +26,18 @@ internal static class SettingsTests
             CheckCloseConfirmation(Path.Combine(folder, "close.json"), check);
             check(new AppSettings().AutoSyncTree, "New settings keep automatic tree tracking enabled");
             check(new AppSettings().CheckRemoteSubKeys, "New profiles check visible remote keys for subkeys");
+            File.WriteAllText(file, """{"StartupMode":99,"NewTabMode":99,"Theme":"Dark"}""");
+            var unknown = AppSettings.Load(file);
+            check(
+                unknown.LoadError is null && unknown.Theme == "Dark"
+                && unknown.StartupMode == StartupMode.RestorePreviousTabs && unknown.NewTabMode == NewTabMode.CurrentLocation,
+                "Unknown startup and new tab modes use their defaults without discarding other preferences");
             File.WriteAllText(file, "{}");
             var settings = AppSettings.Load(file);
+            check(
+                settings.StartupMode == StartupMode.RestorePreviousTabs && settings.StartupWorkspace is null
+                && settings.NewTabMode == NewTabMode.CurrentLocation,
+                "Existing profiles restore previous tabs and open new tabs at the current location");
             check(settings.AutoSyncTree, "Legacy settings retain automatic tree tracking when the preference is absent");
             check(settings.CheckRemoteSubKeys, "Legacy profiles keep remote subkey checks enabled");
             check(!settings.ShowFavoritesBar && !settings.OpenFavoritesMenu, "Legacy settings keep both favorites access options off");
@@ -52,6 +62,7 @@ internal static class SettingsTests
                     TerminalFontFamily = " Courier New ",
                     TerminalFontSize = 24,
                     ExperimentalTerminalEnabled = true,
+                    NewTabMode = NewTabMode.StartAtComputer,
                     ShowStatusBar = false,
                     ShowKeysInList = true,
                     ShowParentKeyInList = true,
@@ -62,6 +73,9 @@ internal static class SettingsTests
                     OpenFavoritesMenu = true
                 }, file);
             var loaded = AppSettings.Load(file);
+            check(
+                loaded.StartupMode == StartupMode.RestorePreviousTabs && loaded.NewTabMode == NewTabMode.StartAtComputer,
+                "Starting new tabs at Computer leaves session restoration enabled");
             check(!loaded.AutoSyncTree, "Disabled automatic tree tracking survives saving and loading");
             check(!loaded.CheckRemoteSubKeys, "The remote subkey check opt-out survives saving and loading");
             check(
@@ -111,6 +125,8 @@ internal static class SettingsTests
                 settings.CapturePreferences() with { Theme = "Light", FontFamily = " " },
                 "Invalid font restores all changed preferences and leaves the file intact");
             Reject(settings.CapturePreferences() with { Theme = "Blue" }, "Unknown themes cannot be saved");
+            Reject(settings.CapturePreferences() with { StartupMode = (StartupMode)99 }, "Unknown startup modes cannot be saved");
+            Reject(settings.CapturePreferences() with { NewTabMode = (NewTabMode)99 }, "Unknown new tab modes cannot be saved");
             Reject(
                 settings.CapturePreferences() with { TerminalFontFamily = "Consolas", TerminalFontSize = 33 },
                 "Invalid terminal font size restores both terminal font preferences");
@@ -213,6 +229,14 @@ internal static class SettingsTests
                 loaded.Workspaces.Single().Watches.Select(watch => watch.Location)
                     .SequenceEqual(locations.Where(location => location.Machine is null)),
                 "Saved watches retain whitespace-only and trailing-space targets");
+
+            settings.SavePreferences(
+                settings.CapturePreferences() with { StartupMode = StartupMode.OpenWorkspace, StartupWorkspace = "Exact paths" }, file);
+            loaded = AppSettings.Load(file);
+            check(
+                loaded.StartupMode == StartupMode.OpenWorkspace && loaded.StartupWorkspace == "Exact paths"
+                && loaded.NewTabMode == NewTabMode.StartAtComputer,
+                "Choosing a startup workspace preserves the independent new tab mode");
         }
         finally
         {

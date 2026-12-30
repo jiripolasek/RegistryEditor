@@ -3,6 +3,8 @@
 // ------------------------------------------------------------
 
 using System.Runtime.InteropServices;
+using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Persistence;
@@ -25,6 +27,7 @@ internal static class SettingsViewModelTests
     internal static async Task RunAsync(Action<bool, string> check)
     {
         await CheckRestoreDefaultsAsync(check);
+        await CheckStartupWorkspaceAsync(check);
         await CheckDefaultDataFontAsync(check);
         await CheckFontFamiliesAsync(check);
         await CheckLanguageAsync(check);
@@ -528,6 +531,25 @@ internal static class SettingsViewModelTests
         using var second = new SettingsViewModel(first.Model, new AppSettings());
         var targets = Enum.GetValues<SettingsTarget>();
         check(!targets.Any(first.IsModified), "A new profile has no modified settings");
+        first.StartupModeIndex = (int)StartupMode.StartAtComputer;
+        first.StartupModeIndex = -1;
+        check(
+            second.StartupModeIndex == (int)StartupMode.StartAtComputer && second.IsModified(SettingsTarget.StartupMode)
+            && second.NewTabModeIndex == (int)NewTabMode.CurrentLocation && !second.IsModified(SettingsTarget.NewTabMode),
+            "The startup choice applies across windows and ignores an empty dropdown selection");
+        first.NewTabModeIndex = (int)NewTabMode.StartAtComputer;
+        first.NewTabModeIndex = -1;
+        check(
+            second.NewTabModeIndex == (int)NewTabMode.StartAtComputer && second.IsModified(SettingsTarget.NewTabMode),
+            "The new tab choice applies across windows and ignores an empty dropdown selection");
+        second.RestoreDefault(SettingsTarget.StartupMode);
+        check(
+            first.StartupModeIndex == (int)StartupMode.RestorePreviousTabs && first.NewTabModeIndex == (int)NewTabMode.StartAtComputer,
+            "Resetting startup restores previous tabs without changing the new tab choice");
+        second.RestoreDefault(SettingsTarget.NewTabMode);
+        check(
+            first.NewTabModeIndex == (int)NewTabMode.CurrentLocation && !targets.Any(first.IsModified),
+            "Resetting new tabs restores the current location option");
         first.CheckRemoteSubKeys = false;
         check(
             !second.CheckRemoteSubKeys && second.IsModified(SettingsTarget.CheckRemoteSubKeys) && second.AutoSyncTree,
@@ -578,6 +600,52 @@ internal static class SettingsViewModelTests
         check(
             !targets.Any(second.IsModified) && !second.UseCustomDataFont && second.ThemeIndex == 0 && !second.ShowParentKeyInList,
             "Restoring the remaining changes clears the filter in both windows");
+    }
+
+    private static async Task CheckStartupWorkspaceAsync(Action<bool, string> check)
+    {
+        var store = new InvestigationStore(new AppSettings(), () => { });
+        using var writer = new PreferenceWriter(new AppSettings(), PreferenceWriterTests.SaveInMemory);
+        var preferences = new AppPreferences(writer);
+        using var first = new SettingsViewModel(preferences, new AppSettings(), store);
+        using var second = new SettingsViewModel(preferences, new AppSettings(), store);
+        var refreshed = new List<string?>();
+        second.PropertyChanged += (_, args) => refreshed.Add(args.PropertyName);
+        first.StartupModeIndex = (int)StartupMode.OpenWorkspace;
+        check(
+            second.UsesStartupWorkspace && !second.CanChooseStartupWorkspace && second.StartupWorkspaceIndex == -1,
+            "Opening a workspace at startup allows an empty workspace list");
+
+        var selected = new RegistryWorkspace("Projects", [new RegistryLocation()], [], []);
+        store.SaveWorkspace(selected);
+        check(
+            second.CanChooseStartupWorkspace && second.WorkspaceNames is ["Projects"] && second.StartupWorkspaceIndex == -1
+            && preferences.StartupWorkspace is null && refreshed.Contains(nameof(second.WorkspaceNames)),
+            "Saving the first workspace enables its selector without choosing it automatically");
+        refreshed.Clear();
+        first.StartupWorkspaceIndex = 0;
+        check(
+            second.StartupWorkspaceIndex == 0 && second.IsModified(SettingsTarget.StartupWorkspace)
+            && refreshed.Contains(nameof(second.StartupWorkspaceIndex)),
+            "Choosing the startup workspace applies across windows");
+        store.SaveWorkspace(selected with { Name = "Diagnostics" });
+        check(
+            second.WorkspaceNames is ["Diagnostics", "Projects"] && second.StartupWorkspaceIndex == 1,
+            "Adding a workspace keeps the selected name when its position changes");
+        store.RemoveWorkspaces(new HashSet<RegistryWorkspace> { selected });
+        first.StartupWorkspaceIndex = -1;
+        check(
+            second.WorkspaceNames is ["Diagnostics"] && second.StartupWorkspaceIndex == -1 && preferences.StartupWorkspace == "Projects",
+            "Removing the startup workspace leaves the remaining workspace unselected");
+        store.SaveWorkspace(selected with { Name = "PROJECTS" });
+        check(
+            second.StartupWorkspaceIndex == 1 && preferences.StartupWorkspace == "Projects",
+            "The saved workspace name matches a recreated workspace regardless of casing");
+        second.RestoreDefault(SettingsTarget.StartupWorkspace);
+        await preferences.FlushAsync();
+        check(
+            first.UsesStartupWorkspace && first.StartupWorkspaceIndex == -1 && !first.IsModified(SettingsTarget.StartupWorkspace),
+            "Resetting the workspace clears the selection without changing the startup mode");
     }
 
     private static async Task CheckDefaultDataFontAsync(Action<bool, string> check)

@@ -9,7 +9,15 @@ To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter
 
 ## Open a registry path or link
 
-Paste a path into the address bar, or pass one to `regedit2.exe` from its directory. A path argument opens a new window. Launching without arguments restores your saved browser tabs in one window.
+Paste a path into the address bar, or pass one to `regedit2.exe` from its directory. A path argument opens a new window at that location, regardless of your startup setting.
+
+Under **Settings > General > Windows & tabs**, use **On startup** to choose what opens when you launch without a path.
+
+- **Restore previous tabs** (default) reopens your saved registry tabs in one window.
+- **Start at Computer** opens a single tab showing the local registry hives.
+- **Open a saved workspace** lets you choose a [workspace](#save-and-reopen-a-workspace). Its tabs open at startup. Saved searches and watches stay idle. Registry Editor asks before connecting to remote computers. If the workspace is unavailable or you decline the connection, the window opens at **Computer**.
+
+For **New tabs**, choose **Open at the current location** (default) or **Start at Computer**. This setting applies to Ctrl+T and the **+** button independently of **On startup**.
 
 ```powershell
 .\regedit2.exe 'HKCU\Software\Microsoft'
@@ -265,7 +273,7 @@ Resize a panel by dragging its inside edge, or focus the edge and use the arrow 
 
 Press Ctrl+, to open **Settings**. Under **General > Appearance > App language**, choose a language by its native name. Your regional formats stay the same.
 
-Choose **Restart now** to close the windows in this instance and reopen Registry Editor in the new language with your registry tabs restored. Choose **Later** to keep working in the current language until the next launch.
+Choose **Restart now** to close the windows in this instance and reopen Registry Editor in the new language using your **On startup** setting. Choose **Later** to keep working in the current language until the next launch.
 
 **Use Windows language** follows your Windows display language and falls back to English. You can also choose English explicitly to compare wording.
 

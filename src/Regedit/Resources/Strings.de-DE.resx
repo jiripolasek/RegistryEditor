@@ -3265,6 +3265,12 @@ Der ausgewählte Wert erfüllt die Bedingungen nicht.</value>
     <value>Die zusammengeführten Einstellungen wären ungültig. Öffnen Sie ein Fenster erneut, um die aktuellen Einstellungen zu laden, und versuchen Sie es dann noch einmal. {0}</value>
     <comment>Settings persistence failure. {0} is a diagnostic explaining why saving or loading failed.</comment>
   </data>
+  <data name="Preferences_InvalidNewTabMode" xml:space="preserve">
+    <value>Ungültige Einstellung für neue Registerkarten.</value>
+  </data>
+  <data name="Preferences_InvalidStartupMode" xml:space="preserve">
+    <value>Ungültige Starteinstellung.</value>
+  </data>
   <data name="Preferences_InvalidTerminalFont" xml:space="preserve">
     <value>Geben Sie für das Terminal eine Schriftfamilie und eine Schriftgröße zwischen 8 und 32 Punkt an.</value>
   </data>
@@ -5023,6 +5029,9 @@ Rohdatenvorschau: {3}{4}</value>
   <data name="Settings_Chat" xml:space="preserve">
     <value>Chat</value>
   </data>
+  <data name="Settings_ChooseWorkspace" xml:space="preserve">
+    <value>Arbeitsbereich auswählen</value>
+  </data>
   <data name="Settings_CloseConfirmationDescription" xml:space="preserve">
     <value>Vor dem Schließen eines Fensters mit mehreren Registerkarten nachfragen</value>
   </data>
@@ -5137,8 +5146,17 @@ Rohdatenvorschau: {3}{4}</value>
   <data name="Settings_NavigationButtons" xml:space="preserve">
     <value>Navigationsschaltflächen</value>
   </data>
+  <data name="Settings_NewTabs" xml:space="preserve">
+    <value>Neue Registerkarten</value>
+  </data>
+  <data name="Settings_NoStartupWorkspaces" xml:space="preserve">
+    <value>Speichern Sie zuerst unter „Tools &gt; Arbeitsbereiche“ einen Arbeitsbereich.</value>
+  </data>
   <data name="Settings_OfferWindowsPowerShell51" xml:space="preserve">
     <value>Windows PowerShell 5.1 anbieten</value>
+  </data>
+  <data name="Settings_OnStartup" xml:space="preserve">
+    <value>Beim Start</value>
   </data>
   <data name="Settings_OpenHelpAndAbout" xml:space="preserve">
     <value>„Hilfe und Info“ öffnen</value>
@@ -5253,6 +5271,12 @@ Rohdatenvorschau: {3}{4}</value>
   <data name="Settings_SizeInPoints" xml:space="preserve">
     <value>Größe in Punkt.</value>
   </data>
+  <data name="Settings_StartupWorkspace" xml:space="preserve">
+    <value>Arbeitsbereich beim Start</value>
+  </data>
+  <data name="Settings_StartupWorkspaceDescription" xml:space="preserve">
+    <value>Gespeicherte Suchvorgänge und Überwachungen werden nicht automatisch gestartet.</value>
+  </data>
   <data name="Settings_StatusBar" xml:space="preserve">
     <value>Statusleiste</value>
   </data>
@@ -5345,6 +5369,12 @@ Rohdatenvorschau: {3}{4}</value>
   </data>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Wenn verfügbar</value>
+  </data>
+  <data name="SettingsNewTabs_Computer" xml:space="preserve">
+    <value>Bei „Computer“ beginnen</value>
+  </data>
+  <data name="SettingsNewTabs_CurrentLocation" xml:space="preserve">
+    <value>Am aktuellen Pfad öffnen</value>
   </data>
   <data name="SettingsSearch_AboutKeywords" xml:space="preserve">
     <value>Info Version Über</value>
@@ -5441,6 +5471,9 @@ Rohdatenvorschau: {3}{4}</value>
   <data name="SettingsSearch_SpacingKeywords" xml:space="preserve">
     <value>Dichte kompakt großzügig Zeilenhöhe Innenabstand</value>
   </data>
+  <data name="SettingsSearch_StartupKeywords" xml:space="preserve">
+    <value>Sitzung wiederherstellen erneut öffnen letzter Schlüssel Wert Start Tabs</value>
+  </data>
   <data name="SettingsSearch_TerminalKeywords" xml:space="preserve">
     <value>PowerShell Konsole Shell</value>
   </data>
@@ -5458,6 +5491,15 @@ Rohdatenvorschau: {3}{4}</value>
   </data>
   <data name="SettingsSpacing_Compact" xml:space="preserve">
     <value>Kompakt</value>
+  </data>
+  <data name="SettingsStartup_OpenWorkspace" xml:space="preserve">
+    <value>Gespeicherter Arbeitsbereich</value>
+  </data>
+  <data name="SettingsStartup_RestorePreviousTabs" xml:space="preserve">
+    <value>Letzte Registerkarten öffnen</value>
+  </data>
+  <data name="SettingsStartup_StartAtComputer" xml:space="preserve">
+    <value>Bei „Computer“ beginnen</value>
   </data>
   <data name="SettingsTheme_Dark" xml:space="preserve">
     <value>Dunkel</value>
@@ -6922,6 +6964,12 @@ Die gespeicherten Suchvorgänge können jetzt ausgeführt werden. Die gespeicher
   </data>
   <data name="Workspace_StartSavedSearchesAndWatches" xml:space="preserve">
     <value>Gespeicherte Suchvorgänge und Überwachungen starten</value>
+  </data>
+  <data name="Workspace_StartupNoTabs" xml:space="preserve">
+    <value>Dieser Arbeitsbereich enthält weder Registerkarten mit Registrierungsansicht noch Suchvorgänge. Stattdessen wurde „Computer“ geöffnet.</value>
+  </data>
+  <data name="Workspace_StartupUnavailable" xml:space="preserve">
+    <value>Der ausgewählte Arbeitsbereich ist nicht verfügbar. Stattdessen wurde „Computer“ geöffnet.</value>
   </data>
   <data name="Workspace_TabCountPlural" xml:space="preserve">
     <value>{0} Registerkarten</value>

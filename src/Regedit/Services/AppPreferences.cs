@@ -61,6 +61,12 @@ internal sealed class AppPreferences : INotifyPropertyChanged
 
     public bool PanelTabsAtBottom => this._values.PanelTabsAtBottom;
 
+    public StartupMode StartupMode => this._values.StartupMode;
+
+    public string? StartupWorkspace => this._values.StartupWorkspace;
+
+    public NewTabMode NewTabMode => this._values.NewTabMode;
+
     public bool ConfirmCloseMultipleTabs => this._values.ConfirmCloseMultipleTabs;
 
     public bool AgentChatSendOnEnter => this._values.AgentChatSendOnEnter;

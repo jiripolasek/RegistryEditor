@@ -431,6 +431,15 @@ function Select-SettingsSection([string] $Section) {
     Wait-Ui { param($items) $items.automationId -contains $item }
     Ui @('invoke', $item, '--action', 'select') | Out-Null
 }
+function Select-SettingsOption([string] $Selector, [string] $Option, [string] $Alternative) {
+    Wait-Ui { param($items) $items.automationId -contains $Selector } -All
+    Ui @('scroll-into-view', $Selector) | Out-Null
+    Ui @('invoke', $Selector, '--action', 'expand') | Out-Null
+    $options = Read-ContextMenu $Option -Types @('ListItem')
+    if ($options.Items.name -notcontains $Alternative) { throw "Missing '$Alternative' in $Selector." }
+    $item = $options.Items | Where-Object name -eq $Option
+    Ui @('invoke', $item.selector, '--action', 'select') -Window $options.Window | Out-Null
+}
 function Select-SettingsScope([string] $Scope) {
     Ui @('click', 'SettingsSearchScope') | Out-Null
     $menu = Read-ContextMenu $Scope
@@ -754,10 +763,11 @@ function Restart-Editor {
     Connect-TestEditor 'Registry keys and values'
 }
 function Connect-TestEditor([string] $RegistryListName) {
+    $script:mainWindow = 0
+    $appProcess.WaitForInputIdle(15000) | Out-Null
     Assert-UiTestProcess $appProcess.Id -SandboxRun $SandboxRun
     Assert-AppSid $appProcess.Id
     $appProcess.Id | Set-Content (Join-Path $ArtifactDirectory 'process.txt')
-    $appProcess.WaitForInputIdle(15000) | Out-Null
     Invoke-WinAppChecked @('ui', 'wait-for', 'ToolsButton', '-a', "$($appProcess.Id)") | Out-Null
     $windows = @(Invoke-WinAppChecked @('ui', 'list-windows', '--json') | ConvertFrom-Json)
     $window = @($windows | Where-Object { $_.processId -eq $appProcess.Id -and $_.className -eq 'WinUIDesktopWin32WindowClass' })[0]
@@ -820,6 +830,120 @@ try {
         } finally {
             if (-not $cleanProcess.HasExited) { $cleanProcess.Kill(); $cleanProcess.WaitForExit() }
             $cleanProcess.Dispose()
+        }
+    }
+
+    Test-Ui 'Start at Computer works independently for new tabs and startup' {
+        [IO.File]::WriteAllText($settingsFile, '{"Tabs":[{"Address":"HKCU"},{"Address":"HKLM"}]}')
+        Restart-Editor
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        Open-Menu 'Settings'
+        Select-SettingsOption 'NewTabModeSelector' 'Start at Computer' 'Open at the current location'
+        Wait-Ui {
+            $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+            $saved.NewTabMode -eq 1 -and $saved.StartupMode -eq 0
+        }
+        Open-Menu 'Close tab'
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        Ui @('send-keys', 'ctrl+t', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
+        Assert-TreeSelection 'Computer'
+        Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq 3 } -All
+        Open-Menu 'Close tab'
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        Restart-Editor
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        if (@(Read-Ui -All | Where-Object type -eq 'TabItem').Count -ne 2) { throw 'Startup should still restore both tabs.' }
+        Open-Menu 'Settings'
+        Select-SettingsOption 'NewTabModeSelector' 'Open at the current location' 'Start at Computer'
+        Select-SettingsOption 'StartupModeSelector' 'Start at Computer' 'Restore previous tabs'
+        Wait-Ui {
+            $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+            $saved.StartupMode -eq 1 -and $saved.NewTabMode -eq 0
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'start-at-computer.png')) | Out-Null
+        Open-Menu 'Close tab'
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        Ui @('send-keys', 'ctrl+t', '--via', 'send-input', '--target', 'EntriesList') | Out-Null
+        Wait-Ui { param($items) @($items | Where-Object type -eq 'TabItem').Count -eq 3 } -All
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        Restart-Editor
+        Assert-TreeSelection 'Computer'
+        $tabs = @(Read-Ui -All | Where-Object type -eq 'TabItem')
+        if ($tabs.Count -ne 1 -or $tabs[0].name -ne 'Computer') { throw 'Startup should open only the local hive list.' }
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsSearchScope' }
+        Select-SettingsScope 'Modified settings'
+        Ui @('set-value', 'SettingsSearchBox', 'restore session') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultStartupModeRestore' }
+        Ui @('invoke', 'SettingsResultStartupModeRestore', '--action', 'invoke') | Out-Null
+        Wait-Ui { (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).StartupMode -eq 0 }
+        if (-not $appProcess.CloseMainWindow() -or -not $appProcess.WaitForExit(15000)) {
+            throw 'The editor did not close after restoring the startup preference.'
+        }
+    }
+
+    Test-Ui 'Startup workspace opens the selected saved tabs instead of the previous session' {
+        $profileSettings = @{
+            Tabs = @(@{ Address = 'HKU' })
+            Workspaces = @(
+                @{ Name = 'Classes'; Tabs = @(@{ Hive = [int][Microsoft.Win32.RegistryHive]::ClassesRoot }); Searches = @(); Watches = @() }
+                @{
+                    Name = 'Local hives'
+                    Tabs = @(@{ Hive = [int][Microsoft.Win32.RegistryHive]::CurrentUser }, @{ Hive = [int][Microsoft.Win32.RegistryHive]::LocalMachine })
+                    Searches = @()
+                    Watches = @()
+                }
+            )
+        }
+        [IO.File]::WriteAllText($settingsFile, ($profileSettings | ConvertTo-Json -Depth 6))
+        Restart-Editor
+        Assert-TreeSelection 'HKEY_USERS'
+        Open-Menu 'Settings'
+        Select-SettingsOption 'StartupModeSelector' 'Open a saved workspace' 'Restore previous tabs'
+        Select-SettingsOption 'StartupWorkspaceSelector' 'Local hives' 'Classes'
+        Wait-Ui {
+            $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+            $saved.StartupMode -eq 2 -and $saved.StartupWorkspace -ceq 'Local hives'
+        }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'startup-workspace.png')) | Out-Null
+        Restart-Editor
+        Assert-TreeSelection 'HKEY_LOCAL_MACHINE'
+        $tabs = @(Read-Ui -All | Where-Object type -eq 'TabItem')
+        if ($tabs.Count -ne 2 -or $tabs[0].name -ne 'HKEY_CURRENT_USER' -or $tabs[1].name -ne 'HKEY_LOCAL_MACHINE') {
+            throw 'Startup should open only the two tabs in the selected workspace, in order.'
+        }
+        if (-not $appProcess.CloseMainWindow() -or -not $appProcess.WaitForExit(15000)) {
+            throw 'The editor did not close after opening the startup workspace.'
+        }
+    }
+
+    Test-Ui 'Missing startup workspace falls back to Computer and shows where to save a workspace' {
+        [IO.File]::WriteAllText($settingsFile, '{"StartupMode":2,"StartupWorkspace":"Removed","Tabs":[{"Address":"HKCU"}]}')
+        Restart-Editor
+        Assert-TreeSelection 'Computer'
+        if (@(Read-Ui -All | Where-Object type -eq 'TabItem').Count -ne 1) { throw 'Only Computer should be open.' }
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'StartupWorkspaceSelector' } -All
+        $enabled = Ui @('get-property', 'StartupWorkspaceSelector', '--property', 'IsEnabled', '--json') | ConvertFrom-Json
+        if ([string]$enabled.properties.IsEnabled -ine 'False') { throw 'An empty workspace picker should be disabled.' }
+        Ui @('set-value', 'SettingsSearchBox', 'startup workspace') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultStartupWorkspaceEditor' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'missing-startup-workspace.png')) | Out-Null
+        Wait-Ui { param($items) $items.name -contains 'Save a workspace in Tools > Workspaces first.' } -All
+        Open-Menu 'Workspaces' -Group 'Tools'
+        Press 'Save workspace…'
+        Fill 'Workspace name' 'First workspace'; Primary
+        Wait-Ui { param($items) $items.name -contains 'Workspace saved' }
+        Ui @('invoke', (Pick 'TabItem' 'Settings' -All).selector, '--action', 'select') | Out-Null
+        Wait-Ui {
+            param($items)
+            $items.automationId -contains 'SettingsResultStartupWorkspaceEditor' -and
+                $items.name -contains "Saved searches and watches won’t start automatically."
+        } -All
+        $enabled = Ui @('get-property', 'SettingsResultStartupWorkspaceEditor', '--property', 'IsEnabled', '--json') | ConvertFrom-Json
+        if ([string]$enabled.properties.IsEnabled -ine 'True') { throw 'Saving a workspace should enable the picker.' }
+        if (-not $appProcess.CloseMainWindow() -or -not $appProcess.WaitForExit(15000)) {
+            throw 'The editor did not close after checking an unavailable workspace.'
         }
     }
 
@@ -7435,6 +7559,10 @@ try {
         Open-Menu 'Workspaces' -Group 'Tools'; Press 'Save workspace…'
         Fill 'Workspace name' 'Separate window workspace'; Primary
         Wait-Ui { param($items) $items.name -contains 'Workspace saved' }
+        # A previous restore can leave additional browser and search tabs in the saved workspace.
+        $saved = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+        $workspace = $saved.Workspaces | Where-Object Name -eq 'Separate window workspace'
+        $expectedTabCount = $workspace.Tabs.Count + $workspace.Searches.Count
 
         Browser; Go-ToKey "$address\Child"
         Open-Menu 'Workspaces' -Group 'Tools'
@@ -7458,7 +7586,7 @@ try {
             Wait-Ui {
                 param($items)
                 $tabs = @($items | Where-Object type -eq 'TabItem')
-                $items.automationId -contains 'AddButton' -and $tabs.Count -eq 2 -and
+                $items.automationId -contains 'AddButton' -and $tabs.Count -eq $expectedTabCount -and
                     $tabs.name -contains $fixtureName -and $tabs.name -contains 'Find: workspace window fixture' -and
                     $items.name -contains 'Ready to search'
             } -Window $destination -All

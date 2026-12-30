@@ -58,7 +58,8 @@ internal static class AppServices
         services.AddSingleton(provider => new AppPreferences(
             provider.GetRequiredService<SharedSettingsMonitor>().Writer, known => AppSettings.ReadCloseConfirmation(settingsPath, known)));
         services.AddScoped(provider => new SettingsViewModel(
-            provider.GetRequiredService<AppPreferences>(), provider.GetRequiredService<AppSettings>()));
+            provider.GetRequiredService<AppPreferences>(), provider.GetRequiredService<AppSettings>(),
+            provider.GetRequiredService<InvestigationStore>()));
         services.AddScoped(_ => CreateJournal());
         services.AddScoped(provider => new JournalViewModel(
             provider.GetRequiredService<RegistryJournal>(), provider.GetRequiredService<ILogger<JournalViewModel>>(),
