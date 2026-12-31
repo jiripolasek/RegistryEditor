@@ -22,7 +22,8 @@ public enum RegistryLaunchAction
     Inspect,
     Search,
     Watch,
-    Usage
+    Usage,
+    FindDialog
 }
 
 // A null name opens the key alone. An empty name selects its unnamed default value.

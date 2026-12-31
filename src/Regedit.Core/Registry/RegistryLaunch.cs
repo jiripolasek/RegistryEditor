@@ -13,6 +13,7 @@ namespace JPSoftworks.Regedit.Core.Registry;
 public static partial class RegistryLaunch
 {
     public const string Scheme = "regedit2";
+    public const string ClipboardOption = "--clipboard";
 
     public static ProcessStartInfo CreateElevationStartInfo(string executable, RegistryLocation location)
     {
@@ -28,6 +29,45 @@ public static partial class RegistryLaunch
     }
 
     public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments) => ParseArguments(arguments, out _);
+
+    // Resolve once in the launching process, before any handoff to an existing window.
+    public static string[] ResolveClipboardArguments(string[] arguments, string? text)
+    {
+        var address = text?.TrimStart().TrimEnd('\r', '\n');
+        if (string.IsNullOrEmpty(address) || address.AsSpan().ContainsAny('\r', '\n', '\0'))
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidClipboard);
+        }
+
+        // Validate the clipboard as a single address. It must never supply a command or option.
+        try
+        {
+            ParseAddress(address, RegistryView.Registry64);
+        }
+        catch (ArgumentException)
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidClipboard);
+        }
+
+        var resolved = (string[])arguments.Clone();
+        for (var index = 0; index < resolved.Length; index++)
+        {
+            if (resolved[index] == ClipboardOption)
+            {
+                if (index > 0 && TakesArgument(arguments[index - 1]))
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidClipboard);
+                }
+
+                resolved[index] = address;
+            }
+        }
+
+        return resolved;
+    }
+
+    private static bool TakesArgument(string option) =>
+        option is "--value" or "--inspect" or "--search" or "--preview" or "--workspace";
 
     public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments, out RegistryLaunchMode mode)
     {
@@ -47,7 +87,7 @@ public static partial class RegistryLaunch
         {
             mode = arguments[index] == "--new-tab" ? RegistryLaunchMode.NewTab : RegistryLaunchMode.NewWindow;
             if (arguments[(index + 1)..].ContainsAny("--new-tab", "--new-window")
-                || index > 0 && arguments[index - 1] is "--value" or "--inspect" or "--search" or "--preview" or "--workspace")
+                || index > 0 && TakesArgument(arguments[index - 1]))
             {
                 throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWindowMode);
             }
@@ -138,6 +178,10 @@ public static partial class RegistryLaunch
                 SetAction(RegistryLaunchAction.Search);
                 query = ReadOptionValue(arguments, ref index, CoreStrings.SearchValidation_MissingCriteria);
             }
+            else if (argument == "--find-dialog")
+            {
+                SetAction(RegistryLaunchAction.FindDialog);
+            }
             else if (argument == "--anomalies")
             {
                 SetAction(RegistryLaunchAction.Search);
@@ -188,21 +232,24 @@ public static partial class RegistryLaunch
             }
         }
 
+        if (address is null && action == RegistryLaunchAction.FindDialog)
+        {
+            address = "Computer";
+        }
+
         if (address is null)
         {
             throw new ArgumentException(CoreStrings.RegistryLaunch_TabPathRequired);
         }
 
-        var target = address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
-            ? ParseUri(address, defaultView)
-            : new RegistryLaunchTarget(RegistryLocation.Parse(address, defaultView));
+        var target = ParseAddress(address, defaultView);
         if (valueName is not null && target.ValueName is not null)
         {
             throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidValueSelection);
         }
 
         valueName ??= target.ValueName;
-        if (valueName is not null && action is RegistryLaunchAction.Search or RegistryLaunchAction.Usage)
+        if (valueName is not null && action is RegistryLaunchAction.Search or RegistryLaunchAction.FindDialog or RegistryLaunchAction.Usage)
         {
             throw new ArgumentException(CoreStrings.RegistryLaunch_ConflictingActions);
         }
@@ -236,6 +283,11 @@ public static partial class RegistryLaunch
             action = requested;
         }
     }
+
+    private static RegistryLaunchTarget ParseAddress(string address, RegistryView view) =>
+        address.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
+            ? ParseUri(address, view)
+            : new RegistryLaunchTarget(RegistryLocation.Parse(address, view));
 
     private static string ReadOptionValue(ReadOnlySpan<string> arguments, ref int index, string error)
     {

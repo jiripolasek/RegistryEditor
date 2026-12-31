@@ -254,6 +254,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 tab.Browser.PendingInspection = target.ValueName;
             }
+            else if (target.Action == RegistryLaunchAction.FindDialog)
+            {
+                tab.Browser.PendingFindDialog = true;
+            }
 
             this.AttachBrowser(tab, select: true);
             if (target.Search is { } search)

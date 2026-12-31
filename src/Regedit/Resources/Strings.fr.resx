@@ -1874,6 +1874,10 @@ Retirez une pièce jointe pour ajouter cette clé.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Hier</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>Ouvrir un chemin ou un lien depuis le presse-papiers</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
   <data name="CommandLine_Default" xml:space="preserve">
     <value>Sélectionner la valeur par défaut sans nom</value>
     <comment>Description of --default for the unnamed registry value.</comment>
@@ -1881,6 +1885,10 @@ Retirez une pièce jointe pour ajouter cette clé.</value>
   <data name="CommandLine_Examples" xml:space="preserve">
     <value>Exemples</value>
     <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>Ouvrir la boîte de dialogue de recherche sans lancer la recherche</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Indiquez un chemin de registre ou un lien regedit2:// par onglet. Placez les arguments contenant des espaces entre guillemets.</value>

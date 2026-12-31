@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Le shell du Bureau Windows s’exécute avec des droits d’administrateur. L’accès standard n’est pas disponible.</value>
   </data>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>Copiez un seul chemin du Registre ou un lien regedit2:// dans le presse-papiers, puis réessayez avec --clipboard.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
     <value>Utilisez --preview avec un seul fichier .reg et, si nécessaire, --32 ou --64.</value>
     <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>

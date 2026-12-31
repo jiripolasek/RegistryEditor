@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows デスクトップ シェルが管理者権限で実行されているため、標準権限で起動できません。</value>
   </data>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>レジストリ パスまたは regedit2:// リンクを 1 つクリップボードにコピーしてから、もう一度 --clipboard を使用してください。</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
     <value>--preview に 1 つの .reg ファイルを指定し、必要に応じて --32 または --64 を追加してください。</value>
     <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>

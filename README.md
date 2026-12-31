@@ -61,9 +61,11 @@ Open a registry location with the address bar or pass a path to the executable. 
 
 Use `--new-tab` to append the requested tabs to an existing editor window. If none is available, a new window opens. Use `--new-window` to open a separate window explicitly. See [choosing a window](docs/user/Guide.md#choose-a-window-from-the-command-line).
 
+Use [`--clipboard`](docs/user/Guide.md#open-a-location-from-the-clipboard) in place of a registry path or link. For example, `regedit2 --new-tab --clipboard` opens a copied location in a new tab.
+
 Use `--value` with a name to select a value or `--default` to select the unnamed value. Use `--inspect` with a name or `--inspect --default` to open the Value inspector dialog.
 
-Start an [investigation](docs/user/Guide.md#start-an-investigation-from-the-command-line) with `--search 'proxy match:names'`, `--watch`, `--usage`, or `--anomalies`. Each tab can start its own investigation.
+Use [`--find-dialog`](docs/user/Guide.md#open-the-find-dialog) to choose search criteria before running a search. Start an [investigation](docs/user/Guide.md#start-an-investigation-from-the-command-line) immediately with `--search 'proxy match:names'`, `--watch`, `--usage`, or `--anomalies`.
 
 Use `regedit2.exe --preview changes.reg` to review a registry file without importing it. Add `--32` to start the preview in the 32-bit view.
 

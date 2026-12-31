@@ -1874,6 +1874,10 @@
   <data name="Date_Yesterday" xml:space="preserve">
     <value>昨日</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>クリップボードのパスまたはリンクを開く</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
   <data name="CommandLine_Default" xml:space="preserve">
     <value>名前のない既定値を選択する</value>
     <comment>Description of --default for the unnamed registry value.</comment>
@@ -1881,6 +1885,10 @@
   <data name="CommandLine_Examples" xml:space="preserve">
     <value>使用例</value>
     <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>検索を実行せずに検索ダイアログを開く</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>タブごとにレジストリ パスまたは regedit2:// リンクを 1 つ指定します。空白を含む引数は引用符で囲みます。</value>

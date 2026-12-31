@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 桌面殼層正以系統管理員權限執行，無法使用標準權限開啟視窗。</value>
   </data>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>請將一個登錄路徑或 regedit2:// 連結複製到剪貼簿，然後再試一次 --clipboard。</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
     <value>使用 --preview 指定一個 .reg 檔案，並視需要加上 --32 或 --64。</value>
     <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>

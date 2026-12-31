@@ -143,6 +143,11 @@ function Test-CommandLineInfo {
     }
 }
 
+function Read-Ui($Handle = [UxTestWindow]::TargetWindow) {
+    $tree = & winapp ui inspect -w "$Handle" -d 14 --json --on local
+    if ($LASTEXITCODE -eq 0) { Get-Elements (($tree | ConvertFrom-Json).windows[0].elements) }
+}
+
 function Wait-LaunchTabs($Process, [string[]] $Expected) {
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
     do {
@@ -150,9 +155,8 @@ function Wait-LaunchTabs($Process, [string[]] $Expected) {
         if ($Process.HasExited) { throw "Expected a window for $Expected, but the process exited with $($Process.ExitCode)." }
         $handle = $Process.MainWindowHandle.ToInt64()
         if ($handle) {
-            $tree = & winapp ui inspect -w "$handle" -d 14 --json --on local
-            if ($LASTEXITCODE -eq 0) {
-                $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
+            $elements = @(Read-Ui $handle)
+            if ($elements) {
                 $tabs = @($elements | Where-Object type -eq TabItem | Sort-Object x | ForEach-Object name)
                 if ($elements.automationId -contains 'EntriesList' -and ($tabs -join ',') -eq ($Expected -join ',')) { return }
             }
@@ -192,11 +196,17 @@ function Test-WindowRouting {
         }
         $windows.Add($second)
         Wait-LaunchTabs $second @('Control Panel')
+        # New tabs follow the most recently active editor. A visible window can still be in the background.
+        [UxTestWindow]::TargetWindow = $second.MainWindowHandle
+        Set-TestWindowForeground
 
         Send-TabRequest @('HKLM\Software', '--32', '--new-tab', '--tab', 'regedit2://HKCU/Environment?value=TEMP') $routingProfile
         Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment')
         Send-TabRequest @('--new-tab') $routingProfile
         Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment', 'Environment')
+        Set-Clipboard -Value 'HKCU:\Software'
+        Send-TabRequest @('--new-tab', '--clipboard') $routingProfile
+        Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment', 'Environment', 'Software')
         Wait-LaunchTabs $first @('Environment')
 
         $other = Start-LaunchProcess @('--new-tab', 'HKCU') (New-UiTestProfile (Join-Path $profilePath 'Other'))
@@ -221,7 +231,7 @@ function Test-WindowRouting {
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
     [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab,
-    [string] $ExpectedTool, [string] $ExpectedPreview
+    [string] $ExpectedTool, [string] $ExpectedPreview, [switch] $FindDialog
 ) {
     $process = Start-LaunchProcess $Arguments $profilePath -UseProfileDirectory:([bool]$ExpectedPreview)
     try {
@@ -269,6 +279,16 @@ function Test-Launch(
                             $SelectTab = $null
                         }
                     }
+                    elseif ($FindDialog) {
+                        $scope = $elements | Where-Object automationId -eq 'SearchScope'
+                        $inputBox = $elements | Where-Object automationId -eq 'QueryInput'
+                        $close = $elements | Where-Object { $_.automationId -eq 'CloseButton' -and $_.name -eq 'Cancel' }
+                        if ($scope -and $inputBox -and $close -and $elements.name -contains 'Find in registry') {
+                            if ($scope.isEnabled -ne ($ExpectedAddress -ne 'Computer') -or $inputBox.value -or
+                                $elements.name -like 'Find: *') { throw "Unexpected Find dialog state for $Case." }
+                            break
+                        }
+                    }
                     elseif ($ExpectedInspector) {
                         $close = $elements | Where-Object { $_.automationId -eq 'PrimaryButton' -and $_.name -eq 'Close' }
                         $heading = $elements | Where-Object { $_.automationId -eq 'ValueNameHeading' -and $_.value -eq $ExpectedInspector }
@@ -306,6 +326,19 @@ function Test-Launch(
             & winapp ui invoke $ok[0].selector --action invoke -w "$hwnd" --on local | Out-Null
             if ($LASTEXITCODE) { throw 'Could not dismiss the startup notice.' }
         }
+        if ($FindDialog) {
+            # The tab strip also has a CloseButton. Target the dialog's Cancel button by name.
+            & winapp ui invoke 'Cancel' --action invoke -w "$hwnd" --on local | Out-Null
+            if ($LASTEXITCODE) { throw "Could not cancel Find for $Case." }
+            $deadline = [DateTime]::UtcNow.AddSeconds(10)
+            do {
+                $items = @(Read-Ui $hwnd)
+                if ($items.automationId -contains 'EntriesList' -and $items.automationId -notcontains 'QueryInput') { break }
+                Start-Sleep -Milliseconds 150
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($items.automationId -notcontains 'EntriesList' -or $items.automationId -contains 'QueryInput' -or
+                $items.name -like 'Find: *') { throw 'Cancel did not leave Find idle.' }
+        }
         if ($ExpectedInspector) {
             & winapp ui invoke $close.selector --action invoke -w "$hwnd" --on local | Out-Null
             if ($LASTEXITCODE) { throw 'Could not close the value inspector.' }
@@ -334,11 +367,21 @@ function Test-Launch(
     }
 }
 
+. (Join-Path $PSScriptRoot 'UiTestWindow.ps1')
 Test-CommandLineInfo
 Test-WindowRouting
 Test-Launch 'Fresh launch and clean shutdown' @() 'HKEY_CURRENT_USER'
 Test-Launch 'Explicit registry location' @('HKCU\Software') 'HKEY_CURRENT_USER\Software'
 Test-Launch 'Restore saved registry locations' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
+Set-Clipboard -Value 'regedit2://HKLM/SOFTWARE/Microsoft/Windows%20NT/CurrentVersion?value=CurrentBuild&view=64'
+Test-Launch 'Select a value from a clipboard link' @('--clipboard', '--32') 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' `
+    -ExpectedTabs @('CurrentVersion') -ExpectedValue 'CurrentBuild'
+Set-Clipboard -Value '--new-window'
+Test-Launch 'Reject a clipboard switch before opening any tabs' @('HKCU', '--tab', '--clipboard') 'Computer' -Notice -ExpectedTabs @('Computer')
+Test-Launch 'Open Find at Computer without starting a scan' @('--find-dialog') 'Computer' -FindDialog
+Set-Clipboard -Value '[HKEY_CURRENT_USER\Software]'
+Test-Launch 'Open Find at a clipboard key on background tab activation' @('--clipboard', '--find-dialog', '--tab', 'HKCU\Environment') `
+    'HKEY_CURRENT_USER\Software' -SelectTab 'Software' -FindDialog
 Test-Launch 'Open both registry views in one window' @('HKLM\Software', '--32', '--tab', '--64', 'HKLM\Software') `
     'HKEY_LOCAL_MACHINE\Software' -ExpectedTabs @('Software · 32-bit', 'Software')
 Test-Launch 'Select a named value in the last tab' `
@@ -369,7 +412,6 @@ Test-Launch 'Watch a local value' @('HKCU\Environment', '--watch', '--value', 'T
 Test-Launch 'Open Registry Usage' @('HKCU\Environment', '--usage') -ExpectedTool 'Registry Usage'
 Test-Launch 'Reject an invalid query before opening tabs' @('HKCU', '--tab', 'HKLM', '--search', 'match:bogus') 'Computer' -Notice
 
-. (Join-Path $PSScriptRoot 'UiTestWindow.ps1')
 $previewName = 'Launch preview.reg'
 $previewKey = 'Software\RegeditPreview-' + [guid]::NewGuid().ToString('N')
 $previewPath = Join-Path $profilePath $previewName

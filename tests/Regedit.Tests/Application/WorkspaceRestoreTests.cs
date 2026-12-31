@@ -194,6 +194,43 @@ internal static class WorkspaceRestoreTests
             "A forwarded batch appends all tabs in order, preserves the background inspection and selects the last tab");
         shell.WindowClosed();
 
+        shell = Start(workspace, RegistryLaunch.ParseArguments(["--find-dialog", "--tab", "HKCU"]),
+            (_, _, _) => new RegistrySnapshot([], []));
+        var findBrowser = ((BrowserTab)shell.Tabs[0]).Browser;
+        var findRequests = 0;
+        findBrowser.Search.FindRequested += options =>
+        {
+            findRequests++;
+            check(options.Query == "" && !options.CanChooseScope && options.ScopeIndex == 1,
+                "A standalone Find dialog starts with an empty query across the computer");
+            return Task.FromResult<SavedSearch?>(null);
+        };
+        check(findBrowser.PendingFindDialog && shell.ActiveTab is BrowserTab { Browser.PendingFindDialog: false }
+              && shell.BottomTabs.Count == 0, "A background Find request waits for its own tab");
+        await findBrowser.NavigateAsync(findBrowser.Location, false);
+        await findBrowser.ShowInitialDialogAsync();
+        await findBrowser.ShowInitialDialogAsync();
+        check(findRequests == 1 && !findBrowser.PendingFindDialog && shell.BottomTabs.Count == 0,
+            "Cancelling a launch Find dialog leaves no results and does not reopen it");
+
+        shell.OpenLaunchTabs(RegistryLaunch.ParseArguments(["--new-tab", @"HKCU\Environment", "--32", "--find-dialog"]));
+        var scopedBrowser = ((BrowserTab)shell.ActiveTab!).Browser;
+        scopedBrowser.Search.FindRequested += options =>
+        {
+            findRequests++;
+            options.Query = "TEMP";
+            check(options.CanChooseScope && options.ScopeIndex == 0 && options.CreateSearch().Roots is
+                [{ SubKey: "Environment", View: RegistryView.Registry32 }], "Find uses the forwarded key and registry view");
+            return Task.FromResult<SavedSearch?>(null);
+        };
+        await scopedBrowser.NavigateAsync(scopedBrowser.Location, false);
+        await scopedBrowser.ShowInitialDialogAsync();
+        scopedBrowser.PendingFindDialog = true;
+        await scopedBrowser.NavigateAsync(scopedBrowser.Location.Child("Other"));
+        await scopedBrowser.ShowInitialDialogAsync();
+        check(findRequests == 2 && !scopedBrowser.PendingFindDialog, "Later navigation cancels a stale Find request");
+        shell.WindowClosed();
+
         var tabs = RegistryLaunch.ParseArguments(
             [@"HKLM\Software", "--32", "--inspect", "Theme", "--tab", "--64", @"HKLM\Software", "--default"]);
         shell = Start(workspace, tabs);

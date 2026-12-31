@@ -1874,6 +1874,10 @@ Pokud chcete přidat tento klíč, odeberte některou přílohu.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Včera</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>Otevřít cestu nebo odkaz ze schránky</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
   <data name="CommandLine_Default" xml:space="preserve">
     <value>Vybrat nepojmenovanou výchozí hodnotu</value>
     <comment>Description of --default for the unnamed registry value.</comment>
@@ -1881,6 +1885,10 @@ Pokud chcete přidat tento klíč, odeberte některou přílohu.</value>
   <data name="CommandLine_Examples" xml:space="preserve">
     <value>Příklady</value>
     <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>Otevřít dialog pro hledání bez spuštění hledání</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Pro každou kartu zadejte jednu cestu registru nebo odkaz regedit2://. Argumenty s mezerami uzavřete do uvozovek.</value>

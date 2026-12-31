@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 데스크톱 셸이 관리자 권한으로 실행 중이므로 표준 권한으로 열 수 없습니다.</value>
   </data>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>레지스트리 경로 또는 regedit2:// 링크 하나를 클립보드에 복사한 다음 --clipboard 옵션을 다시 사용하세요.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
     <value>--preview에 .reg 파일 하나를 지정하고 필요한 경우 --32 또는 --64를 추가하세요.</value>
     <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>

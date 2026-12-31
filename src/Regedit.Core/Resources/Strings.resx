@@ -512,6 +512,10 @@
     <value>The Windows desktop shell is elevated. Standard access is unavailable.</value>
     <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>Copy one registry path or regedit2:// link to the clipboard, then try --clipboard again.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
     <value>Use --preview with one .reg file and optionally --32 or --64.</value>
     <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>

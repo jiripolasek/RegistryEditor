@@ -404,6 +404,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>De Windows-bureaubladshell wordt uitgevoerd met beheerdersrechten. Standaardtoegang is niet beschikbaar.</value>
   </data>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>Kopieer één registerpad of regedit2://-koppeling naar het klembord en probeer --clipboard opnieuw.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
     <value>Gebruik --preview met één .reg-bestand en eventueel --32 of --64.</value>
     <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>

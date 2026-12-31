@@ -134,7 +134,8 @@ internal static class LaunchTests
         foreach (var flag in new[]
                  {
                      "--new-tab", "--new-window", "--tab", "--32", "--64", "--value", "--default", "--inspect", "--search",
-                     "--watch", "--usage", "--anomalies", "--preview", "--workspace", "--help", "-h", "/?", "--version", "-v"
+                     "--watch", "--usage", "--anomalies", "--preview", "--workspace", "--help", "-h", "/?", "--version", "-v",
+                     "--clipboard", "--find-dialog"
                  })
         {
             check(help.Contains(flag, StringComparison.Ordinal), $"Command-line help includes {flag}");
@@ -364,6 +365,57 @@ internal static class LaunchTests
             && RegistryLaunch.FormatUri(linkKey, new string('a', 16384)) is null,
             "Copy as link skips overviews, remote locations and unaddressable value names");
 
+        var clipboardArgs = RegistryLaunch.ResolveClipboardArguments(
+            ["--new-tab", "--clipboard", "--32", "--tab", "--64", "--clipboard", "--value=--clipboard"],
+            "  HKCU:\\Software\\My Key \r\n");
+        check(
+            RegistryLaunch.ParseArguments(clipboardArgs, out var clipboardMode) is
+            [
+                { Location: { SubKey: "Software\\My Key ", View: RegistryView.Registry32 } },
+                { Location.View: RegistryView.Registry64, ValueName: "--clipboard" }
+            ] && clipboardMode == RegistryLaunchMode.NewTab && !clipboardArgs.Contains("--clipboard"),
+            "One clipboard snapshot resolves before forwarding, preserving significant spaces and per-tab options");
+        check(
+            RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
+                ["--clipboard", "--64"], "regedit2://HKCU/Environment?view=32&value=User%20Path")) is
+                [{ Location.View: RegistryView.Registry32, ValueName: "User Path" }],
+            "Clipboard links preserve the embedded registry view and named value");
+        check(
+            RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
+                ["--clipboard"], "regedit2://HKCU?value=")) is [{ ValueName: "" }],
+            "A clipboard link can select the unnamed value");
+        check(
+            RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
+                ["--clipboard", "--inspect", "TEMP"], @"[HKEY_CURRENT_USER\Environment]")) is
+                [{ Action: RegistryLaunchAction.Inspect, Location.SubKey: "Environment", ValueName: "TEMP" }],
+            "A clipboard registry file header can supply the inspection location");
+        foreach (var text in new[] { null, "", "\r\n ", "HKCU\nHKLM", "HKCU\\A\0B", "--help", "--tab", "https://HKCU", "regedit2://bad" })
+        {
+            Reject(() => RegistryLaunch.ResolveClipboardArguments(["--clipboard"], text),
+                "Missing, multiline or invalid clipboard text cannot introduce a command or another tab");
+        }
+
+        foreach (var option in new[] { "--workspace", "--value", "--search", "--inspect", "--preview" })
+        {
+            Reject(() => RegistryLaunch.ResolveClipboardArguments([option, "--clipboard"], "HKCU"),
+                $"Clipboard text cannot supply an operand for {option}");
+        }
+
+        Reject(() => RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(["HKCU", "--clipboard"], "HKLM")),
+            "Clipboard and explicit paths conflict within a tab");
+        Reject(() => RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
+                ["--clipboard", "--value=B"], "regedit2://HKCU?value=A")),
+            "A clipboard link cannot be given two value selections");
+        check(
+            RegistryLaunch.ParseArguments(["--new-window", "--find-dialog", "--32"], out var findMode) is
+                [{ Action: RegistryLaunchAction.FindDialog, Location: { IsComputer: true, View: RegistryView.Registry32 }, Search: null }]
+            && findMode == RegistryLaunchMode.NewWindow,
+            "Find without a path opens at Computer in the requested view without starting a search");
+        check(
+            RegistryLaunch.ParseArguments(["--find-dialog", @"\\SERVER\HKLM\Software", "--tab", "HKCU"]) is
+                [{ Action: RegistryLaunchAction.FindDialog, Location.Machine: "SERVER" }, { Action: RegistryLaunchAction.Browse }],
+            "Find is scoped to the requested tab and accepts remote keys");
+
         var linkedTabs = RegistryLaunch.ParseArguments(
             [
                 "--32", "regedit2://HKCU/Environment?value=TEMP", "--tab", "regedit2://HKCR/exefile?view=32&value=",
@@ -382,6 +434,10 @@ internal static class LaunchTests
         foreach (var arguments in new[]
                  {
                      new[] { "--unknown" }, ["--32"], ["--64"], [string.Empty], ["UNKNOWN\\Key"], ["https://HKCU/Software"],
+                     ["--find-dialog", "--find-dialog"], ["HKCU", "--find-dialog", "--search", "text"],
+                     ["HKCU", "--watch", "--find-dialog"], ["--find-dialog", "--anomalies"], ["--find-dialog", "--preview=a.reg"],
+                     ["--find-dialog", "--workspace", "Name"], ["HKCU", "--find-dialog", "--value", "TEMP"],
+                     ["regedit2://HKCU?value=", "--find-dialog"], ["--find-dialog=query"], ["--clipboard=HKCU"],
                      ["HKCU", "--help"], ["--help", "--version"], ["-h", "HKCU"], ["/?", "--32"], ["--version", "HKCU"],
                      ["--new-window", "--help"], ["--new-tab", "-v"], ["--version", "--tab", "HKCU"], ["--help=HKCU"],
                      ["--new-tab", "--new-window"], ["--new-window", "HKCU", "--tab", "HKU", "--new-tab"],

@@ -392,7 +392,7 @@ public sealed partial class BrowserPage : Page
     {
         if (this._initialized)
         {
-            await this.InspectInitialValueAsync();
+            await this.ShowInitialDialogAsync();
             return;
         }
 
@@ -426,7 +426,25 @@ public sealed partial class BrowserPage : Page
             this.ShowError(error, AppStrings.Preferences_LoadFailed);
         }
 
-        await this.InspectInitialValueAsync();
+        await this.ShowInitialDialogAsync();
+    }
+
+    private async Task ShowInitialDialogAsync()
+    {
+        // A tab can finish loading after the user has switched to another one.
+        if (!this.IsLoaded || this._closed || (!this.ViewModel.PendingFindDialog && this.ViewModel.PendingInspection is null))
+        {
+            return;
+        }
+
+        try
+        {
+            await this.ViewModel.ShowInitialDialogAsync();
+        }
+        catch (Exception ex)
+        {
+            this.ShowError(ex.Message, AppStrings.SearchResults_InspectFailed);
+        }
     }
 
     private void ViewModel_Navigated(object? sender, EventArgs args)

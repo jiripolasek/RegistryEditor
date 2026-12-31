@@ -1874,6 +1874,10 @@ Remova um anexo para adicionar esta chave.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Ontem</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>Abrir um caminho ou uma ligação da área de transferência</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
   <data name="CommandLine_Default" xml:space="preserve">
     <value>Selecionar o valor predefinido sem nome</value>
     <comment>Description of --default for the unnamed registry value.</comment>
@@ -1881,6 +1885,10 @@ Remova um anexo para adicionar esta chave.</value>
   <data name="CommandLine_Examples" xml:space="preserve">
     <value>Exemplos</value>
     <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>Abrir a caixa de diálogo de pesquisa sem iniciar a pesquisa</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Utilize um caminho do registo ou uma ligação regedit2:// por separador. Coloque os argumentos com espaços entre aspas.</value>

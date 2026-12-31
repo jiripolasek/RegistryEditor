@@ -89,6 +89,17 @@ Choose a window once per command. The choice applies to every tab. Use `--tab` b
 
 Window reuse requires the same executable, profile, Windows session and access level. Windows that are closing or showing a dialog are skipped. If no window is available, `--new-tab` opens a new window with the requested tabs, or **Computer** if you supplied no location.
 
+### Open a location from the clipboard
+
+Copy one registry path or `regedit2://` link, then use `--clipboard` in place of a path. A link can select a named or default value and specify its own registry view.
+
+```powershell
+.\regedit2 --new-tab --clipboard
+.\regedit2 --clipboard --32 --tab --clipboard --64
+```
+
+The second command opens both views of the same copied path. An explicit `view` in a copied link takes precedence over `--32` or `--64`. Registry Editor reads the clipboard once per launch, even when forwarding tabs to an existing window. Empty, unreadable, multiline or invalid input produces a startup notice. Clipboard text cannot supply command-line switches.
+
 ### Select a value from the command line
 
 Use `--value` followed by a name to select a value when the key opens. Use `--default` for the unnamed **(Default)** row, even if it has no data. Each tab can select one value.
@@ -113,6 +124,18 @@ Use `--inspect` followed by a name to select the value and open the [Value inspe
 ```
 
 Each tab can have one selection or inspection. The dialog opens once when you first view that tab. Closing it leaves the value selected. If the value is missing or the default is unset, the key opens with a notice. Successful inspections appear in **Recently inspected** if you enabled inspection recording.
+
+### Open the Find dialog
+
+Use `--find-dialog` to open **Find in registry** with an empty query. Without a location, the dialog starts at **Computer**. Supply a key to search that key and its subkeys in the selected registry view.
+
+```powershell
+.\regedit2 --find-dialog
+.\regedit2 'HKLM\Software' --32 --find-dialog
+.\regedit2 --new-tab --clipboard --find-dialog
+```
+
+The dialog opens once, when you first view its tab. Choose **Find** to start the search or **Cancel** to keep browsing. Use a key path or key link for this command. Put value selections, inspections and other investigations in separate tabs.
 
 ### Start an investigation from the command line
 

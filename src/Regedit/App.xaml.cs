@@ -22,6 +22,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Windows.ApplicationModel.Activation;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -134,6 +135,11 @@ public partial class App : Application
                 }
                 else
                 {
+                    if (arguments.Contains(RegistryLaunch.ClipboardOption))
+                    {
+                        arguments = RegistryLaunch.ResolveClipboardArguments(arguments, await ReadClipboardTextAsync());
+                    }
+
                     targets = RegistryLaunch.ParseArguments(arguments, out var mode);
                     if (mode is RegistryLaunchMode.Help or RegistryLaunchMode.Version)
                     {
@@ -192,6 +198,20 @@ public partial class App : Application
         {
             this._logger.LogFailure(LogLevel.Critical, "Launch main window", ex);
             throw;
+        }
+    }
+
+    private static async Task<string?> ReadClipboardTextAsync()
+    {
+        try
+        {
+            var content = Clipboard.GetContent();
+            return content.Contains(StandardDataFormats.Text) ? await content.GetTextAsync() : null;
+        }
+        catch (Exception)
+        {
+            // An inaccessible clipboard follows the same startup notice path as missing text.
+            return null;
         }
     }
 

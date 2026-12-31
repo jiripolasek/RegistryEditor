@@ -1874,6 +1874,10 @@ Usuń załącznik, aby dodać ten klucz.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Wczoraj</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>Otwórz ścieżkę lub link ze schowka</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
   <data name="CommandLine_Default" xml:space="preserve">
     <value>Wybierz domyślną wartość bez nazwy</value>
     <comment>Description of --default for the unnamed registry value.</comment>
@@ -1881,6 +1885,10 @@ Usuń załącznik, aby dodać ten klucz.</value>
   <data name="CommandLine_Examples" xml:space="preserve">
     <value>Przykłady</value>
     <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>Otwórz okno wyszukiwania bez rozpoczynania wyszukiwania</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Podaj jedną ścieżkę rejestru lub jedno łącze regedit2:// na kartę. Argumenty ze spacjami umieść w cudzysłowie.</value>

@@ -1874,6 +1874,10 @@ Quita un adjunto para añadir esta clave.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Ayer</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>Abrir una ruta o un enlace del portapapeles</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
   <data name="CommandLine_Default" xml:space="preserve">
     <value>Seleccionar el valor predeterminado sin nombre</value>
     <comment>Description of --default for the unnamed registry value.</comment>
@@ -1881,6 +1885,10 @@ Quita un adjunto para añadir esta clave.</value>
   <data name="CommandLine_Examples" xml:space="preserve">
     <value>Ejemplos</value>
     <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>Abrir el cuadro de búsqueda sin iniciar la búsqueda</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Use una ruta del Registro o un vínculo regedit2:// por pestaña. Escriba entre comillas los argumentos con espacios.</value>
