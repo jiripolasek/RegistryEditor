@@ -2,6 +2,7 @@
 <UserControl
     x:Class="JPSoftworks.Regedit.Controls.Conversation.ConversationPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:local="using:JPSoftworks.Regedit.Controls.Conversation">
@@ -242,7 +243,7 @@
                                     IsEnabled="False"
                                     Style="{StaticResource ComposerActionButtonStyle}"
                                     ToolTipService.ToolTip="{loc:Localize Key=ChatMessage_SendCtrlEnter}">
-                                    <FontIcon FontSize="12" Glyph="&#xE74A;" />
+                                    <shared:PreparedIcon Size="12" Glyph="&#xE74A;" />
                                 </Button>
                                 <Button
                                     x:Name="StopButton"
@@ -252,7 +253,7 @@
                                     Style="{StaticResource ComposerActionButtonStyle}"
                                     ToolTipService.ToolTip="{loc:Localize Key=AgentChat_StopResponse}"
                                     Visibility="Collapsed">
-                                    <FontIcon FontSize="12" Glyph="&#xE71A;" />
+                                    <shared:PreparedIcon Size="12" Glyph="&#xE71A;" />
                                 </Button>
                             </Grid>
                         </Grid>

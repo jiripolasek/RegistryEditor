@@ -43,7 +43,9 @@ public sealed partial class MainWindow
                     IconSource
                         = new FontIconSource
                         {
-                            FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily), Glyph = "\uF56B"
+                            FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily),
+                            FontSize = 16,
+                            Glyph = "\uF56B"
                         },
                     AutomationId = "ToolbarNotes",
                     ToolTip = AppStrings.Shortcut_OpenNotesInTheRightSidebar,
@@ -53,7 +55,7 @@ public sealed partial class MainWindow
             (ToolbarButtons.Watches,
                 new ToolCommand(AppStrings.Tool_Watches, Symbol.View)
                 {
-                    IconSource = new FontIconSource { Glyph = "\uE7B3" },
+                    IconSource = new FontIconSource { Glyph = "\uE7B3", FontSize = 16 },
                     AutomationId = "ToolbarWatches",
                     ToolTip = AppStrings.Shortcut_OpenWatchesInTheBottomPanel,
                     Command = this.ViewModel.OpenToolCommand,
@@ -88,7 +90,7 @@ public sealed partial class MainWindow
             (ToolbarButtons.AgentChat,
                 new ToolCommand(ToolKind.Agent.Choice().Label, Symbol.Message)
                 {
-                    IconSourceFactory = static () => ToolRowResources.AgentChatToolIcon,
+                    IconFactory = static () => ToolRowResources.AgentChatToolIcon,
                     AutomationId = "ToolbarAgentChat",
                     ToolTip = AppStrings.Toolbar_AgentChatTooltip,
                     Command = new RelayCommand(() => this.ShowTools(ToolKind.Agent, true)),
@@ -164,7 +166,7 @@ public sealed partial class MainWindow
                 var usage = new MenuFlyoutItem
                 {
                     Text = AppStrings.Tool_RegistryUsage,
-                    Icon = new FontIcon { Glyph = "\uEB05" },
+                    Icon = new PreparedIcon { Glyph = "\uEB05" },
                     IsEnabled = this.ViewModel.ContextLocation is { IsComputer: false }
                 };
                 AutomationProperties.SetAutomationId(usage, "ToolsRegistryUsage");
@@ -179,7 +181,7 @@ public sealed partial class MainWindow
                 {
                     var inspections = new MenuFlyoutItem
                     {
-                        Text = AppStrings.InspectionHistory_RecentlyInspectedEllipsis, Icon = new SymbolIcon(Symbol.Clock)
+                        Text = AppStrings.InspectionHistory_RecentlyInspectedEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Clock)
                     };
                     inspections.Click += async (_, _) => await this.ShowRecentInspectionsAsync();
                     items.Add(inspections);
@@ -196,9 +198,7 @@ public sealed partial class MainWindow
             item.Text = command.Label;
             item.KeyboardAcceleratorTextOverride
                 = button == ToolbarButtons.Favorites ? "Ctrl+Shift+O" : command.ShortcutText ?? string.Empty;
-            item.Icon = command.CreateIconSource() is { } source
-                ? new IconSourceElement { IconSource = source }
-                : new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
+            item.Icon = command.CreateIcon() ?? new PreparedIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
             if (button == ToolbarButtons.AgentChat)
             {
                 AutomationProperties.SetAutomationId(item, "ToolsAgentChat");
@@ -220,7 +220,7 @@ public sealed partial class MainWindow
         }
 
         items.Add(new MenuFlyoutSeparator());
-        var customize = new MenuFlyoutItem { Text = AppStrings.Toolbar_CustomizeToolbarEllipsis, Icon = new SymbolIcon(Symbol.Setting) };
+        var customize = new MenuFlyoutItem { Text = AppStrings.Toolbar_CustomizeToolbarEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Setting) };
         customize.Click += (_, _) => this.CustomizeToolbar();
         items.Add(customize);
     }
@@ -228,9 +228,10 @@ public sealed partial class MainWindow
     private void AttachToolbarButton(FrameworkElement control, ToolbarButtons button)
     {
         control.ContextFlyout = this.CreateToolbarContextMenu(button);
-        if (control is ContentControl { Content: FontIcon icon })
+        if (button is not (ToolbarButtons.Favorites or ToolbarButtons.Notes or ToolbarButtons.Watches)
+            && control is ContentControl { Content: PreparedIcon icon })
         {
-            icon.FontSize = 14;
+            icon.Size = 14;
         }
 
         if (control is Control toolbarButton)
@@ -242,7 +243,7 @@ public sealed partial class MainWindow
         {
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
             var star = (IconElement)favoriteButton.Content;
-            var chevron = new FontIcon { Glyph = "\uE70D", FontSize = 8 };
+            var chevron = new PreparedIcon { Glyph = "\uE70D", Size = 8 };
             favoriteButton.Content = content;
             favoriteButton.Padding = new Thickness(4);
             content.Children.Add(star);
@@ -261,14 +262,14 @@ public sealed partial class MainWindow
     internal MenuFlyout CreateToolbarContextMenu(ToolbarButtons button = ToolbarButtons.None)
     {
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
-        var customize = new MenuFlyoutItem { Text = AppStrings.Toolbar_Customize, Icon = new SymbolIcon(Symbol.Setting) };
+        var customize = new MenuFlyoutItem { Text = AppStrings.Toolbar_Customize, Icon = PreparedIcon.ForSymbol(Symbol.Setting) };
         customize.Click += (_, _) => this.CustomizeToolbar();
         menu.Items.Add(customize);
         if (button != ToolbarButtons.None)
         {
             var hide = new MenuFlyoutItem
             {
-                Text = AppStrings.Toolbar_HideFromToolbar, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) }
+                Text = AppStrings.Toolbar_HideFromToolbar, Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Cancel) }
             };
             hide.Click += (_, _) =>
             {

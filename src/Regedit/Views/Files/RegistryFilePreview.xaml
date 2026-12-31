@@ -32,9 +32,9 @@
                         <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon
+                    <shared:PreparedIcon
                         VerticalAlignment="Top"
-                        FontSize="14"
+                        Size="14"
                         Foreground="{ThemeResource InfoBarErrorSeverityIconBackground}"
                         Glyph="{StaticResource InfoBarErrorIconGlyph}" />
                     <TextBlock
@@ -52,20 +52,18 @@
                         <ColumnDefinition Width="20" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon
-                        FontSize="16"
+                    <shared:PreparedIcon
+                        Size="16"
                         Glyph="&#xE8B7;"
                         Style="{ThemeResource RegistryNavigationIconStyle}"
                         Visibility="{x:Bind IsNormal}" />
-                    <FontIcon
-                        FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
-                        FontSize="16"
+                    <shared:PreparedIcon
+                        Size="16"
                         Foreground="{ThemeResource FileDeletedBrush}"
                         Glyph="&#xE65B;"
                         Visibility="{x:Bind IsDeleted}" />
-                    <FontIcon
-                        FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
-                        FontSize="16"
+                    <shared:PreparedIcon
+                        Size="16"
                         Foreground="{ThemeResource FileRecreatedBrush}"
                         Glyph="&#xE65B;"
                         Visibility="{x:Bind IsRecreated}" />
@@ -118,8 +116,8 @@
                             ColumnDefinitions="20,*"
                             ColumnSpacing="8"
                             ToolTipService.ToolTip="{x:Bind Key.Address}">
-                            <FontIcon
-                                FontSize="16"
+                            <shared:PreparedIcon
+                                Size="16"
                                 Glyph="&#xE8B7;"
                                 Style="{ThemeResource RegistryNavigationIconStyle}" />
                             <TextBlock
@@ -147,25 +145,23 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Grid>
-                        <FontIcon
-                            FontFamily="{x:Bind DeletionFontFamily}"
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                             Glyph="{x:Bind Glyph}"
                             Visibility="{x:Bind IsDeletion}" />
-                        <FontIcon
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Glyph="{x:Bind Entry.Glyph}"
                             Style="{ThemeResource RegistryNavigationIconStyle}"
                             Visibility="{x:Bind HasNavigationIcon}" />
-                        <FontIcon
-                            FontFamily="{x:Bind Entry.IconFontFamily}"
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Glyph="{x:Bind Entry.Glyph}"
                             Style="{ThemeResource RegistryStringIconStyle}"
                             Visibility="{x:Bind HasStringIcon}" />
-                        <FontIcon
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Glyph="{x:Bind Entry.Glyph}"
                             Style="{ThemeResource RegistryLinkIconStyle}"
                             Visibility="{x:Bind HasLinkIcon}" />
@@ -175,9 +171,8 @@
                             IconSource="{x:Bind resources:ToolRowResources.BinaryIcon, Mode=OneTime}"
                             Style="{ThemeResource RegistryDataIconStyle}"
                             Visibility="{x:Bind HasBinaryIcon}" />
-                        <FontIcon
-                            FontFamily="{x:Bind Entry.IconFontFamily}"
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Glyph="{x:Bind Entry.Glyph}"
                             Style="{ThemeResource RegistryDataIconStyle}"
                             Visibility="{x:Bind HasDataIcon}" />
@@ -412,7 +407,7 @@
                                 GotFocus="LayoutItem_GotFocus"
                                 ToolTipService.ToolTip="{resources:Localize Key=RegistryFileLayout_ShowEditorOnly}">
                                 <toolkit:SegmentedItem.Icon>
-                                    <SymbolIcon Symbol="AlignLeft" />
+                                    <shared:PreparedIcon Glyph="&#xE8E4;" />
                                 </toolkit:SegmentedItem.Icon>
                             </toolkit:SegmentedItem>
                             <toolkit:SegmentedItem
@@ -426,7 +421,7 @@
                                 GotFocus="LayoutItem_GotFocus"
                                 ToolTipService.ToolTip="{resources:Localize Key=RegistryFileLayout_ShowEditorAndPreview}">
                                 <toolkit:SegmentedItem.Icon>
-                                    <SymbolIcon Symbol="TwoPage" />
+                                    <shared:PreparedIcon Glyph="&#xE89A;" />
                                 </toolkit:SegmentedItem.Icon>
                             </toolkit:SegmentedItem>
                             <toolkit:SegmentedItem
@@ -440,7 +435,7 @@
                                 GotFocus="LayoutItem_GotFocus"
                                 ToolTipService.ToolTip="{resources:Localize Key=RegistryFileLayout_ShowPreviewOnly}">
                                 <toolkit:SegmentedItem.Icon>
-                                    <SymbolIcon Symbol="Preview" />
+                                    <shared:PreparedIcon Glyph="&#xE8FF;" />
                                 </toolkit:SegmentedItem.Icon>
                             </toolkit:SegmentedItem>
                             <toolkit:SegmentedItem
@@ -454,7 +449,7 @@
                                 GotFocus="LayoutItem_GotFocus"
                                 ToolTipService.ToolTip="{resources:Localize Key=RegistryFileGrouping_ShowAllChangesGroupedByKey}">
                                 <toolkit:SegmentedItem.Icon>
-                                    <FontIcon FontSize="16" Glyph="&#xE8FD;" />
+                                    <shared:PreparedIcon Size="16" Glyph="&#xE8FD;" />
                                 </toolkit:SegmentedItem.Icon>
                             </toolkit:SegmentedItem>
                         </shared:AccessibleSegmented>
@@ -472,7 +467,7 @@
                                 <shared:CommandIcon
                                     Width="16"
                                     Height="16"
-                                    Accent="False"
+                                    UseAccent="False"
                                     Symbol="Download" />
                                 <TextBlock Text="{x:Bind ViewModel.ImportLabel}" />
                             </StackPanel>
@@ -816,9 +811,9 @@
                 ToolTipService.ToolTip="{resources:Localize Key=RegistryFilePreview_ErrorsShortcut}"
                 Visibility="{x:Bind ViewModel.HasDiagnostics, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon
+                    <shared:PreparedIcon
                         x:Name="ErrorStatusIcon"
-                        FontSize="14"
+                        Size="14"
                         Foreground="{ThemeResource InfoBarErrorSeverityIconBackground}"
                         Glyph="{StaticResource InfoBarErrorIconGlyph}" />
                     <TextBlock Text="{x:Bind ViewModel.DiagnosticsSummary, Mode=OneWay}" />

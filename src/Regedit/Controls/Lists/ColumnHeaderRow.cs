@@ -40,7 +40,7 @@ public sealed partial class ColumnHeaderRow : Grid
     internal const string SortAscendingGlyph = "";
     internal const string SortDescendingGlyph = "";
 
-    private readonly Dictionary<ListColumn, (Button Label, ResizeThumb Grip, FontIcon SortIcon)> _headers = [];
+    private readonly Dictionary<ListColumn, (Button Label, ResizeThumb Grip, PreparedIcon SortIcon)> _headers = [];
     private readonly MenuFlyout _menu;
     private readonly Canvas _overlay = new() { IsHitTestVisible = false };
     private readonly Border _ghost;
@@ -104,7 +104,7 @@ public sealed partial class ColumnHeaderRow : Grid
         return this._headers.TryGetValue(column, out var header) ? header.Grip : null;
     }
 
-    internal FontIcon? SortIconFor(ListColumn column)
+    internal PreparedIcon? SortIconFor(ListColumn column)
     {
         return this._headers.TryGetValue(column, out var header) ? header.SortIcon : null;
     }
@@ -119,7 +119,7 @@ public sealed partial class ColumnHeaderRow : Grid
         this._headers.Clear();
         foreach (var column in columns)
         {
-            var sortIcon = new FontIcon { Style = sortIconStyle, Visibility = Visibility.Collapsed };
+            var sortIcon = new PreparedIcon { Style = sortIconStyle, Visibility = Visibility.Collapsed };
             AutomationProperties.SetAccessibilityView(sortIcon, AccessibilityView.Raw);
             var content = new StackPanel
             {

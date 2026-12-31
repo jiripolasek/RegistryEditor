@@ -32,6 +32,7 @@ internal static class SettingsViewModelTests
         await CheckFontFamiliesAsync(check);
         await CheckLanguageAsync(check);
         await CheckBackdropAsync(check);
+        await CheckIconColorAsync(check);
         await CheckForwardButtonModeAsync(check);
         await CheckAgentChatControlsAsync(check);
         await CheckSharedPreferencesAsync(check);
@@ -945,6 +946,58 @@ internal static class SettingsViewModelTests
         finally
         {
             directory.Delete(recursive: true);
+        }
+    }
+
+    private static async Task CheckIconColorAsync(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditIconColor.");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            var settings = AppSettings.Load(path);
+            using var writer = new PreferenceWriter(settings, path);
+            var shared = new AppPreferences(writer);
+            using var model = new SettingsViewModel(shared, settings);
+            using var peer = new SettingsViewModel(shared, settings);
+            var changes = new List<string?>();
+            peer.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+            check(shared.IconColor == IconColorMode.SystemAccent && !model.IsModified(SettingsTarget.IconColor),
+                "Icon color follows the system accent by default");
+            model.IconColorIndex = -1;
+            model.IconColorIndex = 3;
+            check(!File.Exists(path) && model.IconColorIndex == 0, "Invalid icon color selections are ignored");
+
+            foreach (var mode in new[] { IconColorMode.FluentBlue, IconColorMode.Monochrome })
+            {
+                changes.Clear();
+                model.IconColorIndex = (int)mode;
+                check(peer.IconColorIndex == (int)mode && peer.IsModified(SettingsTarget.IconColor)
+                      && changes.Contains(nameof(peer.IconColorIndex)), $"{mode} updates open windows immediately");
+                check(await shared.FlushAsync() && AppSettings.Load(path).IconColor == mode, $"{mode} survives a restart");
+            }
+
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                peer.IconColorIndex = 1;
+                check(!await shared.FlushAsync() && model.IconColorIndex == 2 && peer.IconColorIndex == 2,
+                    "A failed save restores the icon color in all windows");
+            }
+
+            peer.RestoreDefault(SettingsTarget.IconColor);
+            check(await shared.FlushAsync() && !model.IsModified(SettingsTarget.IconColor)
+                  && AppSettings.Load(path).IconColor == IconColorMode.SystemAccent, "Reset restores the system accent");
+            foreach (var json in new[] { "{}", "{\"IconColor\":99}" })
+            {
+                var legacy = Path.Combine(directory.FullName, "legacy.json");
+                File.WriteAllText(legacy, json);
+                check(AppSettings.Load(legacy) is { IconColor: IconColorMode.SystemAccent, LoadError: null },
+                    "Missing and unknown icon color values use the system accent");
+            }
+        }
+        finally
+        {
+            directory.Delete(true);
         }
     }
 

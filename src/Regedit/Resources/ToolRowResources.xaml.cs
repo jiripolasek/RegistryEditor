@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Models.Tools;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Documents;
@@ -16,7 +17,9 @@ public sealed partial class ToolRowResources : ResourceDictionary
     // WinUI cannot share one path geometry between multiple rendered icons.
     public static IconSource BinaryIcon => CreatePathIconSource("RegistryBinaryIconData");
 
-    public static IconSource AgentChatToolIcon => CreatePathIconSource("AgentChatToolIconData");
+    public static IconElement AgentChatToolIcon => new PreparedIcon(new PreparedIconData(
+        (string)Application.Current.Resources["AgentChatToolIconData"],
+        (string)Application.Current.Resources["AgentChatToolAccentData"]));
 
     public ToolRowResources()
     {

@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit.Controls.Shared;
 using System.Diagnostics;
 using System.Text.Json;
 using JPSoftworks.DesktopToolkit.Controls;
@@ -111,10 +112,7 @@ internal static class ComponentChecks
                 ((ContentPresenter)second.FindName("LocationIcon")).Visibility == Visibility.Collapsed && !locationIcon.IsHitTestVisible,
                 "A host-supplied location icon is decorative and belongs to its own instance");
             first.LocationIconSource = new FontIconSource { Glyph = "\uE8B7" };
-            await WaitAsync(() => locationIcon.Content is IconSourceElement
-            {
-                IconSource: FontIconSource { Glyph: "\uE8B7" }
-            });
+            await WaitAsync(() => locationIcon.Content is PreparedIcon { Glyph: "\uE8B7" });
             Check(first.Address == App.Component.Address, "Changing the location icon updates the presenter without navigating");
             first.LocationIconSource = null;
             await WaitAsync(() => locationIcon.Visibility == Visibility.Collapsed);
@@ -386,7 +384,7 @@ internal static class ComponentChecks
                 () => editor.IsSuggestionListOpen,
                 () =>
                     $"Suggestions: text={editor.Text}, items={editor.Items.Count}, visibility={editor.Visibility}, focus={FocusManager.GetFocusedElement(first.XamlRoot)?.GetType().Name}");
-            var addressIcon = (FontIcon)first.FindName("AddressEditorIcon");
+            var addressIcon = (PreparedIcon)first.FindName("AddressEditorIcon");
             var addressPadding = input.Padding.Left;
             var editorPopup = (Popup)first.FindName("EditorPopup");
             var editorSurface = (Grid)editorPopup.Child;
@@ -411,7 +409,7 @@ internal static class ComponentChecks
             var labelX = addressRow.Children.OfType<TextBlock>().First().TransformToVisual(input).TransformPoint(default).X;
             var textX = input.BorderThickness.Left + input.Padding.Left;
             var iconX = addressIcon.TransformToVisual(input).TransformPoint(default).X;
-            var suggestionIconX = addressRow.Children.OfType<FontIcon>().Single().TransformToVisual(input).TransformPoint(default).X;
+            var suggestionIconX = addressRow.Children.OfType<PreparedIcon>().Single().TransformToVisual(input).TransformPoint(default).X;
             Check(addressIcon.Visibility == Visibility.Visible && !addressIcon.IsHitTestVisible &&
                   Math.Abs(textX - labelX) <= 1 && Math.Abs(iconX - suggestionIconX) <= 1,
                 $"The default editor aligns its icon and text with autocomplete (input {iconX},{textX}; row {suggestionIconX},{labelX})");

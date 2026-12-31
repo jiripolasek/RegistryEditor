@@ -26,11 +26,6 @@ namespace JPSoftworks.Regedit.Views.Shell;
 
 public sealed partial class MainWindow
 {
-    internal static FontIconSource CreateTabIcon(string family, string glyph)
-    {
-        return new FontIconSource { FontFamily = new(family), Glyph = glyph };
-    }
-
     private void TabRowChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
         if (args.Action != NotifyCollectionChangedAction.Move)

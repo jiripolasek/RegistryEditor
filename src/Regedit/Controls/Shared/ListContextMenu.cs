@@ -63,8 +63,8 @@ internal static class ListContextMenu
             Text = label,
             IsEnabled = enabled,
             KeyboardAcceleratorTextOverride = shortcut ?? string.Empty,
-            Icon = iconSource is not null ? new IconSourceElement { IconSource = iconSource } :
-                icon is { } symbol ? new FontIcon { Glyph = SymbolGlyphs.Get(symbol) } : null
+            Icon = iconSource is not null ? PreparedIcon.FromSource(iconSource) :
+                icon is { } symbol ? new PreparedIcon { Glyph = SymbolGlyphs.Get(symbol) } : null
         };
         item.Click += (_, _) => execute();
         menu.Items.Add(item);

@@ -13,5 +13,7 @@
     <Compile Include="..\..\src\Regedit\Controls\Shared\ListContextMenu.cs" Link="Controls\Shared\ListContextMenu.cs" />
     <Compile Include="..\..\src\Regedit\Controls\Shared\SymbolGlyphs.cs" Link="Controls\Shared\SymbolGlyphs.cs" />
     <Compile Include="..\..\src\Regedit\Infrastructure\Collections\RangeObservableCollection.cs" Link="Infrastructure\Collections\RangeObservableCollection.cs" />
+    <Compile Include="..\..\src\Regedit\Controls\Shared\PreparedIcon*.cs" Link="Controls\Shared\%(Filename)%(Extension)" />
+    <Content Include="..\..\eng\icons.txt" Link="icons.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

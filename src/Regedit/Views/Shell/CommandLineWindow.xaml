@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
     xmlns:services="using:JPSoftworks.Regedit.Services"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:shell="using:JPSoftworks.Regedit.Views.Shell">
     <Grid Style="{StaticResource TabSurfaceStyle}">
         <Grid.RowDefinitions>
@@ -100,7 +101,7 @@
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Tag="{x:Bind}"
                                         ToolTipService.ToolTip="{loc:Localize Key=RegistryCommand_Copy}">
-                                        <SymbolIcon Symbol="Copy" />
+                                        <shared:PreparedIcon Size="16" Glyph="&#xE8C8;" />
                                     </Button>
                                 </Grid>
                             </DataTemplate>

@@ -19,6 +19,7 @@ public sealed partial class BrowserPage
 
     private void InitializeToolbar()
     {
+        this.ValueInspectorButtonIcon.SetHost(this.ToggleValueInspector);
         this.ToolbarShortcuts.SetCommands(this._window.ToolbarCommands.Select(item => item.Command));
         var contextMenu = this._window.CreateToolbarContextMenu();
         this.PathRow.ContextFlyout = this.ToolbarShortcuts.ContextFlyout = this.ToolsButton.ContextFlyout = contextMenu;
@@ -105,7 +106,7 @@ public sealed partial class BrowserPage
         var pin = new Button
         {
             Style = (Style)this.Resources["ToolsMenuPinButtonStyle"],
-            Content = new FontIcon { FontSize = 14 },
+            Content = new PreparedIcon { Size = 14 },
             Command = this.Preferences.ToggleToolbarButtonCommand,
             CommandParameter = button,
             AllowFocusOnInteraction = false
@@ -153,7 +154,7 @@ public sealed partial class BrowserPage
             var label = command.IsVisible
                 ? string.Format(AppStrings.Toolbar_UnpinFromToolbarFormat, command.Label)
                 : string.Format(AppStrings.Toolbar_PinToToolbarFormat, command.Label);
-            ((FontIcon)pin.Content).Glyph = command.IsVisible ? "\uE77A" : "\uE718";
+            ((PreparedIcon)pin.Content).Glyph = command.IsVisible ? "\uE77A" : "\uE718";
             AutomationProperties.SetName(pin, label);
             ToolTipService.SetToolTip(pin, label);
         }

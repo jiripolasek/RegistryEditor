@@ -439,11 +439,10 @@ public sealed partial class InvestigationPage : Page, IPanelView
     {
         this.PageHeader.SetAction(
             AppStrings.Shell_Tools, "ToolsButton", action,
-            new FontIcon
+            new PreparedIcon
             {
-                FontFamily = new FontFamily(ToolPresentation.FluentSystemIconsFontFamily),
                 Glyph = "\uEE7F",
-                FontSize = 16,
+                Size = 16,
                 Width = 16,
                 Height = 16,
                 VerticalAlignment = VerticalAlignment.Center

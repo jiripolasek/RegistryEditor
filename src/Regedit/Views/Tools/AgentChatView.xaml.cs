@@ -458,10 +458,10 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
 
     private Button CreateChatActions(AgentChat chat, string title)
     {
-        var rename = new MenuFlyoutItem { Text = AppStrings.AgentChat_RenameChatEllipsis, Icon = new SymbolIcon(Symbol.Rename) };
+        var rename = new MenuFlyoutItem { Text = AppStrings.AgentChat_RenameChatEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Rename) };
         AutomationProperties.SetAutomationId(rename, "RenameAgentChat");
         rename.Click += async (_, _) => await this.RenameChatAsync(chat);
-        var delete = new MenuFlyoutItem { Text = AppStrings.AgentChat_DeleteChatEllipsis, Icon = new SymbolIcon(Symbol.Delete) };
+        var delete = new MenuFlyoutItem { Text = AppStrings.AgentChat_DeleteChatEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Delete) };
         AutomationProperties.SetAutomationId(delete, "DeleteAgentChat");
         delete.Click += async (_, _) => await this.ConfirmDeleteChatAsync(chat);
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
@@ -473,7 +473,7 @@ internal sealed partial class AgentChatView : UserControl, IToolSurface
         var actions = new Button
         {
             Style = (Style)this.Resources["ChatActionButtonStyle"],
-            Content = new FontIcon { Glyph = "\uE712", FontSize = 14 },
+            Content = new PreparedIcon { Glyph = "\uE712", Size = 14 },
             Flyout = menu
         };
         AutomationProperties.SetName(actions, string.Format(AppStrings.AgentChat_ChatActionsForFormat, title));

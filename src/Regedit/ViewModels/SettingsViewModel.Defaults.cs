@@ -27,6 +27,7 @@ internal sealed partial class SettingsViewModel
         SettingsTarget.AppTheme => Preference.Theme.Set(Defaults.Theme),
         SettingsTarget.AppLanguage => Preference.Language.Set(Defaults.Language),
         SettingsTarget.WindowBackdrop => Preference.Backdrop.Set(Defaults.Backdrop),
+        SettingsTarget.IconColor => Preference.IconColor.Set(Defaults.IconColor),
         SettingsTarget.ListSpacing => Preference.ListRowPadding.Set(Defaults.ListRowPadding),
         SettingsTarget.StartupMode => Preference.StartupMode.Set(Defaults.StartupMode),
         SettingsTarget.StartupWorkspace => Preference.StartupWorkspace.Set(Defaults.StartupWorkspace),

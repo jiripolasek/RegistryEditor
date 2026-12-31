@@ -172,7 +172,7 @@ public sealed partial class BrowserPage
     private Button CreateFavoriteBarButton(string name, string glyph, FavoriteItemId? item = null)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14 });
+        content.Children.Add(new PreparedIcon { Glyph = glyph, Size = 14 });
         content.Children.Add(new TextBlock { Text = name, MaxWidth = 160, TextTrimming = TextTrimming.CharacterEllipsis });
         var button = new Button { Content = content, Style = (Style)this.Resources["FavoritesBarButtonStyle"] };
         AutomationProperties.SetName(button, name);
@@ -316,7 +316,7 @@ public sealed partial class BrowserPage
 
         void Add(string label, Symbol symbol, Func<Task> action, bool enabled = true)
         {
-            var command = new MenuFlyoutItem { Text = label, Icon = new SymbolIcon(symbol), IsEnabled = enabled };
+            var command = new MenuFlyoutItem { Text = label, Icon = PreparedIcon.ForSymbol(symbol), IsEnabled = enabled };
             command.Click += async (_, _) =>
             {
                 var buttons = this.FavoriteBarItems.Children;

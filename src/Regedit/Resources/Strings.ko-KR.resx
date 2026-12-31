@@ -3320,6 +3320,9 @@
   <data name="Preferences_InvalidForwardButton" xml:space="preserve">
     <value>앞으로 단추를 표시할 시점을 선택하세요.</value>
   </data>
+  <data name="Preferences_InvalidIconColor" xml:space="preserve">
+    <value>아이콘 색을 선택하세요.</value>
+  </data>
   <data name="Preferences_InvalidJsonRoot" xml:space="preserve">
     <value>설정은 JSON 객체여야 합니다.</value>
   </data>
@@ -5186,6 +5189,12 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="Settings_Homepage" xml:space="preserve">
     <value>홈페이지</value>
   </data>
+  <data name="Settings_IconColor" xml:space="preserve">
+    <value>아이콘 색</value>
+  </data>
+  <data name="Settings_IconColorDescription" xml:space="preserve">
+    <value>두 가지 색을 사용하는 아이콘의 강조 색을 선택합니다.</value>
+  </data>
   <data name="Settings_InitialFileLayout" xml:space="preserve">
     <value>기본 보기</value>
   </data>
@@ -5446,6 +5455,15 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>앞으로 이동할 수 있을 때만 표시</value>
   </data>
+  <data name="SettingsIconColor_FluentBlue" xml:space="preserve">
+    <value>Fluent 파란색</value>
+  </data>
+  <data name="SettingsIconColor_Monochrome" xml:space="preserve">
+    <value>단색</value>
+  </data>
+  <data name="SettingsIconColor_SystemAccent" xml:space="preserve">
+    <value>시스템 강조 색</value>
+  </data>
   <data name="SettingsNewTabs_Computer" xml:space="preserve">
     <value>컴퓨터에서 시작</value>
   </data>
@@ -5478,6 +5496,9 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   </data>
   <data name="SettingsSearch_FavoritesKeywords" xml:space="preserve">
     <value>책갈피 북마크 Ctrl+Shift+B</value>
+  </data>
+  <data name="SettingsSearch_IconColorKeywords" xml:space="preserve">
+    <value>Windows 기호 색상 다색</value>
   </data>
   <data name="SettingsSearch_InstructionsKeywords" xml:space="preserve">
     <value>지침 프롬프트 채팅</value>

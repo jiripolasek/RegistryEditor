@@ -18,10 +18,10 @@
                     <ColumnDefinition Width="20" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <FontIcon
+                <local:PreparedIcon
                     Margin="0,3,0,0"
                     VerticalAlignment="Top"
-                    FontSize="16"
+                    Size="16"
                     Glyph="{x:Bind Glyph}" />
                 <StackPanel Grid.Column="1" Spacing="3">
                     <TextBlock
@@ -49,7 +49,7 @@
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="FavoriteIconCell" x:DataType="vm:FavoriteRow">
-            <FontIcon FontSize="16" Glyph="{x:Bind Glyph}" />
+            <local:PreparedIcon Size="16" Glyph="{x:Bind Glyph}" />
         </DataTemplate>
         <DataTemplate x:Key="FavoriteNameCell" x:DataType="vm:FavoriteRow">
             <TextBlock
@@ -114,7 +114,7 @@
                         Label="{x:Bind ViewModel.AddLabel}"
                         ToolTipService.ToolTip="{x:Bind ViewModel.AddHelp, Mode=OneWay}">
                         <AppBarButton.Icon>
-                            <local:CommandIcon IconSource="{StaticResource AddFavoriteIcon}" />
+                            <local:CommandIcon Glyph="&#xF09C7;" />
                         </AppBarButton.Icon>
                     </AppBarButton>
                     <AppBarButton Command="{x:Bind ViewModel.NewFolderCommand}" Label="{loc:Localize Key=Favorites_NewFolder}">
@@ -135,7 +135,7 @@
                         Command="{x:Bind ViewModel.OpenNewTabCommand}"
                         Label="{loc:Localize Key=Navigation_OpenInNewTab}">
                         <AppBarButton.Icon>
-                            <local:CommandIcon IconSource="{StaticResource OpenInNewTabIcon}" />
+                            <local:CommandIcon Glyph="&#xEE7A;" />
                         </AppBarButton.Icon>
                     </AppBarButton>
                     <CommandBar.SecondaryCommands>
@@ -217,11 +217,11 @@
                                 <MenuFlyoutItem
                                     x:Name="MenuNewFolder"
                                     Command="{x:Bind ViewModel.NewFolderCommand}"
-                                    Icon="NewFolder"
+                                    Icon="{local:MenuIcon Symbol=NewFolder}"
                                     Text="{loc:Localize Key=Favorites_NewFolder}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.OpenCommand}"
-                                    Icon="OpenFile"
+                                    Icon="{local:MenuIcon Symbol=OpenFile}"
                                     KeyboardAcceleratorTextOverride="{x:Bind OpenShortcut(ViewModel.Compact)}"
                                     Text="{loc:Localize Key=Favorites_Open}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}" />
@@ -230,17 +230,17 @@
                                     Text="{loc:Localize Key=Navigation_OpenInNewTab}"
                                     Visibility="{x:Bind ViewModel.HasSelectedBookmark, Mode=OneWay}">
                                     <MenuFlyoutItem.Icon>
-                                        <IconSourceElement IconSource="{StaticResource OpenInNewTabIcon}" />
+                                        <local:PreparedIcon Glyph="&#xEE7A;" />
                                     </MenuFlyoutItem.Icon>
                                 </MenuFlyoutItem>
                                 <MenuFlyoutSeparator />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.MoveToFolderCommand}"
-                                    Icon="MoveToFolder"
+                                    Icon="{local:MenuIcon Symbol=MoveToFolder}"
                                     Text="{loc:Localize Key=Favorites_MoveToFolderEllipsis}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.MoveUpCommand}"
-                                    Icon="Up"
+                                    Icon="{local:MenuIcon Symbol=Up}"
                                     Text="{loc:Localize Key=Favorites_MoveUp}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}" />
                                 <MenuFlyoutItem
@@ -248,28 +248,28 @@
                                     Text="{loc:Localize Key=Favorites_MoveDown}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}">
                                     <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE74B;" />
+                                        <local:PreparedIcon Glyph="&#xE74B;" />
                                     </MenuFlyoutItem.Icon>
                                 </MenuFlyoutItem>
                                 <MenuFlyoutSeparator />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.RenameCommand}"
-                                    Icon="Rename"
+                                    Icon="{local:MenuIcon Symbol=Rename}"
                                     KeyboardAcceleratorTextOverride="F2"
                                     Text="{loc:Localize Key=Favorites_RenameEllipsis}"
                                     Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.RemoveCommand}"
-                                    Icon="Delete"
+                                    Icon="{local:MenuIcon Symbol=Delete}"
                                     KeyboardAcceleratorTextOverride="Del"
                                     Text="{loc:Localize Key=Favorites_RemoveSelected}" />
                                 <MenuFlyoutItem
                                     Command="{x:Bind ViewModel.ToggleDetailsCommand}"
-                                    Icon="View"
+                                    Icon="{local:MenuIcon Symbol=View}"
                                     Text="{loc:Localize Key=Favorites_Details}" />
                             </MenuFlyout>
                         </Button.Flyout>
-                        <FontIcon FontSize="14" Glyph="&#xE712;" />
+                        <local:PreparedIcon Size="14" Glyph="&#xE712;" />
                     </Button>
                 </Grid>
                 <TreeView
@@ -289,12 +289,12 @@
                         <MenuFlyout x:Name="BackgroundMenu" Placement="BottomEdgeAlignedLeft">
                             <MenuFlyoutItem Command="{x:Bind ViewModel.AddCommand}" Text="{x:Bind ViewModel.AddLabel}">
                                 <MenuFlyoutItem.Icon>
-                                    <IconSourceElement IconSource="{StaticResource AddFavoriteIcon}" />
+                                    <local:PreparedIcon Glyph="&#xF09C7;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutItem
                                 Command="{x:Bind ViewModel.NewFolderCommand}"
-                                Icon="NewFolder"
+                                Icon="{local:MenuIcon Symbol=NewFolder}"
                                 Text="{loc:Localize Key=Favorites_NewFolder}" />
                         </MenuFlyout>
                     </TreeView.ContextFlyout>
@@ -317,7 +317,7 @@
                                     <ColumnDefinition Width="20" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon FontSize="16" Glyph="{x:Bind ((vm:FavoriteRow)Content).Glyph, Mode=OneWay}" />
+                                <local:PreparedIcon Size="16" Glyph="{x:Bind ((vm:FavoriteRow)Content).Glyph, Mode=OneWay}" />
                                 <TextBlock
                                     Grid.Column="1"
                                     Text="{x:Bind ((vm:FavoriteRow)Content).Title, Mode=OneWay}"

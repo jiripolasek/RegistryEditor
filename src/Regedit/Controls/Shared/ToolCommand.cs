@@ -27,9 +27,9 @@ public sealed partial class ToolCommand : ObservableObject
 
     public IconSource? IconSource { get; init; }
 
-    public Func<IconSource>? IconSourceFactory { get; init; }
+    public Func<IconElement>? IconFactory { get; init; }
 
-    internal bool HasIconSource => this.IconSource is not null || this.IconSourceFactory is not null;
+    internal bool HasIconSource => this.IconSource is not null || this.IconFactory is not null;
 
     public ToolCommandPlacement Placement { get; }
 
@@ -81,5 +81,6 @@ public sealed partial class ToolCommand : ObservableObject
         this.Placement = placement;
     }
 
-    internal IconSource? CreateIconSource() => this.IconSourceFactory?.Invoke() ?? this.IconSource;
+    internal IconElement? CreateIcon(int size = 16) => this.IconFactory?.Invoke()
+        ?? (this.IconSource is { } source ? PreparedIcon.FromSource(source, size) : null);
 }

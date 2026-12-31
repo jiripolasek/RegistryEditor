@@ -23,6 +23,9 @@ internal abstract class Preference(string name)
     internal static readonly Preference<string> Backdrop = Define(
         nameof(PreferenceSnapshot.Backdrop), s => s.Backdrop, (s, v) => s with { Backdrop = v });
 
+    internal static readonly Preference<IconColorMode> IconColor = Define(
+        nameof(PreferenceSnapshot.IconColor), s => s.IconColor, (s, v) => s with { IconColor = v });
+
     internal static readonly Preference<string> WebSearchUrl = Define(
         nameof(PreferenceSnapshot.WebSearchUrl), s => s.WebSearchUrl, (s, v) => s with { WebSearchUrl = v });
 

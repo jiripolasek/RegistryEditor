@@ -5,6 +5,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Infrastructure.Interop;
@@ -54,7 +55,8 @@ public partial class App : Application
     public App()
     {
         this._services = AppServices.Configure(new WindowsJumpListBackend()).BuildServiceProvider(true);
-        AppLanguages.ApplyOverride(this._services.GetRequiredService<AppPreferences>().Language);
+        var preferences = this._services.GetRequiredService<AppPreferences>();
+        AppLanguages.ApplyOverride(preferences.Language);
         this._logger = this._services.GetRequiredService<ILogger<App>>();
         this._jumpList = this._services.GetRequiredService<JumpListService>();
         this._favorites = this._services.GetRequiredService<FavoritesStore>();
@@ -72,6 +74,15 @@ public partial class App : Application
         this.UnhandledException += (_, args) => this._logger.LogFailure(LogLevel.Critical, "Unhandled UI exception", args.Exception);
         this._logger.LogInformation("Registry Editor started");
         this.InitializeComponent();
+        ApplyIconColor(preferences.IconColor);
+        preferences.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(AppPreferences.IconColor))
+            {
+                ApplyIconColor(preferences.IconColor);
+            }
+        };
+
 #if DEBUG
         this.DebugSettings.BindingFailed += (_, args) =>
         {
@@ -79,6 +90,16 @@ public partial class App : Application
             this._logger.LogWarning("XAML binding failed");
         };
 #endif
+    }
+
+    private static void ApplyIconColor(IconColorMode mode)
+    {
+        PreparedIcon.AccentStyleKey = mode switch
+        {
+            IconColorMode.FluentBlue => "FluentBlueIconAccentStyle",
+            IconColorMode.Monochrome => null,
+            _ => "CommandIconAccentStyle"
+        };
     }
 
     protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)

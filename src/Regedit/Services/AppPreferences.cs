@@ -35,6 +35,8 @@ internal sealed class AppPreferences : INotifyPropertyChanged
 
     public string Backdrop => this._values.Backdrop;
 
+    public IconColorMode IconColor => this._values.IconColor;
+
     public string WebSearchUrl => this._values.WebSearchUrl;
 
     public double FontSize => this._values.FontSize;

@@ -3320,6 +3320,9 @@
   <data name="Preferences_InvalidForwardButton" xml:space="preserve">
     <value>选择何时显示“前进”按钮。</value>
   </data>
+  <data name="Preferences_InvalidIconColor" xml:space="preserve">
+    <value>请选择图标颜色。</value>
+  </data>
   <data name="Preferences_InvalidJsonRoot" xml:space="preserve">
     <value>设置必须是 JSON 对象。</value>
   </data>
@@ -5186,6 +5189,12 @@
   <data name="Settings_Homepage" xml:space="preserve">
     <value>主页</value>
   </data>
+  <data name="Settings_IconColor" xml:space="preserve">
+    <value>图标颜色</value>
+  </data>
+  <data name="Settings_IconColorDescription" xml:space="preserve">
+    <value>选择双色图标的强调色。</value>
+  </data>
   <data name="Settings_InitialFileLayout" xml:space="preserve">
     <value>默认视图</value>
   </data>
@@ -5446,6 +5455,15 @@
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>可用时</value>
   </data>
+  <data name="SettingsIconColor_FluentBlue" xml:space="preserve">
+    <value>Fluent 蓝色</value>
+  </data>
+  <data name="SettingsIconColor_Monochrome" xml:space="preserve">
+    <value>单色</value>
+  </data>
+  <data name="SettingsIconColor_SystemAccent" xml:space="preserve">
+    <value>系统强调色</value>
+  </data>
   <data name="SettingsNewTabs_Computer" xml:space="preserve">
     <value>从“计算机”开始</value>
   </data>
@@ -5478,6 +5496,9 @@
   </data>
   <data name="SettingsSearch_FavoritesKeywords" xml:space="preserve">
     <value>书签 Ctrl+Shift+B</value>
+  </data>
+  <data name="SettingsSearch_IconColorKeywords" xml:space="preserve">
+    <value>Windows 符号 多色 配色</value>
   </data>
   <data name="SettingsSearch_InstructionsKeywords" xml:space="preserve">
     <value>指令 提示词 聊天</value>

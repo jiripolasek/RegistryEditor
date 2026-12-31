@@ -104,6 +104,19 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
     }
 
+    public int IconColorIndex
+    {
+        get => (int)this.Model.IconColor;
+        set
+        {
+            var mode = (IconColorMode)value;
+            if (Enum.IsDefined(mode))
+            {
+                this.Update(Preference.IconColor.Set(mode));
+            }
+        }
+    }
+
     public bool UseCustomDataFont
     {
         get => this.Model.DataFont is not null;
@@ -746,6 +759,7 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
                             nameof(AppPreferences.Backdrop) => nameof(this.BackdropIndex),
                             nameof(AppPreferences.StartupWorkspace) => nameof(this.StartupWorkspaceIndex),
                             nameof(AppPreferences.NewTabMode) => nameof(this.NewTabModeIndex),
+                            nameof(AppPreferences.IconColor) => nameof(this.IconColorIndex),
                             nameof(AppPreferences.RegistryFileLayout) => nameof(this.EditorLayoutIndex),
                             nameof(AppPreferences.ForwardButtonMode) => nameof(this.ForwardButtonModeIndex),
                             nameof(AppPreferences.AgentChatSendOnEnter) => nameof(this.AgentChatEnterBehaviorIndex),

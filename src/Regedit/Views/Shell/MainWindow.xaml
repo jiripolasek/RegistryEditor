@@ -21,74 +21,69 @@
             <MenuFlyout x:Name="ApplicationMenu" Placement="BottomEdgeAlignedRight">
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.NewTabCommand}"
+                    Icon="{shared:MenuIcon Glyph=&#xEBE9;}"
                     KeyboardAcceleratorTextOverride="Ctrl+T"
-                    Text="{loc:Localize Key=TabCommand_NewTab}">
-                    <MenuFlyoutItem.Icon>
-                        <FontIcon FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular" Glyph="&#xEBE9;" />
-                    </MenuFlyoutItem.Icon>
-                </MenuFlyoutItem>
+                    Text="{loc:Localize Key=TabCommand_NewTab}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.CloseCurrentTabCommand}"
-                    Icon="Cancel"
+                    Icon="{shared:MenuIcon Symbol=Cancel}"
                     KeyboardAcceleratorTextOverride="Ctrl+W"
                     Text="{loc:Localize Key=TabCommand_CloseTab}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.ReopenClosedTabCommand}"
-                    Icon="Undo"
+                    Icon="{shared:MenuIcon Symbol=Undo}"
                     KeyboardAcceleratorTextOverride="Ctrl+Shift+T"
                     Text="{loc:Localize Key=TabCommand_ReopenClosedTab}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutSubItem x:Name="ApplicationTools" Text="{loc:Localize Key=Shell_Tools}">
                     <MenuFlyoutSubItem.Icon>
-                        <FontIcon
-                            FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Glyph="&#xEE7F;" />
                     </MenuFlyoutSubItem.Icon>
                 </MenuFlyoutSubItem>
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     Command="{x:Bind RegistryMenu.ImportCommand}"
-                    Icon="OpenFile"
+                    Icon="{shared:MenuIcon Symbol=OpenFile}"
                     Text="{loc:Localize Key=RegistryCommand_ImportRegistryFileEllipsis}" />
                 <MenuFlyoutItem
                     Command="{x:Bind RegistryMenu.ExportAllCommand}"
-                    Icon="Save"
+                    Icon="{shared:MenuIcon Symbol=Save}"
                     Text="{loc:Localize Key=RegistryCommand_ExportEntireRegistryEllipsis}" />
-                <MenuFlyoutSubItem Icon="World" Text="{loc:Localize Key=RemoteRegistry_NetworkRegistry}">
+                <MenuFlyoutSubItem Icon="{shared:MenuIcon Symbol=World}" Text="{loc:Localize Key=RemoteRegistry_NetworkRegistry}">
                     <MenuFlyoutItem
                         Command="{x:Bind RegistryMenu.ConnectCommand}"
-                        Icon="Link"
+                        Icon="{shared:MenuIcon Symbol=Link}"
                         Text="{loc:Localize Key=RemoteRegistry_ConnectNetworkRegistryEllipsis}" />
                     <MenuFlyoutItem
                         Command="{x:Bind ViewModel.DisconnectCommand}"
-                        Icon="DisconnectDrive"
+                        Icon="{shared:MenuIcon Symbol=DisconnectDrive}"
                         Text="{loc:Localize Key=RemoteRegistry_DisconnectNetworkRegistry}" />
                 </MenuFlyoutSubItem>
-                <MenuFlyoutItem Command="{x:Bind RegistryMenu.ElevateCommand}" Text="{loc:Localize Key=WindowAccess_OpenAsAdministrator}">
-                    <MenuFlyoutItem.Icon>
-                        <FontIcon Glyph="&#xEA18;" />
-                    </MenuFlyoutItem.Icon>
-                </MenuFlyoutItem>
+                <MenuFlyoutItem
+                    Command="{x:Bind RegistryMenu.ElevateCommand}"
+                    Icon="{shared:MenuIcon Glyph=&#xEA18;}"
+                    Text="{loc:Localize Key=WindowAccess_OpenAsAdministrator}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     AutomationProperties.AutomationId="RecentNotifications"
                     Click="NotificationHistory_Click"
-                    Icon="Message"
+                    Icon="{shared:MenuIcon Symbol=Message}"
                     Text="{loc:Localize Key=NotificationHistory_RecentNotifications}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.OpenSettingsCommand}"
-                    Icon="Setting"
+                    Icon="{shared:MenuIcon Symbol=Setting}"
                     KeyboardAcceleratorTextOverride="Ctrl+,"
                     Text="{loc:Localize Key=Settings_Title}" />
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.OpenShortcutsCommand}"
-                    Icon="Keyboard"
+                    Icon="{shared:MenuIcon Symbol=Keyboard}"
                     KeyboardAcceleratorTextOverride="Ctrl+/"
                     Text="{loc:Localize Key=Settings_KeyboardShortcuts}" />
                 <MenuFlyoutItem
                     Click="HelpAndAbout_Click"
-                    Icon="Help"
+                    Icon="{shared:MenuIcon Symbol=Help, FullAccent=True}"
                     KeyboardAcceleratorTextOverride="F1"
                     Text="{loc:Localize Key=Settings_HelpAndAbout}" />
                 <MenuFlyoutSeparator />
@@ -196,13 +191,15 @@
                         AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                         AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                         ContextRequested="Tab_ContextRequested"
-                        IconSource="{x:Bind local:MainWindow.CreateTabIcon(IconFontFamily, Glyph), Mode=OneWay}"
                         Loaded="TabDragItem_Loaded">
                         <TabViewItem.Header>
-                            <TextBlock
-                                MaxWidth="208"
-                                Text="{x:Bind Title, Mode=OneWay}"
-                                TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <shared:PreparedIcon Glyph="{x:Bind Glyph, Mode=OneWay}" />
+                                <TextBlock
+                                    MaxWidth="208"
+                                    Text="{x:Bind Title, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
                         </TabViewItem.Header>
                     </TabViewItem>
                 </DataTemplate>
@@ -222,13 +219,13 @@
                             Source="ms-appx:///Assets/TitleBarIcon.png"
                             ToolTipService.ToolTip="{loc:Localize Key=AppTitle_ModernRegistryEditor}" />
                     </Border>
-                    <FontIcon
+                    <shared:PreparedIcon
                         x:Name="AdministratorShield"
                         Width="24"
                         VerticalAlignment="Center"
                         AutomationProperties.AccessibilityView="Content"
                         AutomationProperties.Name="{loc:Localize Key=WindowAccess_RunningAsAdministrator}"
-                        FontSize="16"
+                        Size="16"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Glyph="&#xEA18;"
                         ToolTipService.ToolTip="{loc:Localize Key=WindowAccess_RunningAsAdministrator}"
@@ -263,9 +260,9 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon
+                    <shared:PreparedIcon
                         x:Name="TabDragPreviewIcon"
-                        FontSize="16"
+                        Size="16"
                         Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                     <StackPanel Grid.Column="1" Spacing="2">
                         <TextBlock
@@ -412,7 +409,7 @@
                                 Click="OpenToolTab_Click"
                                 Style="{StaticResource ToolHeaderButton}"
                                 ToolTipService.ToolTip="{loc:Localize Key=TabCommand_OpenInTab}">
-                                <FontIcon FontSize="16" Glyph="&#xE8A7;" />
+                                <shared:PreparedIcon Size="16" Glyph="&#xE8A7;" />
                             </Button>
                             <Button
                                 x:Name="PinTools"
@@ -421,9 +418,9 @@
                                 Click="PinTools_Click"
                                 Style="{StaticResource ToolHeaderButton}"
                                 ToolTipService.ToolTip="{loc:Localize Key=ToolPanel_PinToolPanel}">
-                                <FontIcon
+                                <shared:PreparedIcon
                                     x:Name="PinToolsIcon"
-                                    FontSize="14"
+                                    Size="14"
                                     Glyph="&#xE718;" />
                             </Button>
                             <Button
@@ -433,7 +430,7 @@
                                 Click="CloseTools_Click"
                                 Style="{StaticResource ToolHeaderButton}"
                                 ToolTipService.ToolTip="{loc:Localize Key=ToolPanel_CloseToolPanelEsc}">
-                                <FontIcon FontSize="16" Glyph="&#xE711;" />
+                                <shared:PreparedIcon Size="16" Glyph="&#xE711;" />
                             </Button>
                         </Grid>
                         <ContentControl
@@ -492,14 +489,14 @@
                         <MenuFlyoutItem
                             Command="{x:Bind ViewModel.OpenToolCommand}"
                             CommandParameter="{x:Bind models:ToolKind.Journal}"
-                            Icon="Clock"
+                            Icon="{shared:MenuIcon Symbol=Clock}"
                             Text="{loc:Localize Key=Tool_ChangeJournal}" />
                         <MenuFlyoutItem
                             Command="{x:Bind ViewModel.OpenToolCommand}"
                             CommandParameter="{x:Bind models:ToolKind.Watches}"
                             Text="{loc:Localize Key=Tool_Watches}">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE7B3;" />
+                                <shared:PreparedIcon Glyph="&#xE7B3;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                     </MenuFlyout>
@@ -517,10 +514,10 @@
                             AutomationProperties.HelpText="{x:Bind Tooltip, Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                             ContextRequested="Tab_ContextRequested"
-                            IconSource="{x:Bind local:MainWindow.CreateTabIcon(IconFontFamily, Glyph), Mode=OneWay}"
                             Loaded="TabDragItem_Loaded">
                             <TabViewItem.Header>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <shared:PreparedIcon Glyph="{x:Bind Glyph, Mode=OneWay}" />
                                     <ProgressRing
                                         Width="14"
                                         Height="14"
@@ -563,11 +560,11 @@
                                 x:Name="PanelSearchBox"
                                 Padding="32,5,12,5"
                                 TextChanged="PanelSearchBox_TextChanged" />
-                            <FontIcon
+                            <shared:PreparedIcon
                                 Margin="10,0,0,0"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
-                                FontSize="14"
+                                Size="14"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Glyph="&#xE721;"
                                 IsHitTestVisible="False" />
@@ -631,14 +628,14 @@
                                 Click="PromoteBottomTab_Click"
                                 Style="{StaticResource ToolHeaderButton}"
                                 ToolTipService.ToolTip="{loc:Localize Key=TabCommand_OpenInMainTab}">
-                                <FontIcon FontSize="16" Glyph="&#xE8A7;" />
+                                <shared:PreparedIcon Size="16" Glyph="&#xE8A7;" />
                             </Button>
                             <Button
                                 AutomationProperties.Name="{loc:Localize Key=ToolPanel_HideBottomPanel}"
                                 Click="HideBottomPane_Click"
                                 Style="{StaticResource ToolHeaderButton}"
                                 ToolTipService.ToolTip="{loc:Localize Key=ToolPanel_HidePanelEsc}">
-                                <FontIcon FontSize="16" Glyph="&#xE711;" />
+                                <shared:PreparedIcon Size="16" Glyph="&#xE711;" />
                             </Button>
                         </StackPanel>
                     </Grid>

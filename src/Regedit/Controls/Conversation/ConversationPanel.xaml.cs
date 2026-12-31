@@ -4,6 +4,7 @@
 
 using System.Collections.Specialized;
 using System.Globalization;
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.DesktopToolkit.Controls;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using Microsoft.UI.Dispatching;
@@ -459,7 +460,7 @@ internal sealed partial class ConversationPanel : UserControl
             Style = (Style)this.Resources["ReferenceStatusStyle"],
             VerticalAlignment = VerticalAlignment.Center
         };
-        var chevron = new FontIcon { Glyph = "\uE70D", FontSize = 10 };
+        var chevron = new PreparedIcon { Glyph = "\uE70D", Size = 10 };
         var toggle = new Button
         {
             Width = 24,
@@ -542,7 +543,7 @@ internal sealed partial class ConversationPanel : UserControl
             Height = 24,
             Padding = new Thickness(0),
             Style = (Style)this.Resources["CopyMessageStyle"],
-            Content = new FontIcon { Glyph = "\uE8C8", FontSize = 12 }
+            Content = new PreparedIcon { Glyph = "\uE8C8", Size = 12 }
         };
         AutomationProperties.SetName(copy, string.Format(AppStrings.AgentChat_CopyPathForFormat, accessiblePath));
         AutomationProperties.SetAutomationId(copy, "CopyReferencePath");
@@ -653,7 +654,7 @@ internal sealed partial class ConversationPanel : UserControl
                 Style = (Style)this.Resources["CopyMessageStyle"],
                 Opacity = 0,
                 Visibility = Visibility.Collapsed,
-                Content = new FontIcon { Glyph = "\uE8C8", FontSize = 12 }
+                Content = new PreparedIcon { Glyph = "\uE8C8", Size = 12 }
             };
             AutomationProperties.SetName(
                 copy,
@@ -692,7 +693,7 @@ internal sealed partial class ConversationPanel : UserControl
         var layout = new Grid { ColumnSpacing = 9 };
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         layout.ColumnDefinitions.Add(new ColumnDefinition());
-        icon ??= new FontIcon { Glyph = "\uE8A5", FontSize = 16 };
+        icon ??= new PreparedIcon { Glyph = "\uE8A5", Size = 16 };
         icon.VerticalAlignment = VerticalAlignment.Top;
         icon.Margin = new Thickness(0, 2, 0, 0);
         layout.Children.Add(icon);
@@ -701,7 +702,7 @@ internal sealed partial class ConversationPanel : UserControl
         if (menu is null)
         {
             layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var chevron = new FontIcon { Glyph = "\uE76C", FontSize = 10 };
+            var chevron = new PreparedIcon { Glyph = "\uE76C", Size = 10 };
             Grid.SetColumn(chevron, 2);
             layout.Children.Add(chevron);
         }
@@ -720,7 +721,7 @@ internal sealed partial class ConversationPanel : UserControl
             {
                 Style = (Style)this.Resources["CopyMessageStyle"],
                 Flyout = menu,
-                Content = new FontIcon { Glyph = "\uE712", FontSize = 13 },
+                Content = new PreparedIcon { Glyph = "\uE712", Size = 13 },
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 4, 4, 0)

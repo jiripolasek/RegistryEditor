@@ -1303,7 +1303,7 @@ public sealed partial class ToolView : UserControl, IToolSurface, IPanelView
                      (AppStrings.ScriptCommand_CopyRegExeCommand, this.ResultActions.CopyRegExeCommand)
                  })
         {
-            var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) } };
+            var item = new MenuFlyoutItem { Text = text, Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) } };
             item.Click += (_, _) =>
             {
                 this.SyncResultSelection();

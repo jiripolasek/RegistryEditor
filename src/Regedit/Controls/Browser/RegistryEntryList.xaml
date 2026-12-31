@@ -29,14 +29,14 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon
+                <shared:PreparedIcon
                     x:Name="EntryWarning"
                     Grid.Column="1"
                     shared:WindowToolTip.Hint="{x:Bind Warning, Mode=OneWay}"
                     x:Load="{x:Bind HasWarning, Mode=OneWay}"
                     AutomationProperties.AccessibilityView="Raw"
                     AutomationProperties.HelpText="{x:Bind Warning, Mode=OneWay}"
-                    FontSize="14"
+                    Size="14"
                     Foreground="{ThemeResource SystemFillColorCautionBrush}"
                     Glyph="&#xE7BA;" />
                 <TextBlock
@@ -63,9 +63,8 @@
                     Click="NoteMarker_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     Tag="{x:Bind}">
-                    <FontIcon
-                        FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
-                        FontSize="14"
+                    <shared:PreparedIcon
+                        Size="14"
                         Glyph="&#xF56B;" />
                 </Button>
             </Grid>
@@ -242,8 +241,8 @@
             IsHitTestVisible="False"
             Spacing="12"
             Visibility="Collapsed">
-            <FontIcon
-                FontSize="32"
+            <shared:PreparedIcon
+                Size="32"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Glyph="&#xE721;" />
             <TextBlock

@@ -27,20 +27,20 @@ public sealed partial class ToolView
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = notes.OpenLabel, Command = notes.OpenCommand, Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.OpenFile) }
+                Text = notes.OpenLabel, Command = notes.OpenCommand, Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.OpenFile) }
             });
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = AppStrings.RegistryCommand_CopyPath, Command = notes.CopyPathCommand, Icon = new FontIcon { Glyph = "\uE62F" }
+                Text = AppStrings.RegistryCommand_CopyPath, Command = notes.CopyPathCommand, Icon = new PreparedIcon { Glyph = "\uE62F" }
             });
         menu.Items.Add(
             new MenuFlyoutItem
             {
                 Text = AppStrings.NoteCommand_CopyNote,
                 Command = notes.CopyNoteCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
+                Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(
@@ -48,7 +48,7 @@ public sealed partial class ToolView
             {
                 Text = AppStrings.NoteCommand_DeleteNote,
                 Command = notes.DeleteCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Delete) },
+                Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Delete) },
                 KeyboardAcceleratorTextOverride = "Del"
             });
         return menu;
@@ -83,21 +83,21 @@ public sealed partial class ToolView
         menu.Items.Add(
             new MenuFlyoutItem
             {
-                Text = AppStrings.RegistryCommand_CopyPath, Command = actions.CopyPathsCommand, Icon = new FontIcon { Glyph = "\uE62F" }
+                Text = AppStrings.RegistryCommand_CopyPath, Command = actions.CopyPathsCommand, Icon = new PreparedIcon { Glyph = "\uE62F" }
             });
         menu.Items.Add(
             new MenuFlyoutItem
             {
                 Text = AppStrings.ResultCommand_CopyResults,
                 Command = actions.CopyResultsCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
+                Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         menu.Items.Add(
             new MenuFlyoutItem
             {
                 Text = AppStrings.ScriptCommand_CopyPowerShell,
                 Command = actions.CopyPowerShellCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
+                Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         ListContextMenu.Add(
             menu, AppStrings.ScriptCommand_ReviewPowerShellScriptEllipsis,
@@ -108,7 +108,7 @@ public sealed partial class ToolView
             {
                 Text = AppStrings.ScriptCommand_CopyRegExeCommand,
                 Command = actions.CopyRegExeCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
+                Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         if (this.JournalSurface is not null)
         {
@@ -121,7 +121,7 @@ public sealed partial class ToolView
                         Text = command.Label,
                         Command = command.Command,
                         CommandParameter = command.CommandParameter,
-                        Icon = new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol) }
+                        Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(command.Symbol) }
                     });
             }
         }
