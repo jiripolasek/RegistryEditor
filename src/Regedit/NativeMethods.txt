@@ -6,6 +6,12 @@ LocalFree
 CredUIPromptForWindowsCredentials
 CredUnPackAuthenticationBuffer
 LogonUser
+AttachConsole
+ATTACH_PARENT_PROCESS
+FreeConsole
+GetStdHandle
+GetConsoleMode
+WriteConsoleW
 CreatePseudoConsole
 ResizePseudoConsole
 ClosePseudoConsole
@@ -18,6 +24,7 @@ STARTUPINFOEXW
 TerminateProcess
 EnableWindow
 AllowSetForegroundWindow
+WaitNamedPipeW
 SetForegroundWindow
 HeapSetInformation
 HEAP_OPTIMIZE_RESOURCES_INFORMATION

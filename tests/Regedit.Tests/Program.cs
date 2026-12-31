@@ -147,7 +147,7 @@ AddAsync("code-behind-moves", () => CodeBehindMoveTests.RunAsync(Check));
 AddAsync("network-registry-connection", () => NetworkRegistryConnectionTests.RunAsync(Check));
 AddAsync("network-registry-lifetime", () => NetworkRegistryLifetimeTests.RunAsync(Check, args.Contains("--registry")));
 AddAsync("network-registry-native", () => NetworkRegistryNativeTests.RunAsync(Check));
-Add("layout-state", () => LayoutStateTests.Run(Check));
+AddAsync("layout-state", () => LayoutStateTests.RunAsync(Check));
 Add("caption-layout", () => CaptionLayoutTests.Run(Check));
 Add("column-layout", () => ColumnLayoutTests.Run(Check));
 AddAsync("column-layout-settings", () => ColumnLayoutSettingsTests.RunAsync(Check));
@@ -186,6 +186,7 @@ Add(
 
 Add("registry-path", () => RegistryPathTests.Run(Check, Throws<ArgumentException>));
 Add("launch", () => LaunchTests.Run(Check));
+Add("command-line-find", () => CommandLineFindTests.Run(Check));
 Add("jump-list", () => JumpListTests.Run(Check));
 AddAsync("jump-list-service", () => JumpListServiceTests.RunAsync(Check));
 Add("jump-list-native", () => JumpListNativeTests.Run(Check));

@@ -393,23 +393,39 @@
     <value>无法验证注册表项类型 (NTSTATUS 0x{0:X8})。</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>每个选项卡只能选择一个操作。只有 --watch 可以与 --value 或 --default 结合使用。</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>每个选项卡只能指定 --32 或 --64 其中之一。</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 桌面外壳正在以管理员权限运行，无法使用标准权限打开窗口。</value>
   </data>
-  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
-    <value>请为 --preview 指定一个且仅一个 .reg 文件。</value>
-    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>请将一个注册表路径或 regedit2:// 链接复制到剪贴板，然后重试 --clipboard。</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>请指定一个注册表路径或 regedit2:// 链接。包含空格的路径请用双引号括起来。</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>使用 --preview 指定一个 .reg 文件，还可以指定 --32 或 --64。</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>每个选项卡只能选择一个值。请在 --value 或 --inspect 后指定名称。使用 --default 选择未命名的值，或使用 --inspect --default 检查该值。</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>每次启动时只能使用一次 --new-tab 或 --new-window。预览文件或打开工作区时请使用 --new-window。</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>使用 --workspace 时，请仅指定一个已保存的工作区名称。</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>启动参数不能包含空字符。</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>使用 --32 时，请指定注册表路径或 regedit2:// 链接。</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>此注册表路径过长，无法在具有标准权限的窗口中打开。</value>
@@ -417,9 +433,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>要使用标准权限打开窗口，Windows 桌面外壳必须处于运行状态。</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>请单独使用 --help 或 --version。</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>请为每个选项卡指定一个注册表路径或 regedit2:// 链接。使用 --tab 分隔选项卡。包含空格的路径请用双引号括起来。</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>未知选项：{0}。请指定注册表路径或 regedit2:// 链接，必要时可添加 --32 选项。</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>未知选项 {0}。请运行 regedit2.exe --help 查看可用选项。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>在注册表链接中用 %23 代替 #。</value>
@@ -435,8 +459,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>注册表链接仅支持 ?view=32 和 ?view=64 选项。请将项名称中的 ? 编码为 %3F。</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>注册表链接可以指定一个视图（view=32 或 view=64）和一个值名称（value=）。请将项名称中的 ? 编码为 %3F。</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>计算机</value>

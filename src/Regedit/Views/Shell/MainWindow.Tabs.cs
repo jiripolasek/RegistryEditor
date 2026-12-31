@@ -4,6 +4,7 @@
 
 using System.Collections.Specialized;
 using JPSoftworks.Regedit.Controls.Shared;
+using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
@@ -18,6 +19,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
 namespace JPSoftworks.Regedit.Views.Shell;
 
@@ -319,6 +322,22 @@ public sealed partial class MainWindow
         if (this.ViewModel.Tabs.Count == 0 && this.ViewModel.BottomTabs.Count == 0)
         {
             this.ViewModel.ExitCommand.Execute(null);
+        }
+    }
+
+    internal void OpenLaunchTabs(IReadOnlyList<RegistryLaunchTarget> targets)
+    {
+        try
+        {
+            this.ViewModel.OpenLaunchTabs(targets);
+            this.RevealActiveTab(bottom: false);
+            this.ActivateTabWindow();
+            PInvoke.SetForegroundWindow(new HWND(this.Handle));
+        }
+        catch (Exception ex)
+        {
+            this.Logger.LogFailure(LogLevel.Warning, "Open requested tabs", ex);
+            this.ShowApplicationNotice(AppStrings.Window_StartupNotice, ex.Message, NoticeKind.Error);
         }
     }
 

@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
@@ -18,13 +19,14 @@ namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class LayoutStateTests
 {
-    internal static void Run(Action<bool, string> check)
+    internal static async Task RunAsync(Action<bool, string> check)
     {
         var directory = Directory.CreateTempSubdirectory("RegeditLayout.");
         try
         {
             CheckStartAtComputer(Path.Combine(directory.FullName, "startup.json"), check);
-            CheckFilePreview(Path.Combine(directory.FullName, "preview.json"), check);
+            await CheckPreviewSessionsAsync(Path.Combine(directory.FullName, "preview.json"), check);
+            await CheckWorkspaceSessionsAsync(Path.Combine(directory.FullName, "workspace.json"), check);
             var file = Path.Combine(directory.FullName, "settings.json");
             File.WriteAllText(
                 file, "{\"Tabs\":[{\"Address\":\"HKCU\"}],\"ToolPanePinned\":true,\"ToolPaneWidth\":420,\"SelectedTool\":\"Notes\"}");
@@ -75,7 +77,7 @@ internal static class LayoutStateTests
                 && reopened.SelectedTool == ToolKind.Journal,
                 "A restored tab retains independent column widths, tree layout and typed sort state");
             var explicitLaunch = Shell(loaded);
-            explicitLaunch.Initialize(RegistryLocation.Parse("HKLM"));
+            explicitLaunch.Initialize([new(RegistryLocation.Parse("HKLM"))]);
             check(
                 explicitLaunch.Tabs.Count == 1
                 && explicitLaunch.IsPanePinned
@@ -203,52 +205,108 @@ internal static class LayoutStateTests
         }
     }
 
-    private static void CheckFilePreview(string path, Action<bool, string> check)
+    private static async Task CheckPreviewSessionsAsync(string path, Action<bool, string> check)
     {
-        var saved = new SavedTab("HKEY_CURRENT_USER", Id: Guid.NewGuid());
+        var target = RegistryLaunch.ParseArguments(["--preview", "example.reg", "--32"]);
+        var saved = new SavedTab(@"HKEY_CURRENT_USER\Environment", Id: Guid.NewGuid());
         var layout = new WindowLayout(PaneWidth: 450);
         new AppSettings().SaveSession([saved], true, path, layout);
-
-        MainWindowViewModel OpenPreview()
+        for (var index = 0; index < 5; index++)
         {
-            var window = Shell(AppSettings.Load(path));
-            window.Initialize(new RegistryLocation(), isFilePreview: true);
-            return window;
-        }
-
-        for (var i = 0; i < 2; i++)
-        {
-            var preview = OpenPreview();
+            var preview = Shell(AppSettings.Load(path));
+            preview.Initialize(target);
             preview.SaveLayout(path);
             preview.WindowClosed();
         }
 
         var restored = AppSettings.Load(path);
-        check(
-            restored.Tabs.SequenceEqual([saved]) && restored.RestoredLayout == layout,
-            "Repeated file previews preserve the previous tabs and layout without adding Computer tabs");
+        check(restored.Tabs.SequenceEqual([saved]) && restored.RestoredLayout == layout,
+            "Repeated previews preserve the exact saved tab identity and window layout");
+        var reopened = Shell(restored);
+        reopened.Initialize(null);
+        check(reopened.Tabs is [BrowserTab { Browser.Location.SubKey: "Environment" }] && reopened.PaneWidth == 450,
+            "Repeated registry file previews leave the previous tabs and window layout intact");
+        reopened.WindowClosed();
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        check(document.RootElement.GetProperty("WindowSessions").GetArrayLength() == 1,
+            "Preview windows leave no empty layout sessions behind");
 
-        var navigated = OpenPreview();
-        navigated.ContextBrowser!.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software")).GetAwaiter().GetResult();
-        navigated.SaveLayout(path);
-        navigated.WindowClosed();
-        check(
-            AppSettings.Load(path).Tabs is [_, { Address: @"HKEY_CURRENT_USER\Software" }],
-            "Navigating the preview's Computer tab keeps the destination in the session");
+        var browsed = Shell(AppSettings.Load(path), (_, _, _) => new RegistrySnapshot([], []));
+        browsed.Initialize(target);
+        await browsed.ContextBrowser!.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software", RegistryView.Registry32));
+        browsed.SaveLayout(path);
+        browsed.WindowClosed();
+        check(AppSettings.Load(path).Tabs is [_, { Address: @"HKEY_CURRENT_USER\Software", Is32Bit: true }],
+            "Navigating in the preview's browser saves the chosen key and view");
 
-        var expanded = OpenPreview();
-        expanded.OpenBrowser(RegistryLocation.Parse("HKLM"));
-        expanded.SaveLayout(path);
-        expanded.WindowClosed();
-        check(
-            AppSettings.Load(path).Tabs is [_, _, { Address: "Computer" }, { Address: "HKEY_LOCAL_MACHINE" }],
-            "Adding a browser tab to a preview window saves both tabs");
+        var extra = Shell(AppSettings.Load(path));
+        extra.Initialize(target);
+        extra.OpenBrowser(RegistryLocation.Parse("HKLM"));
+        extra.SaveLayout(path);
+        extra.WindowClosed();
+        check(AppSettings.Load(path).Tabs is [_, _, { Address: "Computer", Is32Bit: true }, { Address: "HKEY_LOCAL_MACHINE" }],
+            "Opening another browser in a preview window saves both tabs");
+
+        var replaced = Shell(AppSettings.Load(path));
+        replaced.Initialize(target);
+        var replacement = replaced.OpenBrowser(new RegistryLocation());
+        replaced.CloseTab(replaced.Tabs[0]);
+        replaced.SaveLayout(path);
+        replaced.WindowClosed();
+        check(AppSettings.Load(path).Tabs[^1].Id == replacement.Id,
+            "A different Computer tab is saved after closing the preview's original tab");
 
         var explicitComputer = Shell(AppSettings.Load(path));
-        explicitComputer.Initialize(new RegistryLocation());
+        explicitComputer.Initialize(RegistryLaunch.ParseArguments(["Computer"]));
+        var explicitId = explicitComputer.Tabs.OfType<BrowserTab>().Single().Id;
         explicitComputer.SaveLayout(path);
         explicitComputer.WindowClosed();
-        check(AppSettings.Load(path).Tabs.Count == 5, "An explicit Computer launch still saves its own tab");
+        check(AppSettings.Load(path).Tabs[^1].Id == explicitId,
+            "An explicit Computer launch still saves its own tab");
+    }
+
+    private static async Task CheckWorkspaceSessionsAsync(string path, Action<bool, string> check)
+    {
+        var software = RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry32);
+        var environment = RegistryLocation.Parse(@"HKCU\Environment");
+        var settings = new AppSettings
+        {
+            Workspaces =
+            [
+                new RegistryWorkspace("Local", [software, environment], [], []),
+                new RegistryWorkspace("Remote", [RegistryLocation.Parse(@"\\server\HKLM\Software")], [], [])
+            ]
+        };
+        settings.SaveSession([new SavedTab("HKU")], true, path, new WindowLayout(PaneWidth: 450));
+
+        async Task<MainWindowViewModel> LaunchAsync(string name)
+        {
+            var shell = Shell(AppSettings.Load(path), (_, _, _) => new RegistrySnapshot([], []));
+            shell.Initialize(RegistryLaunch.ParseArguments(["--workspace", name]));
+            await shell.OpenStartupWorkspaceAsync(_ => Task.FromResult(false));
+            return shell;
+        }
+
+        foreach (var name in new[] { "Local", "Local", "Missing", "Remote" })
+        {
+            var shell = await LaunchAsync(name);
+            check(name == "Local"
+                    ? shell.Tabs.Count == 2 && shell.ContextLocation == environment
+                    : shell.ContextLocation?.IsComputer == true,
+                $"The explicit workspace opens the expected tabs for {name}");
+            shell.SaveLayout(path);
+            shell.WindowClosed();
+            var saved = AppSettings.Load(path);
+            check(saved.Tabs is [{ Address: "HKU" }] && saved.RestoredLayout?.PaneWidth == 450,
+                $"An unchanged {name} workspace leaves the previous session intact");
+        }
+
+        var edited = await LaunchAsync("Local");
+        await edited.ContextBrowser!.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software"));
+        edited.SaveLayout(path);
+        edited.WindowClosed();
+        check(AppSettings.Load(path).Tabs is [_, { Is32Bit: true }, { Address: @"HKEY_CURRENT_USER\Software" }],
+            "Navigating in an explicit workspace saves its changed tabs and views");
     }
 
     private static void CheckStartAtComputer(string path, Action<bool, string> check)
@@ -294,7 +352,7 @@ internal static class LayoutStateTests
             "Saving a fresh session replaces the skipped tabs without accumulating old sessions");
 
         var targeted = Shell(AppSettings.Load(path));
-        targeted.Initialize(remote);
+        targeted.Initialize([new(remote)]);
         check(targeted.ContextLocation == remote, "An explicit launch path takes precedence over Start at Computer");
         targeted.NewTabCommand.Execute(null);
         check(
@@ -320,12 +378,14 @@ internal static class LayoutStateTests
         combined.WindowClosed();
     }
 
-    private static MainWindowViewModel Shell(AppSettings settings)
+    private static MainWindowViewModel Shell(
+        AppSettings settings, Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
     {
         var registry = new RegistryService();
         return new MainWindowViewModel(
             settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
-            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            location => new BrowserViewModel(registry, location, new RegistryEntryClipboard(), readSnapshot: readSnapshot),
+            NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings));
     }
 }

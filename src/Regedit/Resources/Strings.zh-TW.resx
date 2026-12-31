@@ -1874,6 +1874,74 @@
   <data name="Date_Yesterday" xml:space="preserve">
     <value>昨天</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>開啟剪貼簿中的路徑或連結</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>選取未命名的預設值</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>範例</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>將登錄搜尋結果寫入標準輸出</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>開啟尋找對話方塊，但不開始搜尋</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>只有可開啟的本機機碼和值才能輸出為連結。</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>每個索引標籤使用一個登錄路徑或 regedit2:// 連結。請用引號括住含有空格的引數。</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>檢查未命名的預設值</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>在可用的現有視窗中開啟</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>選項</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>預覽登錄檔而不匯入</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>在同一視窗中開啟另一個索引標籤</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>命令列說明</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>選取具名的值</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>顯示應用程式版本</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>選擇此索引標籤的登錄檢視（預設為 64 位元）</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>監看本機分支或選取的值</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>取消</value>
   </data>
@@ -3446,6 +3514,14 @@
   </data>
   <data name="RegistryCommand_Copy" xml:space="preserve">
     <value>複製</value>
+  </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>複製為連結</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>將目前機碼複製為連結</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
   </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>複製目前機碼路徑</value>

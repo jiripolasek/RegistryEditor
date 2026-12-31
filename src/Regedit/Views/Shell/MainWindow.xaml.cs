@@ -45,7 +45,7 @@ public sealed partial class MainWindow : Window
     private readonly WindowPlacementController _windowPlacement;
 
     private string? _startupError;
-    private string? _previewFile;
+    private RegistryFilePreviewLaunch? _startupPreview;
     private NotificationHandle? _preferenceNotice;
 
     internal AppPreferences Settings => this.Preferences.Model;
@@ -90,6 +90,8 @@ public sealed partial class MainWindow : Window
 
     internal bool IsClosed { get; private set; }
 
+    internal long LastActivated { get; private set; }
+
     internal MainWindow(
         ILogger<MainWindow> logger,
         RegistryService registry,
@@ -98,9 +100,8 @@ public sealed partial class MainWindow : Window
         SettingsViewModel preferences,
         MainWindowViewModel viewModel,
         Func<WatchSurfaceViewModel> createWatchSurface,
-        RegistryLocation? initialLocation,
+        IReadOnlyList<RegistryLaunchTarget>? initialTargets,
         string? startupError,
-        string? previewFile,
         bool empty,
         WindowPlacement? initialPlacement,
         PointInt32? initialPosition)
@@ -161,7 +162,6 @@ public sealed partial class MainWindow : Window
             }
         };
         this._startupError = startupError;
-        this._previewFile = previewFile;
         if (preferences.LoadError is not null)
         {
             this.Logger.LogWarning("Could not load saved settings");
@@ -175,8 +175,15 @@ public sealed partial class MainWindow : Window
         this.NotificationOverlay.Attach(this.Notifications);
         this.NotificationOverlay.ShadowReceiver = this.Shell;
         this.NotificationOverlay.ActionFailed += error => this.Logger.LogFailure(LogLevel.Warning, "Notification action", error);
-        this.Activated += (_, args) => this.NotificationOverlay.IsWindowActive
-            = args.WindowActivationState != WindowActivationState.Deactivated;
+        this.Activated += (_, args) =>
+        {
+            var active = args.WindowActivationState != WindowActivationState.Deactivated;
+            this.NotificationOverlay.IsWindowActive = active;
+            if (active)
+            {
+                this.LastActivated = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+        };
         this.ColumnLayouts = new ColumnLayoutPersistence(this.DispatcherQueue, preferences.ColumnLayout, preferences.SaveColumnLayout);
         this.ApplyListDensity();
         this.SuppressMenuChime();
@@ -195,7 +202,8 @@ public sealed partial class MainWindow : Window
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
         if (!empty)
         {
-            this.ViewModel.Initialize(initialLocation, isFilePreview: previewFile is not null);
+            this._startupPreview = initialTargets is [RegistryFilePreviewLaunch preview] ? preview : null;
+            this.ViewModel.Initialize(initialTargets);
         }
 
         this.InitializeTools();
@@ -335,10 +343,18 @@ public sealed partial class MainWindow : Window
                 new AppDialog(AppStrings.Window_StartupNotice, error, close: AppStrings.Dialog_OK, defaultButton: ContentDialogButton.Close));
         }
 
-        if (this._previewFile is { } file)
+        if (this._startupPreview is { } preview)
         {
-            this._previewFile = null;
-            await this.RegistryMenu.ImportCommand.ExecuteAsync(file);
+            this._startupPreview = null;
+            try
+            {
+                await this.OpenRegistryFileAsync(preview.File, preview.View);
+            }
+            catch (Exception ex)
+            {
+                this.ShowApplicationNotice(AppStrings.RegistryFile_OpenFailed, ex.Message, NoticeKind.Error);
+            }
+
             return;
         }
 

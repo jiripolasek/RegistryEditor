@@ -47,14 +47,33 @@ See [Development](docs/dev/readme.md) to build and run from source.
 
 ## Usage
 
-Open a registry location with the address bar, or pass a path to the executable:
+In a terminal, run `regedit2 --help` for the [command-line reference](docs/user/Guide.md#show-command-line-help-and-version) and examples or `regedit2 --version` to check the build. The console launcher waits for the output and returns immediately when opening the editor. From **Run** (Win+R), use `regedit2.exe --help` for a window with copyable examples.
+
+Open a registry location with the address bar or pass a path to the executable. Use `--tab` between paths to open them in one window. Each tab defaults to the 64-bit view.
 
 ```powershell
 .\regedit2.exe 'HKCU\Software\Microsoft'
+.\regedit2.exe 'HKCU\Environment' --value TEMP
+.\regedit2.exe 'HKCU\Environment' --inspect TEMP
 .\regedit2.exe 'HKLM\SOFTWARE' --32
+.\regedit2.exe 'HKLM\SOFTWARE' --32 --tab 'HKLM\SOFTWARE' --64
 ```
 
-After the first launch, `regedit2://` links can open local registry locations. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
+Use `--new-tab` to append the requested tabs to an existing editor window. If none is available, a new window opens. Use `--new-window` to open a separate window explicitly. See [choosing a window](docs/user/Guide.md#choose-a-window-from-the-command-line).
+
+Use [`--clipboard`](docs/user/Guide.md#open-a-location-from-the-clipboard) in place of a registry path or link. For example, `regedit2 --new-tab --clipboard` opens a copied location in a new tab.
+
+Use `--value` with a name to select a value or `--default` to select the unnamed value. Use `--inspect` with a name or `--inspect --default` to open the Value inspector dialog.
+
+Use [`--find-dialog`](docs/user/Guide.md#open-the-find-dialog) to choose search criteria before running a search. Start an [investigation](docs/user/Guide.md#start-an-investigation-from-the-command-line) immediately with `--search 'proxy match:names'`, `--watch`, `--usage`, or `--anomalies`.
+
+Use [`find`](docs/user/Guide.md#search-from-the-terminal) to print results in the terminal without opening a window. For example, `regedit2 find HKCU\Environment "TEMP match:names" --format json` returns a JSON array. Use `--format links` to print links you can open in the editor.
+
+Use `regedit2.exe --preview changes.reg` to review a registry file without importing it. Add `--32` to start the preview in the 32-bit view.
+
+Open a [saved workspace](docs/user/Guide.md#open-a-workspace-from-the-command-line) with `regedit2.exe --workspace "Windows Explorer"`. This keeps your usual startup setting and leaves saved searches and watches idle.
+
+The first launch registers `regedit2://` links for your Windows account. Right-click a local key or value and choose **Copy as link** to preserve its registry view. For example, `regedit2://HKCU/Environment?view=64&value=TEMP` selects `TEMP` in the 64-bit view. Leave `value=` empty for the unnamed value. See [paths and links](docs/user/Guide.md#open-a-registry-path-or-link) for syntax and remote connections.
 
 Direct registry edits apply immediately. Agent proposals require your review and confirmation. See [data and permissions](docs/user/Guide.md#data-and-permissions) for backup, import, and recovery behavior.
 

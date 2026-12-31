@@ -393,23 +393,39 @@
     <value>Impossibile verificare il tipo di chiave del Registro di sistema (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>Scegli una sola azione per scheda. Solo --watch può essere combinato con --value o --default.</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>Usa una sola delle opzioni --32 e --64 per ogni scheda.</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>La shell del desktop di Windows è in esecuzione con privilegi di amministratore. L’accesso standard non è disponibile.</value>
   </data>
-  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
-    <value>Specifica un solo file .reg con --preview.</value>
-    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>Copia negli Appunti un solo percorso del Registro di sistema o un collegamento regedit2://, quindi riprova con --clipboard.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>Specifica un solo percorso del Registro di sistema o un solo collegamento regedit2://. Racchiudi tra virgolette doppie i percorsi che contengono spazi.</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Usa --preview con un solo file .reg e, se necessario, --32 o --64.</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>Seleziona un solo valore per scheda. Specifica un nome dopo --value o --inspect. Usa --default per selezionare il valore senza nome o --inspect --default per esaminarlo.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Usa --new-tab o --new-window una sola volta per avvio. Per un’anteprima o un’area di lavoro usa --new-window.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>Usa --workspace con il nome di una sola area di lavoro salvata.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Gli argomenti di avvio non possono contenere caratteri nulli.</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>Con --32 specifica un percorso del Registro di sistema o un collegamento regedit2://.</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>Questo percorso del Registro di sistema è troppo lungo per essere aperto in una finestra con accesso standard.</value>
@@ -417,9 +433,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Per l’accesso standard è necessario che la shell del desktop di Windows sia in esecuzione.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Usa --help o --version senza altri argomenti.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>Specifica un solo percorso del Registro di sistema o un solo collegamento regedit2:// per scheda. Separa le schede con --tab. Racchiudi tra virgolette doppie i percorsi che contengono spazi.</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>L’opzione «{0}» non è riconosciuta. Usa un percorso del Registro di sistema o un collegamento regedit2://, eventualmente seguito da --32.</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>Opzione sconosciuta {0}. Esegui regedit2.exe --help per visualizzare le opzioni disponibili.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Nei collegamenti al Registro di sistema codifica # come %23.</value>
@@ -435,8 +459,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>Le uniche opzioni supportate per i collegamenti al Registro di sistema sono ?view=32 e ?view=64. Nei nomi delle chiavi codifica ? come %3F.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>Un collegamento al Registro di sistema può specificare una vista (view=32 o view=64) e un nome di valore (value=). Nei nomi delle chiavi codifica ? come %3F.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Computer</value>

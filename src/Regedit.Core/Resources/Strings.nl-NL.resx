@@ -393,23 +393,39 @@
     <value>Kan het type registersleutel niet controleren (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>Kies één actie per tabblad. Alleen --watch kan met --value of --default worden gecombineerd.</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>Gebruik per tabblad alleen --32 of --64.</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>De Windows-bureaubladshell wordt uitgevoerd met beheerdersrechten. Standaardtoegang is niet beschikbaar.</value>
   </data>
-  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
-    <value>Geef met --preview precies één .reg-bestand op.</value>
-    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>Kopieer één registerpad of regedit2://-koppeling naar het klembord en probeer --clipboard opnieuw.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>Geef één registerpad of één koppeling met regedit2:// op. Zet paden met spaties tussen dubbele aanhalingstekens.</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Gebruik --preview met één .reg-bestand en eventueel --32 of --64.</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>Selecteer één waarde per tabblad. Geef na --value of --inspect een naam op. Gebruik --default om de naamloze waarde te selecteren of --inspect --default om deze te inspecteren.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Gebruik --new-tab of --new-window één keer per start. Gebruik --new-window voor een voorbeeld of werkruimte.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>Gebruik --workspace met de naam van één opgeslagen werkruimte.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Startargumenten kunnen geen nulteken bevatten.</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>Geef bij --32 een registerpad of een koppeling met regedit2:// op.</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>Dit registerpad is te lang om te openen in een venster met standaardtoegang.</value>
@@ -417,9 +433,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Voor standaardtoegang moet de Windows-bureaubladshell actief zijn.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Gebruik --help of --version zonder andere argumenten.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>Geef per tabblad één registerpad of één koppeling met regedit2:// op. Scheid de tabbladen met --tab. Zet paden met spaties tussen dubbele aanhalingstekens.</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Onbekende optie ‘{0}’. Gebruik een registerpad of een koppeling met regedit2://, eventueel gevolgd door --32.</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>Onbekende optie {0}. Voer regedit2.exe --help uit om de beschikbare opties te zien.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Vervang # in registerkoppelingen door %23.</value>
@@ -435,8 +459,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>Registerkoppelingen ondersteunen alleen de opties ?view=32 en ?view=64. Vervang ? in sleutelnamen door %3F.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>Een registerkoppeling kan één weergave (view=32 of view=64) en één waardenaam (value=) bevatten. Vervang ? in sleutelnamen door %3F.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Computer</value>

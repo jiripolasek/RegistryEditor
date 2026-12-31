@@ -1874,6 +1874,74 @@ Entfernen Sie eine Anlage, um diesen Schlüssel hinzuzufügen.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Gestern</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>Pfad oder Link aus der Zwischenablage öffnen</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>Unbenannten Standardwert auswählen</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>Beispiele</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>Suchergebnisse der Registrierung auf der Standardausgabe ausgeben</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>Suchdialog öffnen, ohne die Suche zu starten</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>Nur lokale Schlüssel und Werte, die geöffnet werden können, lassen sich als Links ausgeben.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>Geben Sie pro Tab einen Registrierungspfad oder einen regedit2://-Link an. Setzen Sie Argumente mit Leerzeichen in Anführungszeichen.</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>Unbenannten Standardwert untersuchen</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>Wenn möglich in einem vorhandenen Fenster öffnen</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>Optionen</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>Registrierungsdatei ohne Import in der Vorschau anzeigen</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>Weiteren Tab im selben Fenster öffnen</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>Befehlszeilenhilfe</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>Benannten Wert auswählen</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>Anwendungsversion anzeigen</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>Registrierungsansicht für diesen Tab wählen (Standard 64 Bit)</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>Lokalen Zweig oder ausgewählten Wert überwachen</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>Abbrechen</value>
   </data>
@@ -3446,6 +3514,14 @@ Der ausgewählte Wert erfüllt die Bedingungen nicht.</value>
   </data>
   <data name="RegistryCommand_Copy" xml:space="preserve">
     <value>Kopieren</value>
+  </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>Als Link kopieren</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>Aktuellen Schlüssel als Link kopieren</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
   </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>Pfad des aktuellen Schlüssels kopieren</value>

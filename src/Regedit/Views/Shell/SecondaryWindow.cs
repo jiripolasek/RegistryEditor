@@ -25,7 +25,7 @@ public partial class SecondaryWindow : Window
 
     protected void InitializeWindow(
         UIElement titleBar,
-        AppWindow owner,
+        AppWindow? owner,
         ElementTheme theme,
         string backdrop,
         double scale,
@@ -38,13 +38,13 @@ public partial class SecondaryWindow : Window
         this.SetTitleBar(titleBar);
         this.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         ((App)Application.Current).ConfigureTaskbar(this);
-        var work = DisplayArea.GetFromWindowId(owner.Id, DisplayAreaFallback.Nearest).WorkArea;
-        // Move the hidden window onto the owner's monitor before applying its scaled size.
+        var work = DisplayArea.GetFromWindowId((owner ?? this.AppWindow).Id, DisplayAreaFallback.Nearest).WorkArea;
+        // Center standalone windows in the work area and owned windows over their parent.
         this.AppWindow.Move(new PointInt32(work.X, work.Y));
         var width = Math.Min((int)(initialSize.Width * scale), work.Width);
         var height = Math.Min((int)(initialSize.Height * scale), work.Height);
-        var position = owner.Position;
-        var size = owner.Size;
+        var position = owner?.Position ?? new PointInt32(work.X, work.Y);
+        var size = owner?.Size ?? new SizeInt32(work.Width, work.Height);
         this.AppWindow.MoveAndResize(
             new RectInt32(
                 Math.Clamp(position.X + (size.Width - width) / 2, work.X, work.X + work.Width - width),

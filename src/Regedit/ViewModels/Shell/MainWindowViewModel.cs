@@ -55,8 +55,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
-    private Guid? _previewTabId;
-    private BrowserTab? _startupTab;
+    private (Guid Id, RegistryLocation Location, int Navigation)[]? _temporaryTabs;
+    private (BrowserTab Tab, string? Name)? _startupWorkspace;
     private CancellationTokenSource? _startupRestore;
 
     internal InspectionHistoryStore? InspectionHistory { get; }
@@ -190,16 +190,27 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.OnPropertyChanged(nameof(this.IsDialogOpen));
     }
 
-    internal void Initialize(RegistryLocation? initialLocation, bool isFilePreview = false)
+    internal void Initialize(IReadOnlyList<RegistryLaunchTarget>? initialTargets)
     {
-        this._replaceRestored = initialLocation is null;
-        if (initialLocation is not null)
+        if (initialTargets is [RegistryWorkspaceLaunch workspace])
         {
-            var tab = this.OpenBrowser(initialLocation);
-            this._previewTabId = isFilePreview ? tab.Id : null;
+            this.PrepareStartupWorkspace(workspace.Name);
+            this._temporaryTabs = this.BrowserTabState().ToArray();
             return;
         }
 
+        if (initialTargets is { Count: > 0 })
+        {
+            this.OpenLaunchTabs(initialTargets);
+            if (initialTargets is [RegistryFilePreviewLaunch])
+            {
+                this._temporaryTabs = this.BrowserTabState().ToArray();
+            }
+
+            return;
+        }
+
+        this._replaceRestored = true;
         if (this._settings.RestoredLayout is { } layout)
         {
             this.Placement = layout.Placement;
@@ -216,8 +227,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 this.OpenBrowser(new RegistryLocation());
                 break;
             case StartupMode.OpenWorkspace:
-                // Keep Computer available until the window can prompt for remote connections.
-                this._startupTab = this.OpenBrowser(new RegistryLocation());
+                this.PrepareStartupWorkspace(this._preferences.Model.StartupWorkspace);
                 break;
             default:
                 this.RestoreBrowserTabs();
@@ -230,16 +240,60 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    internal void OpenLaunchTabs(IReadOnlyList<RegistryLaunchTarget> targets)
+    {
+        if (targets.Count == 0)
+        {
+            this.NewTab();
+            return;
+        }
+
+        foreach (var target in targets)
+        {
+            if (target.Action == RegistryLaunchAction.Usage)
+            {
+                this.OpenRegistryUsage(target.Location);
+                continue;
+            }
+
+            var tab = new BrowserTab(this._createBrowser(target.Location), target.ValueName);
+            if (target.Action == RegistryLaunchAction.Inspect)
+            {
+                tab.Browser.PendingInspection = target.ValueName;
+            }
+            else if (target.Action == RegistryLaunchAction.FindDialog)
+            {
+                tab.Browser.PendingFindDialog = true;
+            }
+
+            this.AttachBrowser(tab, select: true);
+            if (target.Search is { } search)
+            {
+                tab.Browser.Search.StartSearch(search, search.Name);
+            }
+            else if (target.Action == RegistryLaunchAction.Watch)
+            {
+                this.OpenWatch(target.Location, target.ValueName);
+            }
+        }
+    }
+
+    private void PrepareStartupWorkspace(string? name)
+    {
+        // Keep Computer available until the window can prompt for remote connections.
+        this._startupWorkspace = (this.OpenBrowser(new RegistryLocation()), name);
+    }
+
     internal async Task<WorkspaceRestoreResult?> OpenStartupWorkspaceAsync(Func<string[], Task<bool>> confirmRemote)
     {
-        if (this._startupTab is not { } initial || !this.CanReceiveTab)
+        if (this._startupWorkspace is not { } startup || !this.CanReceiveTab)
         {
             return null;
         }
 
-        this._startupTab = null;
-        var name = this._preferences.Model.StartupWorkspace;
-        var workspace = this._investigations.Workspaces.FirstOrDefault(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        this._startupWorkspace = null;
+        var workspace = this._investigations.Workspaces.FirstOrDefault(
+            item => item.Name.Equals(startup.Name, StringComparison.OrdinalIgnoreCase));
         if (workspace is null)
         {
             return new WorkspaceRestoreResult(0, 0, 0, false, [AppStrings.Workspace_StartupUnavailable]);
@@ -260,7 +314,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
                 return null;
             }
 
-            return await this.RestoreWorkspaceAsync(workspace, new WorkspaceRestoreOptions(), restore.Token, initial);
+            return await this.RestoreWorkspaceAsync(workspace, new WorkspaceRestoreOptions(), restore.Token, startup.Tab);
         }
         catch (OperationCanceledException) when (restore.IsCancellationRequested)
         {
@@ -683,20 +737,22 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    private IEnumerable<(Guid Id, RegistryLocation Location, int Navigation)> BrowserTabState() =>
+        this.Tabs.OfType<BrowserTab>().Select(tab => (tab.Id, tab.Browser.Location, tab.Browser.NavigationVersion));
+
     internal void SaveLayout(string? filePath = null)
     {
+        // A preview or explicit workspace is temporary until the user changes its registry tabs.
+        if (this._temporaryTabs is not null && this.BrowserTabState().SequenceEqual(this._temporaryTabs))
+        {
+            this._settings.SaveSession([], this._replaceRestored, filePath, layout: null);
+            return;
+        }
+
         this.Placement = this.CapturePlacement?.Invoke() ?? this.Placement;
         var tabs = this.Tabs.OfType<BrowserTab>().Select(tab => new SavedTab(
                 tab.Browser.Location.Address, tab.Browser.Location.View == RegistryView.Registry32, tab.Browser.CaptureLayout(), tab.Id))
             .ToList();
-        if (tabs.Count == 1 && tabs[0].Id == this._previewTabId
-            && this.ContextBrowser is { NavigationVersion: 0, Location.IsComputer: true, Location.Machine: null })
-        {
-            // The untouched Computer tab only hosts the file preview.
-            this._settings.SaveSession([], this._replaceRestored, filePath);
-            return;
-        }
-
         this._settings.SaveSession(
             tabs, this._replaceRestored, filePath,
             new WindowLayout(
@@ -719,32 +775,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private SearchResultsViewModel CreateSearch(SavedSearch search)
     {
+        var runner = new RegistrySearchRunner(this._registry, this.InspectionHistory, this.NoteStore);
         SearchResultsViewModel? tab = null;
         tab = new SearchResultsViewModel(
-            search, this._investigations, (query, token) => Task.Run(() => this.FindRegistryAsync(query, null, token), token),
+            search, this._investigations, (query, token) => Task.Run(() => runner.FindAsync(query, null, token), token),
             (match, select) => this.OpenBrowser(match.Location, match.ValueName, select),
             (match, token) => this.NavigateSearchResultAsync(tab!, match, token),
-            (query, progress, token) => this.FindRegistryAsync(query, progress, token), this._registry.ReadValue, this.InspectionHistory);
+            runner.FindAsync, this._registry.ReadValue, this.InspectionHistory);
         return tab;
-    }
-
-    private async Task<RegistrySearchResults> FindRegistryAsync(
-        SavedSearch search,
-        Action<RegistrySearchMatch[]>? progress,
-        CancellationToken token)
-    {
-        if (search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either && this.InspectionHistory is { } store)
-        {
-            var history = await store.ReadAsync().WaitAsync(token).ConfigureAwait(false);
-            return RegistrySearch.FindAll(
-                this._registry, search, token,
-                inspections: history.Visits.Select(visit => new RegistryValueInspection(
-                    visit.Location, visit.ValueName, visit.LastInspectedUtc)), progress: progress);
-        }
-
-        return RegistrySearch.FindAll(
-            this._registry, search, token, inspections: null, progress: progress,
-            notes: search.Options.Notes ? this.NoteStore.SavedNotes : null);
     }
 
     private async Task NavigateSearchResultAsync(SearchResultsViewModel source, RegistrySearchMatch match, CancellationToken token)
@@ -980,6 +1018,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 this.RemoveTopTab(startupTab, this.Tabs.IndexOf(startupTab));
                 this.CancelTab(startupTab);
+                if (this._temporaryTabs is not null)
+                {
+                    this._temporaryTabs = this.BrowserTabState().ToArray();
+                }
             }
 
             var replaced = options.ReplaceTabs && errors.Count == 0 && stagedBrowsers.Count + stagedSearches.Count > 0;

@@ -65,6 +65,11 @@ internal static class RegistryAgentToolsTests
             && instructions.Contains("proposalView", StringComparison.Ordinal)
             && instructions.Contains("Windows write permissions", StringComparison.Ordinal),
             "The agent distinguishes shared values, proposal scope and Windows write permissions");
+        check(
+            instructions.Contains("&value=", StringComparison.Ordinal)
+            && instructions.Contains("percent-encoded value name", StringComparison.Ordinal)
+            && instructions.Contains("Never include value data in the link", StringComparison.Ordinal),
+            "Agent value links identify the value by name without exposing its data");
 
         const string shared = "Moje pokyny";
         const string provider = "Pokyny pro agenta";

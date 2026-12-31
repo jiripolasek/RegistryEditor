@@ -393,23 +393,39 @@
     <value>Typ klíče registru se nepodařilo ověřit (NTSTATUS 0x{0:X8}).</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>Pro každou kartu zvolte jednu akci. S parametrem --value nebo --default lze kombinovat jen --watch.</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>Pro každou kartu použijte jen jeden z přepínačů --32 a --64.</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Prostředí plochy systému Windows běží se zvýšenými oprávněními. Standardní přístup není dostupný.</value>
   </data>
-  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
-    <value>S přepínačem --preview zadejte jeden soubor .reg.</value>
-    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>Zkopírujte do schránky jednu cestu v registru nebo odkaz regedit2:// a pak zkuste --clipboard znovu.</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>Zadejte jednu cestu v registru nebo jeden odkaz regedit2://. Cesty obsahující mezery uzavřete do dvojitých uvozovek.</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Za --preview zadejte jeden soubor .reg a volitelně --32 nebo --64.</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>Pro každou kartu vyberte jednu hodnotu. Za --value nebo --inspect zadejte název. Výchozí hodnotu vyberete pomocí --default a zobrazíte v inspektoru pomocí --inspect --default.</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Použijte --new-tab nebo --new-window jen jednou při spuštění. Pro náhled nebo pracovní prostor použijte --new-window.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>Za --workspace zadejte název jednoho uloženého pracovního prostoru.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Argumenty příkazového řádku nesmí obsahovat znak NUL.</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>S přepínačem --32 zadejte cestu v registru nebo odkaz regedit2://.</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>Tato cesta v registru je příliš dlouhá na to, aby ji bylo možné otevřít v okně se standardním přístupem.</value>
@@ -417,9 +433,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Standardní přístup vyžaduje spuštěné prostředí plochy systému Windows.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Použijte --help nebo --version samostatně.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>Pro každou kartu zadejte jednu cestu v registru nebo jeden odkaz regedit2://. Karty oddělte přepínačem --tab. Cesty obsahující mezery uzavřete do dvojitých uvozovek.</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Neznámá možnost „{0}“. Zadejte cestu v registru nebo odkaz regedit2://. Za cestu nebo odkaz můžete přidat přepínač --32.</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>Neznámá možnost {0}. Dostupné možnosti zobrazíte příkazem regedit2.exe --help.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>V odkazech na registr zapište znak # jako %23.</value>
@@ -435,8 +459,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>V odkazech na registr jsou podporovány jen možnosti ?view=32 a ?view=64. V názvech klíčů zapište znak ? jako %3F.</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>V odkazu na registr můžete zadat jedno zobrazení (view=32 nebo view=64) a jeden název hodnoty (value=). V názvech klíčů zapište znak ? jako %3F.</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>Počítač</value>

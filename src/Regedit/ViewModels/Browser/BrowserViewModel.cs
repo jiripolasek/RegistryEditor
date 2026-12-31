@@ -125,7 +125,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(
         nameof(WatchBranchCommand), nameof(WatchValueCommand), nameof(UpCommand), nameof(CreateKeyCommand), nameof(CreateValueCommand),
         nameof(DuplicateValueCommand), nameof(PasteCommand), nameof(ToggleFavoriteCommand), nameof(RevealFileCommand),
-        nameof(OpenLinkTargetCommand), nameof(SwitchHiveCommand))]
+        nameof(OpenLinkTargetCommand), nameof(SwitchHiveCommand), nameof(CopyEntryLinkCommand))]
     public partial RegistryLocation Location { get; private set; }
 
     public RegistryEntry? SelectedEntry
@@ -139,7 +139,7 @@ public sealed partial class BrowserViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(
         nameof(NavigateEntryCommand), nameof(EditValueCommand), nameof(EditBinaryCommand), nameof(DuplicateValueCommand),
         nameof(RenameCommand), nameof(DeleteCommand), nameof(CopyCommand), nameof(InspectCommand), nameof(WatchValueCommand),
-        nameof(RevealFileCommand), nameof(OpenLinkTargetCommand))]
+        nameof(RevealFileCommand), nameof(OpenLinkTargetCommand), nameof(CopyEntryLinkCommand))]
     public partial IReadOnlyList<RegistryEntry> SelectedEntries { get; private set; } = [];
 
     public bool HasSelection => this.SelectedEntries.Count > 0;
@@ -1142,7 +1142,9 @@ public sealed partial class BrowserViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanInspect))]
-    private async Task InspectAsync()
+    private Task InspectAsync() => this.InspectValueAsync(showDialog: !this.IsInspectorOpen);
+
+    private async Task InspectValueAsync(bool showDialog)
     {
         if (this.SingleEntry?.Value is not { } value || this.IsLoading || this._closed)
         {
@@ -1151,7 +1153,7 @@ public sealed partial class BrowserViewModel : ObservableObject
 
         var location = this.Location;
         Task showing;
-        if (this.IsInspectorOpen)
+        if (!showDialog)
         {
             this.UpdateInspector();
             showing = Task.CompletedTask;
@@ -1219,6 +1221,37 @@ public sealed partial class BrowserViewModel : ObservableObject
     {
         this._clipboard.Entry = row.IsStored ? row with { } : null;
         this.CopyTextRequested?.Invoke(row.MalformedKey?.DisplayPath ?? row.Key?.Address ?? row.Data);
+    }
+
+    private bool CanCopyKeyLink(RegistryLocation? key) => RegistryLaunch.CanFormatUri(key);
+
+    [RelayCommand(CanExecute = nameof(CanCopyKeyLink))]
+    private void CopyKeyLink(RegistryLocation? key)
+    {
+        if (key is not null && RegistryLaunch.FormatUri(key) is { } link)
+        {
+            this.CopyTextRequested?.Invoke(link);
+        }
+    }
+
+    private (RegistryLocation Key, string? ValueName)? SelectedLinkTarget => this.SingleEntry switch
+    {
+        { Key: { } key } => (key, null),
+        { Value: { } value } entry => (entry.SourceLocation ?? this.Location, value.Name),
+        { IsDefaultPlaceholder: true } entry => (entry.SourceLocation ?? this.Location, string.Empty),
+        _ => null
+    };
+
+    private bool CanCopyEntryLink =>
+        this.SelectedLinkTarget is { } target && RegistryLaunch.CanFormatUri(target.Key, target.ValueName);
+
+    [RelayCommand(CanExecute = nameof(CanCopyEntryLink))]
+    private void CopyEntryLink()
+    {
+        if (this.SelectedLinkTarget is { } target && RegistryLaunch.FormatUri(target.Key, target.ValueName) is { } link)
+        {
+            this.CopyTextRequested?.Invoke(link);
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanPaste))]

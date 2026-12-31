@@ -393,23 +393,39 @@
     <value>レジストリ キーの種類を確認できませんでした (NTSTATUS 0x{0:X8})。</value>
     <comment>Native registry lookup failure. Keep NTSTATUS and the hexadecimal prefix. {0:X8} is the eight-digit Windows status code.</comment>
   </data>
+  <data name="RegistryLaunch_ConflictingActions" xml:space="preserve">
+    <value>タブごとに 1 つの操作を選択してください。--value または --default と組み合わせられるのは --watch のみです。</value>
+    <comment>Launch error for conflicting actions. Keep --watch, --value and --default unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_ConflictingViews" xml:space="preserve">
+    <value>各タブには --32 または --64 のどちらか一方だけを指定してください。</value>
+    <comment>Launch error when both registry views are requested for one tab. Keep --32 and --64 unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows デスクトップ シェルが管理者権限で実行されているため、標準権限で起動できません。</value>
   </data>
-  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
-    <value>--preview には .reg ファイルを 1 つだけ指定してください。</value>
-    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  <data name="RegistryLaunch_InvalidClipboard" xml:space="preserve">
+    <value>レジストリ パスまたは regedit2:// リンクを 1 つクリップボードにコピーしてから、もう一度 --clipboard を使用してください。</value>
+    <comment>Startup notice for invalid or unavailable clipboard text. Keep regedit2:// and --clipboard unchanged.</comment>
   </data>
-  <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
-    <value>レジストリ パスまたは regedit2:// リンクを 1 つ指定してください。空白を含むパスは二重引用符で囲んでください。</value>
-    <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>--preview に 1 つの .reg ファイルを指定し、必要に応じて --32 または --64 を追加してください。</value>
+    <comment>Standalone registry file preview syntax. Keep --preview, .reg, --32 and --64 unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidValueSelection" xml:space="preserve">
+    <value>タブごとに値を 1 つ選択してください。--value または --inspect の後に名前を指定します。名前のない値を選択するには --default、検査するには --inspect --default を使用してください。</value>
+    <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>起動時に --new-tab または --new-window を 1 回だけ指定してください。プレビューやワークスペースには --new-window を指定してください。</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
+    <value>--workspace には保存済みのワークスペース名を 1 つだけ指定してください。</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>起動引数に null 文字は使用できません。</value>
-  </data>
-  <data name="RegistryLaunch_PathRequiredFor32Bit" xml:space="preserve">
-    <value>--32 を使用する場合は、レジストリ パスまたは regedit2:// リンクを指定してください。</value>
-    <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLaunch_PathTooLong" xml:space="preserve">
     <value>このレジストリ パスは長すぎるため、標準権限のウィンドウで開けません。</value>
@@ -417,9 +433,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>標準権限で起動するには、Windows デスクトップ シェルが実行されている必要があります。</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>--help または --version は単独で使用してください。</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
+  <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
+    <value>タブごとにレジストリ パスまたは regedit2:// リンクを 1 つ指定してください。タブは --tab で区切ってください。空白を含むパスは二重引用符で囲んでください。</value>
+    <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>不明なオプションです: {0}。レジストリ パスまたは regedit2:// リンクを指定し、必要に応じて末尾に --32 を追加してください。</value>
-    <comment>Invalid launch switch. {0} is the unrecognized option. Preserve the URI scheme and --32.</comment>
+    <value>不明なオプション {0} です。使用できるオプションを表示するには、regedit2.exe --help を実行してください。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>レジストリ リンク内の # は %23 としてエンコードしてください。</value>
@@ -435,8 +459,8 @@
     <comment>Launch syntax help. Keep URI schemes, example registry paths and command-line switches unchanged.</comment>
   </data>
   <data name="RegistryLink_UnsupportedOptions" xml:space="preserve">
-    <value>レジストリ リンクで使用できるオプションは ?view=32 と ?view=64 のみです。キー名の ? は %3F としてエンコードしてください。</value>
-    <comment>Registry URI options. Preserve ?view=32, ?view=64, ? and %3F literally.</comment>
+    <value>レジストリ リンクにはビュー (view=32 または view=64) と値の名前 (value=) を 1 つずつ指定できます。キー名の ? は %3F としてエンコードしてください。</value>
+    <comment>Registry URI options. Preserve view=32, view=64, value=, ? and %3F literally.</comment>
   </data>
   <data name="RegistryLocation_Computer" xml:space="preserve">
     <value>コンピューター</value>

@@ -34,7 +34,7 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
         this._search = source._search;
     }
 
-    private void StartSearch(SavedSearch search, string? input = null)
+    internal void StartSearch(SavedSearch search, string? input = null)
     {
         RegistrySearch.Validate(search);
         if (!search.Options.FindAnomalies)
@@ -56,10 +56,7 @@ internal sealed partial class BrowserSearchViewModel(Func<RegistryLocation> loca
 
         try
         {
-            var target = location();
-            var options = SearchQueryText.Parse(this.Query);
-            var roots = target.GetScopeRoots(target.IsComputer, includeAliases: options.Activity != SearchActivity.None);
-            this.StartSearch(new SavedSearch(this.Query, roots, options), this.Query);
+            this.StartSearch(SavedSearch.FromQuery(location(), this.Query), this.Query);
         }
         catch (ArgumentException ex)
         {

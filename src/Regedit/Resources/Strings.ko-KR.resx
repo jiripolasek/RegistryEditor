@@ -1874,6 +1874,74 @@
   <data name="Date_Yesterday" xml:space="preserve">
     <value>어제</value>
   </data>
+  <data name="CommandLine_Clipboard" xml:space="preserve">
+    <value>클립보드의 경로 또는 링크 열기</value>
+    <comment>Description of --clipboard, which reads one registry path or regedit2:// link.</comment>
+  </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>이름이 없는 기본값 선택</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>예제</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>레지스트리 검색 결과를 표준 출력으로 보내기</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
+  <data name="CommandLine_FindDialog" xml:space="preserve">
+    <value>검색을 시작하지 않고 찾기 대화 상자 열기</value>
+    <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>열 수 있는 로컬 키와 값만 링크로 출력할 수 있습니다.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>탭마다 레지스트리 경로 또는 regedit2:// 링크를 하나씩 사용하세요. 공백이 있는 인수는 따옴표로 묶으세요.</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>이름이 없는 기본값 검사</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>가능하면 기존 창에서 열기</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>옵션</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>가져오지 않고 레지스트리 파일 미리 보기</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>같은 창에서 다른 탭 열기</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>명령줄 도움말</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>이름이 있는 값 선택</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>앱 버전 표시</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>이 탭의 레지스트리 보기 선택(기본값 64비트)</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>로컬 분기 또는 선택한 값 모니터링</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>취소</value>
   </data>
@@ -3446,6 +3514,14 @@
   </data>
   <data name="RegistryCommand_Copy" xml:space="preserve">
     <value>복사</value>
+  </data>
+  <data name="RegistryCommand_CopyAsLink" xml:space="preserve">
+    <value>링크로 복사</value>
+    <comment>Copies a regedit2:// link to the selected registry key or value as text. The link excludes value data.</comment>
+  </data>
+  <data name="RegistryCommand_CopyCurrentKeyAsLink" xml:space="preserve">
+    <value>현재 키를 링크로 복사</value>
+    <comment>Copies a regedit2:// link to the current registry key regardless of the selected row.</comment>
   </data>
   <data name="RegistryCommand_CopyCurrentKeyPath" xml:space="preserve">
     <value>현재 키 경로 복사</value>

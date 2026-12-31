@@ -8,7 +8,7 @@ namespace JPSoftworks.Regedit.Core.Search;
 
 public static class SearchQueryText
 {
-    private const string AnomaliesQuery = "find:anomalies";
+    internal const string AnomaliesQuery = "find:anomalies";
 
     public static SearchOptions Parse(string query) => Parse(query, allowDraft: false, out _, out _);
 

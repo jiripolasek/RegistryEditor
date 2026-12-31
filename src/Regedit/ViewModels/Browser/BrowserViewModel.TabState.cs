@@ -8,6 +8,26 @@ namespace JPSoftworks.Regedit.ViewModels.Browser;
 
 public sealed partial class BrowserViewModel
 {
+    internal bool PendingFindDialog { get; set; }
+
+    internal Task ShowInitialDialogAsync()
+    {
+        if (!this.PendingFindDialog)
+        {
+            return this.InspectInitialValueAsync();
+        }
+
+        if (this.IsLoading || this._closed)
+        {
+            return Task.CompletedTask;
+        }
+
+        this.PendingFindDialog = false;
+        return this.NavigationVersion == 0 && this.HasSnapshot
+            ? this.Search.FindCommand.ExecuteAsync(null)
+            : Task.CompletedTask;
+    }
+
     internal bool CanMoveTab => this.CanPrompt && !this.IsLoading && !this.IsUpdatingValue && !this.Snapshots.IsBusy
                                && !this.Branches.HasRunningCommands && !this.Search.FindCommand.IsRunning;
 
@@ -22,6 +42,8 @@ public sealed partial class BrowserViewModel
         this._historyValue = source._historyValue;
         this.Search.CopyTabStateFrom(source.Search);
         this.IsInspectorOpen = source.IsInspectorOpen;
+        this.PendingInspection = source.PendingInspection;
+        this.PendingFindDialog = source.PendingFindDialog;
         this.ShowKeysInList = source.ShowKeysInList;
         this.ShowParentKeyInList = source.ShowParentKeyInList;
         this.Filter = source.Filter;

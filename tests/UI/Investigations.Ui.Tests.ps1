@@ -2032,6 +2032,32 @@ try {
         Expect-HistoryLocation $address
     }
 
+    Test-Ui 'Copy as link targets the selected key, value or current key' {
+        function Assert-LinkMenu([string] $Target, [string] $Expected, [string] $Case, [switch] $Keyboard) {
+            $label = if ($Target -eq 'EntriesList') { 'Copy current key as link' } else { 'Copy as link' }
+            Set-Clipboard -Value 'link sentinel'
+            $menu = Context-Menu $Target -Keyboard:$Keyboard
+            $item = @($menu.Items | Where-Object name -eq $label)
+            if ($item.Count -ne 1 -or -not $item[0].isEnabled) { throw "Expected one enabled '$label' for $Case." }
+            Ui @('invoke', $item[0].selector, '--action', 'invoke') -Window $menu.Window | Out-Null
+            Assert-Clipboard $Expected $Case 'link sentinel'
+        }
+
+        Browser
+        $link = 'regedit2://HKCU/Software/' + [Uri]::EscapeDataString($fixtureName)
+        Assert-LinkMenu (Select-Row 'Counter').selector "${link}?view=64&value=Counter" 'link-named-value' -Keyboard
+        Assert-LinkMenu (Select-Row '(Default)').selector "${link}?view=64&value=" 'link-default'
+        View-Option 'Show keys in list'
+        Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Child,*' }).Count -eq 1 }
+        Assert-LinkMenu (Select-Row 'Child, Key,').selector "$link/Child?view=64" 'link-list-key'
+        Assert-LinkMenu 'EntriesList' "${link}?view=64" 'link-list-background'
+        Assert-LinkMenu (Pick 'TreeItem' $address).selector "${link}?view=64" 'link-tree-key' -Keyboard
+        View-Option 'Show keys in list'
+        Set-Clipboard -Value 'link sentinel'
+        Press 'Copy current key as link'
+        Assert-Clipboard "${link}?view=64" 'link-current-key' 'link sentinel'
+    }
+
     Test-Ui 'Copy key path shortcut follows focused registry context' {
         View-Option 'Show keys in list'
         $child = @(Read-Ui | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Child, Key,*' })[0]
@@ -4226,6 +4252,7 @@ try {
         Ui @('send-keys', 'shift+down', '--via', 'send-input', '--target', $row.selector) | Out-Null
         $menu = Context-Menu $row.selector
         if (($menu.Items | Where-Object name -eq 'Modify…').isEnabled -or -not ($menu.Items | Where-Object name -eq 'Delete').isEnabled) { throw 'Right-click discarded the multiple selection.' }
+        if ($menu.Items.name -contains 'Copy as link') { throw 'Multiple selection exposed a single-item link.' }
         Close-ContextMenu $menu
 
         $bytes = @(Read-Ui | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Bytes,*' })[0]

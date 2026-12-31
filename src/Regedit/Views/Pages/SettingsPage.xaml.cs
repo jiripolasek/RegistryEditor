@@ -2,7 +2,6 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
-using System.Reflection;
 using CommunityToolkit.WinUI.Controls;
 using JPSoftworks.Regedit.Dialogs;
 using JPSoftworks.Regedit.Models.Settings;
@@ -29,15 +28,7 @@ public sealed partial class SettingsPage : Page
 
     internal Button MenuButton => this.GlobalMenuButton;
 
-    private string AppVersion
-    {
-        get
-        {
-            var assembly = typeof(SettingsPage).Assembly;
-            var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-            return string.Format(AppStrings.About_VersionFormat, version?.Split('+')[0] ?? assembly.GetName().Version?.ToString(3));
-        }
-    }
+    private string AppVersion => ApplicationVersion.Label;
 
     internal SettingsPage(
         SettingsViewModel viewModel,

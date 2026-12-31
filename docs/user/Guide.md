@@ -11,7 +11,7 @@ To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter
 
 After installation, press Win+R and type `regedit2` to open Modern Registry Editor. The `regedit` command still opens the Windows editor. If the Run dialog starts programs as administrator, it may only find an all-users installation. You can always launch the editor from the Start menu.
 
-Paste a path into the address bar, or pass one to `regedit2.exe` from its directory. A path argument opens a new window at that location, regardless of your startup setting.
+Paste a path into the address bar, or pass one or more paths to `regedit2.exe` from its directory. Explicit paths open in a new window regardless of your startup setting.
 
 Under **Settings > General > Windows & tabs**, use **On startup** to choose what opens when you launch without a path.
 
@@ -27,7 +27,7 @@ For **New tabs**, choose **Open at the current location** (default) or **Start a
 .\regedit2.exe '\\SERVER\HKLM\Software'
 ```
 
-The default registry view is 64-bit. Put `--32` before or after a path to open the 32-bit view. Quote paths containing spaces on the command line. The address bar, launch arguments, and favorites accept these forms.
+Put `--32` or `--64` before or after a path to select the registry view. The default is 64-bit. Quote paths containing spaces on the command line. The address bar, launch arguments, and favorites accept these forms.
 
 | Form | Example |
 | --- | --- |
@@ -38,17 +38,202 @@ The default registry view is 64-bit. Put `--32` before or after a path to open t
 
 The fully qualified `Microsoft.PowerShell.Core\Registry::` prefix also works. Pasted paths can have matching single or double quotes. Spaces at the end of a key name, including a name made entirely of spaces, are significant. Padding outside quotes or a `.reg` header is ignored.
 
+### Show command-line help and version
+
+From the installation directory, run either command on its own. Neither opens registry tabs or changes your saved session.
+
+```powershell
+.\regedit2 --help
+.\regedit2 --version
+```
+
+In Command Prompt or PowerShell, both commands write to standard output. `--help` (also `-h` or `/?`) lists options and examples. `--version` (also `-v`) prints the version number from **Settings > Help and about**, including any prerelease label, followed by a newline.
+
+With the default Windows command search order, `regedit2` selects `regedit2.com`. This launcher waits for help or version output before returning the prompt. For other commands it starts the editor and returns immediately. Keep `regedit2.com` beside `regedit2.exe` in a portable installation.
+
+If you have customized `PATHEXT`, use `.\regedit2.com --help` to select the launcher explicitly. Running `regedit2.exe` directly starts the graphical app, so the prompt can reappear before the output.
+
+Redirect output to a file or pipe to get UTF-8 text.
+
+```powershell
+.\regedit2 --help > regedit2-help.txt
+$version = .\regedit2 --version
+```
+
+From **Run** (Win+R), use `regedit2.exe --help` or `regedit2.exe --version` to open a separate window. In the help window, use the button beside an example to copy it or **Copy** at the bottom to copy the full reference.
+
+### Search from the terminal
+
+Run `regedit2 find <path> <query> [--32 | --64] [--format text|json|links]` to search without opening a window. Use the same [query syntax](#typed-query-examples) as in the editor. To see the syntax in the terminal, run `regedit2 find --help`.
+
+```powershell
+.\regedit2 find 'HKCU\Software' 'proxy match:names'
+.\regedit2 find 'HKLM\Software' 'modified:24h' --32 --format links
+.\regedit2 find 'HKCU\Environment' 'TEMP match:names' --format json | ConvertFrom-Json
+.\regedit2 find --clipboard 'activity:edited within:7d'
+```
+
+Give a key path, a key link, `Computer`, or `--clipboard` as the first argument after `find`. A view in a link takes precedence over the command-line view. The second argument is always the query, even when it starts with `--`. Put options such as `--32` and `--format` after the query.
+
+Use `--search` to open results in the editor or `--find-dialog` to choose criteria interactively. If you launch `regedit2.exe find` from Run or a shortcut without a console or redirected output, the search opens in the editor.
+
+Results go to standard output after the scan. Redirected output is UTF-8. Warnings and errors go to standard error.
+
+- `text` (default) prints one key path per line. A value match adds a tab and its name. A trailing tab identifies the unnamed value. Control characters are escaped.
+- `json` returns an array of objects with `path`, `view` (32 or 64), `valueName` and `match` (the matching excerpt). A key has a `null` value name and the unnamed value has an empty name. The excerpt can contain registry data or notes.
+- `links` prints one `regedit2://` link per match, preserving the view and value name. This format requires a local scope. Results that cannot be opened are skipped with a warning.
+
+Check `$LASTEXITCODE` in PowerShell or `%ERRORLEVEL%` in Command Prompt.
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Search completed, including a search with no matches (`[]` in JSON). |
+| `1` | Search or output failed. |
+| `2` | Invalid arguments, scope or query. A missing starting key returns this code even for an activity search. |
+| `3` | Results are incomplete. Check standard error for skipped items or the 100,000-match limit. |
+| `130` | Canceled with Ctrl+C. Discard any partial output. |
+
+### Open multiple tabs from the command line
+
+Put `--tab` between locations to open them in one window. Tabs open in the order you specify, with the last tab active. Each tab takes one path or link and defaults to the 64-bit view.
+
+```powershell
+.\regedit2.exe 'HKLM\SOFTWARE' --32 --tab --64 'HKLM\SOFTWARE'
+.\regedit2.exe --32 'HKCU\Software\My App' --tab 'regedit2://HKLM/Software'
+```
+
+The first command opens both views of the same key. In the second command, `--32` applies only to `My App`. The link opens in the 64-bit view.
+
+If you leave a tab empty, omit `--tab` between paths, or use both `--32` and `--64` in one tab, the app shows a startup notice and opens **Computer** without opening any of the requested tabs.
+
+### Choose a window from the command line
+
+```powershell
+.\regedit2.exe --new-tab 'HKCU\Environment' --value TEMP
+.\regedit2.exe --new-tab 'HKLM\Software' --32 --tab 'HKLM\Software' --64
+.\regedit2.exe --new-window 'HKCU\Software' --search 'proxy match:names'
+```
+
+Choose a window once per command. The choice applies to every tab. Use `--tab` between locations.
+
+- `--new-tab` appends the requested tabs to the most recently active available editor window and brings it forward. Existing tabs stay open. The last new tab becomes active. With no location, it works like Ctrl+T.
+- `--new-window` opens a separate window. With no location, it opens **Computer**. You can also use it with `--workspace` or `--preview`, which require their own window.
+- Without either option, launches work as before. A path opens in a separate window, and launching without arguments follows your startup setting.
+
+Window reuse requires the same executable, profile, Windows session and access level. Windows that are closing or showing a dialog are skipped. If no window is available, `--new-tab` opens a new window with the requested tabs, or **Computer** if you supplied no location.
+
+### Open a location from the clipboard
+
+Copy one registry path or `regedit2://` link, then use `--clipboard` in place of a path. A link can select a named or default value and specify its own registry view.
+
+```powershell
+.\regedit2 --new-tab --clipboard
+.\regedit2 --clipboard --32 --tab --clipboard --64
+```
+
+The second command opens both views of the same copied path. An explicit `view` in a copied link takes precedence over `--32` or `--64`. Registry Editor reads the clipboard once per launch, even when forwarding tabs to an existing window. Empty, unreadable, multiline or invalid input produces a startup notice. Clipboard text cannot supply command-line switches.
+
+### Select a value from the command line
+
+Use `--value` followed by a name to select a value when the key opens. Use `--default` for the unnamed **(Default)** row, even if it has no data. Each tab can select one value.
+
+```powershell
+.\regedit2.exe 'HKCU\Environment' --value TEMP
+.\regedit2.exe 'HKCU\Control Panel\Desktop' --value 'Wallpaper' --tab 'HKCR\.txt' --default
+```
+
+Names are matched without regard to case. Quote names containing spaces. For names starting with `--`, use the equals sign, as in `--value=--tab`. A literal `--value '(Default)'` selects a named value called `(Default)`.
+
+Selection opens no editor and makes no registry changes. If a named value is missing, the key still opens. Supply a hive or key for each selection. The **Computer** and remote server overviews have no values.
+
+### Inspect a value from the command line
+
+Use `--inspect` followed by a name to select the value and open the [Value inspector](#inspect-a-value) dialog, even when the detail panel is visible. Use `--inspect --default` for the unnamed value. For a name that starts with `--`, use the equals sign, as in `--inspect=--tab`.
+
+```powershell
+.\regedit2.exe 'HKCU\Environment' --inspect TEMP
+.\regedit2.exe 'HKCR\.txt' --inspect --default
+.\regedit2.exe 'HKCU\Software' --tab 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion' --inspect CurrentBuild
+```
+
+Each tab can have one selection or inspection. The dialog opens once when you first view that tab. Closing it leaves the value selected. If the value is missing or the default is unset, the key opens with a notice. Successful inspections appear in **Recently inspected** if you enabled inspection recording.
+
+### Open the Find dialog
+
+Use `--find-dialog` to open **Find in registry** with an empty query. Without a location, the dialog starts at **Computer**. Supply a key to search that key and its subkeys in the selected registry view.
+
+```powershell
+.\regedit2 --find-dialog
+.\regedit2 'HKLM\Software' --32 --find-dialog
+.\regedit2 --new-tab --clipboard --find-dialog
+```
+
+The dialog opens once, when you first view its tab. Choose **Find** to start the search or **Cancel** to keep browsing. Use a key path or key link for this command. Put value selections, inspections and other investigations in separate tabs.
+
+### Start an investigation from the command line
+
+Give each tab a registry path or link and one investigation command. Investigations start immediately, including those in background tabs. Each uses its tab's registry view.
+
+```powershell
+.\regedit2.exe 'HKCU\Software' --search 'proxy match:names'
+.\regedit2.exe 'HKCU\Environment' --watch --value TEMP
+.\regedit2.exe 'HKLM\Software' --32 --usage
+.\regedit2.exe 'HKCU\Software' --anomalies --tab 'HKCU\Environment' --watch
+```
+
+- `--search` takes the same query as the search box, including filters such as `modified:24h`. Quote queries containing spaces. Use `--search=--text` for a query starting with `--`.
+- `--anomalies` checks the branch for unusual entries. Both search commands open results in the bottom panel. Use `Computer` to search across hives.
+- `--watch` monitors a local branch until you stop the watch or close the window. To watch just one value, add `--value` and its name, use `--default`, or supply a value link.
+- `--usage` opens a Registry Usage tab and scans the specified hive or key.
+
+Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Links alone never start investigations.
+
+### Preview a registry file from the command line
+
+```powershell
+.\regedit2.exe --preview '.\My changes.reg'
+.\regedit2.exe --32 --preview 'C:\Backups\Settings.reg'
+```
+
+`--preview` works with both installed and portable versions. It opens one `.reg` file in the preview editor with a **Computer** window behind it. Closing both windows without browsing leaves your saved session unchanged. If you navigate to a key or leave another registry tab open, Registry Editor saves the tabs as usual.
+
+Relative paths start in the directory where you run the command. You can add `--new-window` and choose `--32` or `--64`. The default is 64-bit.
+
+Opening the file makes no registry changes. To apply changes, [review the file](#preview-and-import-a-registry-file), choose **Import…**, and confirm the target.
+
+### Open a workspace from the command line
+
+```powershell
+.\regedit2.exe --workspace 'Windows Explorer'
+```
+
+Use `--workspace` with the name of a [saved workspace](#save-and-reopen-a-workspace). The only other option it accepts is `--new-window`. Names are case-insensitive. Quote names containing spaces. For a name starting with `--`, use the equals sign, as in `--workspace=--lab`.
+
+The workspace opens with its saved tabs and registry views for this launch only. Your startup setting stays the same. Closing the window without navigating or changing its registry tabs leaves your previous session intact. Saved searches open without running, and watches stay off.
+
+Registry Editor asks before connecting to remote computers. If you decline, the window stays at **Computer**. A missing workspace or one that contains only watches also leaves **Computer** open and shows a warning.
+
 ### Links from other apps
 
 Run the executable once from the location where you intend to keep it. This registers `regedit2://` links for your Windows account. You can then open a **local** key from Run, a browser, or PowerShell.
 
+Right-click a local key in the tree or a single key or value in the list and choose **Copy as link**. The link includes the registry view and, for a value, its name. It never includes value data. Anyone who opens the link sees the corresponding location on their own computer.
+
 ```powershell
 Start-Process 'regedit2://HKCU/Software/Microsoft'
 Start-Process 'regedit2://HKEY_LOCAL_MACHINE/SOFTWARE?view=32'
+Start-Process 'regedit2://HKCU/Environment?value=TEMP&view=64'
+Start-Process 'regedit2://HKCR/exefile?value='
 .\regedit2.exe 'regedit2://HKCU/Software/My%20App'
 ```
 
-Use `regedit2://Computer` for the hive list. Separate path segments with `/` or `\`. Encode literal characters within a key name, for example `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. A link opens the key without writing to it. Its `?view=32` or `?view=64` takes precedence over `--32`. For another computer, use a remote path. [Connect to a remote registry](#connect-to-a-remote-registry)
+Add `?value=TEMP` to select the value named `TEMP`. Use `?value=` for the unnamed **(Default)** row, or `?value=(Default)` for a value literally named `(Default)`. Omit `value` to open just the key. Following a value link selects the row without opening the inspector or writing to the registry. If the named value is missing, the key still opens.
+
+You can specify `view=32` or `view=64` and `value=` once each, in either order. Join them with `&`, as in `?view=32&value=Theme`. A link's view takes precedence over that tab's `--32` or `--64` switch. When the link already specifies a value, omit `--value`, `--default`, and `--inspect` for that tab.
+
+Separate key names with `/` or `\`. Encode each key name and the value name separately. Use `%20` for a space, `%23` for `#`, `%3F` for `?`, `%25` for `%`, and `%2F` for a slash. In a value name, encode `&` as `%26` and `=` as `%3D`. A plus sign stays literal. For example, `?value=A%26B%20Settings` selects `A&B Settings`.
+
+Use `regedit2://Computer` for the hive list. Only hives and keys can have values. For another computer, use a [remote path](#connect-to-a-remote-registry).
 
 ### Taskbar Jump List
 
@@ -92,6 +277,8 @@ Type with the registry list focused, or press Ctrl+Alt+F, to filter the current 
 Ctrl+C copies the selected tree key or a single stored item in the list. Ctrl+V pastes into the focused tree key or the current list key and asks for a name. The source and destination must share a computer and registry view. Paste requires a new name and rejects copying a key into itself or a descendant. A failed key copy can leave a partial destination.
 
 **Duplicate value…** makes a copy in the current key, including a stored default value. It preserves the type and exact bytes and leaves the clipboard available. Ctrl+Shift+C copies only the path. **Copy path as…** offers **PowerShell drive path** for local `HKLM` and `HKCU`. For any local hive, choose **PowerShell provider path** or **Key heading in a .reg file**. The latter puts the key path in square brackets. These are literal paths. Select the corresponding registry view in the receiving tool and quote paths as needed.
+
+Choose **Copy as link** to [link to a local key or value](#links-from-other-apps), including the **(Default)** row even when unset. To link to the current key regardless of selection, right-click empty space in the list or open **See more** and choose **Copy current key as link**. Copying a link leaves the last registry item available for Ctrl+V in Registry Editor.
 
 ### Edit raw bytes
 
@@ -263,6 +450,8 @@ To reuse a value note, choose **Show on matching values**, select a branch, and 
 
 A workspace stores up to 64 tabs, searches, and watch definitions. Open **Tools > Workspaces** to save or reopen one. Saving with an existing name updates that workspace.
 
+You can also [open a workspace from the command line](#open-a-workspace-from-the-command-line) or a shortcut.
+
 **Open workspace** lists its targets first. **Add workspace** keeps the tabs you already have. **Open in new window** restores it separately. **Replace browser and search tabs** keeps tool tabs, note drafts, and existing watches. Select **Start saved searches and watches** to run them immediately. Existing watches on the same target are reused. Earlier watch observations stay in their original window.
 
 ### Arrange tools and appearance
@@ -333,9 +522,7 @@ Edits are written immediately with the permissions of your Windows account. Choo
 
 After installation, right-click a `.reg` file in File Explorer and choose **Preview in Modern Registry Editor**. On Windows 11, look under **Show more options**. To preview files on double-click, search for `.reg` in **Windows Settings > Apps > Default apps** and choose **Modern Registry Editor**. Setup leaves your current default in place.
 
-From the command line, run `regedit2.exe --preview "C:\My Files\example.reg"` from the editor's directory. This also works with the portable version. Opening a file this way starts a local window at **Computer** and opens the preview. Nothing is imported until you confirm.
-
-1. Choose **Import registry file…** to open a `.reg` file. In a standard window, you can also drop one file onto the main window. An administrator window uses the menu. The preview reads the file without applying it.
+1. Choose **Import registry file…** or [use `--preview`](#preview-a-registry-file-from-the-command-line) to open a `.reg` file. In a standard window, you can also drop one file onto the main window. In an administrator window, use the menu. The preview reads the file without applying it.
 2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.
 3. Choose **32-bit** or **64-bit** in the preview’s status bar. Select **Import…** and confirm the target. Windows applies the current source, including unsaved edits. Import leaves the file on disk as it was and records journal activity. An error can leave earlier instructions applied. The journal cannot automatically revert an import.
 

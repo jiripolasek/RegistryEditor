@@ -22,6 +22,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Windows.ApplicationModel.Activation;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -38,6 +39,7 @@ public partial class App : Application
     private readonly JumpListService _jumpList;
     private readonly FavoritesStore _favorites;
     private AgentWorkspace? _agentChats;
+    private TabLaunchRouter? _tabLaunches;
     private int _servicesStopped;
 
     internal IEnumerable<MainWindow> MainWindows => this._windows.OfType<MainWindow>();
@@ -79,21 +81,21 @@ public partial class App : Application
 #endif
     }
 
-    protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
         try
         {
 #if DEBUG || REGEDIT_UI_TESTS
-            if (Environment.GetCommandLineArgs().Contains("--notification-prototype", StringComparer.Ordinal))
+            var debugArguments = Environment.GetCommandLineArgs();
+            if (debugArguments is [_, "--notification-prototype"])
             {
                 this.OpenNotificationPrototype();
                 return;
             }
 #endif
 
-            RegistryLocation? location = null;
+            RegistryLaunchTarget[] targets;
             string? startupError = null;
-            string? previewFile = null;
             try
             {
                 var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
@@ -125,23 +127,58 @@ public partial class App : Application
                     {
                         this._logger.LogFailure(LogLevel.Warning, "Launch administrator task", ex);
                         startupError = string.Format(AppStrings.WindowAccess_LaunchError, ex.Message);
-                        location = RegistryLocation.Parse("Computer");
+                        targets = [new(new RegistryLocation())];
                     }
                 }
                 else if (activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol)
                 {
-                    location = RegistryLaunch.ParseUri(protocol.Uri.OriginalString);
+                    targets = [RegistryLaunch.ParseUri(protocol.Uri.OriginalString)];
+                }
+                else if (arguments is ["find", ..])
+                {
+                    var findArguments = arguments[1..];
+                    if (await this.TryRunFindAsync(findArguments))
+                    {
+                        return;
+                    }
+
+                    if (findArguments is ["--help" or "-h" or "/?"])
+                    {
+                        this.ShowCommandLineInfo(RegistryLaunchMode.Help);
+                        return;
+                    }
+
+                    targets = [(await ParseFindAsync(findArguments)).Target];
                 }
                 else
                 {
-                    location = RegistryLaunch.ParseArguments(arguments, out previewFile);
+                    targets = arguments is not [RegistryLaunch.ProtocolOption, ..] && arguments.Contains(RegistryLaunch.ClipboardOption)
+                        ? RegistryLaunch.ParseClipboardArguments(arguments, await ReadClipboardTextAsync(), out var mode, out arguments)
+                        : RegistryLaunch.ParseArguments(arguments, out mode);
+                    if (mode is RegistryLaunchMode.Help or RegistryLaunchMode.Version)
+                    {
+                        this.ShowCommandLineInfo(mode);
+                        return;
+                    }
+
+                    if (mode == RegistryLaunchMode.NewTab && await TabLaunchRouter.TryRedirectAsync(arguments))
+                    {
+                        this.StopServices();
+                        this.Exit();
+                        return;
+                    }
+
+                    if (mode != RegistryLaunchMode.Default && targets.Length == 0)
+                    {
+                        targets = [new(new RegistryLocation())];
+                    }
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or Win32Exception)
             {
                 this._logger.LogFailure(LogLevel.Warning, "Parse activation", ex);
                 startupError = ex.Message;
-                location = RegistryLocation.Parse("Computer");
+                targets = [new(new RegistryLocation())];
             }
 
 #if !REGEDIT_UI_TESTS
@@ -160,8 +197,11 @@ public partial class App : Application
             }
 #endif
 
-            this.CreateMainWindow(location, startupError, previewFile: previewFile).Activate();
+            this.CreateMainWindow(targets, startupError).Activate();
             var dispatcher = DispatcherQueue.GetForCurrentThread();
+            this._tabLaunches = new TabLaunchRouter(
+                dispatcher, () => this.MainWindows.Where(window => !window.IsClosed && window.ViewModel.CanReceiveTab)
+                    .MaxBy(window => window.LastActivated), this._logger);
             this._services.GetRequiredService<SharedSettingsMonitor>()
                 .Start(reload => dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => reload()));
 #if !REGEDIT_UI_TESTS
@@ -175,13 +215,112 @@ public partial class App : Application
         }
     }
 
+    private async Task<bool> TryRunFindAsync(string[] arguments)
+    {
+        try
+        {
+            using var console = new CommandLineConsole();
+            if (console.Output == TextWriter.Null && console.Error == TextWriter.Null)
+            {
+                // A desktop shortcut has no output destination. Open the same search in the editor.
+                return false;
+            }
+
+            Environment.ExitCode = (int)await console.RunAsync(token => this.FindAsync(arguments, console, token));
+        }
+        catch (IOException ex)
+        {
+            this._logger.LogFailure(LogLevel.Warning, "Write find output", ex);
+            Environment.ExitCode = (int)CommandLineExitCode.Failure;
+        }
+
+        this.StopServices();
+        this.Exit();
+        return true;
+    }
+
+    private static async Task<CommandLineFind> ParseFindAsync(string[] arguments)
+    {
+        if (arguments is [RegistryLaunch.ClipboardOption, ..])
+        {
+            arguments[0] = RegistryLaunch.ParseClipboardAddress(await ReadClipboardTextAsync());
+        }
+
+        return CommandLineFind.Parse(arguments);
+    }
+
+    private async Task<CommandLineExitCode> FindAsync(string[] arguments, CommandLineConsole console, CancellationToken token)
+    {
+        if (arguments is ["--help" or "-h" or "/?"])
+        {
+            console.Output.WriteLine(CommandLineFind.Usage);
+            console.Output.WriteLine(AppStrings.CommandLine_Find);
+            return CommandLineExitCode.Success;
+        }
+
+        CommandLineFind command;
+        try
+        {
+            command = await ParseFindAsync(arguments);
+        }
+        catch (ArgumentException ex)
+        {
+            console.Error.WriteLine(ex.Message);
+            return CommandLineExitCode.InvalidArguments;
+        }
+
+        using var scope = this._services.CreateScope();
+        var runner = scope.ServiceProvider.GetRequiredService<RegistrySearchRunner>();
+        return await Task.Run(() => command.RunAsync(runner, console.Output, console.Error, token), token);
+    }
+
+    private static async Task<string?> ReadClipboardTextAsync()
+    {
+        try
+        {
+            var content = Clipboard.GetContent();
+            return content.Contains(StandardDataFormats.Text) ? await content.GetTextAsync() : null;
+        }
+        catch (Exception)
+        {
+            // An inaccessible clipboard follows the same startup notice path as missing text.
+            return null;
+        }
+    }
+
+    private void ShowCommandLineInfo(RegistryLaunchMode mode)
+    {
+        try
+        {
+            if (!CommandLineInfo.TryWriteOutput(mode))
+            {
+                var window = new CommandLineWindow(mode, this._services.GetRequiredService<AppPreferences>(), this._logger);
+                this._windows.Add(window);
+                window.Closed += (_, _) =>
+                {
+                    this._windows.Remove(window);
+                    this.StopServices();
+                };
+                window.Activate();
+                return;
+            }
+        }
+        catch (IOException ex)
+        {
+            this._logger.LogFailure(LogLevel.Warning, "Write command-line output", ex);
+            Environment.ExitCode = 1;
+        }
+
+        this.StopServices();
+        this.Exit();
+    }
+
     internal MainWindow CreateMainWindow(
-        RegistryLocation? location = null,
+        IReadOnlyList<RegistryLaunchTarget>? targets = null,
         string? startupError = null,
         bool empty = false,
         WindowPlacement? placement = null,
-        PointInt32? position = null,
-        string? previewFile = null)
+        PointInt32? position = null)
     {
         this.AgentSources ??= new AgentSourceTabs(
             AppSettings.Folder, DispatcherQueue.GetForCurrentThread(), this.CheckSourceTab,
@@ -194,8 +333,8 @@ public partial class App : Application
             window = new MainWindow(
                 services.GetRequiredService<ILogger<MainWindow>>(), services.GetRequiredService<RegistryService>(),
                 services.GetRequiredService<JournalViewModel>(), this._favorites, services.GetRequiredService<SettingsViewModel>(),
-                services.GetRequiredService<MainWindowViewModel>(), services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location,
-                startupError, previewFile, empty, placement, position);
+                services.GetRequiredService<MainWindowViewModel>(), services.GetRequiredService<Func<WatchSurfaceViewModel>>(), targets,
+                startupError, empty, placement, position);
             this._windows.Add(window);
             window.ViewModel.Tabs.CollectionChanged += this.BrowserTabs_Changed;
             window.ViewModel.FlushAgentChats = () =>
@@ -331,6 +470,7 @@ public partial class App : Application
         }
 
         this._logger.LogInformation("Registry Editor stopped");
+        this._tabLaunches?.Dispose();
         this.AgentSources?.Dispose();
         this._agentChats?.Dispose();
 #if !REGEDIT_UI_TESTS

@@ -1,0 +1,43 @@
+<Project>
+  <Target Name="_CompileConsoleLauncher"
+          Inputs="$(MSBuildThisFileDirectory)Launcher.c;$(MSBuildThisFileFullPath)"
+          Outputs="$(IntermediateOutputPath)regedit2.com">
+    <PropertyGroup>
+      <_LauncherTools>x86.x64</_LauncherTools>
+      <_LauncherTools Condition="'$(RuntimeIdentifier)' == 'win-arm64'">ARM64</_LauncherTools>
+      <_LauncherHost>amd64</_LauncherHost>
+      <_LauncherHost Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)' == 'Arm64'">arm64</_LauncherHost>
+      <_LauncherArch>amd64</_LauncherArch>
+      <_LauncherArch Condition="'$(RuntimeIdentifier)' == 'win-arm64'">arm64</_LauncherArch>
+      <_LauncherEnvironment>$(_LauncherHost)</_LauncherEnvironment>
+      <_LauncherEnvironment Condition="'$(_LauncherHost)' != '$(_LauncherArch)'">$(_LauncherHost)_$(_LauncherArch)</_LauncherEnvironment>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe')"
+          Command="&quot;$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe&quot; -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.$(_LauncherTools) -property installationPath"
+          ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_LauncherVisualStudio" />
+    </Exec>
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="'$(_LauncherVisualStudio)' != ''" />
+    <Exec Condition="'$(_LauncherVisualStudio)' != ''" WorkingDirectory="$(IntermediateOutputPath)"
+          Command="call &quot;$(_LauncherVisualStudio)\VC\Auxiliary\Build\vcvarsall.bat&quot; $(_LauncherEnvironment) &gt;nul &amp;&amp; cl.exe /nologo /W4 /WX /O1 /MT &quot;$(MSBuildThisFileDirectory)Launcher.c&quot; /link /out:regedit2.com /subsystem:console" />
+    <ItemGroup Condition="Exists('$(IntermediateOutputPath)regedit2.com')">
+      <FileWrites Include="$(IntermediateOutputPath)Launcher.obj;$(IntermediateOutputPath)regedit2.com" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="PublishConsoleLauncher" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="_CompileConsoleLauncher">
+    <Error Condition="!Exists('$(IntermediateOutputPath)regedit2.com')" Text="Publishing regedit2.com requires the MSVC C++ tools for $(RuntimeIdentifier)." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(IntermediateOutputPath)regedit2.com" RelativePath="regedit2.com" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyConsoleLauncher" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="_CompileConsoleLauncher"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Copy Condition="Exists('$(IntermediateOutputPath)regedit2.com')" SourceFiles="$(IntermediateOutputPath)regedit2.com"
+          DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <ItemGroup Condition="Exists('$(IntermediateOutputPath)regedit2.com')">
+      <FileWrites Include="$(OutDir)regedit2.com" />
+    </ItemGroup>
+  </Target>
+</Project>

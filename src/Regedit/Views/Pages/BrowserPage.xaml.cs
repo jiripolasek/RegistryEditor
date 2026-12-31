@@ -392,6 +392,7 @@ public sealed partial class BrowserPage : Page
     {
         if (this._initialized)
         {
+            await this.ShowInitialDialogAsync();
             return;
         }
 
@@ -424,6 +425,26 @@ public sealed partial class BrowserPage : Page
         {
             this.ShowError(error, AppStrings.Preferences_LoadFailed);
         }
+
+        await this.ShowInitialDialogAsync();
+    }
+
+    private async Task ShowInitialDialogAsync()
+    {
+        // A tab can finish loading after the user has switched to another one.
+        if (!this.IsLoaded || this._closed || (!this.ViewModel.PendingFindDialog && this.ViewModel.PendingInspection is null))
+        {
+            return;
+        }
+
+        try
+        {
+            await this.ViewModel.ShowInitialDialogAsync();
+        }
+        catch (Exception ex)
+        {
+            this.ShowError(ex.Message, AppStrings.SearchResults_InspectFailed);
+        }
     }
 
     private void ViewModel_Navigated(object? sender, EventArgs args)
@@ -451,6 +472,7 @@ public sealed partial class BrowserPage : Page
         this.TreeExportMenu.CommandParameter = this.TreePermissionsMenu.CommandParameter = this._treeContextLocation;
         this.TreeRenameMenu.CommandParameter = this.TreeDeleteMenu.CommandParameter = this._treeContextLocation;
         this.TreeFindAnomaliesMenu.CommandParameter = this._treeContextLocation;
+        this.TreeCopyLinkMenu.CommandParameter = this._treeContextLocation;
         if (this._treeContextLocation is not { } location)
         {
             ((MenuFlyout)sender).Hide();
@@ -718,6 +740,7 @@ public sealed partial class BrowserPage : Page
         this.EntryOpenMenu.Visibility = this.EntryNewTabMenu.Visibility = this.EntryCopyPathAsMenu.Visibility
             = this.EntryWebSearchMenu.Visibility = Visible(single && !entry.HasEmbeddedNul);
         this.EntryCopyPathMenu.Visibility = this.EntryOpenSeparator.Visibility = Visible(single);
+        this.EntryCopyLinkMenu.Visibility = Visible(itemActions);
         this.EntryCopyPathMenu.Text
             = entry.HasEmbeddedNul ? AppStrings.RegistryCommand_CopyDisplayedPath : AppStrings.RegistryCommand_CopyKeyPath;
         this.EntryWebSearchMenu.IsEnabled = single && !this.EntryLocation(entry).IsComputer;

@@ -96,7 +96,7 @@ internal static class WorkspaceRestoreTests
 
         static MainWindowViewModel Start(
             RegistryWorkspace? saved,
-            RegistryLocation? initial = null,
+            IReadOnlyList<RegistryLaunchTarget>? initial = null,
             Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
         {
             var settings = new AppSettings
@@ -129,6 +129,25 @@ internal static class WorkspaceRestoreTests
             "The startup workspace opens only once");
         shell.WindowClosed();
 
+        var requested = RegistryLaunch.ParseArguments(["--workspace", "MY work"]);
+        shell = Start(workspace with { Name = "My Work" }, requested);
+        result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        check(
+            result is { Tabs: 2, Searches: 0, Watches: 0, Errors.Length: 0 }
+            && shell.Tabs is [BrowserTab { Browser.HasSnapshot: true }] && shell.ContextLocation == workspace.Tabs[0]
+            && shell.BottomTabs is [SearchResultsViewModel { RunCommand.ExecutionTask: null }] && shell.Watches.Count == 0
+            && await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null,
+            "An explicit workspace overrides startup once, preserves its view and leaves searches and watches idle");
+        shell.WindowClosed();
+
+        shell = Start(workspace, requested);
+        result = await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt);
+        check(
+            result is { Errors: [var error] } && error == AppStrings.Workspace_StartupUnavailable
+            && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0 && shell.Watches.Count == 0,
+            "A missing explicit workspace leaves Computer open without falling back to the configured workspace");
+        shell.WindowClosed();
+
         var target = RegistryLocation.Parse("HKLM");
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -156,23 +175,116 @@ internal static class WorkspaceRestoreTests
             "Editing during startup cancels the active read and preserves the draft without opening more workspace tabs");
         shell.WindowClosed();
 
-        shell = Start(workspace, target);
+        shell = Start(workspace, [new(target)]);
         check(
             await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null && shell.ContextLocation == target && shell.Tabs.Count == 1,
             "Explicit launch paths take precedence over a startup workspace");
+        var original = shell.ActiveTab;
+        shell.OpenLaunchTabs(RegistryLaunch.ParseArguments(["--new-tab"]));
+        check(
+            shell.Tabs.Count == 2 && shell.Tabs[0] == original && shell.ActiveTab != original && shell.ContextLocation == target,
+            "A bare new-tab request follows the current-location preference without replacing the original tab");
+        shell.OpenLaunchTabs(RegistryLaunch.ParseArguments(
+            ["--new-tab", @"HKLM\Software", "--32", "--inspect", "Theme", "--tab", "regedit2://HKCU/Environment?value=TEMP"]));
+        check(
+            shell.Tabs is [_, _, BrowserTab { Browser.PendingInspection: "Theme", Browser.Location.View: RegistryView.Registry32 },
+                BrowserTab { InitialValue: "TEMP" }]
+            && shell.Tabs[0] == original && shell.ActiveTab == shell.Tabs[3]
+            && shell.ContextLocation == RegistryLocation.Parse(@"HKCU\Environment"),
+            "A forwarded batch appends all tabs in order, preserves the background inspection and selects the last tab");
         shell.WindowClosed();
 
-        shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] });
-        string[] prompted = [];
-        result = await shell.OpenStartupWorkspaceAsync(machines =>
+        shell = Start(workspace, RegistryLaunch.ParseArguments(["--find-dialog", "--tab", "HKCU"]),
+            (_, _, _) => new RegistrySnapshot([], []));
+        var findBrowser = ((BrowserTab)shell.Tabs[0]).Browser;
+        var findRequests = 0;
+        findBrowser.Search.FindRequested += options =>
         {
-            prompted = machines;
-            return Task.FromResult(false);
-        });
-        check(
-            result is null && prompted is ["SERVER"] && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0,
-            "Declining a remote startup workspace keeps the local hive list without opening its searches");
+            findRequests++;
+            check(options.Query == "" && !options.CanChooseScope && options.ScopeIndex == 1,
+                "A standalone Find dialog starts with an empty query across the computer");
+            return Task.FromResult<SavedSearch?>(null);
+        };
+        check(findBrowser.PendingFindDialog && shell.ActiveTab is BrowserTab { Browser.PendingFindDialog: false }
+              && shell.BottomTabs.Count == 0, "A background Find request waits for its own tab");
+        await findBrowser.NavigateAsync(findBrowser.Location, false);
+        await findBrowser.ShowInitialDialogAsync();
+        await findBrowser.ShowInitialDialogAsync();
+        check(findRequests == 1 && !findBrowser.PendingFindDialog && shell.BottomTabs.Count == 0,
+            "Cancelling a launch Find dialog leaves no results and does not reopen it");
+
+        shell.OpenLaunchTabs(RegistryLaunch.ParseArguments(["--new-tab", @"HKCU\Environment", "--32", "--find-dialog"]));
+        var scopedBrowser = ((BrowserTab)shell.ActiveTab!).Browser;
+        scopedBrowser.Search.FindRequested += options =>
+        {
+            findRequests++;
+            options.Query = "TEMP";
+            check(options.CanChooseScope && options.ScopeIndex == 0 && options.CreateSearch().Roots is
+                [{ SubKey: "Environment", View: RegistryView.Registry32 }], "Find uses the forwarded key and registry view");
+            return Task.FromResult<SavedSearch?>(null);
+        };
+        await scopedBrowser.NavigateAsync(scopedBrowser.Location, false);
+        await scopedBrowser.ShowInitialDialogAsync();
+        scopedBrowser.PendingFindDialog = true;
+        await scopedBrowser.NavigateAsync(scopedBrowser.Location.Child("Other"));
+        await scopedBrowser.ShowInitialDialogAsync();
+        check(findRequests == 2 && !scopedBrowser.PendingFindDialog, "Later navigation cancels a stale Find request");
         shell.WindowClosed();
+
+        var tabs = RegistryLaunch.ParseArguments(
+            [@"HKLM\Software", "--32", "--inspect", "Theme", "--tab", "--64", @"HKLM\Software", "--default"]);
+        shell = Start(workspace, tabs);
+        check(
+            await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null
+            && shell.Tabs.Cast<BrowserTab>().Select(tab => tab.Browser.Location).SequenceEqual(tabs.Select(tab => tab.Location))
+            && shell.ContextLocation == tabs[1].Location && shell.BottomTabs.Count == 0,
+            "Explicit tabs open in order with the last tab active and skip the startup workspace");
+        check(
+            shell.Tabs is [BrowserTab { InitialValue: "Theme" }, BrowserTab { InitialValue: "" }],
+            "Each browser tab receives its own named or default value selection");
+        check(
+            shell.Tabs is [BrowserTab { Browser.PendingInspection: "Theme" }, BrowserTab { Browser.PendingInspection: null }],
+            "A background inspection stays with its tab and does not open a dialog for a selection-only tab");
+        var link = RegistryLaunch.ParseUri("regedit2://HKCU/Environment?view=32&value=User%20Path");
+        await shell.NavigateFromToolsAsync(link.Location, link.ValueName, newTab: true);
+        check(
+            shell.Tabs.Count == 3 && shell.ContextLocation == link.Location
+            && shell.ActiveTab is BrowserTab { InitialValue: "User Path", Browser.PendingInspection: null },
+            "Following a registry link from a tool opens a new tab with the requested value selected for navigation");
+        shell.WindowClosed();
+
+        var tools = RegistryLaunch.ParseArguments(
+            [
+                @"HKCU\Environment", "--32", "--search", "TEMP match:names", "--tab", @"HKCU\Environment", "--anomalies",
+                "--tab", @"HKCU\Environment", "--usage"
+            ]);
+        shell = Start(workspace, tools);
+        check(
+            shell.Tabs is [BrowserTab { Browser.Search.Query: "TEMP match:names" }, BrowserTab, RegistryUsageTab usage]
+            && shell.ActiveTab == usage && usage.Scope == tools[2].Location && usage.ScanCommand.ExecutionTask is not null,
+            "An explicit usage tab starts its scan in order after the requested browser tabs");
+        check(
+            shell.BottomTabs is [SearchResultsViewModel first, SearchResultsViewModel second]
+            && first.Search.Roots.Single() == tools[0].Location && second.Search.Options.FindAnomalies
+            && first.RunCommand.ExecutionTask is not null && second.RunCommand.ExecutionTask is not null
+            && shell.ActiveBottomTab == second && await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null,
+            "Each requested investigation starts immediately and supersedes the configured workspace");
+        shell.WindowClosed();
+
+        foreach (var initial in new[] { null, RegistryLaunch.ParseArguments(["--workspace=Preview"]) })
+        {
+            shell = Start(workspace with { Tabs = [new RegistryLocation(Machine: "SERVER")] }, initial);
+            string[] prompted = [];
+            result = await shell.OpenStartupWorkspaceAsync(machines =>
+            {
+                prompted = machines;
+                return Task.FromResult(false);
+            });
+            check(
+                result is null && prompted is ["SERVER"] && shell.ContextLocation == new RegistryLocation() && shell.BottomTabs.Count == 0,
+                "Declining remote connections for either startup path keeps Computer open without opening searches");
+            shell.WindowClosed();
+        }
 
         foreach (var unavailable in new RegistryWorkspace?[] { null, workspace with { Tabs = [], Searches = [] } })
         {

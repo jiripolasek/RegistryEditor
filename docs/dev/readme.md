@@ -33,6 +33,8 @@ Run formatter-selection regressions without installing the formatters:
 
 GitHub Actions builds the solution in Release for x64 and runs the default unit test suite on pull requests and pushes to `master`. The suite uses a console runner (`dotnet run --project tests/Regedit.Tests`), not `dotnet test`. UI tests and opt-in registry/native integration tests are excluded from CI.
 
+Development builds include the `regedit2.com` console launcher beside `regedit2.exe` when the MSVC C++ tools for the target architecture are installed. Publishing and the Windows Sandbox `Launch` suite require the launcher.
+
 Build self-contained Native AOT releases for x64 and ARM64 with the MSVC Desktop development with C++ tools installed:
 
 ```powershell
