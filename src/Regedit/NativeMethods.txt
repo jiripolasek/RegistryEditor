@@ -24,6 +24,7 @@ STARTUPINFOEXW
 TerminateProcess
 EnableWindow
 AllowSetForegroundWindow
+WaitNamedPipeW
 SetForegroundWindow
 HeapSetInformation
 HEAP_OPTIMIZE_RESOURCES_INFORMATION

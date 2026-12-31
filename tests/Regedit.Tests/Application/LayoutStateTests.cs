@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
@@ -18,12 +19,14 @@ namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class LayoutStateTests
 {
-    internal static void Run(Action<bool, string> check)
+    internal static async Task RunAsync(Action<bool, string> check)
     {
         var directory = Directory.CreateTempSubdirectory("RegeditLayout.");
         try
         {
             CheckStartAtComputer(Path.Combine(directory.FullName, "startup.json"), check);
+            await CheckPreviewSessionsAsync(Path.Combine(directory.FullName, "preview.json"), check);
+            await CheckWorkspaceSessionsAsync(Path.Combine(directory.FullName, "workspace.json"), check);
             var file = Path.Combine(directory.FullName, "settings.json");
             File.WriteAllText(
                 file, "{\"Tabs\":[{\"Address\":\"HKCU\"}],\"ToolPanePinned\":true,\"ToolPaneWidth\":420,\"SelectedTool\":\"Notes\"}");
@@ -202,6 +205,98 @@ internal static class LayoutStateTests
         }
     }
 
+    private static async Task CheckPreviewSessionsAsync(string path, Action<bool, string> check)
+    {
+        var target = RegistryLaunch.ParseArguments(["--preview", "example.reg", "--32"]);
+        var previous = new AppSettings();
+        previous.SaveSession([new SavedTab(@"HKCU\Environment")], true, path, new WindowLayout(PaneWidth: 450));
+        for (var index = 0; index < 5; index++)
+        {
+            var preview = Shell(AppSettings.Load(path));
+            preview.Initialize(target);
+            preview.SaveLayout(path);
+            preview.WindowClosed();
+        }
+
+        var reopened = Shell(AppSettings.Load(path));
+        reopened.Initialize(null);
+        check(reopened.Tabs is [BrowserTab { Browser.Location.SubKey: "Environment" }] && reopened.PaneWidth == 450,
+            "Repeated registry file previews leave the previous tabs and window layout intact");
+        reopened.WindowClosed();
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        check(document.RootElement.GetProperty("WindowSessions").GetArrayLength() == 1,
+            "Preview windows leave no empty layout sessions behind");
+
+        var browsed = Shell(AppSettings.Load(path), (_, _, _) => new RegistrySnapshot([], []));
+        browsed.Initialize(target);
+        await browsed.ContextBrowser!.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software", RegistryView.Registry32));
+        browsed.SaveLayout(path);
+        browsed.WindowClosed();
+        check(AppSettings.Load(path).Tabs is [_, { Address: @"HKEY_CURRENT_USER\Software", Is32Bit: true }],
+            "Navigating in the preview's browser saves the chosen key and view");
+
+        var extra = Shell(AppSettings.Load(path));
+        extra.Initialize(target);
+        extra.OpenBrowser(RegistryLocation.Parse("HKLM"));
+        extra.SaveLayout(path);
+        extra.WindowClosed();
+        check(AppSettings.Load(path).Tabs is [_, _, { Address: "Computer", Is32Bit: true }, { Address: "HKEY_LOCAL_MACHINE" }],
+            "Opening another browser in a preview window saves both tabs");
+
+        var replaced = Shell(AppSettings.Load(path));
+        replaced.Initialize(target);
+        var replacement = replaced.OpenBrowser(new RegistryLocation());
+        replaced.CloseTab(replaced.Tabs[0]);
+        replaced.SaveLayout(path);
+        replaced.WindowClosed();
+        check(AppSettings.Load(path).Tabs[^1].Id == replacement.Id,
+            "A different Computer tab is saved after closing the preview's original tab");
+    }
+
+    private static async Task CheckWorkspaceSessionsAsync(string path, Action<bool, string> check)
+    {
+        var software = RegistryLocation.Parse(@"HKLM\Software", RegistryView.Registry32);
+        var environment = RegistryLocation.Parse(@"HKCU\Environment");
+        var settings = new AppSettings
+        {
+            Workspaces =
+            [
+                new RegistryWorkspace("Local", [software, environment], [], []),
+                new RegistryWorkspace("Remote", [RegistryLocation.Parse(@"\\server\HKLM\Software")], [], [])
+            ]
+        };
+        settings.SaveSession([new SavedTab("HKU")], true, path, new WindowLayout(PaneWidth: 450));
+
+        async Task<MainWindowViewModel> LaunchAsync(string name)
+        {
+            var shell = Shell(AppSettings.Load(path), (_, _, _) => new RegistrySnapshot([], []));
+            shell.Initialize(RegistryLaunch.ParseArguments(["--workspace", name]));
+            await shell.OpenStartupWorkspaceAsync(_ => Task.FromResult(false));
+            return shell;
+        }
+
+        foreach (var name in new[] { "Local", "Local", "Missing", "Remote" })
+        {
+            var shell = await LaunchAsync(name);
+            check(name == "Local"
+                    ? shell.Tabs.Count == 2 && shell.ContextLocation == environment
+                    : shell.ContextLocation?.IsComputer == true,
+                $"The explicit workspace opens the expected tabs for {name}");
+            shell.SaveLayout(path);
+            shell.WindowClosed();
+            var saved = AppSettings.Load(path);
+            check(saved.Tabs is [{ Address: "HKU" }] && saved.RestoredLayout?.PaneWidth == 450,
+                $"An unchanged {name} workspace leaves the previous session intact");
+        }
+
+        var edited = await LaunchAsync("Local");
+        await edited.ContextBrowser!.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software"));
+        edited.SaveLayout(path);
+        edited.WindowClosed();
+        check(AppSettings.Load(path).Tabs is [_, { Is32Bit: true }, { Address: @"HKEY_CURRENT_USER\Software" }],
+            "Navigating in an explicit workspace saves its changed tabs and views");
+    }
+
     private static void CheckStartAtComputer(string path, Action<bool, string> check)
     {
         var remote = RegistryLocation.Parse(@"\\server\HKLM\Software", RegistryView.Registry32);
@@ -271,12 +366,14 @@ internal static class LayoutStateTests
         combined.WindowClosed();
     }
 
-    private static MainWindowViewModel Shell(AppSettings settings)
+    private static MainWindowViewModel Shell(
+        AppSettings settings, Func<RegistryLocation, bool, CancellationToken, RegistrySnapshot>? readSnapshot = null)
     {
         var registry = new RegistryService();
         return new MainWindowViewModel(
             settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
-            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            location => new BrowserViewModel(registry, location, new RegistryEntryClipboard(), readSnapshot: readSnapshot),
+            NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings));
     }
 }

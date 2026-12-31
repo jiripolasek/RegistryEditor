@@ -9,6 +9,11 @@ namespace JPSoftworks.Regedit.Services;
 
 internal sealed class RegistrySearchRunner(RegistryService registry, InspectionHistoryStore? inspections, NotesStore notes)
 {
+    internal void CheckRoot(RegistryLocation location)
+    {
+        using var root = registry.Open(location);
+    }
+
     internal async Task<RegistrySearchResults> FindAsync(
         SavedSearch search,
         Action<RegistrySearchMatch[]>? progress,

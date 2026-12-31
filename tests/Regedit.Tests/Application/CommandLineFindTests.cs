@@ -33,9 +33,17 @@ internal static class CommandLineFindTests
         check(CommandLineFind.Parse([@"\\server\HKLM\Software", "modified:24h", "--format", "text"]).Search is
                 { Roots: [{ Machine: "server", View: RegistryView.Registry64 }], Options.KeyModified: not null },
             "Text searches accept remote keys and modification filters");
+        foreach (var literal in new[] { "--tab", "--new-window", "--clipboard", "--no-sandbox", "--format=json" })
+        {
+            var parsed = CommandLineFind.Parse(["HKCU", literal, "--32"]);
+            check(parsed is { Search.Options.Text: var textQuery, Format: "text", Target.Location.View: RegistryView.Registry32 }
+                  && textQuery == literal,
+                "The positional find query keeps leading dashes in " + literal);
+        }
+
         foreach (string[] arguments in new string[][]
                  {
-                     [], ["HKCU"], ["HKCU", ""], ["HKCU", "match:bogus"], ["--watch", "query"], ["HKCU", "--tab"],
+                     [], ["HKCU"], ["HKCU", ""], ["HKCU", "match:bogus"], ["--watch", "query"],
                      ["HKCU", query, "--32", "--64"], ["HKCU", query, "--format"], ["HKCU", query, "--format", "csv"],
                      ["HKCU", query, "--format=json", "--format", "text"], ["HKCU", query, "unexpected"],
                      ["HKCU", query, "--new-tab"], ["HKCU", query, "--workspace", "Name"], ["HKCU", query, "--find-dialog"],

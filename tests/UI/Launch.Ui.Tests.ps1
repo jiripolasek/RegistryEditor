@@ -61,7 +61,7 @@ function Test-ConsoleFind {
     $saved = '{"Tabs":[{"Address":"HKEY_CURRENT_USER"}]}'
     [IO.File]::WriteAllText($settings, $saved)
 
-    function Invoke-TestFind([string[]] $Arguments, [int] $ExpectedExit = 0, [switch] $Direct) {
+    function Invoke-TestFind([string[]] $Arguments, [int] $ExpectedExit = 0, [switch] $Direct, [string] $ExpectedError) {
         $process = Start-LaunchProcess (@('find') + $Arguments) $folder -Redirect -RedirectError -ConsoleLauncher:(-not $Direct)
         try {
             $stdout = $process.StandardOutput.ReadToEndAsync()
@@ -69,7 +69,8 @@ function Test-ConsoleFind {
             if (-not $process.WaitForExit(20000) -or -not $stdout.Wait(5000) -or -not $stderr.Wait(5000)) {
                 throw "Timed out waiting for find $Arguments."
             }
-            if ($process.ExitCode -ne $ExpectedExit -or [string]::IsNullOrWhiteSpace($stderr.Result) -ne ($ExpectedExit -eq 0)) {
+            if ($process.ExitCode -ne $ExpectedExit -or [string]::IsNullOrWhiteSpace($stderr.Result) -ne ($ExpectedExit -eq 0) -or
+                ($ExpectedError -and -not $stderr.Result.Contains($ExpectedError))) {
                 throw "find $Arguments exited with $($process.ExitCode). stdout=$($stdout.Result) stderr=$($stderr.Result)"
             }
             $stdout.Result.TrimEnd([char]13, [char]10)
@@ -89,11 +90,42 @@ function Test-ConsoleFind {
     $link = Invoke-TestFind @('--clipboard', 'TEMP match:names', '--64', '--format=links')
     if ($link -ne 'regedit2://HKCU/Environment?view=32&value=TEMP') { throw "Unexpected find link: $link" }
     $missing = 'HKCU\Software\Missing-' + [guid]::NewGuid().ToString('N')
-    if ((Invoke-TestFind @($missing, 'test', '--format', 'json') 3) -ne '[]') { throw 'Partial JSON was not an empty array.' }
+    foreach ($query in 'test', 'activity:edited') {
+        if ((Invoke-TestFind @($missing, $query, '--format', 'json') 2 -ExpectedError (Split-Path -Leaf $missing)) -ne '') {
+            throw 'An invalid search root wrote to stdout.'
+        }
+    }
+    if ((Invoke-TestFind @('HKCU\Environment', '--no-sandbox match:names', '--format', 'json')) -ne '[]') {
+        throw 'A literal query starting with dashes did not return an empty array.'
+    }
     if ((Invoke-TestFind @('HKCU', 'match:bogus') 2) -ne '') { throw 'Invalid find query wrote to stdout.' }
     if ([IO.File]::ReadAllText($settings) -cne $saved) { throw 'find changed the saved session.' }
     $cancel = Invoke-ConsoleWorker $folder 'find'
     if ($cancel.code -ne 130 -or -not $cancel.message) { throw "Unexpected Ctrl+C result: $cancel" }
+    $desktop = [Diagnostics.Process]::GetProcessById($cancel.id)
+    try {
+        $null = $desktop.Handle
+        $deadline = [DateTime]::UtcNow.AddSeconds(30)
+        do {
+            $desktop.Refresh()
+            if ($desktop.HasExited) { throw 'find exited without showing a desktop search.' }
+            $handle = $desktop.MainWindowHandle.ToInt64()
+            if ($handle) {
+                $items = @(Read-Ui $handle)
+                if ($items.name -contains 'Find: TEMP' -and $items.automationId -contains 'EntriesList') { break }
+            }
+            Start-Sleep -Milliseconds 150
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if ($items.name -notcontains 'Find: TEMP' -or $items.automationId -notcontains 'EntriesList') {
+            throw 'No editor search appeared for find without a console.'
+        }
+        if (-not $desktop.CloseMainWindow() -or -not $desktop.WaitForExit(15000) -or $desktop.ExitCode) {
+            throw 'Could not close the desktop search.'
+        }
+    } finally {
+        if (-not $desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
+        $desktop.Dispose()
+    }
     $case = 'Find in the console with text, JSON, clipboard links, separate diagnostics, exit codes and Ctrl+C'
     $results.Add(@{ name = $case; status = 'PASS' })
     Write-Output "PASS: $case"
@@ -200,7 +232,8 @@ function Read-Ui($Handle = [UxTestWindow]::TargetWindow) {
     if ($LASTEXITCODE -eq 0) { Get-Elements (($tree | ConvertFrom-Json).windows[0].elements) }
 }
 
-function Wait-LaunchTabs($Process, [string[]] $Expected) {
+function Wait-LaunchTabs($Process, [string[]] $Expected, [switch] $AnyOrder) {
+    if ($AnyOrder) { $Expected = @($Expected | Sort-Object) }
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
     do {
         $Process.Refresh()
@@ -210,6 +243,7 @@ function Wait-LaunchTabs($Process, [string[]] $Expected) {
             $elements = @(Read-Ui $handle)
             if ($elements) {
                 $tabs = @($elements | Where-Object type -eq TabItem | Sort-Object x | ForEach-Object name)
+                if ($AnyOrder) { $tabs = @($tabs | Sort-Object) }
                 if ($elements.automationId -contains 'EntriesList' -and ($tabs -join ',') -eq ($Expected -join ',')) { return }
             }
         }
@@ -218,13 +252,19 @@ function Wait-LaunchTabs($Process, [string[]] $Expected) {
     throw "Expected tabs $Expected in process $($Process.Id), found $tabs."
 }
 
-function Send-TabRequest([string[]] $Arguments, [string] $DataDirectory) {
-    $request = Start-LaunchProcess $Arguments $DataDirectory
+function Send-TabRequest([string[]] $Arguments, [string] $DataDirectory, [string[]] $Concurrent) {
+    $requests = [Collections.Generic.List[Diagnostics.Process]]::new()
     try {
-        if (-not $request.WaitForExit(15000) -or $request.ExitCode -ne 0) { throw 'The --new-tab sender did not exit cleanly.' }
+        $requests.Add((Start-LaunchProcess $Arguments $DataDirectory))
+        if ($Concurrent) { $requests.Add((Start-LaunchProcess $Concurrent $DataDirectory)) }
+        foreach ($request in $requests) {
+            if (-not $request.WaitForExit(15000) -or $request.ExitCode -ne 0) { throw 'The --new-tab sender did not exit cleanly.' }
+        }
     } finally {
-        if (-not $request.HasExited) { $request.Kill(); $request.WaitForExit() }
-        $request.Dispose()
+        foreach ($request in $requests) {
+            if (-not $request.HasExited) { $request.Kill(); $request.WaitForExit() }
+            $request.Dispose()
+        }
     }
 }
 
@@ -259,6 +299,8 @@ function Test-WindowRouting {
         Set-Clipboard -Value 'HKCU:\Software'
         Send-TabRequest @('--new-tab', '--clipboard') $routingProfile
         Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment', 'Environment', 'Software')
+        Send-TabRequest @('--new-tab', 'HKCU\Console') $routingProfile -Concurrent @('--new-tab', 'HKLM\SYSTEM')
+        Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment', 'Environment', 'Software', 'Console', 'SYSTEM') -AnyOrder
         Wait-LaunchTabs $first @('Environment')
 
         $other = Start-LaunchProcess @('--new-tab', 'HKCU') (New-UiTestProfile (Join-Path $profilePath 'Other'))
@@ -283,8 +325,12 @@ function Test-WindowRouting {
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
     [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab,
-    [string] $ExpectedTool, [string] $ExpectedPreview, [switch] $FindDialog
+    [string] $ExpectedTool, [string] $ExpectedPreview, [switch] $FindDialog, [switch] $PreserveTabs
 ) {
+    if ($PreserveTabs) {
+        $before = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+        $addresses = @($before.Tabs | ForEach-Object Address)
+    }
     $process = Start-LaunchProcess $Arguments $profilePath -UseProfileDirectory:([bool]$ExpectedPreview)
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
@@ -299,7 +345,8 @@ function Test-Launch(
                     $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
                     $target = $elements | Where-Object automationId -eq 'RegFileTarget'
                     $import = $elements | Where-Object automationId -eq 'RegFileImport'
-                    if ($import.isEnabled -and $target.name -eq 'Import registry view: 32-bit') {
+                    $view = if ($Arguments -contains '--32') { '32-bit' } else { '64-bit' }
+                    if ($import.isEnabled -and $target.name -eq "Import registry view: $view") {
                         [UxTestWindow]::CloseWindow([long]$preview.hwnd)
                         do {
                             $remaining = & winapp ui list-windows --json --on local | ConvertFrom-Json
@@ -400,7 +447,12 @@ function Test-Launch(
         if (-not $process.WaitForExit(15000)) { throw "Timed out closing the window for $Case." }
         if ($process.ExitCode -ne 0) { throw "App exited with code $($process.ExitCode) for $Case." }
         $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-        if ($ExpectedAddress -and $ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) {
+        if ($PreserveTabs) {
+            if (($addresses -join '|') -ne (@($saved.Tabs | ForEach-Object Address) -join '|')) {
+                throw "Saved tabs changed during $Case."
+            }
+        }
+        elseif ($ExpectedAddress -and $ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) {
             throw "Session for $Case is missing $ExpectedAddress."
         }
         # All launches share this profile's logs, and Windows can reuse an earlier process ID.
@@ -426,6 +478,16 @@ Test-WindowRouting
 Test-Launch 'Fresh launch and clean shutdown' @() 'HKEY_CURRENT_USER'
 Test-Launch 'Explicit registry location' @('HKCU\Software') 'HKEY_CURRENT_USER\Software'
 Test-Launch 'Restore saved registry locations' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
+
+$previewName = 'Launch preview.reg'
+$previewKey = 'Software\RegeditPreview-' + [guid]::NewGuid().ToString('N')
+$previewPath = Join-Path $profilePath $previewName
+[IO.File]::WriteAllLines($previewPath, @('Windows Registry Editor Version 5.00', '', "[HKEY_CURRENT_USER\$previewKey]", '"Test"="Sample"'), [Text.Encoding]::Unicode)
+Test-Launch 'Preview a relative file without importing it' @('--preview', $previewName, '--32') -ExpectedPreview $previewName
+Test-Launch 'Preview an absolute file in the default view' @('--preview', $previewPath) -ExpectedPreview $previewName
+if (Test-Path -LiteralPath "HKCU:\$previewKey") { throw 'Opening a preview applied the registry file.' }
+Test-Launch 'Restore only the original tabs after previews' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
+
 Set-Clipboard -Value 'regedit2://HKLM/SOFTWARE/Microsoft/Windows%20NT/CurrentVersion?value=CurrentBuild&view=64'
 Test-Launch 'Select a value from a clipboard link' @('--clipboard', '--32') 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' `
     -ExpectedTabs @('CurrentVersion') -ExpectedValue 'CurrentBuild'
@@ -445,6 +507,9 @@ Test-Launch 'Select a value from a registry link' @('--32', 'regedit2://HKLM/SOF
     'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ExpectedValue 'CurrentBuild'
 Test-Launch 'Select the unnamed value from a registry link' @('regedit2://HKCR/exefile?view=64&value=') `
     'HKEY_CLASSES_ROOT\exefile' -ExpectedValue '(Default)'
+Test-Launch 'Open a single value link through the installer command' @('--open-link', 'regedit2://HKCU/Environment?value=TEMP') `
+    'HKEY_CURRENT_USER\Environment' -ExpectedValue 'TEMP'
+Test-Launch 'Reject extra installer link arguments' @('--open-link', 'regedit2://HKCU', '--32') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Reject duplicate value options in a link' @('regedit2://HKCU?value=&value=Other') 'Computer' -Notice -ExpectedTabs @('Computer')
 Test-Launch 'Open the inspector for a named value' `
     @('HKCU\Software', '--tab', 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', '--inspect', 'currentbuild') `
@@ -465,12 +530,6 @@ Test-Launch 'Watch a local value' @('HKCU\Environment', '--watch', '--value', 'T
 Test-Launch 'Open Registry Usage' @('HKCU\Environment', '--usage') -ExpectedTool 'Registry Usage'
 Test-Launch 'Reject an invalid query before opening tabs' @('HKCU', '--tab', 'HKLM', '--search', 'match:bogus') 'Computer' -Notice
 
-$previewName = 'Launch preview.reg'
-$previewKey = 'Software\RegeditPreview-' + [guid]::NewGuid().ToString('N')
-$previewPath = Join-Path $profilePath $previewName
-[IO.File]::WriteAllLines($previewPath, @('Windows Registry Editor Version 5.00', '', "[HKEY_CURRENT_USER\$previewKey]", '"Test"="Sample"'), [Text.Encoding]::Unicode)
-Test-Launch 'Preview a relative file without importing it' @('--preview', $previewName, '--32') 'Computer' -ExpectedPreview $previewName
-if (Test-Path -LiteralPath "HKCU:\$previewKey") { throw 'Opening a preview applied the registry file.' }
 Test-Launch 'Reject a non-registry file' @('--preview', 'not-a-registry-file.txt') 'Computer' -Notice
 
 $environment = @{ Hive = [int][Microsoft.Win32.RegistryHive]::CurrentUser; SubKey = 'Environment' }
@@ -478,6 +537,7 @@ $software = @{ Hive = [int][Microsoft.Win32.RegistryHive]::LocalMachine; SubKey 
 $settings = @{
     StartupMode = 2
     StartupWorkspace = 'Usual'
+    Tabs = @(@{ Address = 'HKEY_CURRENT_USER' })
     Workspaces = @(
         @{ Name = 'Usual'; Tabs = @($environment); Searches = @(); Watches = @() }
         @{ Name = 'CLI check'; Tabs = @($software, $environment); Searches = @(); Watches = @() }
@@ -485,8 +545,8 @@ $settings = @{
 }
 [IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 6))
 Test-Launch 'Open a named workspace with its saved views' @('--workspace', 'cli CHECK') `
-    'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Software · 32-bit', 'Environment')
-Test-Launch 'Report a missing workspace' @('--workspace=Missing') 'Computer' -ExpectedTabs @('Computer') -ExpectedWarning 'Could not open workspace'
+    'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Software · 32-bit', 'Environment') -PreserveTabs
+Test-Launch 'Report a missing workspace' @('--workspace=Missing') 'Computer' -ExpectedTabs @('Computer') -ExpectedWarning 'Could not open workspace' -PreserveTabs
 Test-Launch 'Keep the configured workspace on the next launch' @() 'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Environment')
 Test-Launch 'A bare new window bypasses the configured workspace' @('--new-window') 'Computer' -ExpectedTabs @('Computer')
 Test-Launch 'Reject conflicting window choices' @('--new-tab', 'HKCU', '--tab', '--new-window', 'HKLM') 'Computer' -Notice

@@ -95,20 +95,23 @@ try {
                 -not [LaunchConsole]::GenerateConsoleCtrlEvent(0, 0) -or -not $process.WaitForExit(10000) -or -not $message.Wait(2000)) {
                 throw 'Could not cancel find with Ctrl+C.'
             }
-            @{ code = $process.ExitCode; message = $message.Result } | ConvertTo-Json | Set-Content -LiteralPath $result -Encoding utf8
+            $report = @{ code = $process.ExitCode; message = $message.Result }
         } finally {
             if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
             $process.Dispose()
         }
-        exit 0
+    } else {
+        $report = @{ screen = $screen }
     }
 
     # Launch again without a parent console to exercise the desktop window.
     if (-not [LaunchConsole]::FreeConsole()) { throw 'Could not detach the test console.' }
-    $desktop = [Diagnostics.ProcessStartInfo]::new($Executable, $Flag)
+    $desktopArguments = if ($Flag -eq 'find') { 'find HKCU\Environment TEMP' } else { $Flag }
+    $desktop = [Diagnostics.ProcessStartInfo]::new($Executable, $desktopArguments)
     $desktop.UseShellExecute = $true
     $app = [Diagnostics.Process]::Start($desktop)
-    @{ screen = $screen; id = $app.Id } | ConvertTo-Json | Set-Content -LiteralPath $result -Encoding utf8
+    $report.id = $app.Id
+    $report | ConvertTo-Json | Set-Content -LiteralPath $result -Encoding utf8
 } catch {
     $_ | Out-String | Set-Content -LiteralPath $result -Encoding utf8
     exit 1

@@ -53,6 +53,7 @@ internal sealed class CommandLineConsole : IDisposable
     {
         if (this.Output == TextWriter.Null)
         {
+            this.Error.WriteLine(AppStrings.CommandLine_Find);
             return CommandLineExitCode.Failure;
         }
 

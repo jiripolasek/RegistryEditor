@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using JPSoftworks.Regedit;
+using JPSoftworks.Regedit.Core;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Services;
 using Microsoft.Win32;
@@ -15,21 +16,22 @@ internal static class LaunchTests
     {
         const string installedExecutable = @"C:\Program Files\Modern Registry Editor\regedit2.exe";
         check(
-            RegistryLaunch.ProtocolCommandTargetsExecutable($"\"{installedExecutable}\" \"%1\"", installedExecutable),
+            RegistryLaunch.ProtocolCommandTargetsExecutable($"\"{installedExecutable}\" --open-link \"%1\"", installedExecutable),
             "Installer protocol registration targets the exact executable and passes the URI");
         check(
             RegistryLaunch.ProtocolCommandTargetsExecutable(
-                $"  \"{installedExecutable.ToUpperInvariant()}\"   \"%1\"  ", installedExecutable),
+                $"  \"{installedExecutable.ToUpperInvariant()}\"  --open-link  \"%1\"  ", installedExecutable),
             "Installer protocol comparison ignores Windows path casing and command whitespace");
         const string userExecutable = @"C:\Users\Jiří Polášek\AppData\Local\Programs\Modern Registry Editor\regedit2.exe";
         check(
-            RegistryLaunch.ProtocolCommandTargetsExecutable($"\"{userExecutable}\" \"%1\"", userExecutable),
+            RegistryLaunch.ProtocolCommandTargetsExecutable($"\"{userExecutable}\" --open-link \"%1\"", userExecutable),
             "Per-user installer registration preserves Unicode paths and spaces");
         foreach (var command in new string?[]
                  {
-                     null, string.Empty, " ", $"\"{installedExecutable}.other.exe\" \"%1\"", "\"C:\\Source\\regedit2.exe\" \"%1\"",
-                     $"\"{installedExecutable}\"", $"\"{installedExecutable}\" \"%1\" --32", $"\"{installedExecutable}\" \"%2\"",
-                     $"\"{installedExecutable}\" \"%1\"\0"
+                     null, string.Empty, " ", $"\"{installedExecutable}.other.exe\" --open-link \"%1\"",
+                     "\"C:\\Source\\regedit2.exe\" --open-link \"%1\"", $"\"{installedExecutable}\" \"%1\"",
+                     $"\"{installedExecutable}\"", $"\"{installedExecutable}\" --open-link \"%1\" --32",
+                     $"\"{installedExecutable}\" --open-link \"%2\"", $"\"{installedExecutable}\" --open-link \"%1\"\0"
                  })
         {
             check(
@@ -38,8 +40,16 @@ internal static class LaunchTests
         }
 
         check(
-            !RegistryLaunch.ProtocolCommandTargetsExecutable($"\"{installedExecutable}\" \"%1\"", null),
+            !RegistryLaunch.ProtocolCommandTargetsExecutable($"\"{installedExecutable}\" --open-link \"%1\"", null),
             "An unavailable process path cannot match an installed protocol command");
+        const string installedLink = "regedit2://HKCU/Environment?view=32&value=TEMP";
+        check(RegistryLaunch.ParseArguments(["--open-link", installedLink], out var linkMode)
+                .SequenceEqual([RegistryLaunch.ParseUri(installedLink)]) && linkMode == RegistryLaunchMode.Default,
+            "Installed protocol activations use the same single-link parser as packaged activations");
+        Reject(() => RegistryLaunch.ParseArguments(["--open-link"]), "Protocol activation requires a URI");
+        Reject(() => RegistryLaunch.ParseArguments(["--open-link", "HKCU"]), "Protocol activation rejects ordinary paths");
+        Reject(() => RegistryLaunch.ParseArguments(["--open-link", installedLink, "--32"]), "Protocol activation rejects extra options");
+        Reject(() => RegistryLaunch.ParseArguments(["--new-tab", "--open-link", installedLink]), "The protocol marker must be first");
 
         var elevationTarget = RegistryLocation.Parse("HKCU\\Software\\Trailing key ", RegistryView.Registry32);
         var elevation = RegistryLaunch.CreateElevationStartInfo("regedit2.exe", elevationTarget);
@@ -269,6 +279,9 @@ internal static class LaunchTests
             && RegistryLaunch.ParseArguments(["--preview", "missing.reg", "--32"])
             is [RegistryFilePreviewLaunch { View: RegistryView.Registry32 }],
             "Preview accepts inline paths and trailing view switches and leaves file access to the editor");
+        Reject(() => RegistryLaunch.ParseArguments(["--preview"]), "Preview requires one file", CoreStrings.RegistryLaunch_InvalidPreview);
+        Reject(() => RegistryLaunch.ParseArguments(["--preview", "a.reg", "b.reg"]),
+            "Preview rejects two files with the preview usage message", CoreStrings.RegistryLaunch_InvalidPreview);
 
         var investigations = RegistryLaunch.ParseArguments(
             [
@@ -372,46 +385,49 @@ internal static class LaunchTests
             && RegistryLaunch.FormatUri(linkKey, new string('a', 16384)) is null,
             "Copy as link skips overviews, remote locations and unaddressable value names");
 
-        var clipboardArgs = RegistryLaunch.ResolveClipboardArguments(
+        var clipboardTargets = RegistryLaunch.ParseClipboardArguments(
             ["--new-tab", "--clipboard", "--32", "--tab", "--64", "--clipboard", "--value=--clipboard"],
-            "  HKCU:\\Software\\My Key \r\n");
+            "  HKCU:\\Software\\My Key \r\n", out var clipboardMode, out var clipboardArgs);
         check(
-            RegistryLaunch.ParseArguments(clipboardArgs, out var clipboardMode) is
+            clipboardTargets is
             [
                 { Location: { SubKey: "Software\\My Key ", View: RegistryView.Registry32 } },
                 { Location.View: RegistryView.Registry64, ValueName: "--clipboard" }
-            ] && clipboardMode == RegistryLaunchMode.NewTab && !clipboardArgs.Contains("--clipboard"),
+            ] && clipboardMode == RegistryLaunchMode.NewTab && !clipboardArgs.Contains("--clipboard")
+            && RegistryLaunch.ParseArguments(clipboardArgs).SequenceEqual(clipboardTargets),
             "One clipboard snapshot resolves before forwarding, preserving significant spaces and per-tab options");
+
+        static RegistryLaunchTarget[] ParseClipboard(string[] arguments, string? text) =>
+            RegistryLaunch.ParseClipboardArguments(arguments, text, out _, out _);
+
         check(
-            RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
-                ["--clipboard", "--64"], "regedit2://HKCU/Environment?view=32&value=User%20Path")) is
+            ParseClipboard(["--clipboard", "--64"], "regedit2://HKCU/Environment?view=32&value=User%20Path") is
                 [{ Location.View: RegistryView.Registry32, ValueName: "User Path" }],
             "Clipboard links preserve the embedded registry view and named value");
         check(
-            RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
-                ["--clipboard"], "regedit2://HKCU?value=")) is [{ ValueName: "" }],
+            ParseClipboard(["--clipboard"], "regedit2://HKCU?value=") is [{ ValueName: "" }],
             "A clipboard link can select the unnamed value");
         check(
-            RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
-                ["--clipboard", "--inspect", "TEMP"], @"[HKEY_CURRENT_USER\Environment]")) is
+            ParseClipboard(["--clipboard", "--inspect", "TEMP"], @"[HKEY_CURRENT_USER\Environment]") is
                 [{ Action: RegistryLaunchAction.Inspect, Location.SubKey: "Environment", ValueName: "TEMP" }],
             "A clipboard registry file header can supply the inspection location");
         foreach (var text in new[] { null, "", "\r\n ", "HKCU\nHKLM", "HKCU\\A\0B", "--help", "--tab", "https://HKCU", "regedit2://bad" })
         {
-            Reject(() => RegistryLaunch.ResolveClipboardArguments(["--clipboard"], text),
+            Reject(() => ParseClipboard(["--clipboard"], text),
                 "Missing, multiline or invalid clipboard text cannot introduce a command or another tab");
         }
 
         foreach (var option in new[] { "--workspace", "--value", "--search", "--inspect", "--preview" })
         {
-            Reject(() => RegistryLaunch.ResolveClipboardArguments([option, "--clipboard"], "HKCU"),
+            Reject(() => ParseClipboard([option, "--clipboard"], "HKCU"),
                 $"Clipboard text cannot supply an operand for {option}");
+            Reject(() => RegistryLaunch.ParseArguments(["HKCU", option, "--new-window", "text"]),
+                $"A window switch cannot substitute for a missing operand of {option}");
         }
 
-        Reject(() => RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(["HKCU", "--clipboard"], "HKLM")),
+        Reject(() => ParseClipboard(["HKCU", "--clipboard"], "HKLM"),
             "Clipboard and explicit paths conflict within a tab");
-        Reject(() => RegistryLaunch.ParseArguments(RegistryLaunch.ResolveClipboardArguments(
-                ["--clipboard", "--value=B"], "regedit2://HKCU?value=A")),
+        Reject(() => ParseClipboard(["--clipboard", "--value=B"], "regedit2://HKCU?value=A"),
             "A clipboard link cannot be given two value selections");
         check(
             RegistryLaunch.ParseArguments(["--new-window", "--find-dialog", "--32"], out var findMode) is
@@ -470,7 +486,7 @@ internal static class LaunchTests
                      ["--workspace", "A", "--workspace=B"], ["--workspace", "A", "B"], ["HKCU", "--workspace", "A"],
                      ["--workspace", "A", "--tab", "HKCU"], ["HKCU", "--tab", "--workspace=A"],
                      ["--preview=a.reg", "--workspace=A"], ["--workspace", "A", "--search", "needle"],
-                     ["--preview"], ["--preview="], ["--preview", "--32"], ["--preview", "bad\0.reg"], ["--preview", "file.txt"],
+                     ["--preview="], ["--preview", "--32"], ["--preview", "bad\0.reg"], ["--preview", "file.txt"],
                      ["--preview", "a.reg", "HKCU"], ["--preview=a.reg", "--inspect", "X"], ["--watch", "--preview", "a.reg"],
                      ["--preview", "a.reg", "--preview=b.reg"], ["--preview", "a.reg", "--tab", "HKCU"],
                      ["HKCU", "--tab", "--preview", "a.reg"], ["--32", "--preview", "a.reg", "--64"],
@@ -508,15 +524,15 @@ internal static class LaunchTests
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);
         }
 
-        void Reject(Action action, string name)
+        void Reject(Action action, string name, string? expectedError = null)
         {
             try
             {
                 action();
             }
-            catch (ArgumentException)
+            catch (ArgumentException ex)
             {
-                check(true, name);
+                check(expectedError is null || ex.Message == expectedError, name);
                 return;
             }
 

@@ -10,20 +10,21 @@ using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Services;
 
-internal sealed record CommandLineFind(SavedSearch Search, string Format)
+internal sealed record CommandLineFind(RegistryLaunchTarget Target, string Format)
 {
     internal const string Usage = "regedit2 find <path> <query> [--32 | --64] [--format text|json|links]";
 
+    internal SavedSearch Search => this.Target.Search!;
+
     internal static CommandLineFind Parse(ReadOnlySpan<string> arguments)
     {
-        if (arguments.Length < 2 || arguments[0].StartsWith("--", StringComparison.Ordinal)
-            || arguments[1].StartsWith("--", StringComparison.Ordinal))
+        if (arguments.Length < 2 || arguments[0].StartsWith("--", StringComparison.Ordinal))
         {
             throw new ArgumentException(Usage);
         }
 
         // Reuse the editor's view selection, link parsing, scope and query validation.
-        var launch = new List<string> { arguments[0], "--search", arguments[1] };
+        var launch = new List<string> { arguments[0], "--search=" + arguments[1] };
         string? format = null;
         for (var index = 2; index < arguments.Length; index++)
         {
@@ -57,12 +58,31 @@ internal sealed record CommandLineFind(SavedSearch Search, string Format)
             throw new ArgumentException(AppStrings.CommandLine_FindLinks);
         }
 
-        return new CommandLineFind(target.Search!, format ?? "text");
+        return new CommandLineFind(target, format ?? "text");
     }
 
     internal async Task<CommandLineExitCode> RunAsync(
         RegistrySearchRunner runner, TextWriter output, TextWriter error, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        if (!this.Target.Location.IsComputer)
+        {
+            try
+            {
+                // Activity searches can read history without ever opening the requested key.
+                runner.CheckRoot(this.Target.Location);
+            }
+            catch (FileNotFoundException ex)
+            {
+                error.WriteLine(ex.Message);
+                return CommandLineExitCode.InvalidArguments;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Let the search report inaccessible keys along with any partial results.
+            }
+        }
+
         var result = await runner.FindAsync(this.Search, null, token).ConfigureAwait(false);
         return this.WriteResults(result, output, error, token);
     }

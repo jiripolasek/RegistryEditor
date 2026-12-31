@@ -14,6 +14,7 @@ public static partial class RegistryLaunch
 {
     public const string Scheme = "regedit2";
     public const string ClipboardOption = "--clipboard";
+    public const string ProtocolOption = "--open-link";
 
     public static ProcessStartInfo CreateElevationStartInfo(string executable, RegistryLocation location)
     {
@@ -51,58 +52,39 @@ public static partial class RegistryLaunch
     }
 
     // Resolve once in the launching process, before any handoff to an existing window.
-    public static string[] ResolveClipboardArguments(string[] arguments, string? text)
+    public static RegistryLaunchTarget[] ParseClipboardArguments(
+        string[] arguments, string? text, out RegistryLaunchMode mode, out string[] resolved)
     {
         var address = ParseClipboardAddress(text);
-        var resolved = (string[])arguments.Clone();
-        for (var index = 0; index < resolved.Length; index++)
-        {
-            if (resolved[index] == ClipboardOption)
-            {
-                if (index > 0 && TakesArgument(arguments[index - 1]))
-                {
-                    throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidClipboard);
-                }
-
-                resolved[index] = address;
-            }
-        }
-
-        return resolved;
+        var targets = ParseArguments(arguments, out mode, address);
+        // Only address tokens can be --clipboard after the parser has validated all option operands.
+        resolved = (string[])arguments.Clone();
+        resolved.AsSpan().Replace(ClipboardOption, address);
+        return targets;
     }
 
-    private static bool TakesArgument(string option) =>
-        option is "--value" or "--inspect" or "--search" or "--preview" or "--workspace";
+    public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments, out RegistryLaunchMode mode) =>
+        ParseArguments(arguments, out mode, null);
 
-    public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments, out RegistryLaunchMode mode)
+    private static RegistryLaunchTarget[] ParseArguments(
+        ReadOnlySpan<string> arguments, out RegistryLaunchMode mode, string? clipboardAddress)
     {
         mode = arguments switch
         {
             ["--help" or "-h" or "/?"] => RegistryLaunchMode.Help,
             ["--version" or "-v"] => RegistryLaunchMode.Version,
+            ["--new-tab"] => RegistryLaunchMode.NewTab,
+            ["--new-window"] => RegistryLaunchMode.NewWindow,
             _ => RegistryLaunchMode.Default
         };
-        if (mode != RegistryLaunchMode.Default)
+        if (mode != RegistryLaunchMode.Default || arguments.IsEmpty)
         {
             return [];
         }
 
-        var index = arguments.IndexOfAny("--new-tab", "--new-window");
-        if (index >= 0)
+        if (arguments is [ProtocolOption, ..])
         {
-            mode = arguments[index] == "--new-tab" ? RegistryLaunchMode.NewTab : RegistryLaunchMode.NewWindow;
-            if (arguments[(index + 1)..].ContainsAny("--new-tab", "--new-window")
-                || index > 0 && TakesArgument(arguments[index - 1]))
-            {
-                throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWindowMode);
-            }
-
-            arguments = index == 0 ? arguments[1..] : (string[])[.. arguments[..index], .. arguments[(index + 1)..]];
-        }
-
-        if (arguments.IsEmpty)
-        {
-            return [];
+            return arguments is [_, var uri] ? [ParseUri(uri)] : throw new ArgumentException(CoreStrings.RegistryLink_InvalidSyntax);
         }
 
         const string separator = "--tab";
@@ -110,7 +92,7 @@ public static partial class RegistryLaunch
         var tabIndex = 0;
         foreach (var range in arguments.Split(separator))
         {
-            targets[tabIndex++] = ParseTab(arguments[range], targets.Length == 1);
+            targets[tabIndex++] = ParseTab(arguments[range], targets.Length == 1, ref mode, clipboardAddress);
         }
 
         if (mode == RegistryLaunchMode.NewTab && targets is [RegistryFilePreviewLaunch or RegistryWorkspaceLaunch])
@@ -121,18 +103,29 @@ public static partial class RegistryLaunch
         return targets;
     }
 
-    private static RegistryLaunchTarget ParseTab(ReadOnlySpan<string> arguments, bool standalone)
+    private static RegistryLaunchTarget ParseTab(
+        ReadOnlySpan<string> arguments, bool standalone, ref RegistryLaunchMode mode, string? clipboardAddress)
     {
         string? address = null;
         string? valueName = null;
         var action = RegistryLaunchAction.Browse;
         string? query = null;
         string? previewFile = null;
+        string? workspace = null;
         RegistryView? view = null;
         for (var index = 0; index < arguments.Length; index++)
         {
             var argument = arguments[index];
-            if (argument is "--32" or "--64")
+            if (argument is "--new-tab" or "--new-window")
+            {
+                if (mode != RegistryLaunchMode.Default)
+                {
+                    throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWindowMode);
+                }
+
+                mode = argument == "--new-tab" ? RegistryLaunchMode.NewTab : RegistryLaunchMode.NewWindow;
+            }
+            else if (argument is "--32" or "--64")
             {
                 var requested = argument == "--32" ? RegistryView.Registry32 : RegistryView.Registry64;
                 if (view is not null && view != requested)
@@ -160,14 +153,12 @@ public static partial class RegistryLaunch
             }
             else if (argument == "--workspace" || argument.StartsWith("--workspace=", StringComparison.Ordinal))
             {
-                var first = index == 0;
-                var name = ReadOptionValue(arguments, ref index, CoreStrings.RegistryLaunch_InvalidWorkspace);
-                if (!standalone || !first || index != arguments.Length - 1)
+                if (!standalone || workspace is not null)
                 {
                     throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWorkspace);
                 }
 
-                return new RegistryWorkspaceLaunch(name.Trim());
+                workspace = ReadOptionValue(arguments, ref index, CoreStrings.RegistryLaunch_InvalidWorkspace).Trim();
             }
             else if (argument == "--preview" || argument.StartsWith("--preview=", StringComparison.Ordinal))
             {
@@ -204,7 +195,7 @@ public static partial class RegistryLaunch
             {
                 throw new ArgumentException(CoreStrings.RegistryLaunch_StandaloneInfo);
             }
-            else if (argument.StartsWith("--", StringComparison.Ordinal))
+            else if (argument.StartsWith("--", StringComparison.Ordinal) && argument != ClipboardOption)
             {
                 throw new ArgumentException(string.Format(CoreStrings.RegistryLaunch_UnknownOption, argument));
             }
@@ -214,8 +205,21 @@ public static partial class RegistryLaunch
             }
             else
             {
-                address = argument;
+                address = argument == ClipboardOption
+                    ? clipboardAddress ?? throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidClipboard)
+                    : argument;
             }
+        }
+
+        if (workspace is not null)
+        {
+            if (view is not null || address is not null || valueName is not null || previewFile is not null
+                || action != RegistryLaunchAction.Browse)
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWorkspace);
+            }
+
+            return new RegistryWorkspaceLaunch(workspace);
         }
 
         var defaultView = view ?? RegistryView.Registry64;

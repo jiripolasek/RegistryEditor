@@ -71,7 +71,9 @@ Run `regedit2 find <path> <query> [--32 | --64] [--format text|json|links]` to s
 .\regedit2 find --clipboard 'activity:edited within:7d'
 ```
 
-Give a key path, a key link, `Computer`, or `--clipboard` as the first argument after `find`. A view in a link takes precedence over the command-line view. Use `--search` to open results in the editor or `--find-dialog` to choose criteria interactively.
+Give a key path, a key link, `Computer`, or `--clipboard` as the first argument after `find`. A view in a link takes precedence over the command-line view. The second argument is always the query, even when it starts with `--`. Put options such as `--32` and `--format` after the query.
+
+Use `--search` to open results in the editor or `--find-dialog` to choose criteria interactively. If you launch `regedit2.exe find` from Run or a shortcut without a console or redirected output, the search opens in the editor.
 
 Results go to standard output after the scan. Redirected output is UTF-8. Warnings and errors go to standard error.
 
@@ -85,7 +87,7 @@ Check `$LASTEXITCODE` in PowerShell or `%ERRORLEVEL%` in Command Prompt.
 | --- | --- |
 | `0` | Search completed, including a search with no matches (`[]` in JSON). |
 | `1` | Search or output failed. |
-| `2` | Invalid arguments, scope or query. |
+| `2` | Invalid arguments, scope or query. A missing starting key returns this code even for an activity search. |
 | `3` | Results are incomplete. Check standard error for skipped items or the 100,000-match limit. |
 | `130` | Canceled with Ctrl+C. Discard any partial output. |
 
@@ -191,7 +193,9 @@ Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Li
 .\regedit2.exe --32 --preview 'C:\Backups\Settings.reg'
 ```
 
-`--preview` opens one `.reg` file in the preview editor with a **Computer** window behind it. Relative paths start in the directory where you run the command. You can add `--new-window` and choose `--32` or `--64`. The default is 64-bit.
+`--preview` opens one `.reg` file in the preview editor with a **Computer** window behind it. Closing both windows without browsing leaves your saved session unchanged. If you navigate to a key or leave another registry tab open, Registry Editor saves the tabs as usual.
+
+Relative paths start in the directory where you run the command. You can add `--new-window` and choose `--32` or `--64`. The default is 64-bit.
 
 Opening the file makes no registry changes. To apply changes, [review the file](#preview-and-import-a-registry-file), choose **Import…**, and confirm the target.
 
@@ -203,7 +207,7 @@ Opening the file makes no registry changes. To apply changes, [review the file](
 
 Use `--workspace` with the name of a [saved workspace](#save-and-reopen-a-workspace). The only other option it accepts is `--new-window`. Names are case-insensitive. Quote names containing spaces. For a name starting with `--`, use the equals sign, as in `--workspace=--lab`.
 
-The workspace opens with its saved tabs and registry views for this launch only. Your startup setting stays the same. Saved searches open without running, and watches stay off.
+The workspace opens with its saved tabs and registry views for this launch only. Your startup setting stays the same. Closing the window without navigating or changing its registry tabs leaves your previous session intact. Saved searches open without running, and watches stay off.
 
 Registry Editor asks before connecting to remote computers. If you decline, the window stays at **Computer**. A missing workspace or one that contains only watches also leaves **Computer** open and shows a warning.
 
@@ -514,7 +518,7 @@ Edits are written immediately with the permissions of your Windows account. Choo
 
 ### Preview and import a registry file
 
-1. Choose **Import registry file…** or [use `--preview`](#preview-a-registry-file-from-the-command-line) to open a `.reg` file. In a standard window, you can also drop one file onto the main window. The preview reads the file without applying it.
+1. Choose **Import registry file…** or [use `--preview`](#preview-a-registry-file-from-the-command-line) to open a `.reg` file. In a standard window, you can also drop one file onto the main window. In an administrator window, use the menu. The preview reads the file without applying it.
 2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.
 3. Choose **32-bit** or **64-bit** in the preview’s status bar. Select **Import…** and confirm the target. Windows applies the current source, including unsaved edits. Import leaves the file on disk as it was and records journal activity. An error can leave earlier instructions applied. The journal cannot automatically revert an import.
 

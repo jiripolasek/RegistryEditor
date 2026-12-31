@@ -22,6 +22,7 @@ namespace JPSoftworks.Regedit.Views.Shell;
 internal sealed partial class TabLaunchRouter : IDisposable
 {
     private const PipeOptions Options = PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly;
+    private const int ListenerCount = 4;
     private const int MaxBytes = 32768 * sizeof(char);
     private static readonly int SessionId = GetSessionId();
     private static readonly string Prefix = GetPrefix();
@@ -36,7 +37,8 @@ internal sealed partial class TabLaunchRouter : IDisposable
         this._dispatcher = dispatcher;
         this._destination = destination;
         this._logger = logger;
-        this._listener = this.ListenAsync(this._lifetime.Token);
+        // Keep accepting other launches while a sender compares activation times across editors.
+        this._listener = Task.WhenAll(Enumerable.Range(0, ListenerCount).Select(_ => this.ListenAsync(this._lifetime.Token)));
     }
 
     private static int GetSessionId()
@@ -82,7 +84,7 @@ internal sealed partial class TabLaunchRouter : IDisposable
         {
             using (process)
             {
-                if (process.Id != Environment.ProcessId)
+                if (process.Id != Environment.ProcessId && HasListener(process.Id))
                 {
                     probes.Add(ProbeAsync(process.Id));
                 }
@@ -129,6 +131,16 @@ internal sealed partial class TabLaunchRouter : IDisposable
 
     private sealed record Candidate(int ProcessId, NamedPipeClientStream Pipe, long LastActivated);
 
+    private static unsafe bool HasListener(int processId)
+    {
+        const int errorFileNotFound = 2;
+        // A busy pipe still gets the normal connection timeout. Console commands and other profiles have no pipe.
+        fixed (char* name = @"\\.\pipe\" + Prefix + processId)
+        {
+            return PInvoke.WaitNamedPipe(name, 1) || Marshal.GetLastPInvokeError() != errorFileNotFound;
+        }
+    }
+
     private static async Task<Candidate?> ProbeAsync(int processId)
     {
         var pipe = new NamedPipeClientStream(".", Prefix + processId, PipeDirection.InOut, Options, TokenImpersonationLevel.Anonymous);
@@ -162,27 +174,38 @@ internal sealed partial class TabLaunchRouter : IDisposable
         {
             while (!lifetime.IsCancellationRequested)
             {
-                await using var pipe = new NamedPipeServerStream(
-                    Prefix + Environment.ProcessId, PipeDirection.InOut, 1, PipeTransmissionMode.Message, Options);
-                await pipe.WaitForConnectionAsync(lifetime).ConfigureAwait(false);
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
-                timeout.CancelAfter(TimeSpan.FromSeconds(3));
+                NamedPipeServerStream pipe;
                 try
                 {
-                    await this.ReceiveAsync(pipe, timeout.Token).ConfigureAwait(false);
+                    pipe = new NamedPipeServerStream(
+                        Prefix + Environment.ProcessId, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+                        PipeTransmissionMode.Message, Options);
                 }
-                catch (Exception ex) when (ex is IOException or OperationCanceledException or ArgumentException or Win32Exception)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    // A probe may disconnect without sending arguments when another window was chosen.
+                    this._logger.LogFailure(LogLevel.Warning, "Listen for tab launches", ex);
+                    await Task.Delay(TimeSpan.FromSeconds(1), lifetime).ConfigureAwait(false);
+                    continue;
+                }
+
+                using (pipe)
+                {
+                    try
+                    {
+                        await pipe.WaitForConnectionAsync(lifetime).ConfigureAwait(false);
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+                        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+                        await this.ReceiveAsync(pipe, timeout.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is IOException or OperationCanceledException or ArgumentException or Win32Exception)
+                    {
+                        // A probe can disconnect even before WaitForConnectionAsync starts.
+                    }
                 }
             }
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            this._logger.LogFailure(LogLevel.Warning, "Listen for tab launches", ex);
         }
     }
 

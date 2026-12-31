@@ -74,7 +74,7 @@ Name: "{autoprograms}\Modern Registry Editor"; Filename: "{app}\regedit2.exe"; A
 Root: HKA; Subkey: "Software\Classes\regedit2"; ValueType: string; ValueName: ""; ValueData: "URL:Modern Registry Editor Protocol"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\regedit2"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\regedit2\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"",0"
-Root: HKA; Subkey: "Software\Classes\regedit2\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\regedit2\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" --open-link ""%1"""
 
 [Run]
 Filename: "{app}\regedit2.exe"; Description: "Launch Modern Registry Editor"; Flags: nowait postinstall skipifsilent runasoriginaluser

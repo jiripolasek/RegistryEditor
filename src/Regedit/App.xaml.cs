@@ -87,7 +87,7 @@ public partial class App : Application
         {
 #if DEBUG || REGEDIT_UI_TESTS
             var debugArguments = Environment.GetCommandLineArgs();
-            if (debugArguments is not [_, "find", ..] && debugArguments.Contains("--notification-prototype", StringComparer.Ordinal))
+            if (debugArguments is [_, "--notification-prototype"])
             {
                 this.OpenNotificationPrototype();
                 return;
@@ -136,17 +136,25 @@ public partial class App : Application
                 }
                 else if (arguments is ["find", ..])
                 {
-                    await this.RunFindAsync(arguments[1..]);
-                    return;
+                    var findArguments = arguments[1..];
+                    if (await this.TryRunFindAsync(findArguments))
+                    {
+                        return;
+                    }
+
+                    if (findArguments is ["--help" or "-h" or "/?"])
+                    {
+                        this.ShowCommandLineInfo(RegistryLaunchMode.Help);
+                        return;
+                    }
+
+                    targets = [(await ParseFindAsync(findArguments)).Target];
                 }
                 else
                 {
-                    if (arguments.Contains(RegistryLaunch.ClipboardOption))
-                    {
-                        arguments = RegistryLaunch.ResolveClipboardArguments(arguments, await ReadClipboardTextAsync());
-                    }
-
-                    targets = RegistryLaunch.ParseArguments(arguments, out var mode);
+                    targets = arguments is not [RegistryLaunch.ProtocolOption, ..] && arguments.Contains(RegistryLaunch.ClipboardOption)
+                        ? RegistryLaunch.ParseClipboardArguments(arguments, await ReadClipboardTextAsync(), out var mode, out arguments)
+                        : RegistryLaunch.ParseArguments(arguments, out mode);
                     if (mode is RegistryLaunchMode.Help or RegistryLaunchMode.Version)
                     {
                         this.ShowCommandLineInfo(mode);
@@ -207,11 +215,17 @@ public partial class App : Application
         }
     }
 
-    private async Task RunFindAsync(string[] arguments)
+    private async Task<bool> TryRunFindAsync(string[] arguments)
     {
         try
         {
             using var console = new CommandLineConsole();
+            if (console.Output == TextWriter.Null && console.Error == TextWriter.Null)
+            {
+                // A desktop shortcut has no output destination. Open the same search in the editor.
+                return false;
+            }
+
             Environment.ExitCode = (int)await console.RunAsync(token => this.FindAsync(arguments, console, token));
         }
         catch (IOException ex)
@@ -219,11 +233,20 @@ public partial class App : Application
             this._logger.LogFailure(LogLevel.Warning, "Write find output", ex);
             Environment.ExitCode = (int)CommandLineExitCode.Failure;
         }
-        finally
+
+        this.StopServices();
+        this.Exit();
+        return true;
+    }
+
+    private static async Task<CommandLineFind> ParseFindAsync(string[] arguments)
+    {
+        if (arguments is [RegistryLaunch.ClipboardOption, ..])
         {
-            this.StopServices();
-            this.Exit();
+            arguments[0] = RegistryLaunch.ParseClipboardAddress(await ReadClipboardTextAsync());
         }
+
+        return CommandLineFind.Parse(arguments);
     }
 
     private async Task<CommandLineExitCode> FindAsync(string[] arguments, CommandLineConsole console, CancellationToken token)
@@ -238,12 +261,7 @@ public partial class App : Application
         CommandLineFind command;
         try
         {
-            if (arguments is [RegistryLaunch.ClipboardOption, ..])
-            {
-                arguments[0] = RegistryLaunch.ParseClipboardAddress(await ReadClipboardTextAsync());
-            }
-
-            command = CommandLineFind.Parse(arguments);
+            command = await ParseFindAsync(arguments);
         }
         catch (ArgumentException ex)
         {

@@ -55,6 +55,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
+    private (Guid Id, RegistryLocation Location, int Navigation)[]? _temporaryTabs;
     private (BrowserTab Tab, string? Name)? _startupWorkspace;
     private CancellationTokenSource? _startupRestore;
 
@@ -194,12 +195,18 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         if (initialTargets is [RegistryWorkspaceLaunch workspace])
         {
             this.PrepareStartupWorkspace(workspace.Name);
+            this._temporaryTabs = this.BrowserTabState().ToArray();
             return;
         }
 
         if (initialTargets is { Count: > 0 })
         {
             this.OpenLaunchTabs(initialTargets);
+            if (initialTargets is [RegistryFilePreviewLaunch])
+            {
+                this._temporaryTabs = this.BrowserTabState().ToArray();
+            }
+
             return;
         }
 
@@ -730,8 +737,18 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    private IEnumerable<(Guid Id, RegistryLocation Location, int Navigation)> BrowserTabState() =>
+        this.Tabs.OfType<BrowserTab>().Select(tab => (tab.Id, tab.Browser.Location, tab.Browser.NavigationVersion));
+
     internal void SaveLayout(string? filePath = null)
     {
+        // A preview or explicit workspace is temporary until the user changes its registry tabs.
+        if (this._temporaryTabs is not null && this.BrowserTabState().SequenceEqual(this._temporaryTabs))
+        {
+            this._settings.SaveSession([], this._replaceRestored, filePath, layout: null);
+            return;
+        }
+
         this.Placement = this.CapturePlacement?.Invoke() ?? this.Placement;
         var tabs = this.Tabs.OfType<BrowserTab>().Select(tab => new SavedTab(
                 tab.Browser.Location.Address, tab.Browser.Location.View == RegistryView.Registry32, tab.Browser.CaptureLayout(), tab.Id))
@@ -1001,6 +1018,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             {
                 this.RemoveTopTab(startupTab, this.Tabs.IndexOf(startupTab));
                 this.CancelTab(startupTab);
+                if (this._temporaryTabs is not null)
+                {
+                    this._temporaryTabs = this.BrowserTabState().ToArray();
+                }
             }
 
             var replaced = options.ReplaceTabs && errors.Count == 0 && stagedBrowsers.Count + stagedSearches.Count > 0;
