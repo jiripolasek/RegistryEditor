@@ -1874,6 +1874,58 @@ Quita un adjunto para añadir esta clave.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Ayer</value>
   </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>Seleccionar el valor predeterminado sin nombre</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>Ejemplos</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>Use una ruta del Registro o un vínculo regedit2:// por pestaña. Escriba entre comillas los argumentos con espacios.</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>Inspeccionar el valor predeterminado sin nombre</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>Abrir en una ventana existente si está disponible</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>Opciones</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>Obtener una vista previa de un archivo del Registro sin importarlo</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>Abrir otra pestaña en la misma ventana</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>Ayuda de la línea de comandos</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>Seleccionar un valor con nombre</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>Mostrar la versión de la aplicación</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>Elegir la vista del Registro para esta pestaña (64 bits de forma predeterminada)</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>Supervisar una rama local o un valor seleccionado</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>Cancelar</value>
   </data>

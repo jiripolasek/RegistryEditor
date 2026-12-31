@@ -2306,6 +2306,58 @@
     <value>Yesterday</value>
     <comment>Relative calendar date used to group entries by day.</comment>
   </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>Select the unnamed default value</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>Examples</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>Use one registry path or regedit2:// link per tab. Quote arguments that contain spaces.</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>Inspect the unnamed default value</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>Open in an existing window when available</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>Options</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>Preview a registry file without importing it</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>Start another tab in the same window</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>Command-line help</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>Select a named value</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>Show the application version</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>Choose the registry view for this tab (64-bit by default)</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>Watch a local branch or selected value</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>Cancel</value>
     <comment>Standard action to cancel a dialog or stop an operation.</comment>

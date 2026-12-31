@@ -412,9 +412,13 @@
     <value>탭마다 값을 하나만 선택하세요. --value 또는 --inspect 뒤에 이름을 지정하세요. 이름이 없는 값을 선택하려면 --default를, 검사하려면 --inspect --default를 사용하세요.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>실행할 때 --new-tab 또는 --new-window 중 하나만 한 번 사용하세요. 미리 보기나 작업 영역에는 --new-window를 사용하세요.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>--workspace에는 저장된 작업 영역 이름 하나만 지정하고 다른 인수는 사용하지 마세요.</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>--workspace에는 저장된 작업 영역 이름 하나만 지정하세요.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>시작 인수에 null 문자를 사용할 수 없습니다.</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>표준 권한으로 열려면 Windows 데스크톱 셸이 실행 중이어야 합니다.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>--help 또는 --version은 단독으로 사용하세요.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>탭마다 레지스트리 경로 또는 regedit2:// 링크를 하나만 지정하세요. 탭은 --tab으로 구분하세요. 공백이 포함된 경로는 큰따옴표로 묶으세요.</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>알 수 없는 옵션입니다({0}). 유효한 옵션은 --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace, --tab입니다.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>알 수 없는 옵션 {0}입니다. 사용 가능한 옵션을 보려면 regedit2.exe --help를 실행하세요.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>레지스트리 링크의 #은 %23으로 인코딩하세요.</value>

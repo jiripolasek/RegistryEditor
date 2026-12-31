@@ -179,6 +179,19 @@ internal static class WorkspaceRestoreTests
         check(
             await shell.OpenStartupWorkspaceAsync(UnexpectedPrompt) is null && shell.ContextLocation == target && shell.Tabs.Count == 1,
             "Explicit launch paths take precedence over a startup workspace");
+        var original = shell.ActiveTab;
+        shell.OpenLaunchTabs(RegistryLaunch.ParseArguments(["--new-tab"]));
+        check(
+            shell.Tabs.Count == 2 && shell.Tabs[0] == original && shell.ActiveTab != original && shell.ContextLocation == target,
+            "A bare new-tab request follows the current-location preference without replacing the original tab");
+        shell.OpenLaunchTabs(RegistryLaunch.ParseArguments(
+            ["--new-tab", @"HKLM\Software", "--32", "--inspect", "Theme", "--tab", "regedit2://HKCU/Environment?value=TEMP"]));
+        check(
+            shell.Tabs is [_, _, BrowserTab { Browser.PendingInspection: "Theme", Browser.Location.View: RegistryView.Registry32 },
+                BrowserTab { InitialValue: "TEMP" }]
+            && shell.Tabs[0] == original && shell.ActiveTab == shell.Tabs[3]
+            && shell.ContextLocation == RegistryLocation.Parse(@"HKCU\Environment"),
+            "A forwarded batch appends all tabs in order, preserves the background inspection and selects the last tab");
         shell.WindowClosed();
 
         var tabs = RegistryLaunch.ParseArguments(

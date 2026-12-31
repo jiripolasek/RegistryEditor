@@ -4,6 +4,7 @@
 
 using JPSoftworks.Regedit;
 using JPSoftworks.Regedit.Core.Registry;
+using JPSoftworks.Regedit.Services;
 using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Tests.Core;
@@ -115,6 +116,70 @@ internal static class LaunchTests
             RegistryLaunch.ParseArguments(["--64", "HKCU"]).Single().Location == RegistryLocation.Parse("HKCU")
             && RegistryLaunch.ParseArguments(["HKCU", "--64"]).Single().Location == RegistryLocation.Parse("HKCU"),
             "An explicit 64-bit view works before or after a path");
+        foreach (var flag in new[] { "--help", "-h", "/?", "--version", "-v" })
+        {
+            var expected = flag is "--version" or "-v" ? RegistryLaunchMode.Version : RegistryLaunchMode.Help;
+            check(
+                RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments(flag), out var mode) is [] && mode == expected,
+                $"{flag} is a standalone request with no registry targets");
+        }
+
+        check(
+            RegistryLaunch.ParseArguments(["HKCU", "--value", "-h"]) is [{ ValueName: "-h" }]
+            && RegistryLaunch.ParseArguments(["HKCU", "--inspect", "/?"]) is [{ ValueName: "/?" }]
+            && RegistryLaunch.ParseArguments(["HKCU", "--value=--version"]) is [{ ValueName: "--version" }]
+            && RegistryLaunch.ParseArguments(["--workspace", "-v"]) is [RegistryWorkspaceLaunch { Name: "-v" }],
+            "Help and version spellings remain available as literal option values");
+        var help = CommandLineInfo.FormatHelp();
+        foreach (var flag in new[]
+                 {
+                     "--new-tab", "--new-window", "--tab", "--32", "--64", "--value", "--default", "--inspect", "--search",
+                     "--watch", "--usage", "--anomalies", "--preview", "--workspace", "--help", "-h", "/?", "--version", "-v"
+                 })
+        {
+            check(help.Contains(flag, StringComparison.Ordinal), $"Command-line help includes {flag}");
+        }
+
+        foreach (var example in CommandLineInfo.Examples)
+        {
+            var tokens = RegistryLaunch.SplitArguments(example);
+            check(
+                tokens[0] == "regedit2.exe" && RegistryLaunch.ParseArguments(tokens.AsSpan(1), out var mode).Length > 0
+                && mode is RegistryLaunchMode.Default or RegistryLaunchMode.NewTab or RegistryLaunchMode.NewWindow
+                && help.Contains(example, StringComparison.Ordinal),
+                "The copyable example parses as a launch command: " + example);
+        }
+
+        check(
+            !string.IsNullOrWhiteSpace(ApplicationVersion.Number) && !ApplicationVersion.Number.Contains('+')
+            && ApplicationVersion.Label.Contains(ApplicationVersion.Number, StringComparison.Ordinal)
+            && help.Contains(ApplicationVersion.Number, StringComparison.Ordinal),
+            "Settings and help use the same release version without build metadata");
+        check(
+            RegistryLaunch.ParseArguments([], out var ordinary) is [] && ordinary == RegistryLaunchMode.Default
+            && RegistryLaunch.ParseArguments(["HKCU"], out var pathMode) is [{ Location.Hive: RegistryHive.CurrentUser }]
+            && pathMode == RegistryLaunchMode.Default,
+            "Launch without routing flags retains the usual startup and path behavior");
+        check(
+            RegistryLaunch.ParseArguments(["--new-tab"], out var newTab) is [] && newTab == RegistryLaunchMode.NewTab
+            && RegistryLaunch.ParseArguments(["--new-window"], out var newWindow) is [] && newWindow == RegistryLaunchMode.NewWindow,
+            "A window choice without a location is distinct from ordinary startup");
+        var routed = RegistryLaunch.ParseArguments(
+            [@"HKLM\Software", "--32", "--tab", "--new-tab", "regedit2://HKCU/Environment?value=TEMP"], out var route);
+        check(
+            route == RegistryLaunchMode.NewTab
+            && routed is [{ Location.View: RegistryView.Registry32 }, { Location.View: RegistryView.Registry64, ValueName: "TEMP" }],
+            "A routing switch applies to the whole launch without changing tab views or link values");
+        check(
+            RegistryLaunch.ParseArguments(["HKCU", "--inspect=--new-window", "--new-tab"], out var inspectMode)
+            is [{ Action: RegistryLaunchAction.Inspect, ValueName: "--new-window" }] && inspectMode == RegistryLaunchMode.NewTab
+            && RegistryLaunch.ParseArguments(["--new-window", "HKCU", "--search=--new-tab"], out var searchMode)
+            is [{ Action: RegistryLaunchAction.Search, Search.Name: "--new-tab" }] && searchMode == RegistryLaunchMode.NewWindow,
+            "Inline option values that resemble a routing switch remain literal");
+        check(
+            RegistryLaunch.ParseArguments(["--new-window", "--workspace", "Work"]) is [RegistryWorkspaceLaunch { Name: "Work" }]
+            && RegistryLaunch.ParseArguments(["--preview", "a.reg", "--new-window"]) is [RegistryFilePreviewLaunch],
+            "Explicit new windows accept window-level commands");
         var tabs = RegistryLaunch.ParseArguments(
             [
                 @"HKLM\Software", "--32", "--tab", @"HKLM\Software", "--tab", "--32", @"\\SERVER\HKLM\My App",
@@ -317,6 +382,12 @@ internal static class LaunchTests
         foreach (var arguments in new[]
                  {
                      new[] { "--unknown" }, ["--32"], ["--64"], [string.Empty], ["UNKNOWN\\Key"], ["https://HKCU/Software"],
+                     ["HKCU", "--help"], ["--help", "--version"], ["-h", "HKCU"], ["/?", "--32"], ["--version", "HKCU"],
+                     ["--new-window", "--help"], ["--new-tab", "-v"], ["--version", "--tab", "HKCU"], ["--help=HKCU"],
+                     ["--new-tab", "--new-window"], ["--new-window", "HKCU", "--tab", "HKU", "--new-tab"],
+                     ["--new-tab", "HKCU", "--new-tab"], ["--new-window", "--new-window"], ["--new-tab", "--32"],
+                     ["--new-tab", "--workspace", "Name"], ["--preview=a.reg", "--new-tab"], ["HKCU", "--tab", "--new-tab"],
+                     ["HKCU", "--value", "--new-tab", "Name"], ["--new-window", "--tab", "HKCU"], ["--new-tab=HKCU"],
                      ["HKCU", "HKLM"], ["--tab"], ["--tab", "HKCU"], ["HKCU", "--tab"], ["HKCU", "--tab", "--tab", "HKLM"],
                      ["--32", "--tab", "HKCU"], ["HKCU", "--tab", "--64"], ["HKCU", "--tab", "HKLM", "HKU"],
                      ["--32", "HKCU", "--64"], ["HKCU", "--tab", "--64", "--32", "HKLM"], ["HKCU", "--tab", "UNKNOWN\\Key"],

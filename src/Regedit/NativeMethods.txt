@@ -6,6 +6,12 @@ LocalFree
 CredUIPromptForWindowsCredentials
 CredUnPackAuthenticationBuffer
 LogonUser
+AttachConsole
+ATTACH_PARENT_PROCESS
+FreeConsole
+GetStdHandle
+GetConsoleMode
+WriteConsoleW
 CreatePseudoConsole
 ResizePseudoConsole
 ClosePseudoConsole

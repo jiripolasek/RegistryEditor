@@ -90,6 +90,8 @@ public sealed partial class MainWindow : Window
 
     internal bool IsClosed { get; private set; }
 
+    internal long LastActivated { get; private set; }
+
     internal MainWindow(
         ILogger<MainWindow> logger,
         RegistryService registry,
@@ -173,8 +175,15 @@ public sealed partial class MainWindow : Window
         this.NotificationOverlay.Attach(this.Notifications);
         this.NotificationOverlay.ShadowReceiver = this.Shell;
         this.NotificationOverlay.ActionFailed += error => this.Logger.LogFailure(LogLevel.Warning, "Notification action", error);
-        this.Activated += (_, args) => this.NotificationOverlay.IsWindowActive
-            = args.WindowActivationState != WindowActivationState.Deactivated;
+        this.Activated += (_, args) =>
+        {
+            var active = args.WindowActivationState != WindowActivationState.Deactivated;
+            this.NotificationOverlay.IsWindowActive = active;
+            if (active)
+            {
+                this.LastActivated = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+        };
         this.ColumnLayouts = new ColumnLayoutPersistence(this.DispatcherQueue, preferences.ColumnLayout, preferences.SaveColumnLayout);
         this.ApplyListDensity();
         this.SuppressMenuChime();

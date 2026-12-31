@@ -412,9 +412,13 @@
     <value>Selecciona un valor por pestaña. Especifica un nombre después de --value o --inspect. Para el valor sin nombre, usa --default para seleccionarlo o --inspect --default para inspeccionarlo.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Use --new-tab o --new-window solo una vez por inicio. Para una vista previa o un espacio de trabajo, use --new-window.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>Use --workspace con el nombre de un espacio de trabajo guardado y sin otros argumentos.</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>Use --workspace con el nombre de un espacio de trabajo guardado.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Los argumentos de inicio no pueden contener caracteres nulos.</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Para usar el acceso estándar, el shell del escritorio de Windows debe estar en ejecución.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Use --help o --version sin otros argumentos.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>Especifica una ruta del Registro o un vínculo regedit2:// por pestaña. Separa las pestañas con --tab. Escribe las rutas que contengan espacios entre comillas dobles.</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>No se reconoce la opción «{0}». Las opciones válidas son --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace y --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>Opción desconocida {0}. Ejecute regedit2.exe --help para ver las opciones disponibles.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>En los vínculos al Registro, codifica # como %23.</value>

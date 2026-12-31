@@ -47,6 +47,8 @@ See [Development](docs/dev/readme.md) to build and run from source.
 
 ## Usage
 
+In a terminal, run `regedit2 --help` for the [command-line reference](docs/user/Guide.md#show-command-line-help-and-version) and examples or `regedit2 --version` to check the build. The console launcher waits for the output and returns immediately when opening the editor. From **Run** (Win+R), use `regedit2.exe --help` for a window with copyable examples.
+
 Open a registry location with the address bar or pass a path to the executable. Use `--tab` between paths to open them in one window. Each tab defaults to the 64-bit view.
 
 ```powershell
@@ -56,6 +58,8 @@ Open a registry location with the address bar or pass a path to the executable. 
 .\regedit2.exe 'HKLM\SOFTWARE' --32
 .\regedit2.exe 'HKLM\SOFTWARE' --32 --tab 'HKLM\SOFTWARE' --64
 ```
+
+Use `--new-tab` to append the requested tabs to an existing editor window. If none is available, a new window opens. Use `--new-window` to open a separate window explicitly. See [choosing a window](docs/user/Guide.md#choose-a-window-from-the-command-line).
 
 Use `--value` with a name to select a value or `--default` to select the unnamed value. Use `--inspect` with a name or `--inspect --default` to open the Value inspector dialog.
 

@@ -21,17 +21,209 @@ function Get-Elements($Nodes) {
     }
 }
 
+function Start-LaunchProcess([string[]] $Arguments, [string] $DataDirectory, [switch] $UseProfileDirectory, [switch] $Redirect,
+    [switch] $ConsoleLauncher) {
+    $path = if ($ConsoleLauncher) { [IO.Path]::ChangeExtension($Executable, '.com') } else { $Executable }
+    $start = [Diagnostics.ProcessStartInfo]::new($path)
+    $start.UseShellExecute = $false
+    $start.Environment['REGEDIT_UI_TEST_DATA'] = $DataDirectory
+    if ($Redirect) {
+        $start.RedirectStandardOutput = $true
+        $start.StandardOutputEncoding = [Text.Encoding]::UTF8
+    }
+    if ($UseProfileDirectory) { $start.WorkingDirectory = $DataDirectory }
+    foreach ($arg in $Arguments) { $start.ArgumentList.Add($arg) }
+    return [Diagnostics.Process]::Start($start)
+}
+
+function Test-CommandLineInfo {
+    $version = [Diagnostics.FileVersionInfo]::GetVersionInfo([IO.Path]::ChangeExtension($Executable, '.dll')).ProductVersion.Split('+')[0]
+    foreach ($flag in '--version', '--help') {
+        $folder = New-UiTestProfile (Join-Path $profilePath $flag.TrimStart('-'))
+        $settings = Join-Path $folder 'settings.json'
+        $saved = '{"Tabs":[{"Address":"HKEY_CURRENT_USER"}]}'
+        [IO.File]::WriteAllText($settings, $saved)
+        $sender = Start-LaunchProcess @($flag) $folder -Redirect
+        try {
+            $read = $sender.StandardOutput.ReadToEndAsync()
+            if (-not $sender.WaitForExit(15000) -or $sender.ExitCode -ne 0) { throw "Redirected $flag did not exit cleanly." }
+            $output = $read.GetAwaiter().GetResult().TrimEnd()
+            if ($flag -eq '--version' -and $output -cne $version) { throw "Expected $version, received '$output'." }
+            if ($flag -eq '--help' -and ($output -notlike "*$version*" -or $output -notlike '*--new-tab*' -or
+                $output -notlike '*--workspace*' -or $output -notlike '*--version*' -or $output -notlike '*Examples*')) {
+                throw 'Missing version, switches or examples in redirected help.'
+            }
+        } finally {
+            if (-not $sender.HasExited) { $sender.Kill(); $sender.WaitForExit() }
+            $sender.Dispose()
+        }
+
+        $aliases = if ($flag -eq '--version') { '-v' } else { '-h', '/?' }
+        foreach ($alias in $aliases) {
+            $sender = Start-LaunchProcess @($alias) $folder -ConsoleLauncher -Redirect
+            try {
+                $read = $sender.StandardOutput.ReadToEndAsync()
+                if (-not $sender.WaitForExit(15000) -or $sender.ExitCode -ne 0 -or
+                    -not $read.Wait(5000) -or $read.Result.TrimEnd() -cne $output) {
+                    throw "regedit2.com $alias did not return the expected redirected output."
+                }
+            } finally {
+                if (-not $sender.HasExited) { $sender.Kill($true); $sender.WaitForExit() }
+                $sender.Dispose()
+            }
+        }
+
+        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'))
+        $start.UseShellExecute = $true
+        $start.WindowStyle = 'Hidden'
+        foreach ($arg in '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'Launch.CommandLine.ps1'),
+            '-Executable', $Executable, '-TestDataDirectory', $folder, '-Flag', $flag) { $start.ArgumentList.Add($arg) }
+        $worker = [Diagnostics.Process]::Start($start)
+        try {
+            if (-not $worker.WaitForExit(30000)) { $worker.Kill($true); throw "Timed out testing Command Prompt $flag." }
+            $report = Get-Content -LiteralPath (Join-Path $folder 'launch.json') -Raw
+            if ($worker.ExitCode) { throw $report }
+            $launch = $report | ConvertFrom-Json
+        } finally { $worker.Dispose() }
+        $process = [Diagnostics.Process]::GetProcessById($launch.id)
+        try {
+            # Keep a process handle open so the exit code is available after the window closes.
+            $null = $process.Handle
+            # Screen rows have padding and may wrap at the console width.
+            if (($launch.screen -replace '\s') -cne ($output -replace '\s')) {
+                throw "Command Prompt and redirected $flag disagree. Screen contents: $($launch.screen)"
+            }
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            do {
+                $process.Refresh()
+                if ($process.HasExited) { throw "Interactive $flag exited with code $($process.ExitCode)." }
+                $handle = $process.MainWindowHandle.ToInt64()
+                if ($handle) {
+                    $tree = & winapp ui inspect -w "$handle" -d 14 --json --on local
+                    if ($LASTEXITCODE -eq 0) {
+                        $items = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
+                        if ($items.automationId -contains 'CommandLineClose' -and $items.name -contains "Version $version") { break }
+                    }
+                }
+                Start-Sleep -Milliseconds 150
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ([DateTime]::UtcNow -ge $deadline) { throw "Missing $flag window or version $version. Found $($items.name)." }
+            if ($items.automationId -contains 'EntriesList' -or
+                ($items.automationId -contains 'CommandLineUsage') -ne ($flag -eq '--help')) {
+                throw "Unexpected content for $flag."
+            }
+            if ($ResultsFile) {
+                $image = Join-Path (Split-Path -Parent $ResultsFile) "command-line-$($flag.TrimStart('-')).png"
+                & winapp ui screenshot -w "$handle" --output $image --on local | Out-Null
+            }
+            if ($flag -eq '--help') {
+                $example = $items | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'Copy' -and $_.automationId -ne 'CommandLineCopy' } |
+                    Select-Object -First 1
+                if (-not $example) { throw 'No copyable example in the help window.' }
+                & winapp ui invoke $example.selector --action invoke -w "$handle" --on local | Out-Null
+                $command = [string](Get-Clipboard -Raw)
+                if ($LASTEXITCODE -or $command -notlike 'regedit2.exe *' -or $command.Contains([char]10) -or -not $output.Contains($command)) {
+                    throw 'Copying an individual example did not produce one of the listed commands.'
+                }
+            }
+            & winapp ui invoke CommandLineCopy --action invoke -w "$handle" --on local | Out-Null
+            if ($LASTEXITCODE -or ([string](Get-Clipboard -Raw)).TrimEnd() -cne $output) { throw "Copy disagrees with $flag output." }
+            & winapp ui invoke CommandLineClose --action invoke -w "$handle" --on local | Out-Null
+            if ($LASTEXITCODE -or -not $process.WaitForExit(15000)) { throw "Could not close $flag." }
+            if ($process.ExitCode -ne 0) { throw "$flag exited with code $($process.ExitCode)." }
+            if (([string](Get-Clipboard -Raw)).TrimEnd() -cne $output) { throw "Copied $flag text did not survive closing the window." }
+            if ([IO.File]::ReadAllText($settings) -cne $saved) { throw "$flag changed the saved session." }
+            $case = "Show $flag in Command Prompt, redirected output and a desktop window"
+            $results.Add(@{ name = $case; status = 'PASS' })
+            Write-Output "PASS: $case"
+        } finally {
+            if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
+            $process.Dispose()
+        }
+    }
+}
+
+function Wait-LaunchTabs($Process, [string[]] $Expected) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    do {
+        $Process.Refresh()
+        if ($Process.HasExited) { throw "Expected a window for $Expected, but the process exited with $($Process.ExitCode)." }
+        $handle = $Process.MainWindowHandle.ToInt64()
+        if ($handle) {
+            $tree = & winapp ui inspect -w "$handle" -d 14 --json --on local
+            if ($LASTEXITCODE -eq 0) {
+                $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
+                $tabs = @($elements | Where-Object type -eq TabItem | Sort-Object x | ForEach-Object name)
+                if ($elements.automationId -contains 'EntriesList' -and ($tabs -join ',') -eq ($Expected -join ',')) { return }
+            }
+        }
+        Start-Sleep -Milliseconds 150
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Expected tabs $Expected in process $($Process.Id), found $tabs."
+}
+
+function Send-TabRequest([string[]] $Arguments, [string] $DataDirectory) {
+    $request = Start-LaunchProcess $Arguments $DataDirectory
+    try {
+        if (-not $request.WaitForExit(15000) -or $request.ExitCode -ne 0) { throw 'The --new-tab sender did not exit cleanly.' }
+    } finally {
+        if (-not $request.HasExited) { $request.Kill(); $request.WaitForExit() }
+        $request.Dispose()
+    }
+}
+
+function Test-WindowRouting {
+    $routingProfile = New-UiTestProfile (Join-Path $profilePath 'Routing')
+    $windows = [Collections.Generic.List[Diagnostics.Process]]::new()
+    try {
+        $first = Start-LaunchProcess @('--new-tab', 'HKCU\Environment') $routingProfile
+        $windows.Add($first)
+        Wait-LaunchTabs $first @('Environment')
+        $launcher = Start-LaunchProcess @('--new-window', 'HKCU\Control Panel') $routingProfile -ConsoleLauncher
+        try {
+            if (-not $launcher.WaitForExit(15000) -or $launcher.ExitCode -ne 0) { throw 'Launcher waited for the editor to close.' }
+            $child = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($launcher.Id) AND Name = 'regedit2.exe'"
+            if ($child.ExecutablePath -ne $Executable) { throw 'The launcher did not start its adjacent editor.' }
+            $second = [Diagnostics.Process]::GetProcessById($child.ProcessId)
+            $null = $second.Handle
+        } finally {
+            if (-not $launcher.HasExited) { $launcher.Kill($true); $launcher.WaitForExit() }
+            $launcher.Dispose()
+        }
+        $windows.Add($second)
+        Wait-LaunchTabs $second @('Control Panel')
+
+        Send-TabRequest @('HKLM\Software', '--32', '--new-tab', '--tab', 'regedit2://HKCU/Environment?value=TEMP') $routingProfile
+        Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment')
+        Send-TabRequest @('--new-tab') $routingProfile
+        Wait-LaunchTabs $second @('Control Panel', 'Software · 32-bit', 'Environment', 'Environment')
+        Wait-LaunchTabs $first @('Environment')
+
+        $other = Start-LaunchProcess @('--new-tab', 'HKCU') (New-UiTestProfile (Join-Path $profilePath 'Other'))
+        $windows.Add($other)
+        Wait-LaunchTabs $other @('HKEY_CURRENT_USER')
+        foreach ($window in $windows) {
+            if (-not $window.CloseMainWindow() -or -not $window.WaitForExit(15000) -or $window.ExitCode -ne 0) {
+                throw "Could not close the routing test window $($window.Id) cleanly."
+            }
+        }
+        $case = 'Route new tabs to the active editor while keeping new windows and profiles separate'
+        $results.Add(@{ name = $case; status = 'PASS' })
+        Write-Output "PASS: $case"
+    } finally {
+        foreach ($window in $windows) {
+            if (-not $window.HasExited) { $window.Kill(); $window.WaitForExit() }
+            $window.Dispose()
+        }
+    }
+}
+
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
     [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab,
     [string] $ExpectedTool, [string] $ExpectedPreview
 ) {
-    $start = [Diagnostics.ProcessStartInfo]::new($Executable)
-    $start.UseShellExecute = $false
-    $start.Environment['REGEDIT_UI_TEST_DATA'] = $profilePath
-    if ($ExpectedPreview) { $start.WorkingDirectory = $profilePath }
-    foreach ($arg in $Arguments) { $start.ArgumentList.Add($arg) }
-    $process = [Diagnostics.Process]::Start($start)
+    $process = Start-LaunchProcess $Arguments $profilePath -UseProfileDirectory:([bool]$ExpectedPreview)
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
         do {
@@ -142,6 +334,8 @@ function Test-Launch(
     }
 }
 
+Test-CommandLineInfo
+Test-WindowRouting
 Test-Launch 'Fresh launch and clean shutdown' @() 'HKEY_CURRENT_USER'
 Test-Launch 'Explicit registry location' @('HKCU\Software') 'HKEY_CURRENT_USER\Software'
 Test-Launch 'Restore saved registry locations' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
@@ -199,6 +393,8 @@ Test-Launch 'Open a named workspace with its saved views' @('--workspace', 'cli 
     'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Software · 32-bit', 'Environment')
 Test-Launch 'Report a missing workspace' @('--workspace=Missing') 'Computer' -ExpectedTabs @('Computer') -ExpectedWarning 'Could not open workspace'
 Test-Launch 'Keep the configured workspace on the next launch' @() 'HKEY_CURRENT_USER\Environment' -ExpectedTabs @('Environment')
+Test-Launch 'A bare new window bypasses the configured workspace' @('--new-window') 'Computer' -ExpectedTabs @('Computer')
+Test-Launch 'Reject conflicting window choices' @('--new-tab', 'HKCU', '--tab', '--new-window', 'HKLM') 'Computer' -Notice
 
 if ($ResultsFile) {
     @{ results = $results.ToArray() } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ResultsFile -Encoding utf8

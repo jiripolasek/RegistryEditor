@@ -412,9 +412,13 @@
     <value>每个选项卡只能选择一个值。请在 --value 或 --inspect 后指定名称。使用 --default 选择未命名的值，或使用 --inspect --default 检查该值。</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>每次启动时只能使用一次 --new-tab 或 --new-window。预览文件或打开工作区时请使用 --new-window。</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>使用 --workspace 时，请仅指定一个已保存的工作区名称，不要添加其他参数。</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>使用 --workspace 时，请仅指定一个已保存的工作区名称。</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>启动参数不能包含空字符。</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>要使用标准权限打开窗口，Windows 桌面外壳必须处于运行状态。</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>请单独使用 --help 或 --version。</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>请为每个选项卡指定一个注册表路径或 regedit2:// 链接。使用 --tab 分隔选项卡。包含空格的路径请用双引号括起来。</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>未知选项：{0}。有效选项为 --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies、--preview、--workspace 和 --tab。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>未知选项 {0}。请运行 regedit2.exe --help 查看可用选项。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>在注册表链接中用 %23 代替 #。</value>

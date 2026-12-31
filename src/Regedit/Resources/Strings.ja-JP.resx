@@ -1874,6 +1874,58 @@
   <data name="Date_Yesterday" xml:space="preserve">
     <value>昨日</value>
   </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>名前のない既定値を選択する</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>使用例</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>タブごとにレジストリ パスまたは regedit2:// リンクを 1 つ指定します。空白を含む引数は引用符で囲みます。</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>名前のない既定値を調べる</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>可能な場合は既存のウィンドウで開く</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>オプション</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>レジストリ ファイルをインポートせずにプレビューする</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>同じウィンドウで別のタブを開く</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>コマンド ライン ヘルプ</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>名前付きの値を選択する</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>アプリのバージョンを表示する</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>このタブのレジストリ ビューを選択する (既定は 64 ビット)</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>ローカル ブランチまたは選択した値を監視する</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>キャンセル</value>
   </data>

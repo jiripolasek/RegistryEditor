@@ -121,4 +121,5 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">False</PublishTrimmed>
   </PropertyGroup>
+  <Import Project="ConsoleLauncher\ConsoleLauncher.targets" />
 </Project>

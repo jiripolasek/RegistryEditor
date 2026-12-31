@@ -412,9 +412,13 @@
     <value>Pro každou kartu vyberte jednu hodnotu. Za --value nebo --inspect zadejte název. Výchozí hodnotu vyberete pomocí --default a zobrazíte v inspektoru pomocí --inspect --default.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Použijte --new-tab nebo --new-window jen jednou při spuštění. Pro náhled nebo pracovní prostor použijte --new-window.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>Za --workspace zadejte název jednoho uloženého pracovního prostoru bez dalších argumentů.</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>Za --workspace zadejte název jednoho uloženého pracovního prostoru.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Argumenty příkazového řádku nesmí obsahovat znak NUL.</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Standardní přístup vyžaduje spuštěné prostředí plochy systému Windows.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Použijte --help nebo --version samostatně.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>Pro každou kartu zadejte jednu cestu v registru nebo jeden odkaz regedit2://. Karty oddělte přepínačem --tab. Cesty obsahující mezery uzavřete do dvojitých uvozovek.</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Neznámá možnost „{0}“. Platné možnosti jsou --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace a --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>Neznámá možnost {0}. Dostupné možnosti zobrazíte příkazem regedit2.exe --help.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>V odkazech na registr zapište znak # jako %23.</value>

@@ -412,9 +412,13 @@
     <value>Selecteer één waarde per tabblad. Geef na --value of --inspect een naam op. Gebruik --default om de naamloze waarde te selecteren of --inspect --default om deze te inspecteren.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Gebruik --new-tab of --new-window één keer per start. Gebruik --new-window voor een voorbeeld of werkruimte.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>Gebruik --workspace met de naam van één opgeslagen werkruimte en zonder andere argumenten.</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>Gebruik --workspace met de naam van één opgeslagen werkruimte.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Startargumenten kunnen geen nulteken bevatten.</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Voor standaardtoegang moet de Windows-bureaubladshell actief zijn.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Gebruik --help of --version zonder andere argumenten.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>Geef per tabblad één registerpad of één koppeling met regedit2:// op. Scheid de tabbladen met --tab. Zet paden met spaties tussen dubbele aanhalingstekens.</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Onbekende optie ‘{0}’. Geldige opties zijn --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace en --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>Onbekende optie {0}. Voer regedit2.exe --help uit om de beschikbare opties te zien.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Vervang # in registerkoppelingen door %23.</value>

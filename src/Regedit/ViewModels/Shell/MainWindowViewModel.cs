@@ -199,30 +199,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
         if (initialTargets is { Count: > 0 })
         {
-            foreach (var target in initialTargets)
-            {
-                if (target.Action == RegistryLaunchAction.Usage)
-                {
-                    this.OpenRegistryUsage(target.Location);
-                    continue;
-                }
-
-                var tab = this.OpenBrowser(target.Location, target.ValueName);
-                switch (target.Action)
-                {
-                    case RegistryLaunchAction.Inspect:
-                        tab.Browser.PendingInspection = target.ValueName;
-                        break;
-                    case RegistryLaunchAction.Search:
-                        var search = target.Search!;
-                        tab.Browser.Search.StartSearch(search, search.Name);
-                        break;
-                    case RegistryLaunchAction.Watch:
-                        this.OpenWatch(target.Location, target.ValueName);
-                        break;
-                }
-            }
-
+            this.OpenLaunchTabs(initialTargets);
             return;
         }
 
@@ -253,6 +230,40 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         if (this._settings.RestoredLayout is { BottomPaneOpen: true, BottomTool: "Journal" or "Watches" } bottom)
         {
             this.OpenBottomTool(Enum.Parse<ToolKind>(bottom.BottomTool));
+        }
+    }
+
+    internal void OpenLaunchTabs(IReadOnlyList<RegistryLaunchTarget> targets)
+    {
+        if (targets.Count == 0)
+        {
+            this.NewTab();
+            return;
+        }
+
+        foreach (var target in targets)
+        {
+            if (target.Action == RegistryLaunchAction.Usage)
+            {
+                this.OpenRegistryUsage(target.Location);
+                continue;
+            }
+
+            var tab = new BrowserTab(this._createBrowser(target.Location), target.ValueName);
+            if (target.Action == RegistryLaunchAction.Inspect)
+            {
+                tab.Browser.PendingInspection = target.ValueName;
+            }
+
+            this.AttachBrowser(tab, select: true);
+            if (target.Search is { } search)
+            {
+                tab.Browser.Search.StartSearch(search, search.Name);
+            }
+            else if (target.Action == RegistryLaunchAction.Watch)
+            {
+                this.OpenWatch(target.Location, target.ValueName);
+            }
         }
     }
 

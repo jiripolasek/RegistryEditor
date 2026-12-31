@@ -7,6 +7,15 @@ using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Core.Registry;
 
+public enum RegistryLaunchMode
+{
+    Default,
+    NewWindow,
+    NewTab,
+    Help,
+    Version
+}
+
 public enum RegistryLaunchAction
 {
     Browse,

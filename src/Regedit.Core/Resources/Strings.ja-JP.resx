@@ -412,9 +412,13 @@
     <value>タブごとに値を 1 つ選択してください。--value または --inspect の後に名前を指定します。名前のない値を選択するには --default、検査するには --inspect --default を使用してください。</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>起動時に --new-tab または --new-window を 1 回だけ指定してください。プレビューやワークスペースには --new-window を指定してください。</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>--workspace には保存済みのワークスペース名を 1 つだけ指定し、他の引数は指定しないでください。</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>--workspace には保存済みのワークスペース名を 1 つだけ指定してください。</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>起動引数に null 文字は使用できません。</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>標準権限で起動するには、Windows デスクトップ シェルが実行されている必要があります。</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>--help または --version は単独で使用してください。</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>タブごとにレジストリ パスまたは regedit2:// リンクを 1 つ指定してください。タブは --tab で区切ってください。空白を含むパスは二重引用符で囲んでください。</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>オプション {0} は不明です。有効なオプションは --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies、--preview、--workspace、--tab です。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>不明なオプション {0} です。使用できるオプションを表示するには、regedit2.exe --help を実行してください。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>レジストリ リンク内の # は %23 としてエンコードしてください。</value>

@@ -1874,6 +1874,58 @@ Usuń załącznik, aby dodać ten klucz.</value>
   <data name="Date_Yesterday" xml:space="preserve">
     <value>Wczoraj</value>
   </data>
+  <data name="CommandLine_Default" xml:space="preserve">
+    <value>Wybierz domyślną wartość bez nazwy</value>
+    <comment>Description of --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_Examples" xml:space="preserve">
+    <value>Przykłady</value>
+    <comment>Heading for copyable command lines.</comment>
+  </data>
+  <data name="CommandLine_Guidance" xml:space="preserve">
+    <value>Podaj jedną ścieżkę rejestru lub jedno łącze regedit2:// na kartę. Argumenty ze spacjami umieść w cudzysłowie.</value>
+    <comment>Command-line syntax. Keep regedit2:// unchanged.</comment>
+  </data>
+  <data name="CommandLine_InspectDefault" xml:space="preserve">
+    <value>Sprawdź domyślną wartość bez nazwy</value>
+    <comment>Description of --inspect --default for the unnamed registry value.</comment>
+  </data>
+  <data name="CommandLine_NewTab" xml:space="preserve">
+    <value>Otwórz w istniejącym oknie, jeśli jest dostępne</value>
+    <comment>Description of --new-tab.</comment>
+  </data>
+  <data name="CommandLine_Options" xml:space="preserve">
+    <value>Opcje</value>
+    <comment>Heading for the list of command-line switches.</comment>
+  </data>
+  <data name="CommandLine_Preview" xml:space="preserve">
+    <value>Wyświetl podgląd pliku rejestru bez importowania</value>
+    <comment>Description of --preview. Opening the file never imports it.</comment>
+  </data>
+  <data name="CommandLine_Tab" xml:space="preserve">
+    <value>Otwórz kolejną kartę w tym samym oknie</value>
+    <comment>Description of --tab between locations.</comment>
+  </data>
+  <data name="CommandLine_Title" xml:space="preserve">
+    <value>Pomoc dotycząca wiersza polecenia</value>
+    <comment>Title of the standalone command-line reference.</comment>
+  </data>
+  <data name="CommandLine_Value" xml:space="preserve">
+    <value>Wybierz nazwaną wartość</value>
+    <comment>Description of --value followed by a name.</comment>
+  </data>
+  <data name="CommandLine_Version" xml:space="preserve">
+    <value>Pokaż wersję aplikacji</value>
+    <comment>Description of --version.</comment>
+  </data>
+  <data name="CommandLine_View" xml:space="preserve">
+    <value>Wybierz widok rejestru dla tej karty (domyślnie 64-bitowy)</value>
+    <comment>Registry view selected by --32 or --64.</comment>
+  </data>
+  <data name="CommandLine_Watch" xml:space="preserve">
+    <value>Monitoruj gałąź lokalną lub wybraną wartość</value>
+    <comment>Description of --watch for a local registry key or selected value.</comment>
+  </data>
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>Anuluj</value>
   </data>

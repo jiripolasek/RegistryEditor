@@ -36,6 +36,30 @@ Put `--32` or `--64` before or after a path to select the registry view. The def
 
 The fully qualified `Microsoft.PowerShell.Core\Registry::` prefix also works. Pasted paths can have matching single or double quotes. Spaces at the end of a key name, including a name made entirely of spaces, are significant. Padding outside quotes or a `.reg` header is ignored.
 
+### Show command-line help and version
+
+From the installation directory, run either command on its own. Neither opens registry tabs or changes your saved session.
+
+```powershell
+.\regedit2 --help
+.\regedit2 --version
+```
+
+In Command Prompt or PowerShell, both commands write to standard output. `--help` (also `-h` or `/?`) lists options and examples. `--version` (also `-v`) prints the version number from **Settings > Help and about**, including any prerelease label, followed by a newline.
+
+With the default Windows command search order, `regedit2` selects `regedit2.com`. This launcher waits for help or version output before returning the prompt. For other commands it starts the editor and returns immediately. Keep `regedit2.com` beside `regedit2.exe` in a portable installation.
+
+If you have customized `PATHEXT`, use `.\regedit2.com --help` to select the launcher explicitly. Running `regedit2.exe` directly starts the graphical app, so the prompt can reappear before the output.
+
+Redirect output to a file or pipe to get UTF-8 text.
+
+```powershell
+.\regedit2 --help > regedit2-help.txt
+$version = .\regedit2 --version
+```
+
+From **Run** (Win+R), use `regedit2.exe --help` or `regedit2.exe --version` to open a separate window. In the help window, use the button beside an example to copy it or **Copy** at the bottom to copy the full reference.
+
 ### Open multiple tabs from the command line
 
 Put `--tab` between locations to open them in one window. Tabs open in the order you specify, with the last tab active. Each tab takes one path or link and defaults to the 64-bit view.
@@ -48,6 +72,22 @@ Put `--tab` between locations to open them in one window. Tabs open in the order
 The first command opens both views of the same key. In the second command, `--32` applies only to `My App`. The link opens in the 64-bit view.
 
 If you leave a tab empty, omit `--tab` between paths, or use both `--32` and `--64` in one tab, the app shows a startup notice and opens **Computer** without opening any of the requested tabs.
+
+### Choose a window from the command line
+
+```powershell
+.\regedit2.exe --new-tab 'HKCU\Environment' --value TEMP
+.\regedit2.exe --new-tab 'HKLM\Software' --32 --tab 'HKLM\Software' --64
+.\regedit2.exe --new-window 'HKCU\Software' --search 'proxy match:names'
+```
+
+Choose a window once per command. The choice applies to every tab. Use `--tab` between locations.
+
+- `--new-tab` appends the requested tabs to the most recently active available editor window and brings it forward. Existing tabs stay open. The last new tab becomes active. With no location, it works like Ctrl+T.
+- `--new-window` opens a separate window. With no location, it opens **Computer**. You can also use it with `--workspace` or `--preview`, which require their own window.
+- Without either option, launches work as before. A path opens in a separate window, and launching without arguments follows your startup setting.
+
+Window reuse requires the same executable, profile, Windows session and access level. Windows that are closing or showing a dialog are skipped. If no window is available, `--new-tab` opens a new window with the requested tabs, or **Computer** if you supplied no location.
 
 ### Select a value from the command line
 
@@ -99,7 +139,7 @@ Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Li
 .\regedit2.exe --32 --preview 'C:\Backups\Settings.reg'
 ```
 
-`--preview` opens one `.reg` file in the preview editor with a **Computer** window behind it. Relative paths start in the directory where you run the command. Use this command on its own with an optional `--32` or `--64`. The default is 64-bit.
+`--preview` opens one `.reg` file in the preview editor with a **Computer** window behind it. Relative paths start in the directory where you run the command. You can add `--new-window` and choose `--32` or `--64`. The default is 64-bit.
 
 Opening the file makes no registry changes. To apply changes, [review the file](#preview-and-import-a-registry-file), choose **Import…**, and confirm the target.
 
@@ -109,7 +149,7 @@ Opening the file makes no registry changes. To apply changes, [review the file](
 .\regedit2.exe --workspace 'Windows Explorer'
 ```
 
-Use `--workspace` on its own with the name of a [saved workspace](#save-and-reopen-a-workspace). Names are case-insensitive. Quote names containing spaces. For a name starting with `--`, use the equals sign, as in `--workspace=--lab`.
+Use `--workspace` with the name of a [saved workspace](#save-and-reopen-a-workspace). The only other option it accepts is `--new-window`. Names are case-insensitive. Quote names containing spaces. For a name starting with `--`, use the equals sign, as in `--workspace=--lab`.
 
 The workspace opens with its saved tabs and registry views for this launch only. Your startup setting stays the same. Saved searches open without running, and watches stay off.
 

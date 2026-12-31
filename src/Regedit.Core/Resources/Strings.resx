@@ -520,9 +520,13 @@
     <value>Select one value per tab. Use --value or --inspect followed by a name, --default to select the unnamed value, or --inspect --default to inspect it.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Use --new-tab or --new-window once per launch. Use --new-window for a preview or workspace.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>Use --workspace with one saved workspace name and no other arguments.</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>Use --workspace with one saved workspace name.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Launch arguments cannot contain a null character.</value>
@@ -536,13 +540,17 @@
     <value>Standard access requires a running Windows desktop shell.</value>
     <comment>Standard access means opening the app without administrator privileges through the Windows desktop shell.</comment>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Use --help or --version on its own.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>Specify one registry path or regedit2:// link per tab. Separate tabs with --tab. Put paths containing spaces in double quotes.</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unknown option {0}. Valid options are --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace, and --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>Unknown option {0}. Run regedit2.exe --help to see available options.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Encode # in registry links as %23.</value>

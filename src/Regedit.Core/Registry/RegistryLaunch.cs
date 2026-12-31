@@ -27,8 +27,34 @@ public static partial class RegistryLaunch
         return start;
     }
 
-    public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments)
+    public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments) => ParseArguments(arguments, out _);
+
+    public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments, out RegistryLaunchMode mode)
     {
+        mode = arguments switch
+        {
+            ["--help" or "-h" or "/?"] => RegistryLaunchMode.Help,
+            ["--version" or "-v"] => RegistryLaunchMode.Version,
+            _ => RegistryLaunchMode.Default
+        };
+        if (mode != RegistryLaunchMode.Default)
+        {
+            return [];
+        }
+
+        var index = arguments.IndexOfAny("--new-tab", "--new-window");
+        if (index >= 0)
+        {
+            mode = arguments[index] == "--new-tab" ? RegistryLaunchMode.NewTab : RegistryLaunchMode.NewWindow;
+            if (arguments[(index + 1)..].ContainsAny("--new-tab", "--new-window")
+                || index > 0 && arguments[index - 1] is "--value" or "--inspect" or "--search" or "--preview" or "--workspace")
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWindowMode);
+            }
+
+            arguments = index == 0 ? arguments[1..] : (string[])[.. arguments[..index], .. arguments[(index + 1)..]];
+        }
+
         if (arguments.IsEmpty)
         {
             return [];
@@ -36,10 +62,15 @@ public static partial class RegistryLaunch
 
         const string separator = "--tab";
         var targets = new RegistryLaunchTarget[arguments.Count(separator) + 1];
-        var index = 0;
+        var tabIndex = 0;
         foreach (var range in arguments.Split(separator))
         {
-            targets[index++] = ParseTab(arguments[range], targets.Length == 1);
+            targets[tabIndex++] = ParseTab(arguments[range], targets.Length == 1);
+        }
+
+        if (mode == RegistryLaunchMode.NewTab && targets is [RegistryFilePreviewLaunch or RegistryWorkspaceLaunch])
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidWindowMode);
         }
 
         return targets;
@@ -119,6 +150,10 @@ public static partial class RegistryLaunch
             else if (argument == "--usage")
             {
                 SetAction(RegistryLaunchAction.Usage);
+            }
+            else if (argument is "--help" or "-h" or "/?" or "--version" or "-v")
+            {
+                throw new ArgumentException(CoreStrings.RegistryLaunch_StandaloneInfo);
             }
             else if (argument.StartsWith("--", StringComparison.Ordinal))
             {

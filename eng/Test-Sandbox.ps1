@@ -53,6 +53,7 @@ try {
         $null = [regex]::new($TestFilter)
         $uiScript = if ($Suite -in 'Ui', 'NativeUi') { 'Investigations' } elseif ($Suite -in 'Notifications', 'NativeNotifications') { 'Notifications' } else { $Suite }
         $scripts += "$root/tests/UI/$uiScript.Ui.Tests.ps1", "$root/tests/UI/UiTestWindow.ps1", "$root/tests/UI/UiTestProfile.ps1"
+        if ($Suite -eq 'Launch') { $scripts += "$root/tests/UI/Launch.CommandLine.ps1" }
         if ($Suite -in 'Notifications', 'NativeNotifications') {
             $scripts += "$root/tests/UI/Notifications.Sandbox.Tests.ps1"
         }
@@ -89,6 +90,9 @@ try {
     $executable = if ($Suite -eq 'TabCloseMemory') { 'builds/tab-close-native/regedit2.exe' } elseif ($Suite -eq 'NativeNotifications') { 'builds/notifications-native/regedit2.exe' } elseif ($Suite -eq 'Notifications') { 'builds/notifications/regedit2.exe' } elseif ($Suite -eq 'NativeUi') { 'builds/ui-aot/regedit2.exe' } elseif ($isUi) { 'builds/ui/regedit2.exe' } else { 'builds/registry/Regedit.Tests.exe' }
     $executablePath = Join-Path $inputDir $executable
     if (-not (Test-Path -LiteralPath $executablePath)) { throw 'Run once without -NoBuild to build this suite.' }
+    if ($Suite -eq 'Launch' -and -not (Test-Path -LiteralPath ([IO.Path]::ChangeExtension($executablePath, '.com')) -PathType Leaf)) {
+        throw 'Launch tests require regedit2.com. Install the x64 MSVC C++ tools and build the suite without -NoBuild.'
+    }
     if ($isUi) {
         . "$root/tests/UI/UiTestProfile.ps1"
         if ($Suite -eq 'NativeUi') { Assert-ShippingUiBuild $executablePath } else { Assert-UiTestBuild $executablePath }

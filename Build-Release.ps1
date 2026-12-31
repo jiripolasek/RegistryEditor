@@ -28,6 +28,7 @@ try {
             throw "Publishing $runtime failed (exit $LASTEXITCODE)."
         }
         if (-not (Test-Path -LiteralPath (Join-Path $publishDirectory 'regedit2.exe')) -or
+            -not (Test-Path -LiteralPath (Join-Path $publishDirectory 'regedit2.com') -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $symbolsDirectory 'regedit2.pdb')) -or
             (Get-ChildItem -LiteralPath $publishDirectory -Filter '*.pdb' -File -Recurse)) {
             throw "Publishing $runtime did not produce a complete app with separate symbols."

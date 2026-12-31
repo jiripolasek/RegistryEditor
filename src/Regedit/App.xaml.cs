@@ -38,6 +38,7 @@ public partial class App : Application
     private readonly JumpListService _jumpList;
     private readonly FavoritesStore _favorites;
     private AgentWorkspace? _agentChats;
+    private TabLaunchRouter? _tabLaunches;
     private int _servicesStopped;
 
     internal IEnumerable<MainWindow> MainWindows => this._windows.OfType<MainWindow>();
@@ -79,7 +80,7 @@ public partial class App : Application
 #endif
     }
 
-    protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
         try
         {
@@ -127,12 +128,30 @@ public partial class App : Application
                         targets = [new(new RegistryLocation())];
                     }
                 }
+                else if (activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol)
+                {
+                    targets = [RegistryLaunch.ParseUri(protocol.Uri.OriginalString)];
+                }
                 else
                 {
-                    targets
-                        = activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol
-                            ? [RegistryLaunch.ParseUri(protocol.Uri.OriginalString)]
-                            : RegistryLaunch.ParseArguments(arguments);
+                    targets = RegistryLaunch.ParseArguments(arguments, out var mode);
+                    if (mode is RegistryLaunchMode.Help or RegistryLaunchMode.Version)
+                    {
+                        this.ShowCommandLineInfo(mode);
+                        return;
+                    }
+
+                    if (mode == RegistryLaunchMode.NewTab && await TabLaunchRouter.TryRedirectAsync(arguments))
+                    {
+                        this.StopServices();
+                        this.Exit();
+                        return;
+                    }
+
+                    if (mode != RegistryLaunchMode.Default && targets.Length == 0)
+                    {
+                        targets = [new(new RegistryLocation())];
+                    }
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or Win32Exception)
@@ -160,6 +179,9 @@ public partial class App : Application
 
             this.CreateMainWindow(targets, startupError).Activate();
             var dispatcher = DispatcherQueue.GetForCurrentThread();
+            this._tabLaunches = new TabLaunchRouter(
+                dispatcher, () => this.MainWindows.Where(window => !window.IsClosed && window.ViewModel.CanReceiveTab)
+                    .MaxBy(window => window.LastActivated), this._logger);
             this._services.GetRequiredService<SharedSettingsMonitor>()
                 .Start(reload => dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => reload()));
 #if !REGEDIT_UI_TESTS
@@ -171,6 +193,33 @@ public partial class App : Application
             this._logger.LogFailure(LogLevel.Critical, "Launch main window", ex);
             throw;
         }
+    }
+
+    private void ShowCommandLineInfo(RegistryLaunchMode mode)
+    {
+        try
+        {
+            if (!CommandLineInfo.TryWriteOutput(mode))
+            {
+                var window = new CommandLineWindow(mode, this._services.GetRequiredService<AppPreferences>(), this._logger);
+                this._windows.Add(window);
+                window.Closed += (_, _) =>
+                {
+                    this._windows.Remove(window);
+                    this.StopServices();
+                };
+                window.Activate();
+                return;
+            }
+        }
+        catch (IOException ex)
+        {
+            this._logger.LogFailure(LogLevel.Warning, "Write command-line output", ex);
+            Environment.ExitCode = 1;
+        }
+
+        this.StopServices();
+        this.Exit();
     }
 
     internal MainWindow CreateMainWindow(
@@ -328,6 +377,7 @@ public partial class App : Application
         }
 
         this._logger.LogInformation("Registry Editor stopped");
+        this._tabLaunches?.Dispose();
         this.AgentSources?.Dispose();
         this._agentChats?.Dispose();
 #if !REGEDIT_UI_TESTS

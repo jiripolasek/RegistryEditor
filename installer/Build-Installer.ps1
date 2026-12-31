@@ -104,12 +104,13 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Publishing win-$arch failed." }
         $executable = Join-Path $publishDirectory 'regedit2.exe'
         if (-not (Test-Path -LiteralPath $executable) -or
+            -not (Test-Path -LiteralPath (Join-Path $publishDirectory 'regedit2.com') -PathType Leaf) -or
             (Get-ChildItem -LiteralPath $publishDirectory -Filter '*.pdb' -File -Recurse)) {
             throw "Invalid self-contained installer payload for win-$arch."
         }
         Copy-Item -LiteralPath LICENSE.txt, NOTICE.md -Destination $publishDirectory
         if (-not $Unsigned) {
-            $binaries = @(Get-ChildItem -LiteralPath $publishDirectory -File -Recurse | Where-Object Extension -in '.exe', '.dll', '.mui', '.winmd')
+            $binaries = @(Get-ChildItem -LiteralPath $publishDirectory -File -Recurse | Where-Object Extension -in '.exe', '.com', '.dll', '.mui', '.winmd')
             foreach ($binary in $binaries) {
                 $signature = Get-AuthenticodeSignature -LiteralPath $binary.FullName
                 if ($signature.Status -eq 'NotSigned') {

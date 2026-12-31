@@ -412,9 +412,13 @@
     <value>每個索引標籤只能選取一個值。請在 --value 或 --inspect 後指定名稱。使用 --default 選取未命名的值，或使用 --inspect --default 檢查該值。</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>每次啟動時只能使用一次 --new-tab 或 --new-window。預覽檔案或開啟工作區時，請使用 --new-window。</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>使用 --workspace 時，請僅指定一個已儲存的工作區名稱，不要加入其他引數。</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>使用 --workspace 時，請僅指定一個已儲存的工作區名稱。</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>啟動參數不能包含空字元。</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>若要使用標準權限開啟視窗，Windows 桌面殼層必須正在執行。</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>請單獨使用 --help 或 --version。</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>請為每個索引標籤指定一個登錄路徑或 regedit2:// 連結。使用 --tab 分隔索引標籤。含有空格的路徑請用雙引號括住。</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>未知的選項：{0}。有效的選項為 --32、--64、--value、--default、--inspect、--search、--watch、--usage、--anomalies、--preview、--workspace 和 --tab。</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>未知的選項 {0}。請執行 regedit2.exe --help 以檢視可用的選項。</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>在登錄連結中將 # 編碼為 %23。</value>

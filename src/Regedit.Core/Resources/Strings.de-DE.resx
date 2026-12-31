@@ -412,9 +412,13 @@
     <value>Wählen Sie pro Registerkarte einen Wert aus. Geben Sie nach --value oder --inspect einen Namen an. Verwenden Sie für den unbenannten Wert --default zur Auswahl oder --inspect --default zur Überprüfung.</value>
     <comment>Launch error for a missing value name or multiple selections in one tab. Keep --value, --default and --inspect unchanged.</comment>
   </data>
+  <data name="RegistryLaunch_InvalidWindowMode" xml:space="preserve">
+    <value>Verwenden Sie --new-tab oder --new-window nur einmal pro Start. Für eine Vorschau oder einen Arbeitsbereich verwenden Sie --new-window.</value>
+    <comment>Window routing error. Keep --new-tab and --new-window unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_InvalidWorkspace" xml:space="preserve">
-    <value>Geben Sie nach --workspace den Namen eines gespeicherten Arbeitsbereichs ohne weitere Argumente an.</value>
-    <comment>Standalone saved workspace syntax. Keep --workspace unchanged.</comment>
+    <value>Geben Sie nach --workspace den Namen eines gespeicherten Arbeitsbereichs an.</value>
+    <comment>Saved workspace name required. Keep --workspace unchanged.</comment>
   </data>
   <data name="RegistryLaunch_NulInArguments" xml:space="preserve">
     <value>Startargumente dürfen keine Nullzeichen enthalten.</value>
@@ -425,13 +429,17 @@
   <data name="RegistryLaunch_ShellRequired" xml:space="preserve">
     <value>Für den Start ohne Administratorrechte muss die Windows-Desktop-Shell ausgeführt werden.</value>
   </data>
+  <data name="RegistryLaunch_StandaloneInfo" xml:space="preserve">
+    <value>Verwenden Sie --help oder --version ohne weitere Argumente.</value>
+    <comment>Standalone command-line requests. Keep --help and --version unchanged.</comment>
+  </data>
   <data name="RegistryLaunch_TabPathRequired" xml:space="preserve">
     <value>Geben Sie pro Registerkarte genau einen Registrierungspfad oder regedit2://-Link an. Trennen Sie die Registerkarten mit --tab. Setzen Sie Pfade mit Leerzeichen in doppelte Anführungszeichen.</value>
     <comment>Launch error for a missing or extra path in a tab. Keep regedit2:// and --tab unchanged.</comment>
   </data>
   <data name="RegistryLaunch_UnknownOption" xml:space="preserve">
-    <value>Unbekannte Option „{0}“. Gültige Optionen sind --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace und --tab.</value>
-    <comment>Launch error. {0} is the unrecognized option. Keep --32, --64, --value, --default, --inspect, --search, --watch, --usage, --anomalies, --preview, --workspace and --tab unchanged.</comment>
+    <value>Unbekannte Option {0}. Führen Sie regedit2.exe --help aus, um die verfügbaren Optionen anzuzeigen.</value>
+    <comment>Launch error. {0} is the unrecognized option. Keep regedit2.exe --help unchanged.</comment>
   </data>
   <data name="RegistryLink_EncodeHash" xml:space="preserve">
     <value>Codieren Sie # in Registrierungslinks als %23.</value>
