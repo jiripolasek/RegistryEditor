@@ -1886,9 +1886,17 @@
     <value>예제</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>레지스트리 검색 결과를 표준 출력으로 보내기</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>검색을 시작하지 않고 찾기 대화 상자 열기</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>열 수 있는 로컬 키와 값만 링크로 출력할 수 있습니다.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>탭마다 레지스트리 경로 또는 regedit2:// 링크를 하나씩 사용하세요. 공백이 있는 인수는 따옴표로 묶으세요.</value>

@@ -30,8 +30,7 @@ public static partial class RegistryLaunch
 
     public static RegistryLaunchTarget[] ParseArguments(ReadOnlySpan<string> arguments) => ParseArguments(arguments, out _);
 
-    // Resolve once in the launching process, before any handoff to an existing window.
-    public static string[] ResolveClipboardArguments(string[] arguments, string? text)
+    public static string ParseClipboardAddress(string? text)
     {
         var address = text?.TrimStart().TrimEnd('\r', '\n');
         if (string.IsNullOrEmpty(address) || address.AsSpan().ContainsAny('\r', '\n', '\0'))
@@ -43,12 +42,18 @@ public static partial class RegistryLaunch
         try
         {
             ParseAddress(address, RegistryView.Registry64);
+            return address;
         }
         catch (ArgumentException)
         {
             throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidClipboard);
         }
+    }
 
+    // Resolve once in the launching process, before any handoff to an existing window.
+    public static string[] ResolveClipboardArguments(string[] arguments, string? text)
+    {
+        var address = ParseClipboardAddress(text);
         var resolved = (string[])arguments.Clone();
         for (var index = 0; index < resolved.Length; index++)
         {

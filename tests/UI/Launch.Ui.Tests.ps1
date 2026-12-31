@@ -22,7 +22,7 @@ function Get-Elements($Nodes) {
 }
 
 function Start-LaunchProcess([string[]] $Arguments, [string] $DataDirectory, [switch] $UseProfileDirectory, [switch] $Redirect,
-    [switch] $ConsoleLauncher) {
+    [switch] $ConsoleLauncher, [switch] $RedirectError) {
     $path = if ($ConsoleLauncher) { [IO.Path]::ChangeExtension($Executable, '.com') } else { $Executable }
     $start = [Diagnostics.ProcessStartInfo]::new($path)
     $start.UseShellExecute = $false
@@ -31,9 +31,72 @@ function Start-LaunchProcess([string[]] $Arguments, [string] $DataDirectory, [sw
         $start.RedirectStandardOutput = $true
         $start.StandardOutputEncoding = [Text.Encoding]::UTF8
     }
+    if ($RedirectError) {
+        $start.RedirectStandardError = $true
+        $start.StandardErrorEncoding = [Text.Encoding]::UTF8
+    }
     if ($UseProfileDirectory) { $start.WorkingDirectory = $DataDirectory }
     foreach ($arg in $Arguments) { $start.ArgumentList.Add($arg) }
     return [Diagnostics.Process]::Start($start)
+}
+
+function Invoke-ConsoleWorker([string] $Folder, [string] $Flag) {
+    $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'))
+    $start.UseShellExecute = $true
+    $start.WindowStyle = 'Hidden'
+    foreach ($arg in '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'Launch.CommandLine.ps1'),
+        '-Executable', $Executable, '-TestDataDirectory', $folder, '-Flag', $flag) { $start.ArgumentList.Add($arg) }
+    $worker = [Diagnostics.Process]::Start($start)
+    try {
+        if (-not $worker.WaitForExit(30000)) { $worker.Kill($true); throw "Timed out testing Command Prompt $flag." }
+        $report = Get-Content -LiteralPath (Join-Path $folder 'launch.json') -Raw
+        if ($worker.ExitCode) { throw $report }
+        $report | ConvertFrom-Json
+    } finally { $worker.Dispose() }
+}
+
+function Test-ConsoleFind {
+    $folder = New-UiTestProfile (Join-Path $profilePath 'Find')
+    $settings = Join-Path $folder 'settings.json'
+    $saved = '{"Tabs":[{"Address":"HKEY_CURRENT_USER"}]}'
+    [IO.File]::WriteAllText($settings, $saved)
+
+    function Invoke-TestFind([string[]] $Arguments, [int] $ExpectedExit = 0, [switch] $Direct) {
+        $process = Start-LaunchProcess (@('find') + $Arguments) $folder -Redirect -RedirectError -ConsoleLauncher:(-not $Direct)
+        try {
+            $stdout = $process.StandardOutput.ReadToEndAsync()
+            $stderr = $process.StandardError.ReadToEndAsync()
+            if (-not $process.WaitForExit(20000) -or -not $stdout.Wait(5000) -or -not $stderr.Wait(5000)) {
+                throw "Timed out waiting for find $Arguments."
+            }
+            if ($process.ExitCode -ne $ExpectedExit -or [string]::IsNullOrWhiteSpace($stderr.Result) -ne ($ExpectedExit -eq 0)) {
+                throw "find $Arguments exited with $($process.ExitCode). stdout=$($stdout.Result) stderr=$($stderr.Result)"
+            }
+            $stdout.Result.TrimEnd([char]13, [char]10)
+        } finally {
+            if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+            $process.Dispose()
+        }
+    }
+
+    $plain = Invoke-TestFind @('HKCU\Environment', 'TEMP match:names') -Direct
+    if ($plain -ne ('HKEY_CURRENT_USER\Environment' + [char]9 + 'TEMP')) { throw "Unexpected find text: $plain" }
+    $json = Invoke-TestFind @('HKCU\Environment', 'TEMP match:names', '--32', '--format', 'json')
+    $rows = @(ConvertFrom-Json -InputObject $json)
+    if ($rows.Count -ne 1 -or $rows[0].path -ne 'HKEY_CURRENT_USER\Environment' -or
+        $rows[0].valueName -ne 'TEMP' -or $rows[0].view -ne 32) { throw "Unexpected find JSON: $json" }
+    Set-Clipboard -Value 'regedit2://HKCU/Environment?view=32'
+    $link = Invoke-TestFind @('--clipboard', 'TEMP match:names', '--64', '--format=links')
+    if ($link -ne 'regedit2://HKCU/Environment?view=32&value=TEMP') { throw "Unexpected find link: $link" }
+    $missing = 'HKCU\Software\Missing-' + [guid]::NewGuid().ToString('N')
+    if ((Invoke-TestFind @($missing, 'test', '--format', 'json') 3) -ne '[]') { throw 'Partial JSON was not an empty array.' }
+    if ((Invoke-TestFind @('HKCU', 'match:bogus') 2) -ne '') { throw 'Invalid find query wrote to stdout.' }
+    if ([IO.File]::ReadAllText($settings) -cne $saved) { throw 'find changed the saved session.' }
+    $cancel = Invoke-ConsoleWorker $folder 'find'
+    if ($cancel.code -ne 130 -or -not $cancel.message) { throw "Unexpected Ctrl+C result: $cancel" }
+    $case = 'Find in the console with text, JSON, clipboard links, separate diagnostics, exit codes and Ctrl+C'
+    $results.Add(@{ name = $case; status = 'PASS' })
+    Write-Output "PASS: $case"
 }
 
 function Test-CommandLineInfo {
@@ -73,18 +136,7 @@ function Test-CommandLineInfo {
             }
         }
 
-        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'))
-        $start.UseShellExecute = $true
-        $start.WindowStyle = 'Hidden'
-        foreach ($arg in '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'Launch.CommandLine.ps1'),
-            '-Executable', $Executable, '-TestDataDirectory', $folder, '-Flag', $flag) { $start.ArgumentList.Add($arg) }
-        $worker = [Diagnostics.Process]::Start($start)
-        try {
-            if (-not $worker.WaitForExit(30000)) { $worker.Kill($true); throw "Timed out testing Command Prompt $flag." }
-            $report = Get-Content -LiteralPath (Join-Path $folder 'launch.json') -Raw
-            if ($worker.ExitCode) { throw $report }
-            $launch = $report | ConvertFrom-Json
-        } finally { $worker.Dispose() }
+        $launch = Invoke-ConsoleWorker $folder $flag
         $process = [Diagnostics.Process]::GetProcessById($launch.id)
         try {
             # Keep a process handle open so the exit code is available after the window closes.
@@ -368,6 +420,7 @@ function Test-Launch(
 }
 
 . (Join-Path $PSScriptRoot 'UiTestWindow.ps1')
+Test-ConsoleFind
 Test-CommandLineInfo
 Test-WindowRouting
 Test-Launch 'Fresh launch and clean shutdown' @() 'HKEY_CURRENT_USER'

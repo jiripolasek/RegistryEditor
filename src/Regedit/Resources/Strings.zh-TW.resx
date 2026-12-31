@@ -1886,9 +1886,17 @@
     <value>範例</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>將登錄搜尋結果寫入標準輸出</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>開啟尋找對話方塊，但不開始搜尋</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>只有可開啟的本機機碼和值才能輸出為連結。</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>每個索引標籤使用一個登錄路徑或 regedit2:// 連結。請用引號括住含有空格的引數。</value>

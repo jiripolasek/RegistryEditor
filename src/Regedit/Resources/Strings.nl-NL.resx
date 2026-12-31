@@ -1886,9 +1886,17 @@ Verwijder een bijlage om deze sleutel toe te voegen.</value>
     <value>Voorbeelden</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>Zoekresultaten uit het register naar de standaarduitvoer schrijven</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>Het zoekvenster openen zonder te zoeken</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>Alleen lokale sleutels en waarden die kunnen worden geopend, kunnen als koppelingen worden weergegeven.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Gebruik één registerpad of regedit2://-koppeling per tabblad. Plaats argumenten met spaties tussen aanhalingstekens.</value>

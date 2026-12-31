@@ -86,7 +86,8 @@ public partial class App : Application
         try
         {
 #if DEBUG || REGEDIT_UI_TESTS
-            if (Environment.GetCommandLineArgs().Contains("--notification-prototype", StringComparer.Ordinal))
+            var debugArguments = Environment.GetCommandLineArgs();
+            if (debugArguments is not [_, "find", ..] && debugArguments.Contains("--notification-prototype", StringComparer.Ordinal))
             {
                 this.OpenNotificationPrototype();
                 return;
@@ -132,6 +133,11 @@ public partial class App : Application
                 else if (activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol)
                 {
                     targets = [RegistryLaunch.ParseUri(protocol.Uri.OriginalString)];
+                }
+                else if (arguments is ["find", ..])
+                {
+                    await this.RunFindAsync(arguments[1..]);
+                    return;
                 }
                 else
                 {
@@ -199,6 +205,55 @@ public partial class App : Application
             this._logger.LogFailure(LogLevel.Critical, "Launch main window", ex);
             throw;
         }
+    }
+
+    private async Task RunFindAsync(string[] arguments)
+    {
+        try
+        {
+            using var console = new CommandLineConsole();
+            Environment.ExitCode = (int)await console.RunAsync(token => this.FindAsync(arguments, console, token));
+        }
+        catch (IOException ex)
+        {
+            this._logger.LogFailure(LogLevel.Warning, "Write find output", ex);
+            Environment.ExitCode = (int)CommandLineExitCode.Failure;
+        }
+        finally
+        {
+            this.StopServices();
+            this.Exit();
+        }
+    }
+
+    private async Task<CommandLineExitCode> FindAsync(string[] arguments, CommandLineConsole console, CancellationToken token)
+    {
+        if (arguments is ["--help" or "-h" or "/?"])
+        {
+            console.Output.WriteLine(CommandLineFind.Usage);
+            console.Output.WriteLine(AppStrings.CommandLine_Find);
+            return CommandLineExitCode.Success;
+        }
+
+        CommandLineFind command;
+        try
+        {
+            if (arguments is [RegistryLaunch.ClipboardOption, ..])
+            {
+                arguments[0] = RegistryLaunch.ParseClipboardAddress(await ReadClipboardTextAsync());
+            }
+
+            command = CommandLineFind.Parse(arguments);
+        }
+        catch (ArgumentException ex)
+        {
+            console.Error.WriteLine(ex.Message);
+            return CommandLineExitCode.InvalidArguments;
+        }
+
+        using var scope = this._services.CreateScope();
+        var runner = scope.ServiceProvider.GetRequiredService<RegistrySearchRunner>();
+        return await Task.Run(() => command.RunAsync(runner, console.Output, console.Error, token), token);
     }
 
     private static async Task<string?> ReadClipboardTextAsync()

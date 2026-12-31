@@ -1886,9 +1886,17 @@ Rimuovi un allegato per aggiungere questa chiave.</value>
     <value>Esempi</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>Scrivi i risultati della ricerca nel registro nell’output standard</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>Apri la finestra di ricerca senza avviare la ricerca</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>È possibile visualizzare come collegamenti solo le chiavi e i valori locali che si possono aprire.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Usa un percorso del Registro di sistema o un collegamento regedit2:// per scheda. Racchiudi tra virgolette gli argomenti con spazi.</value>

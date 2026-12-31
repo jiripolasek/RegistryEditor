@@ -60,6 +60,35 @@ $version = .\regedit2 --version
 
 From **Run** (Win+R), use `regedit2.exe --help` or `regedit2.exe --version` to open a separate window. In the help window, use the button beside an example to copy it or **Copy** at the bottom to copy the full reference.
 
+### Search from the terminal
+
+Run `regedit2 find <path> <query> [--32 | --64] [--format text|json|links]` to search without opening a window. Use the same [query syntax](#typed-query-examples) as in the editor. To see the syntax in the terminal, run `regedit2 find --help`.
+
+```powershell
+.\regedit2 find 'HKCU\Software' 'proxy match:names'
+.\regedit2 find 'HKLM\Software' 'modified:24h' --32 --format links
+.\regedit2 find 'HKCU\Environment' 'TEMP match:names' --format json | ConvertFrom-Json
+.\regedit2 find --clipboard 'activity:edited within:7d'
+```
+
+Give a key path, a key link, `Computer`, or `--clipboard` as the first argument after `find`. A view in a link takes precedence over the command-line view. Use `--search` to open results in the editor or `--find-dialog` to choose criteria interactively.
+
+Results go to standard output after the scan. Redirected output is UTF-8. Warnings and errors go to standard error.
+
+- `text` (default) prints one key path per line. A value match adds a tab and its name. A trailing tab identifies the unnamed value. Control characters are escaped.
+- `json` returns an array of objects with `path`, `view` (32 or 64), `valueName` and `match` (the matching excerpt). A key has a `null` value name and the unnamed value has an empty name. The excerpt can contain registry data or notes.
+- `links` prints one `regedit2://` link per match, preserving the view and value name. This format requires a local scope. Results that cannot be opened are skipped with a warning.
+
+Check `$LASTEXITCODE` in PowerShell or `%ERRORLEVEL%` in Command Prompt.
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Search completed, including a search with no matches (`[]` in JSON). |
+| `1` | Search or output failed. |
+| `2` | Invalid arguments, scope or query. |
+| `3` | Results are incomplete. Check standard error for skipped items or the 100,000-match limit. |
+| `130` | Canceled with Ctrl+C. Discard any partial output. |
+
 ### Open multiple tabs from the command line
 
 Put `--tab` between locations to open them in one window. Tabs open in the order you specify, with the last tab active. Each tab takes one path or link and defaults to the 64-bit view.

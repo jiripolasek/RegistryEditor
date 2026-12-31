@@ -1886,9 +1886,17 @@ Entfernen Sie eine Anlage, um diesen Schlüssel hinzuzufügen.</value>
     <value>Beispiele</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>Suchergebnisse der Registrierung auf der Standardausgabe ausgeben</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>Suchdialog öffnen, ohne die Suche zu starten</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>Nur lokale Schlüssel und Werte, die geöffnet werden können, lassen sich als Links ausgeben.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Geben Sie pro Tab einen Registrierungspfad oder einen regedit2://-Link an. Setzen Sie Argumente mit Leerzeichen in Anführungszeichen.</value>

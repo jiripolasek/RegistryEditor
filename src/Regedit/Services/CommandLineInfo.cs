@@ -2,11 +2,8 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
-using System.Runtime.InteropServices;
 using System.Text;
 using JPSoftworks.Regedit.Core.Registry;
-using Windows.Win32;
-using Windows.Win32.System.Console;
 
 namespace JPSoftworks.Regedit.Services;
 
@@ -14,7 +11,8 @@ internal sealed record CommandLineOption(string Syntax, string Description);
 
 internal static class CommandLineInfo
 {
-    internal const string Usage = "regedit2.exe [--new-tab | --new-window] <path> [options] [--tab ...]";
+    internal static string Usage => "regedit2.exe [--new-tab | --new-window] <path> [options] [--tab ...]"
+                                    + Environment.NewLine + CommandLineFind.Usage;
 
     internal static CommandLineOption[] Options =>
     [
@@ -34,6 +32,7 @@ internal static class CommandLineInfo
         new("--anomalies", AppStrings.SearchCommand_FindAnomalies),
         new("--preview <file.reg>", AppStrings.CommandLine_Preview),
         new("--workspace <name>", AppStrings.Workspace_OpenWorkspace),
+        new("find <path> <query>", AppStrings.CommandLine_Find),
         new("--help, -h, /?", AppStrings.CommandLine_Title),
         new("--version, -v", AppStrings.CommandLine_Version)
     ];
@@ -44,7 +43,8 @@ internal static class CommandLineInfo
         @"regedit2.exe HKLM\Software --32 --tab HKLM\Software --64",
         "regedit2.exe HKCU\\Software --search \"proxy match:names\"",
         "regedit2.exe --preview changes.reg",
-        "regedit2.exe --workspace \"Windows Explorer\""
+        "regedit2.exe --workspace \"Windows Explorer\"",
+        "regedit2 find HKCU\\Environment \"TEMP match:names\" --format json"
     ];
 
     internal static string FormatHelp()
@@ -66,49 +66,15 @@ internal static class CommandLineInfo
         return text.ToString();
     }
 
-    internal static unsafe bool TryWriteOutput(RegistryLaunchMode mode)
+    internal static bool TryWriteOutput(RegistryLaunchMode mode)
     {
-        var text = mode == RegistryLaunchMode.Version ? ApplicationVersion.Number + Environment.NewLine : FormatHelp();
-
-        // Attaching can replace inherited handles. Honor a file or pipe first.
-        if (Console.IsOutputRedirected)
+        using var console = new CommandLineConsole();
+        if (console.Output == TextWriter.Null)
         {
-            using var output = Console.OpenStandardOutput();
-            if (output != Stream.Null)
-            {
-                output.Write(Encoding.UTF8.GetBytes(text));
-                return true;
-            }
+            return false;
         }
 
-        // A Windows GUI process does not automatically share its parent's console.
-        var attached = PInvoke.AttachConsole(PInvoke.ATTACH_PARENT_PROCESS);
-        try
-        {
-            var handle = PInvoke.GetStdHandle(STD_HANDLE.STD_OUTPUT_HANDLE);
-            CONSOLE_MODE consoleMode;
-            if (!PInvoke.GetConsoleMode(handle, &consoleMode))
-            {
-                return false;
-            }
-
-            fixed (char* buffer = text)
-            {
-                uint written;
-                if (!PInvoke.WriteConsole(handle, buffer, (uint)text.Length, &written, null))
-                {
-                    throw new IOException(Marshal.GetLastPInvokeErrorMessage());
-                }
-            }
-
-            return true;
-        }
-        finally
-        {
-            if (attached)
-            {
-                PInvoke.FreeConsole();
-            }
-        }
+        console.Output.Write(mode == RegistryLaunchMode.Version ? ApplicationVersion.Number + Environment.NewLine : FormatHelp());
+        return true;
     }
 }

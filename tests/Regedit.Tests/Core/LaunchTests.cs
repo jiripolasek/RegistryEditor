@@ -135,7 +135,7 @@ internal static class LaunchTests
                  {
                      "--new-tab", "--new-window", "--tab", "--32", "--64", "--value", "--default", "--inspect", "--search",
                      "--watch", "--usage", "--anomalies", "--preview", "--workspace", "--help", "-h", "/?", "--version", "-v",
-                     "--clipboard", "--find-dialog"
+                     "--clipboard", "--find-dialog", CommandLineFind.Usage
                  })
         {
             check(help.Contains(flag, StringComparison.Ordinal), $"Command-line help includes {flag}");
@@ -144,6 +144,13 @@ internal static class LaunchTests
         foreach (var example in CommandLineInfo.Examples)
         {
             var tokens = RegistryLaunch.SplitArguments(example);
+            if (tokens is ["regedit2", "find", ..])
+            {
+                check(CommandLineFind.Parse(tokens.AsSpan(2)).Format == "json" && help.Contains(example, StringComparison.Ordinal),
+                    "The copyable find example parses as a console command");
+                continue;
+            }
+
             check(
                 tokens[0] == "regedit2.exe" && RegistryLaunch.ParseArguments(tokens.AsSpan(1), out var mode).Length > 0
                 && mode is RegistryLaunchMode.Default or RegistryLaunchMode.NewTab or RegistryLaunchMode.NewWindow

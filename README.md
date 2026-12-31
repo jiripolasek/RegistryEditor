@@ -67,6 +67,8 @@ Use `--value` with a name to select a value or `--default` to select the unnamed
 
 Use [`--find-dialog`](docs/user/Guide.md#open-the-find-dialog) to choose search criteria before running a search. Start an [investigation](docs/user/Guide.md#start-an-investigation-from-the-command-line) immediately with `--search 'proxy match:names'`, `--watch`, `--usage`, or `--anomalies`.
 
+Use [`find`](docs/user/Guide.md#search-from-the-terminal) to print results in the terminal without opening a window. For example, `regedit2 find HKCU\Environment "TEMP match:names" --format json` returns a JSON array. Use `--format links` to print links you can open in the editor.
+
 Use `regedit2.exe --preview changes.reg` to review a registry file without importing it. Add `--32` to start the preview in the 32-bit view.
 
 Open a [saved workspace](docs/user/Guide.md#open-a-workspace-from-the-command-line) with `regedit2.exe --workspace "Windows Explorer"`. This keeps your usual startup setting and leaves saved searches and watches idle.

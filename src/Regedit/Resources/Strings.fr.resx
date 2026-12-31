@@ -1886,9 +1886,17 @@ Retirez une pièce jointe pour ajouter cette clé.</value>
     <value>Exemples</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>Afficher les résultats de la recherche dans le Registre sur la sortie standard</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>Ouvrir la boîte de dialogue de recherche sans lancer la recherche</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>Seules les clés et les valeurs locales pouvant être ouvertes peuvent être affichées sous forme de liens.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Indiquez un chemin de registre ou un lien regedit2:// par onglet. Placez les arguments contenant des espaces entre guillemets.</value>

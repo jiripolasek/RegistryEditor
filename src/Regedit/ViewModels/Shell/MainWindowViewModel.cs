@@ -758,32 +758,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private SearchResultsViewModel CreateSearch(SavedSearch search)
     {
+        var runner = new RegistrySearchRunner(this._registry, this.InspectionHistory, this.NoteStore);
         SearchResultsViewModel? tab = null;
         tab = new SearchResultsViewModel(
-            search, this._investigations, (query, token) => Task.Run(() => this.FindRegistryAsync(query, null, token), token),
+            search, this._investigations, (query, token) => Task.Run(() => runner.FindAsync(query, null, token), token),
             (match, select) => this.OpenBrowser(match.Location, match.ValueName, select),
             (match, token) => this.NavigateSearchResultAsync(tab!, match, token),
-            (query, progress, token) => this.FindRegistryAsync(query, progress, token), this._registry.ReadValue, this.InspectionHistory);
+            runner.FindAsync, this._registry.ReadValue, this.InspectionHistory);
         return tab;
-    }
-
-    private async Task<RegistrySearchResults> FindRegistryAsync(
-        SavedSearch search,
-        Action<RegistrySearchMatch[]>? progress,
-        CancellationToken token)
-    {
-        if (search.Options.Activity is SearchActivity.Inspected or SearchActivity.Either && this.InspectionHistory is { } store)
-        {
-            var history = await store.ReadAsync().WaitAsync(token).ConfigureAwait(false);
-            return RegistrySearch.FindAll(
-                this._registry, search, token,
-                inspections: history.Visits.Select(visit => new RegistryValueInspection(
-                    visit.Location, visit.ValueName, visit.LastInspectedUtc)), progress: progress);
-        }
-
-        return RegistrySearch.FindAll(
-            this._registry, search, token, inspections: null, progress: progress,
-            notes: search.Options.Notes ? this.NoteStore.SavedNotes : null);
     }
 
     private async Task NavigateSearchResultAsync(SearchResultsViewModel source, RegistrySearchMatch match, CancellationToken token)

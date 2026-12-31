@@ -186,6 +186,7 @@ Add(
 
 Add("registry-path", () => RegistryPathTests.Run(Check, Throws<ArgumentException>));
 Add("launch", () => LaunchTests.Run(Check));
+Add("command-line-find", () => CommandLineFindTests.Run(Check));
 Add("jump-list", () => JumpListTests.Run(Check));
 AddAsync("jump-list-service", () => JumpListServiceTests.RunAsync(Check));
 Add("jump-list-native", () => JumpListNativeTests.Run(Check));

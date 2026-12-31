@@ -1886,9 +1886,17 @@ Pokud chcete přidat tento klíč, odeberte některou přílohu.</value>
     <value>Příklady</value>
     <comment>Heading for copyable command lines.</comment>
   </data>
+  <data name="CommandLine_Find" xml:space="preserve">
+    <value>Vypsat výsledky hledání v registru na standardní výstup</value>
+    <comment>Description of the find command, which runs a search without opening a window.</comment>
+  </data>
   <data name="CommandLine_FindDialog" xml:space="preserve">
     <value>Otevřít dialog pro hledání bez spuštění hledání</value>
     <comment>Description of --find-dialog. The user enters search criteria before starting a search.</comment>
+  </data>
+  <data name="CommandLine_FindLinks" xml:space="preserve">
+    <value>Jako odkazy lze vypsat pouze místní klíče a hodnoty, které lze otevřít.</value>
+    <comment>Console warning for find --format links when a result cannot be opened via a registry link.</comment>
   </data>
   <data name="CommandLine_Guidance" xml:space="preserve">
     <value>Pro každou kartu zadejte jednu cestu registru nebo odkaz regedit2://. Argumenty s mezerami uzavřete do uvozovek.</value>

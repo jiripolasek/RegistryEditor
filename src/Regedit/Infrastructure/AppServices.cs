@@ -65,6 +65,7 @@ internal static class AppServices
             provider.GetRequiredService<RegistryJournal>(), provider.GetRequiredService<ILogger<JournalViewModel>>(),
             broadcaster: provider.GetRequiredService<RegistryHistoryBroadcaster>()));
         services.AddScoped(provider => new RegistryService { Journal = provider.GetRequiredService<RegistryJournal>() });
+        services.AddScoped<RegistrySearchRunner>();
         services.AddSingleton<RegistryEntryClipboard>();
         services.AddSingleton<RegistryHistoryBroadcaster>();
         services.AddScoped<Func<RegistryLocation, BrowserViewModel>>(provider =>
