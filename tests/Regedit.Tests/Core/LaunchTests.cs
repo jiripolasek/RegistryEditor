@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using JPSoftworks.Regedit;
+using JPSoftworks.Regedit.Core;
 using JPSoftworks.Regedit.Core.Registry;
 using Microsoft.Win32;
 
@@ -79,6 +80,35 @@ internal static class LaunchTests
         }
 
         check(RegistryLaunch.ParseArguments([]) is null, "No launch path restores the session");
+        const string file = @"C:\Users\Jiří Polášek\Backup.REG";
+        var preview = RegistryLaunch.SplitArguments($"--preview \"{file}\"");
+        check(
+            RegistryLaunch.ParseArguments(preview, out var previewFile) == new RegistryLocation() && previewFile == file,
+            "File preview opens at local Computer and preserves a quoted Unicode path");
+        check(
+            RegistryLaunch.ParseArguments(["--preview", "example.reg"], out previewFile) == new RegistryLocation()
+            && previewFile == "example.reg",
+            "File preview accepts a relative path");
+        check(
+            RegistryLaunch.ParseArguments([@"HKCR\.reg"], out previewFile) == RegistryLocation.Parse(@"HKCR\.reg") && previewFile is null,
+            "A registry key ending in .reg stays a registry target");
+        check(
+            RegistryLaunch.ParseArguments(["regedit2://HKCU/Example.reg"], out previewFile) == RegistryLocation.Parse(@"HKCU\Example.reg")
+            && previewFile is null,
+            "A registry link ending in .reg stays a registry target");
+
+        foreach (var arguments in new[]
+                 {
+                     new[] { "--preview" }, ["--preview", ""], ["--preview", "example.txt"], ["--preview", "a.reg", "b.reg"],
+                     ["--preview", "--32"], ["--preview", "a.reg", "--32"], ["regedit2://HKCU", "--preview", "a.reg"]
+                 })
+        {
+            Reject(
+                () => RegistryLaunch.ParseArguments(arguments, out _),
+                "Invalid preview arguments explain how to preview one file: " + string.Join(" ", arguments),
+                CoreStrings.RegistryLaunch_InvalidPreview);
+        }
+
         foreach (var path in new[]
                  {
                      @"HKCU\Software", @"HKEY_CURRENT_USER\Software", @"Computer\HKCU\Software", "\"HKCU\\Software\"",
@@ -158,15 +188,15 @@ internal static class LaunchTests
             Reject(() => RegistryLaunch.ParseUri(uri), "Invalid registry URI is rejected: " + uri);
         }
 
-        void Reject(Action action, string name)
+        void Reject(Action action, string name, string? expectedMessage = null)
         {
             try
             {
                 action();
             }
-            catch (ArgumentException)
+            catch (ArgumentException ex)
             {
-                check(true, name);
+                check(expectedMessage is null || ex.Message == expectedMessage, name);
                 return;
             }
 

@@ -45,6 +45,7 @@ public sealed partial class MainWindow : Window
     private readonly WindowPlacementController _windowPlacement;
 
     private string? _startupError;
+    private string? _previewFile;
     private NotificationHandle? _preferenceNotice;
 
     internal AppPreferences Settings => this.Preferences.Model;
@@ -99,6 +100,7 @@ public sealed partial class MainWindow : Window
         Func<WatchSurfaceViewModel> createWatchSurface,
         RegistryLocation? initialLocation,
         string? startupError,
+        string? previewFile,
         bool empty,
         WindowPlacement? initialPlacement,
         PointInt32? initialPosition)
@@ -159,6 +161,7 @@ public sealed partial class MainWindow : Window
             }
         };
         this._startupError = startupError;
+        this._previewFile = previewFile;
         if (preferences.LoadError is not null)
         {
             this.Logger.LogWarning("Could not load saved settings");
@@ -192,7 +195,7 @@ public sealed partial class MainWindow : Window
         this.Shell.AddHandler(UIElement.DropEvent, new DragEventHandler(this.RegistryFile_Drop), true);
         if (!empty)
         {
-            this.ViewModel.Initialize(initialLocation);
+            this.ViewModel.Initialize(initialLocation, isFilePreview: previewFile is not null);
         }
 
         this.InitializeTools();
@@ -330,6 +333,13 @@ public sealed partial class MainWindow : Window
             this._startupError = null;
             await this.Dialogs.ShowAsync(
                 new AppDialog(AppStrings.Window_StartupNotice, error, close: AppStrings.Dialog_OK, defaultButton: ContentDialogButton.Close));
+        }
+
+        if (this._previewFile is { } file)
+        {
+            this._previewFile = null;
+            await this.RegistryMenu.ImportCommand.ExecuteAsync(file);
+            return;
         }
 
         try

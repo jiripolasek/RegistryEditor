@@ -55,6 +55,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
     private BrowserTab? _contextTab;
 
     private bool _replaceRestored;
+    private Guid? _previewTabId;
     private BrowserTab? _startupTab;
     private CancellationTokenSource? _startupRestore;
 
@@ -189,12 +190,13 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.OnPropertyChanged(nameof(this.IsDialogOpen));
     }
 
-    internal void Initialize(RegistryLocation? initialLocation)
+    internal void Initialize(RegistryLocation? initialLocation, bool isFilePreview = false)
     {
         this._replaceRestored = initialLocation is null;
         if (initialLocation is not null)
         {
-            this.OpenBrowser(initialLocation);
+            var tab = this.OpenBrowser(initialLocation);
+            this._previewTabId = isFilePreview ? tab.Id : null;
             return;
         }
 
@@ -687,6 +689,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         var tabs = this.Tabs.OfType<BrowserTab>().Select(tab => new SavedTab(
                 tab.Browser.Location.Address, tab.Browser.Location.View == RegistryView.Registry32, tab.Browser.CaptureLayout(), tab.Id))
             .ToList();
+        if (tabs.Count == 1 && tabs[0].Id == this._previewTabId
+            && this.ContextBrowser is { NavigationVersion: 0, Location.IsComputer: true, Location.Machine: null })
+        {
+            // The untouched Computer tab only hosts the file preview.
+            this._settings.SaveSession([], this._replaceRestored, filePath);
+            return;
+        }
+
         this._settings.SaveSession(
             tabs, this._replaceRestored, filePath,
             new WindowLayout(

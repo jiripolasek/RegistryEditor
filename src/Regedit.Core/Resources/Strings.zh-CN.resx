@@ -396,6 +396,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 桌面外壳正在以管理员权限运行，无法使用标准权限打开窗口。</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>请为 --preview 指定一个且仅一个 .reg 文件。</value>
+    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  </data>
   <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
     <value>请指定一个注册表路径或 regedit2:// 链接。包含空格的路径请用双引号括起来。</value>
     <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>

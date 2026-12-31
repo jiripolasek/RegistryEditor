@@ -396,6 +396,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Prostředí plochy systému Windows běží se zvýšenými oprávněními. Standardní přístup není dostupný.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>S přepínačem --preview zadejte jeden soubor .reg.</value>
+    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  </data>
   <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
     <value>Zadejte jednu cestu v registru nebo jeden odkaz regedit2://. Cesty obsahující mezery uzavřete do dvojitých uvozovek.</value>
     <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>

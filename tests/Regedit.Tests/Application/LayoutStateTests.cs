@@ -24,6 +24,7 @@ internal static class LayoutStateTests
         try
         {
             CheckStartAtComputer(Path.Combine(directory.FullName, "startup.json"), check);
+            CheckFilePreview(Path.Combine(directory.FullName, "preview.json"), check);
             var file = Path.Combine(directory.FullName, "settings.json");
             File.WriteAllText(
                 file, "{\"Tabs\":[{\"Address\":\"HKCU\"}],\"ToolPanePinned\":true,\"ToolPaneWidth\":420,\"SelectedTool\":\"Notes\"}");
@@ -200,6 +201,54 @@ internal static class LayoutStateTests
         {
             directory.Delete(true);
         }
+    }
+
+    private static void CheckFilePreview(string path, Action<bool, string> check)
+    {
+        var saved = new SavedTab("HKEY_CURRENT_USER", Id: Guid.NewGuid());
+        var layout = new WindowLayout(PaneWidth: 450);
+        new AppSettings().SaveSession([saved], true, path, layout);
+
+        MainWindowViewModel OpenPreview()
+        {
+            var window = Shell(AppSettings.Load(path));
+            window.Initialize(new RegistryLocation(), isFilePreview: true);
+            return window;
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            var preview = OpenPreview();
+            preview.SaveLayout(path);
+            preview.WindowClosed();
+        }
+
+        var restored = AppSettings.Load(path);
+        check(
+            restored.Tabs.SequenceEqual([saved]) && restored.RestoredLayout == layout,
+            "Repeated file previews preserve the previous tabs and layout without adding Computer tabs");
+
+        var navigated = OpenPreview();
+        navigated.ContextBrowser!.NavigateAsync(RegistryLocation.Parse(@"HKCU\Software")).GetAwaiter().GetResult();
+        navigated.SaveLayout(path);
+        navigated.WindowClosed();
+        check(
+            AppSettings.Load(path).Tabs is [_, { Address: @"HKEY_CURRENT_USER\Software" }],
+            "Navigating the preview's Computer tab keeps the destination in the session");
+
+        var expanded = OpenPreview();
+        expanded.OpenBrowser(RegistryLocation.Parse("HKLM"));
+        expanded.SaveLayout(path);
+        expanded.WindowClosed();
+        check(
+            AppSettings.Load(path).Tabs is [_, _, { Address: "Computer" }, { Address: "HKEY_LOCAL_MACHINE" }],
+            "Adding a browser tab to a preview window saves both tabs");
+
+        var explicitComputer = Shell(AppSettings.Load(path));
+        explicitComputer.Initialize(new RegistryLocation());
+        explicitComputer.SaveLayout(path);
+        explicitComputer.WindowClosed();
+        check(AppSettings.Load(path).Tabs.Count == 5, "An explicit Computer launch still saves its own tab");
     }
 
     private static void CheckStartAtComputer(string path, Action<bool, string> check)
