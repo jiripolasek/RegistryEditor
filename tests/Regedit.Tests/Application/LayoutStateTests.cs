@@ -208,8 +208,9 @@ internal static class LayoutStateTests
     private static async Task CheckPreviewSessionsAsync(string path, Action<bool, string> check)
     {
         var target = RegistryLaunch.ParseArguments(["--preview", "example.reg", "--32"]);
-        var previous = new AppSettings();
-        previous.SaveSession([new SavedTab(@"HKCU\Environment")], true, path, new WindowLayout(PaneWidth: 450));
+        var saved = new SavedTab(@"HKEY_CURRENT_USER\Environment", Id: Guid.NewGuid());
+        var layout = new WindowLayout(PaneWidth: 450);
+        new AppSettings().SaveSession([saved], true, path, layout);
         for (var index = 0; index < 5; index++)
         {
             var preview = Shell(AppSettings.Load(path));
@@ -218,7 +219,10 @@ internal static class LayoutStateTests
             preview.WindowClosed();
         }
 
-        var reopened = Shell(AppSettings.Load(path));
+        var restored = AppSettings.Load(path);
+        check(restored.Tabs.SequenceEqual([saved]) && restored.RestoredLayout == layout,
+            "Repeated previews preserve the exact saved tab identity and window layout");
+        var reopened = Shell(restored);
         reopened.Initialize(null);
         check(reopened.Tabs is [BrowserTab { Browser.Location.SubKey: "Environment" }] && reopened.PaneWidth == 450,
             "Repeated registry file previews leave the previous tabs and window layout intact");
@@ -251,6 +255,14 @@ internal static class LayoutStateTests
         replaced.WindowClosed();
         check(AppSettings.Load(path).Tabs[^1].Id == replacement.Id,
             "A different Computer tab is saved after closing the preview's original tab");
+
+        var explicitComputer = Shell(AppSettings.Load(path));
+        explicitComputer.Initialize(RegistryLaunch.ParseArguments(["Computer"]));
+        var explicitId = explicitComputer.Tabs.OfType<BrowserTab>().Single().Id;
+        explicitComputer.SaveLayout(path);
+        explicitComputer.WindowClosed();
+        check(AppSettings.Load(path).Tabs[^1].Id == explicitId,
+            "An explicit Computer launch still saves its own tab");
     }
 
     private static async Task CheckWorkspaceSessionsAsync(string path, Action<bool, string> check)

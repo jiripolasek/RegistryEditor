@@ -76,5 +76,24 @@ Root: HKA; Subkey: "Software\Classes\regedit2"; ValueType: string; ValueName: "U
 Root: HKA; Subkey: "Software\Classes\regedit2\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"",0"
 Root: HKA; Subkey: "Software\Classes\regedit2\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" --open-link ""%1"""
 
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\regedit2.exe"; ValueType: string; ValueName: ""; ValueData: "{app}\regedit2.exe"; Flags: uninsdeletekey
+
+; Offer a handler without changing the existing .reg association or Merge command.
+Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg"; ValueType: string; ValueName: ""; ValueData: "Registry File"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"",0"
+Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" --preview ""%1"""
+Root: HKA; Subkey: "Software\Classes\.reg\OpenWithProgids"; ValueType: string; ValueName: "JPSoftworks.RegistryEditor.reg"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\JPSoftworks"; ValueType: none; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor"; ValueType: none; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Modern Registry Editor"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Preview, edit, and import Windows registry files."
+Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor\Capabilities\FileAssociations"; ValueType: string; ValueName: ".reg"; ValueData: "JPSoftworks.RegistryEditor.reg"
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Modern Registry Editor"; ValueData: "Software\JPSoftworks\RegistryEditor\Capabilities"; Flags: uninsdeletevalue
+
+; Keep the preview action available even when a different app handles double-clicks.
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.reg\shell\JPSoftworks.RegistryEditor.Preview"; ValueType: string; ValueName: ""; ValueData: "Preview in Modern Registry Editor"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.reg\shell\JPSoftworks.RegistryEditor.Preview"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\regedit2.exe"",0"
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.reg\shell\JPSoftworks.RegistryEditor.Preview\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" --preview ""%1"""
+
 [Run]
 Filename: "{app}\regedit2.exe"; Description: "Launch Modern Registry Editor"; Flags: nowait postinstall skipifsilent runasoriginaluser

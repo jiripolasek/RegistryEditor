@@ -325,19 +325,20 @@ function Test-WindowRouting {
 function Test-Launch(
     [string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice,
     [string[]] $ExpectedTabs, [string] $ExpectedValue, [string] $ExpectedInspector, [string] $ExpectedWarning, [string] $SelectTab,
-    [string] $ExpectedTool, [string] $ExpectedPreview, [switch] $FindDialog, [switch] $PreserveTabs
+    [string] $ExpectedTool, [string] $ExpectedPreview, [switch] $FindDialog, [switch] $PreserveTabs, [string] $ExpectedNotice
 ) {
-    if ($PreserveTabs) {
+    if ($PreserveTabs -or $ExpectedPreview) {
         $before = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
         $addresses = @($before.Tabs | ForEach-Object Address)
     }
     $process = Start-LaunchProcess $Arguments $profilePath -UseProfileDirectory:([bool]$ExpectedPreview)
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
+        $previewClosed = $false
         do {
             $process.Refresh()
             if ($process.HasExited) { throw "The test window exited during $Case." }
-            if ($ExpectedPreview) {
+            if ($ExpectedPreview -and -not $previewClosed) {
                 $windows = & winapp ui list-windows --json --on local | ConvertFrom-Json
                 $preview = $windows | Where-Object { $_.processId -eq $process.Id -and $_.title -like "*$ExpectedPreview*" }
                 if ($preview) {
@@ -351,7 +352,7 @@ function Test-Launch(
                         do {
                             $remaining = & winapp ui list-windows --json --on local | ConvertFrom-Json
                         } while ($preview.hwnd -in $remaining.hwnd -and [DateTime]::UtcNow -lt $deadline)
-                        break
+                        $previewClosed = $true
                     }
                 }
                 Start-Sleep -Milliseconds 150
@@ -362,7 +363,7 @@ function Test-Launch(
                 $tree = & winapp ui inspect -w "$hwnd" -d 14 --json --on local
                 if ($LASTEXITCODE -eq 0) {
                     $elements = @(Get-Elements (($tree | ConvertFrom-Json).windows[0].elements))
-                    $expectedTitle = ($ExpectedAddress -split '\\')[-1]
+                    $expectedTitle = if ($ExpectedPreview) { $ExpectedTabs[0] } else { ($ExpectedAddress -split '\\')[-1] }
                     if ($Notice -and $elements.name -contains 'Startup notice') { break }
                     if ($ExpectedTool) {
                         $tool = $elements | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq $ExpectedTool }
@@ -408,7 +409,7 @@ function Test-Launch(
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $deadline)
         if ([DateTime]::UtcNow -ge $deadline) {
-            if ($ExpectedPreview) {
+            if ($ExpectedPreview -and -not $previewClosed) {
                 $titles = ($windows | Where-Object processId -eq $process.Id).title -join ', '
                 throw "Timed out waiting for $Case. Windows: $titles. Import enabled: $($import.isEnabled). Target: $($target.name)."
             }
@@ -420,6 +421,7 @@ function Test-Launch(
             if (($tabs -join ',') -ne ($ExpectedTabs -join ',')) { throw "Unexpected tabs for $Case. Found $tabs." }
         }
         if ($Notice) {
+            if ($ExpectedNotice -and $elements.name -notcontains $ExpectedNotice) { throw "Missing notice for $Case. Expected $ExpectedNotice" }
             $ok = @($elements | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'OK' })
             if ($ok.Count -ne 1) { throw 'Expected one OK button on the startup notice.' }
             & winapp ui invoke $ok[0].selector --action invoke -w "$hwnd" --on local | Out-Null
@@ -447,7 +449,12 @@ function Test-Launch(
         if (-not $process.WaitForExit(15000)) { throw "Timed out closing the window for $Case." }
         if ($process.ExitCode -ne 0) { throw "App exited with code $($process.ExitCode) for $Case." }
         $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-        if ($PreserveTabs) {
+        if ($ExpectedPreview) {
+            if ((ConvertTo-Json -InputObject $saved.WindowSessions -Depth 20) -cne (ConvertTo-Json -InputObject $before.WindowSessions -Depth 20)) {
+                throw "Preview changed the saved windows for $Case."
+            }
+        }
+        elseif ($PreserveTabs) {
             if (($addresses -join '|') -ne (@($saved.Tabs | ForEach-Object Address) -join '|')) {
                 throw "Saved tabs changed during $Case."
             }
@@ -479,14 +486,19 @@ Test-Launch 'Fresh launch and clean shutdown' @() 'HKEY_CURRENT_USER'
 Test-Launch 'Explicit registry location' @('HKCU\Software') 'HKEY_CURRENT_USER\Software'
 Test-Launch 'Restore saved registry locations' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
 
-$previewName = 'Launch preview.reg'
+$previewName = 'Příliš žlutý.REG'
 $previewKey = 'Software\RegeditPreview-' + [guid]::NewGuid().ToString('N')
 $previewPath = Join-Path $profilePath $previewName
 [IO.File]::WriteAllLines($previewPath, @('Windows Registry Editor Version 5.00', '', "[HKEY_CURRENT_USER\$previewKey]", '"Test"="Sample"'), [Text.Encoding]::Unicode)
-Test-Launch 'Preview a relative file without importing it' @('--preview', $previewName, '--32') -ExpectedPreview $previewName
-Test-Launch 'Preview an absolute file in the default view' @('--preview', $previewPath) -ExpectedPreview $previewName
+Test-Launch 'Preview a relative file without importing it' @('--preview', $previewName, '--32') `
+    -ExpectedPreview $previewName -ExpectedTabs @('Computer · 32-bit')
+Test-Launch 'Preview an absolute file from Explorer in the default view' @('--preview', $previewPath) `
+    -ExpectedPreview $previewName -ExpectedTabs @('Computer')
 if (Test-Path -LiteralPath "HKCU:\$previewKey") { throw 'Opening a preview applied the registry file.' }
 Test-Launch 'Restore only the original tabs after previews' @() 'HKEY_CURRENT_USER\Software' -ExpectedTabs @('HKEY_CURRENT_USER', 'Software')
+Test-Launch 'Registry key ending in .reg' @('HKCR\.reg') 'HKEY_CLASSES_ROOT\.reg'
+Test-Launch 'Preview requires a single file' @('--preview', $previewPath, $previewPath) 'Computer' -Notice `
+    -ExpectedNotice 'Use --preview with one .reg file and optionally --32 or --64.'
 
 Set-Clipboard -Value 'regedit2://HKLM/SOFTWARE/Microsoft/Windows%20NT/CurrentVersion?value=CurrentBuild&view=64'
 Test-Launch 'Select a value from a clipboard link' @('--clipboard', '--32') 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' `

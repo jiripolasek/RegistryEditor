@@ -9,6 +9,8 @@ To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter
 
 ## Open a registry path or link
 
+After installation, press Win+R and type `regedit2` to open Modern Registry Editor. The `regedit` command still opens the Windows editor. If the Run dialog starts programs as administrator, it may only find an all-users installation. You can always launch the editor from the Start menu.
+
 Paste a path into the address bar, or pass one or more paths to `regedit2.exe` from its directory. Explicit paths open in a new window regardless of your startup setting.
 
 Under **Settings > General > Windows & tabs**, use **On startup** to choose what opens when you launch without a path.
@@ -193,7 +195,7 @@ Only `--watch` accepts a value selection. Use a separate tab for `--inspect`. Li
 .\regedit2.exe --32 --preview 'C:\Backups\Settings.reg'
 ```
 
-`--preview` opens one `.reg` file in the preview editor with a **Computer** window behind it. Closing both windows without browsing leaves your saved session unchanged. If you navigate to a key or leave another registry tab open, Registry Editor saves the tabs as usual.
+`--preview` works with both installed and portable versions. It opens one `.reg` file in the preview editor with a **Computer** window behind it. Closing both windows without browsing leaves your saved session unchanged. If you navigate to a key or leave another registry tab open, Registry Editor saves the tabs as usual.
 
 Relative paths start in the directory where you run the command. You can add `--new-window` and choose `--32` or `--64`. The default is 64-bit.
 
@@ -517,6 +519,8 @@ Edits are written immediately with the permissions of your Windows account. Choo
 - To detach it, select the mounted key directly under `HKLM` or `HKU` and choose **Unload hive…**. Unloading requires administrator access and flushes changes to the backing file. Hive activity is recorded in the journal and has no automatic revert.
 
 ### Preview and import a registry file
+
+After installation, right-click a `.reg` file in File Explorer and choose **Preview in Modern Registry Editor**. On Windows 11, look under **Show more options**. To preview files on double-click, search for `.reg` in **Windows Settings > Apps > Default apps** and choose **Modern Registry Editor**. Setup leaves your current default in place.
 
 1. Choose **Import registry file…** or [use `--preview`](#preview-a-registry-file-from-the-command-line) to open a `.reg` file. In a standard window, you can also drop one file onto the main window. In an administrator window, use the menu. The preview reads the file without applying it.
 2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.

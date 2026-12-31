@@ -26,7 +26,9 @@ For Partner Center, host each signed installer at its own versioned HTTPS URL an
 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
-New installations default to per-user installation in `%LOCALAPPDATA%\Programs\JPSoftworks\Modern Registry Editor`; `/CURRENTUSER` can select it explicitly. Interactive setup can select a per-machine install in `%ProgramFiles%\JPSoftworks\Modern Registry Editor`, or use `/ALLUSERS`. Upgrades retain the previous installation directory and install mode. Silent installation never launches the app. Uninstall removes the Start-menu shortcut and the protocol key from the install mode's registry hive; user settings are retained.
+New installations default to per-user installation in `%LOCALAPPDATA%\Programs\JPSoftworks\Modern Registry Editor`. Use `/CURRENTUSER` to select it explicitly. Interactive setup can select a per-machine install in `%ProgramFiles%\JPSoftworks\Modern Registry Editor`, or use `/ALLUSERS`. Upgrades retain the previous installation directory and install mode. Silent installation never launches the app.
+
+Both modes register the Start menu shortcut, the `regedit2:` protocol, `regedit2.exe` in App Paths, and the [Explorer preview command and optional default handler for .reg files](../docs/user/Guide.md#preview-and-import-a-registry-file). Setup leaves the current file association and Windows editor unchanged. Uninstall removes these registrations for the selected install mode and retains user settings.
 
 Per-user app files can be replaced by unelevated processes running as that user. Since the editor can run as administrator, choose a per-machine install when its executable and DLLs should be protected by Program Files permissions.
 

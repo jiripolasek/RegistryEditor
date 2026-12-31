@@ -268,20 +268,32 @@ internal static class LaunchTests
             && RegistryLaunch.ParseArguments(["--workspace", " Work = 1 "]) is [RegistryWorkspaceLaunch { Name: "Work = 1" }],
             "Inline names can look like options and workspace names are trimmed as when saving");
 
-        var previewPath = Path.Combine("My files", "changes.REG");
+        var previewPath = Path.Combine("My files", "Příliš žlutý.REG");
         var preview = RegistryLaunch.ParseArguments(RegistryLaunch.SplitArguments($"--32 --preview \"{previewPath}\""));
         check(
             preview is [RegistryFilePreviewLaunch { View: RegistryView.Registry32, Location.IsComputer: true } file]
             && file.File == Path.GetFullPath(previewPath),
-            "A quoted .reg file opens in a separate preview with its absolute path and requested view");
+            "A quoted Unicode .reg file opens in a separate preview with its absolute path and requested view");
+        check(
+            RegistryLaunch.ParseArguments([@"HKCR\.reg"]) is [{ Location: { Hive: RegistryHive.ClassesRoot, SubKey: ".reg" } }]
+            && RegistryLaunch.ParseArguments(["regedit2://HKCU/Example.reg"]) is
+                [{ Location: { Hive: RegistryHive.CurrentUser, SubKey: "Example.reg" } }],
+            "Registry keys and links ending in .reg remain ordinary registry targets");
         check(
             RegistryLaunch.ParseArguments(["--preview=--tab.reg"]) is [RegistryFilePreviewLaunch { View: RegistryView.Registry64 }]
             && RegistryLaunch.ParseArguments(["--preview", "missing.reg", "--32"])
             is [RegistryFilePreviewLaunch { View: RegistryView.Registry32 }],
             "Preview accepts inline paths and trailing view switches and leaves file access to the editor");
-        Reject(() => RegistryLaunch.ParseArguments(["--preview"]), "Preview requires one file", CoreStrings.RegistryLaunch_InvalidPreview);
-        Reject(() => RegistryLaunch.ParseArguments(["--preview", "a.reg", "b.reg"]),
-            "Preview rejects two files with the preview usage message", CoreStrings.RegistryLaunch_InvalidPreview);
+        foreach (string[] arguments in new string[][]
+                 {
+                     ["--preview"], ["--preview", ""], ["--preview", "file.txt"], ["--preview", "a.reg", "b.reg"],
+                     ["--preview", "--32"], ["regedit2://HKCU", "--preview", "a.reg"]
+                 })
+        {
+            Reject(() => RegistryLaunch.ParseArguments(arguments),
+                "Invalid preview arguments explain how to preview one file: " + string.Join(" ", arguments),
+                CoreStrings.RegistryLaunch_InvalidPreview);
+        }
 
         var investigations = RegistryLaunch.ParseArguments(
             [
@@ -486,7 +498,7 @@ internal static class LaunchTests
                      ["--workspace", "A", "--workspace=B"], ["--workspace", "A", "B"], ["HKCU", "--workspace", "A"],
                      ["--workspace", "A", "--tab", "HKCU"], ["HKCU", "--tab", "--workspace=A"],
                      ["--preview=a.reg", "--workspace=A"], ["--workspace", "A", "--search", "needle"],
-                     ["--preview="], ["--preview", "--32"], ["--preview", "bad\0.reg"], ["--preview", "file.txt"],
+                     ["--preview="], ["--preview", "bad\0.reg"],
                      ["--preview", "a.reg", "HKCU"], ["--preview=a.reg", "--inspect", "X"], ["--watch", "--preview", "a.reg"],
                      ["--preview", "a.reg", "--preview=b.reg"], ["--preview", "a.reg", "--tab", "HKCU"],
                      ["HKCU", "--tab", "--preview", "a.reg"], ["--32", "--preview", "a.reg", "--64"],
