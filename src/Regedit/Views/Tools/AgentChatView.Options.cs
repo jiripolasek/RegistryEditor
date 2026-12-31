@@ -17,7 +17,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Pickers;
@@ -326,7 +325,7 @@ internal sealed partial class AgentChatView
         {
             var settings = new MenuFlyoutItem
             {
-                Text = AppStrings.AgentSettings_RegistryAccessSettings, Icon = new SymbolIcon(Symbol.Setting)
+                Text = AppStrings.AgentSettings_RegistryAccessSettings, Icon = PreparedIcon.ForSymbol(Symbol.Setting)
             };
             settings.Click += (_, _) => this._window.RunAfterMenuCloses(menu, this._window.ShowAgentSettings);
             menu.Items.Add(settings);
@@ -335,11 +334,11 @@ internal sealed partial class AgentChatView
 
         if (item.Attachment is { Key: { } key } attachment)
         {
-            var goToKey = new MenuFlyoutItem { Text = AppStrings.ChatContext_GoToKey, Icon = new SymbolIcon(Symbol.Folder) };
+            var goToKey = new MenuFlyoutItem { Text = AppStrings.ChatContext_GoToKey, Icon = PreparedIcon.ForSymbol(Symbol.Folder) };
             goToKey.Click += async (_, _) => await this.OpenReferencedKeyAsync(key, newTab: false);
             menu.Items.Add(goToKey);
 
-            var newTab = new MenuFlyoutItem { Text = AppStrings.Navigation_OpenInNewTab, Icon = new SymbolIcon(Symbol.NewWindow) };
+            var newTab = new MenuFlyoutItem { Text = AppStrings.Navigation_OpenInNewTab, Icon = PreparedIcon.ForSymbol(Symbol.NewWindow) };
             newTab.Click += async (_, _) => await this.OpenReferencedKeyAsync(key, newTab: true);
             menu.Items.Add(newTab);
 
@@ -384,7 +383,7 @@ internal sealed partial class AgentChatView
 
         if ((item.Attachment?.Key?.Address ?? item.Attachment?.FilePath) is { } path)
         {
-            var copy = new MenuFlyoutItem { Text = AppStrings.RegistryCommand_CopyPath, Icon = new SymbolIcon(Symbol.Copy) };
+            var copy = new MenuFlyoutItem { Text = AppStrings.RegistryCommand_CopyPath, Icon = PreparedIcon.ForSymbol(Symbol.Copy) };
             copy.Click += (_, _) => ClipboardText.Set(path);
             menu.Items.Add(copy);
         }
@@ -405,7 +404,7 @@ internal sealed partial class AgentChatView
                 item.IsFullRegistry ? AppStrings.AgentAccess_RevokeRegistryAccess :
                 item.Attachment is null ? AppStrings.ChatContext_RemoveRegistryNotes : AppStrings.ChatAttachment_RemoveAttachment,
             IsEnabled = this.CanEditChat,
-            Icon = new SymbolIcon(Symbol.Cancel)
+            Icon = PreparedIcon.ForSymbol(Symbol.Cancel)
         };
         remove.Click += (_, _) =>
         {
@@ -419,8 +418,8 @@ internal sealed partial class AgentChatView
 
     private void AddExportActions(MenuFlyout menu, AgentChat? savedChat = null)
     {
-        var copy = new MenuFlyoutItem { Text = AppStrings.AgentChat_CopyConversation, Icon = new SymbolIcon(Symbol.Copy) };
-        var save = new MenuFlyoutItem { Text = AppStrings.AgentChat_SaveConversationAsEllipsis, Icon = new SymbolIcon(Symbol.Save) };
+        var copy = new MenuFlyoutItem { Text = AppStrings.AgentChat_CopyConversation, Icon = PreparedIcon.ForSymbol(Symbol.Copy) };
+        var save = new MenuFlyoutItem { Text = AppStrings.AgentChat_SaveConversationAsEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Save) };
         AutomationProperties.SetAutomationId(copy, "CopyAgentChat");
         AutomationProperties.SetAutomationId(save, "SaveAgentChat");
         var chat = savedChat ?? this._chat;
@@ -494,7 +493,7 @@ internal sealed partial class AgentChatView
         {
             var review = new MenuFlyoutItem
             {
-                Text = AppStrings.AgentProposal_ReviewOriginalProposal, Icon = new SymbolIcon(Symbol.Document)
+                Text = AppStrings.AgentProposal_ReviewOriginalProposal, Icon = PreparedIcon.ForSymbol(Symbol.Document)
             };
             review.Click += async (_, _) => await this.ReviewProposalAsync(artifact, proposal);
             menu.Items.Add(review);
@@ -502,7 +501,7 @@ internal sealed partial class AgentChatView
 
         if (proposal.Rename is null)
         {
-            var save = new MenuFlyoutItem { Text = AppStrings.AgentProposal_SaveProposalAsEllipsis, Icon = new SymbolIcon(Symbol.Save) };
+            var save = new MenuFlyoutItem { Text = AppStrings.AgentProposal_SaveProposalAsEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Save) };
             AutomationProperties.SetAutomationId(save, "SaveConversationProposal");
             save.Click += async (_, _) => await this.SaveProposalAsync(artifact.Title, proposal);
             menu.Items.Add(save);
@@ -616,7 +615,7 @@ internal sealed partial class AgentChatView
 
     private MenuFlyoutItem CreateConfigureAgentsItem(MenuFlyout menu)
     {
-        var item = new MenuFlyoutItem { Text = AppStrings.AgentSettings_ConfigureAgentsEllipsis, Icon = new SymbolIcon(Symbol.Setting) };
+        var item = new MenuFlyoutItem { Text = AppStrings.AgentSettings_ConfigureAgentsEllipsis, Icon = PreparedIcon.ForSymbol(Symbol.Setting) };
         AutomationProperties.SetAutomationId(item, "ConfigureAgents");
         item.Click += (_, _) => this._window.RunAfterMenuCloses(menu, this._window.ShowAgentSettings);
         return item;
@@ -634,7 +633,7 @@ internal sealed partial class AgentChatView
                     ? $"{location.Name} · {(attachment.IncludeBothViews ? AppStrings.AgentAccess_BothViews : location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64)}"
                       + (attachment.IncludeSubkeys ? AppStrings.AgentChat_SubkeysSuffix : string.Empty)
                     : attachment.Label,
-                Icon = new SymbolIcon(attachment.Key is null ? Symbol.Document : Symbol.Folder)
+                Icon = PreparedIcon.ForSymbol(attachment.Key is null ? Symbol.Document : Symbol.Folder)
             };
             AutomationProperties.SetName(reference, attachment.FilePath ?? attachment.Label);
             ToolTipService.SetToolTip(reference, attachment.FilePath ?? attachment.Label);
@@ -862,11 +861,6 @@ internal sealed record AgentContextItem(
     bool IsReadGrant = false,
     bool IsSharedRegistry = false)
 {
-    private static readonly FontFamily SymbolFont = new("Segoe Fluent Icons");
-    private static readonly FontFamily NotesFont = new(ToolPresentation.FluentSystemIconsFontFamily);
-
-    public FontFamily IconFont => this.Attachment is null && !this.IsFullRegistry && !this.IsReadGrant ? NotesFont : SymbolFont;
-
     public Visibility ImplicitVisibility => this.IsImplicit ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ExplicitVisibility => this.IsImplicit ? Visibility.Collapsed : Visibility.Visible;

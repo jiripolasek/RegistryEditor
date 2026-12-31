@@ -4118,6 +4118,10 @@
     <value>Choose when to show the Forward button.</value>
     <comment>Validation of the visibility rule for the Forward navigation command.</comment>
   </data>
+  <data name="Preferences_InvalidIconColor" xml:space="preserve">
+    <value>Choose an icon color.</value>
+    <comment>Validation message for an invalid icon color selection.</comment>
+  </data>
   <data name="Preferences_InvalidJsonRoot" xml:space="preserve">
     <value>Settings must be a JSON object.</value>
     <comment>Preferences file structure error. JSON is the data format.</comment>
@@ -6462,6 +6466,14 @@
     <value>Homepage</value>
     <comment>About page identity or link. Keep proper names, author spelling, product names and copyright symbols.</comment>
   </data>
+  <data name="Settings_IconColor" xml:space="preserve">
+    <value>Icon color</value>
+    <comment>Title of the setting for decorative icon colors.</comment>
+  </data>
+  <data name="Settings_IconColorDescription" xml:space="preserve">
+    <value>Choose the accent for two-tone icons.</value>
+    <comment>Applies to the second color of two-tone icons.</comment>
+  </data>
   <data name="Settings_InitialFileLayout" xml:space="preserve">
     <value>Default view</value>
     <comment>Visible heading for the initial layout of a registry file. The choice controls which editor and preview panes appear.</comment>
@@ -6806,6 +6818,18 @@
     <value>When available</value>
     <comment>Visibility option for the Forward navigation button. Availability means there is a location to go forward to.</comment>
   </data>
+  <data name="SettingsIconColor_FluentBlue" xml:space="preserve">
+    <value>Fluent blue</value>
+    <comment>Fixed blue accent from the Fluent palette. Keep Fluent as a product name.</comment>
+  </data>
+  <data name="SettingsIconColor_Monochrome" xml:space="preserve">
+    <value>Monochrome</value>
+    <comment>Draw the whole icon in the foreground color.</comment>
+  </data>
+  <data name="SettingsIconColor_SystemAccent" xml:space="preserve">
+    <value>System accent</value>
+    <comment>Follow the Windows accent color.</comment>
+  </data>
   <data name="SettingsNewTabs_Computer" xml:space="preserve">
     <value>Start at Computer</value>
     <comment>New tabs open the local hive list. Use the Computer label from RegistryLocation_Computer.</comment>
@@ -6849,6 +6873,10 @@
   <data name="SettingsSearch_FavoritesKeywords" xml:space="preserve">
     <value>bookmarks Ctrl+Shift+B</value>
     <comment>Settings search synonyms for saved locations in Favorites. Preserve Ctrl+Shift+B.</comment>
+  </data>
+  <data name="SettingsSearch_IconColorKeywords" xml:space="preserve">
+    <value>Windows colour symbols glyphs multicolor</value>
+    <comment>Search terms for the icon color setting.</comment>
   </data>
   <data name="SettingsSearch_InstructionsKeywords" xml:space="preserve">
     <value>prompt chat</value>

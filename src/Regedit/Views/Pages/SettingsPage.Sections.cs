@@ -47,6 +47,9 @@ public sealed partial class SettingsPage
                 SettingsTarget.WindowBackdrop, this.WindowBackdropCard, "BackdropSelector", AppStrings.SettingsSearch_BackdropKeywords,
                 options: [AppStrings.SettingsBackdrop_Mica, AppStrings.SettingsBackdrop_Acrylic]),
             this.Editor(
+                SettingsTarget.IconColor, this.IconColorCard, "IconColorSelector", AppStrings.SettingsSearch_IconColorKeywords,
+                options: [AppStrings.SettingsIconColor_SystemAccent, AppStrings.SettingsIconColor_FluentBlue, AppStrings.SettingsIconColor_Monochrome]),
+            this.Editor(
                 SettingsTarget.ListSpacing, this.ListSpacingCard, "ListSpacingSlider",
                 $"{AppStrings.SettingsSearch_SpacingKeywords} {AppStrings.Settings_RegistryBrowser} {AppStrings.Settings_RegistryList}"));
         general.AddGroup(

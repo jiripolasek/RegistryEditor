@@ -3320,6 +3320,9 @@ La valeur sélectionnée ne respecte pas les critères.</value>
   <data name="Preferences_InvalidForwardButton" xml:space="preserve">
     <value>Choisissez quand afficher le bouton Suivant.</value>
   </data>
+  <data name="Preferences_InvalidIconColor" xml:space="preserve">
+    <value>Choisissez une couleur pour les icônes.</value>
+  </data>
   <data name="Preferences_InvalidJsonRoot" xml:space="preserve">
     <value>Les paramètres doivent être un objet JSON.</value>
   </data>
@@ -5186,6 +5189,12 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="Settings_Homepage" xml:space="preserve">
     <value>Page d’accueil</value>
   </data>
+  <data name="Settings_IconColor" xml:space="preserve">
+    <value>Couleur des icônes</value>
+  </data>
+  <data name="Settings_IconColorDescription" xml:space="preserve">
+    <value>Choisissez la couleur d’accentuation des icônes bicolores.</value>
+  </data>
   <data name="Settings_InitialFileLayout" xml:space="preserve">
     <value>Vue par défaut</value>
   </data>
@@ -5446,6 +5455,15 @@ Aperçu des données brutes : {3}{4}</value>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Si disponible</value>
   </data>
+  <data name="SettingsIconColor_FluentBlue" xml:space="preserve">
+    <value>Bleu Fluent</value>
+  </data>
+  <data name="SettingsIconColor_Monochrome" xml:space="preserve">
+    <value>Monochrome</value>
+  </data>
+  <data name="SettingsIconColor_SystemAccent" xml:space="preserve">
+    <value>Accent du système</value>
+  </data>
   <data name="SettingsNewTabs_Computer" xml:space="preserve">
     <value>Démarrer sur « Ordinateur »</value>
   </data>
@@ -5478,6 +5496,9 @@ Aperçu des données brutes : {3}{4}</value>
   </data>
   <data name="SettingsSearch_FavoritesKeywords" xml:space="preserve">
     <value>signets marque-pages Ctrl+Shift+B Ctrl+Maj+B</value>
+  </data>
+  <data name="SettingsSearch_IconColorKeywords" xml:space="preserve">
+    <value>Windows symboles multicolore accent</value>
   </data>
   <data name="SettingsSearch_InstructionsKeywords" xml:space="preserve">
     <value>instructions invite prompt conversation chat</value>

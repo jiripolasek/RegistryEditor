@@ -3320,6 +3320,9 @@ O valor selecionado não corresponde.</value>
   <data name="Preferences_InvalidForwardButton" xml:space="preserve">
     <value>Escolha quando mostrar o botão Avançar.</value>
   </data>
+  <data name="Preferences_InvalidIconColor" xml:space="preserve">
+    <value>Escolha uma cor para os ícones.</value>
+  </data>
   <data name="Preferences_InvalidJsonRoot" xml:space="preserve">
     <value>As definições devem ser um objeto JSON.</value>
   </data>
@@ -5186,6 +5189,12 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="Settings_Homepage" xml:space="preserve">
     <value>Página inicial</value>
   </data>
+  <data name="Settings_IconColor" xml:space="preserve">
+    <value>Cor dos ícones</value>
+  </data>
+  <data name="Settings_IconColorDescription" xml:space="preserve">
+    <value>Escolha a cor de destaque dos ícones de dois tons.</value>
+  </data>
   <data name="Settings_InitialFileLayout" xml:space="preserve">
     <value>Vista predefinida</value>
   </data>
@@ -5446,6 +5455,15 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Quando disponível</value>
   </data>
+  <data name="SettingsIconColor_FluentBlue" xml:space="preserve">
+    <value>Azul Fluent</value>
+  </data>
+  <data name="SettingsIconColor_Monochrome" xml:space="preserve">
+    <value>Monocromático</value>
+  </data>
+  <data name="SettingsIconColor_SystemAccent" xml:space="preserve">
+    <value>Destaque do sistema</value>
+  </data>
   <data name="SettingsNewTabs_Computer" xml:space="preserve">
     <value>Iniciar em Computador</value>
   </data>
@@ -5478,6 +5496,9 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   </data>
   <data name="SettingsSearch_FavoritesKeywords" xml:space="preserve">
     <value>marcadores Ctrl+Shift+B</value>
+  </data>
+  <data name="SettingsSearch_IconColorKeywords" xml:space="preserve">
+    <value>Windows símbolos multicolorido ênfase</value>
   </data>
   <data name="SettingsSearch_InstructionsKeywords" xml:space="preserve">
     <value>instruções pedido prompt chat</value>

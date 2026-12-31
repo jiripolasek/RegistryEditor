@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Controls.Browser;
 using JPSoftworks.Regedit.Infrastructure.Input;
 using Microsoft.UI.Input;
@@ -65,7 +66,7 @@ public sealed partial class BrowserPage
             {
                 Text
                     = $"{entry.Location.Address} · {(entry.Location.View == RegistryView.Registry32 ? AppStrings.RegistryView_Bits32 : AppStrings.RegistryView_Bits64)}",
-                Icon = new FontIcon { Glyph = RegistryTreePane.TreeGlyph(entry.Location) }
+                Icon = new PreparedIcon { Glyph = RegistryTreePane.TreeGlyph(entry.Location) }
             };
             item.Click += async (_, _) => await this.GuardAsync(
                 AppStrings.Browser_OpenKeyFailed, AppStrings.Navigation_Canceled,
@@ -299,13 +300,12 @@ public sealed partial class BrowserPage
         }
     }
 
-    private static FontIcon CreateNavigationPaneIcon(bool hide)
+    private static PreparedIcon CreateNavigationPaneIcon(bool hide)
     {
-        return new FontIcon
+        return new PreparedIcon
         {
-            FontSize = 16,
+            Size = 16,
             Glyph = hide ? "\uE89F" : "\uE8A0",
-            MirroredWhenRightToLeft = true,
             RenderTransformOrigin = new Point(0.5, 0.5),
             RenderTransform = new ScaleTransform { ScaleX = -1 }
         };

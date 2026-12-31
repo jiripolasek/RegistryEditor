@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using System.ComponentModel;
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Models.Registry;
 using Microsoft.UI.Xaml;
@@ -17,10 +18,6 @@ namespace JPSoftworks.Regedit.Controls.Browser;
 public sealed partial class RegistryEntryIconCell : Grid
 {
     private const int IconSize = 16;
-    private static readonly int IconCount = Enum.GetValues<IconKind>().Length;
-
-    [ThreadStatic]
-    private static string?[]? s_pathData;
 
     public static readonly DependencyProperty NavigationStyleProperty = RegisterStyle(nameof(NavigationStyle));
 
@@ -30,12 +27,10 @@ public sealed partial class RegistryEntryIconCell : Grid
 
     public static readonly DependencyProperty DataStyleProperty = RegisterStyle(nameof(DataStyle));
 
-
     private readonly PropertyChangedEventHandler _entryChanged;
     private RegistryEntry? _observedEntry;
     private PathIcon? _icon;
     private IconKind? _kind;
-    private IconKind? _shape;
 
     public Style? NavigationStyle
     {
@@ -102,28 +97,6 @@ public sealed partial class RegistryEntryIconCell : Grid
         };
     }
 
-    private static string GetPathData(IconKind shape)
-    {
-        var paths = s_pathData ??= new string?[IconCount];
-        return paths[(int)shape] ??= (string)Application.Current.Resources[GetPathKey(shape)];
-    }
-
-    private static string GetPathKey(IconKind shape)
-    {
-        return shape switch
-        {
-            IconKind.Parent => "RegistryParentIconData",
-            IconKind.Key => "RegistryKeyIconData",
-            IconKind.Link => "RegistryLinkIconData",
-            IconKind.DefaultData => "RegistryDefaultTagIconData",
-            IconKind.Binary => "RegistryBinaryIconData",
-            IconKind.Number => "RegistryNumberIconData",
-            IconKind.Text => "RegistryStringIconData",
-            IconKind.Other => "RegistryOtherIconData",
-            _ => throw new ArgumentOutOfRangeException(nameof(shape)),
-        };
-    }
-
     private static DependencyProperty RegisterStyle(string name)
     {
         return DependencyProperty.Register(
@@ -184,24 +157,26 @@ public sealed partial class RegistryEntryIconCell : Grid
             return;
         }
 
-        var shape = kind == IconKind.DefaultText ? IconKind.DefaultData : kind;
-        if (this._icon is null)
+        if (this._icon is null || (kind == IconKind.Binary) != (this._kind == IconKind.Binary))
         {
-            this._icon = new PathIcon
-            {
-                Width = IconSize,
-                Height = IconSize,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            this._icon = kind == IconKind.Binary
+                ? new PathIcon
+                {
+                    Data = (Geometry)XamlBindingHelper.ConvertValue(
+                        typeof(Geometry), Application.Current.Resources["RegistryBinaryIconData"]),
+                }
+                : new PreparedIcon();
+            this._icon.Width = this._icon.Height = IconSize;
+            this._icon.HorizontalAlignment = HorizontalAlignment.Center;
+            this._icon.VerticalAlignment = VerticalAlignment.Center;
             AutomationProperties.SetAccessibilityView(this._icon, AccessibilityView.Raw);
+            this.Children.Clear();
             this.Children.Add(this._icon);
         }
 
-        if (this._shape != shape)
+        if (this._icon is PreparedIcon prepared)
         {
-            this._icon.Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), GetPathData(shape));
-            this._shape = shape;
+            prepared.Glyph = entry.Glyph;
         }
 
         this._kind = kind;

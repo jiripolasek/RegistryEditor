@@ -14,7 +14,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
 using Windows.UI.Core;
@@ -124,16 +123,11 @@ public sealed partial class RegistryUsagePage : Page
     private void SubkeyIcon_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
         var children = ((Grid)sender).Children;
-        var subkeyIcon = (FontIcon)children[0];
-        var parentIcon = (PathIcon)children[1];
+        var subkeyIcon = children[0];
+        var parentIcon = children[1];
         var isParentRow = args.NewValue is RegistryUsageEntry row && this.ViewModel.IsParentRow(row);
         subkeyIcon.Visibility = isParentRow ? Visibility.Collapsed : Visibility.Visible;
         parentIcon.Visibility = isParentRow ? Visibility.Visible : Visibility.Collapsed;
-        if (isParentRow && parentIcon.Data is null)
-        {
-            parentIcon.Data = (Geometry)XamlBindingHelper.ConvertValue(
-                typeof(Geometry), Application.Current.Resources["RegistryParentIconData"]);
-        }
     }
 
     private void ResultsList_FirstLoaded(object sender, RoutedEventArgs args)

@@ -2,6 +2,7 @@
 <UserControl
     x:Class="JPSoftworks.Regedit.Views.Tools.AgentChatView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conversation="using:JPSoftworks.Regedit.Controls.Conversation"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
@@ -93,7 +94,7 @@
                 Click="NewChat_Click"
                 Style="{StaticResource SubtleButtonStyle}"
                 ToolTipService.ToolTip="{loc:Localize Key=AgentChat_NewChat}">
-                <FontIcon FontSize="15" Glyph="&#xE710;" />
+                <shared:PreparedIcon Size="15" Glyph="&#xE710;" />
             </Button>
             <Button
                 x:Name="ChatActionsButton"
@@ -104,7 +105,7 @@
                 Style="{StaticResource ChatActionButtonStyle}"
                 ToolTipService.ToolTip="{loc:Localize Key=AgentChat_ChatActions}"
                 Visibility="Collapsed">
-                <FontIcon FontSize="14" Glyph="&#xE712;" />
+                <shared:PreparedIcon Size="14" Glyph="&#xE712;" />
                 <Button.Flyout>
                     <MenuFlyout x:Name="ChatActionsMenu" Placement="BottomEdgeAlignedRight">
                         <MenuFlyoutItem
@@ -113,7 +114,7 @@
                             Click="RenameChat_Click"
                             Text="{loc:Localize Key=AgentChat_RenameChatEllipsis}">
                             <MenuFlyoutItem.Icon>
-                                <SymbolIcon Symbol="Rename" />
+                                <shared:PreparedIcon Glyph="&#xE8AC;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutItem
@@ -185,10 +186,9 @@
                                             <MenuFlyout Opening="ContextItemMenu_Opening" />
                                         </Border.ContextFlyout>
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5">
-                                            <FontIcon
+                                            <shared:PreparedIcon
                                                 AutomationProperties.AccessibilityView="Raw"
-                                                FontFamily="{x:Bind IconFont}"
-                                                FontSize="11"
+                                                Size="11"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Glyph="{x:Bind Glyph}" />
                                             <TextBlock
@@ -235,7 +235,7 @@
                                                 Tag="{x:Bind}"
                                                 ToolTipService.ToolTip="{loc:Localize Key=ChatContext_RemoveFromChat}"
                                                 Visibility="{x:Bind RemoveVisibility}">
-                                                <FontIcon FontSize="9" Glyph="&#xE711;" />
+                                                <shared:PreparedIcon Size="9" Glyph="&#xE711;" />
                                             </Button>
                                         </Grid>
                                     </Border>
@@ -262,10 +262,9 @@
                                                 <MenuFlyout Opening="ContextItemMenu_Opening" />
                                             </Button.ContextFlyout>
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5">
-                                                <FontIcon
+                                                <shared:PreparedIcon
                                                     AutomationProperties.AccessibilityView="Raw"
-                                                    FontFamily="{x:Bind IconFont}"
-                                                    FontSize="11"
+                                                    Size="11"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Glyph="{x:Bind Glyph}" />
                                                 <TextBlock
@@ -317,7 +316,7 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource SubtleButtonStyle}"
                         ToolTipService.ToolTip="{loc:Localize Key=ChatContext_AddOrManageContext}">
-                        <FontIcon FontSize="13" Glyph="&#xE710;" />
+                        <shared:PreparedIcon Size="13" Glyph="&#xE710;" />
                         <Button.Flyout>
                             <MenuFlyout
                                 x:Name="ContextMenu"
@@ -484,7 +483,7 @@
                     Click="BackToChat_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{loc:Localize Key=AgentChat_BackToChat}">
-                    <FontIcon FontSize="15" Glyph="&#xE72B;" />
+                    <shared:PreparedIcon Size="15" Glyph="&#xE72B;" />
                 </Button>
                 <TextBlock
                     Grid.Column="1"
@@ -523,7 +522,7 @@
                     AutomationProperties.Name="{loc:Localize Key=AgentChat_NewChat}"
                     Click="NewChat_Click">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="13" Glyph="&#xE710;" />
+                        <shared:PreparedIcon Size="13" Glyph="&#xE710;" />
                         <TextBlock Text="{loc:Localize Key=AgentChat_NewChat}" />
                     </StackPanel>
                 </Button>

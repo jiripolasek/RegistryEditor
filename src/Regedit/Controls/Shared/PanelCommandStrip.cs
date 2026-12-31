@@ -34,7 +34,7 @@ public sealed partial class PanelCommandStrip : StackPanel
     {
         this.Orientation = Orientation.Horizontal;
         this.Spacing = 2;
-        this._more = new Button { Content = new FontIcon { Glyph = "", FontSize = 16 }, Flyout = this._moreMenu };
+        this._more = new Button { Content = new PreparedIcon { Glyph = "", Size = 16 }, Flyout = this._moreMenu };
         AutomationProperties.SetName(this._more, AppStrings.PanelCommand_MoreOptions);
         AutomationProperties.SetAutomationId(this._more, "MoreButton");
         ToolTipService.SetToolTip(this._more, AppStrings.PanelCommand_MoreOptions);
@@ -101,9 +101,8 @@ public sealed partial class PanelCommandStrip : StackPanel
 
     private ButtonBase CreateButton(ToolCommand command)
     {
-        IconElement icon = command.CreateIconSource() is { } source
-            ? new IconSourceElement { IconSource = source }
-            : new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol), FontSize = 16 };
+        var icon = command.CreateIcon(command.IconSource is FontIconSource font ? (int)font.FontSize : 16)
+            ?? new PreparedIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
         ButtonBase button;
         if (command.IsToggle)
         {
@@ -128,7 +127,7 @@ public sealed partial class PanelCommandStrip : StackPanel
 
     private static void Apply(ToolCommand command, ButtonBase button)
     {
-        if (!command.HasIconSource && button.Content is FontIcon icon)
+        if (!command.HasIconSource && button.Content is PreparedIcon icon)
         {
             icon.Glyph = SymbolGlyphs.Get(command.Symbol);
         }
@@ -171,9 +170,7 @@ public sealed partial class PanelCommandStrip : StackPanel
             MenuFlyoutItem item = command.IsToggle ? new ToggleMenuFlyoutItem { IsChecked = command.IsChecked } : new MenuFlyoutItem();
             item.Text = command.Label;
             item.KeyboardAcceleratorTextOverride = command.ShortcutText ?? string.Empty;
-            item.Icon = command.CreateIconSource() is { } source
-                ? new IconSourceElement { IconSource = source }
-                : new FontIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
+            item.Icon = command.CreateIcon() ?? new PreparedIcon { Glyph = SymbolGlyphs.Get(command.Symbol) };
             item.Command = command.Flyout is null ? command.Command : null;
             item.CommandParameter = command.CommandParameter;
             if (item.Command is null)

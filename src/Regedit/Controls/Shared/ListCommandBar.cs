@@ -91,18 +91,19 @@ public sealed partial class ListCommandBar : CommandBar
 
     private static ButtonBase CreateButton(ToolCommand command)
     {
-        var iconSource = command.CreateIconSource() ?? new FontIconSource { Glyph = SymbolGlyphs.Get(command.Symbol) };
+        var icon = command.CreateIcon() ?? new CommandIcon { Symbol = command.Symbol };
+
         ButtonBase button;
         if (command.IsToggle)
         {
             // Toggles keep native icon colors so the checked (accent background) state stays readable.
-            var toggle = new AppBarToggleButton { Icon = new IconSourceElement { IconSource = iconSource } };
+            var toggle = new AppBarToggleButton { Icon = icon };
             toggle.Click += (_, _) => command.IsChecked = toggle.IsChecked == true;
             button = toggle;
         }
         else
         {
-            button = new AppBarButton { Icon = new CommandIcon { IconSource = iconSource }, Flyout = command.Flyout };
+            button = new AppBarButton { Icon = icon, Flyout = command.Flyout };
         }
 
         if (command.AutomationId is { } id)
@@ -128,10 +129,6 @@ public sealed partial class ListCommandBar : CommandBar
             if (icon is CommandIcon commandIcon)
             {
                 commandIcon.Symbol = command.Symbol;
-            }
-            else if (icon is IconSourceElement source && (source.IconSource as FontIconSource)?.Glyph != SymbolGlyphs.Get(command.Symbol))
-            {
-                source.IconSource = new FontIconSource { Glyph = SymbolGlyphs.Get(command.Symbol) };
             }
         }
 
@@ -204,6 +201,11 @@ public sealed partial class ListCommandBar : CommandBar
 
         foreach (var toggle in this.PrimaryCommands.Concat(this.SecondaryCommands).OfType<AppBarToggleButton>())
         {
+            if (toggle.Icon is PreparedIcon icon)
+            {
+                icon.SetHost(toggle);
+            }
+
             toggle.Loaded -= this.Command_Loaded;
             toggle.Loaded += this.Command_Loaded;
         }
@@ -281,20 +283,11 @@ public sealed partial class ListCommandBar : CommandBar
 
     private void UpdateIcon(AppBarButton button)
     {
-        if (button.Icon is not { } icon)
+        if (button.Icon is PreparedIcon prepared)
         {
-            return;
-        }
-
-        // Icon colors are owned by CommandIcon; the bar only applies its compact layout.
-        var compact = this.DefaultLabelPosition == CommandBarDefaultLabelPosition.Collapsed;
-        icon.Width = icon.Height = double.NaN;
-        icon.RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5);
-        icon.RenderTransform = compact && icon is SymbolIcon or CommandIcon ? new ScaleTransform { ScaleX = 0.8, ScaleY = 0.8 } : null;
-        if (icon is CommandIcon commandIcon)
-        {
-            commandIcon.SetHost(button);
-            commandIcon.IsCompact = compact;
+            // WinUI already sizes the overflow viewbox to 16 DIPs, even on compact bars.
+            prepared.SetHost(button);
+            prepared.UseAccent = this.DefaultLabelPosition != CommandBarDefaultLabelPosition.Collapsed;
         }
     }
 

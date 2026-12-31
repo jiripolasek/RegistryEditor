@@ -21,41 +21,41 @@
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="NoteIconStyle" TargetType="FontIcon">
+        <Style x:Key="NoteIconStyle" TargetType="local:PreparedIcon">
             <Setter Property="Width" Value="14" />
             <Setter Property="Height" Value="14" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Size" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style
             x:Key="NoteSavingIconStyle"
             BasedOn="{StaticResource NoteIconStyle}"
-            TargetType="FontIcon">
+            TargetType="local:PreparedIcon">
             <Setter Property="Glyph" Value="&#xE72C;" />
         </Style>
         <Style
             x:Key="NoteSaveFailedIconStyle"
             BasedOn="{StaticResource NoteIconStyle}"
-            TargetType="FontIcon">
+            TargetType="local:PreparedIcon">
             <Setter Property="Glyph" Value="&#xEA39;" />
             <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
         </Style>
         <Style
             x:Key="NoteUnsavedIconStyle"
             BasedOn="{StaticResource NoteIconStyle}"
-            TargetType="FontIcon">
+            TargetType="local:PreparedIcon">
             <Setter Property="Glyph" Value="&#xE70F;" />
             <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
         </Style>
         <Style
             x:Key="NoteSavedIconStyle"
             BasedOn="{StaticResource NoteIconStyle}"
-            TargetType="FontIcon">
+            TargetType="local:PreparedIcon">
             <Setter Property="Glyph" Value="&#xE73E;" />
             <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
         </Style>
-        <Style x:Key="NoteSaveEmptyIconStyle" TargetType="FontIcon">
+        <Style x:Key="NoteSaveEmptyIconStyle" TargetType="local:PreparedIcon">
             <Setter Property="Visibility" Value="Collapsed" />
         </Style>
         <DataTemplate x:Key="ToolGroupHeader" x:DataType="tools:ToolRowGroup">
@@ -193,14 +193,12 @@
                         Style="{StaticResource SubtleButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind JournalSurface.FilterSummary, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon
-                                FontSize="16"
-                                Glyph="&#xE71C;"
-                                IsTextScaleFactorEnabled="False" />
-                            <FontIcon
-                                FontSize="8"
-                                Glyph="&#xE70D;"
-                                IsTextScaleFactorEnabled="False" />
+                            <local:PreparedIcon
+                                Size="16"
+                                Glyph="&#xE71C;" />
+                            <local:PreparedIcon
+                                Size="8"
+                                Glyph="&#xE70D;" />
                         </StackPanel>
                         <DropDownButton.Flyout>
                             <Flyout Placement="BottomEdgeAlignedLeft">
@@ -298,7 +296,7 @@
                             AutomationProperties.Name="{loc:Localize Key=Watch_CaptureDetails}"
                             Style="{StaticResource SubtleButtonStyle}"
                             ToolTipService.ToolTip="{loc:Localize Key=Watch_CaptureDetails}">
-                            <FontIcon FontSize="14" Glyph="&#xE946;" />
+                            <local:PreparedIcon Size="14" Glyph="&#xE946;" />
                             <Button.Flyout>
                                 <Flyout Placement="BottomEdgeAlignedLeft">
                                     <StackPanel MaxWidth="480" Spacing="8">
@@ -323,9 +321,9 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon
+                        <local:PreparedIcon
                             x:Name="CaptureIcon"
-                            FontSize="12"
+                            Size="12"
                             Glyph="&#xE768;"
                             Visibility="Collapsed" />
                         <TextBlock
@@ -623,7 +621,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
+                                <local:PreparedIcon
                                     AutomationProperties.AccessibilityView="Raw"
                                     Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                     Glyph="{x:Bind Notes.NoteTypeGlyph, Mode=OneWay}"
@@ -648,7 +646,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
+                                <local:PreparedIcon
                                     AutomationProperties.AccessibilityView="Raw"
                                     Glyph="&#xE7F4;"
                                     Style="{StaticResource NoteIconStyle}" />
@@ -674,7 +672,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
+                                <local:PreparedIcon
                                     AutomationProperties.AccessibilityView="Raw"
                                     Glyph="&#xE70B;"
                                     Style="{StaticResource NoteIconStyle}" />
@@ -728,7 +726,7 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="6">
-                    <FontIcon AutomationProperties.AccessibilityView="Raw" Style="{x:Bind NoteSaveIconStyle(Notes.SaveState), Mode=OneWay}" />
+                    <local:PreparedIcon AutomationProperties.AccessibilityView="Raw" Style="{x:Bind NoteSaveIconStyle(Notes.SaveState), Mode=OneWay}" />
                     <ContentPresenter x:Name="NoteSaveFeedbackHost" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>

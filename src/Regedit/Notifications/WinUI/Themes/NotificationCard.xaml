@@ -1,5 +1,6 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:JPSoftworks.Notifications.WinUI"
     xmlns:themes="using:JPSoftworks.Notifications.WinUI.Themes">
@@ -32,10 +33,9 @@
                             Margin="0,2,12,0"
                             VerticalAlignment="Top"
                             Visibility="{TemplateBinding StatusVisibility}">
-                            <FontIcon
+                            <shared:PreparedIcon
                                 x:Name="StatusIcon"
-                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                FontSize="16"
+                                Size="16"
                                 Glyph="{ThemeResource NotificationInformationGlyph}"
                                 Visibility="{TemplateBinding SeverityIconVisibility}" />
                             <Viewbox
@@ -76,9 +76,8 @@
                             Style="{StaticResource NotificationDismissButtonStyle}"
                             ToolTipService.ToolTip="{TemplateBinding DismissLabel}"
                             Visibility="{TemplateBinding DismissIconVisibility}">
-                            <FontIcon
-                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                FontSize="12"
+                            <shared:PreparedIcon
+                                Size="12"
                                 Glyph="&#xE711;" />
                         </Button>
                         <StackPanel
@@ -196,10 +195,9 @@
                             Margin="0,2,12,0"
                             VerticalAlignment="Top"
                             Visibility="{TemplateBinding StatusVisibility}">
-                            <FontIcon
+                            <shared:PreparedIcon
                                 x:Name="StatusIcon"
-                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                FontSize="16"
+                                Size="16"
                                 Glyph="{ThemeResource NotificationInformationGlyph}"
                                 Visibility="{TemplateBinding SeverityIconVisibility}" />
                             <Viewbox
@@ -240,9 +238,8 @@
                             Style="{StaticResource NotificationDismissButtonStyle}"
                             ToolTipService.ToolTip="{TemplateBinding DismissLabel}"
                             Visibility="{TemplateBinding DismissIconVisibility}">
-                            <FontIcon
-                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                FontSize="12"
+                            <shared:PreparedIcon
+                                Size="12"
                                 Glyph="&#xE711;" />
                         </Button>
                         <StackPanel
@@ -353,10 +350,9 @@
                         Margin="0,0,8,0"
                         VerticalAlignment="Center"
                         Visibility="{TemplateBinding StatusVisibility}">
-                        <FontIcon
+                        <shared:PreparedIcon
                             x:Name="StatusIcon"
-                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                            FontSize="16"
+                            Size="16"
                             Glyph="{ThemeResource NotificationInformationGlyph}"
                             Visibility="{TemplateBinding SeverityIconVisibility}" />
                         <Viewbox
@@ -413,9 +409,8 @@
                         Style="{StaticResource NotificationDismissButtonStyle}"
                         ToolTipService.ToolTip="{TemplateBinding DismissLabel}"
                         Visibility="{TemplateBinding DismissIconVisibility}">
-                        <FontIcon
-                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                            FontSize="12"
+                        <shared:PreparedIcon
+                            Size="12"
                             Glyph="&#xE711;" />
                     </Button>
                 </Grid>

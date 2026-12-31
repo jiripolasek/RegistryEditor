@@ -87,7 +87,7 @@
                                         Style="{StaticResource SubtleButtonStyle}"
                                         ToolTipService.ToolTip="{loc:Localize Key=ValueComparison_BeforeValueActions}"
                                         Visibility="{x:Bind local:ToolView.ValueVisibility(BeforeValue)}">
-                                        <FontIcon FontSize="14" Glyph="&#xE712;" />
+                                        <shared:PreparedIcon Size="14" Glyph="&#xE712;" />
                                         <Button.Flyout>
                                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                                 <MenuFlyoutItem
@@ -137,7 +137,7 @@
                                         Style="{StaticResource SubtleButtonStyle}"
                                         ToolTipService.ToolTip="{loc:Localize Key=ValueComparison_AfterValueActions}"
                                         Visibility="{x:Bind local:ToolView.ValueVisibility(AfterValue)}">
-                                        <FontIcon FontSize="14" Glyph="&#xE712;" />
+                                        <shared:PreparedIcon Size="14" Glyph="&#xE712;" />
                                         <Button.Flyout>
                                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                                 <MenuFlyoutItem

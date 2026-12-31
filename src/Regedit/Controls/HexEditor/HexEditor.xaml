@@ -1,6 +1,7 @@
 <UserControl
     x:Class="JPSoftworks.Controls.HexEditor"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources"
     AutomationProperties.HelpText="{loc:Localize Key=HexEditor_NavigationHelp}"
@@ -223,7 +224,7 @@
                     Click="CloseOffset_Click"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{loc:Localize Key=Dialog_Close}">
-                    <FontIcon FontSize="14" Glyph="&#xE711;" />
+                    <shared:PreparedIcon Size="14" Glyph="&#xE711;" />
                 </Button>
             </Grid>
             <Border

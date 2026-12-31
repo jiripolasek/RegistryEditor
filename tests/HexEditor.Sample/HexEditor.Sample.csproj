@@ -7,5 +7,6 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <Compile Include="..\..\src\Regedit\Controls\HexEditor\*.cs" Link="Controls\HexEditor\%(Filename)%(Extension)" />
     <Page Include="..\..\src\Regedit\Controls\HexEditor\*.xaml" Link="Controls\HexEditor\%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\Regedit\Controls\Shared\PreparedIcon*.cs" Link="Controls\Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

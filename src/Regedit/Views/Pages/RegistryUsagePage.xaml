@@ -12,12 +12,13 @@
     <Page.Resources>
         <DataTemplate x:Key="SubkeyIconCell">
             <Grid DataContextChanged="SubkeyIcon_DataContextChanged">
-                <FontIcon
+                <shared:PreparedIcon
                     AutomationProperties.AccessibilityView="Raw"
-                    FontSize="16"
+                    Size="16"
                     Glyph="&#xE8B7;"
                     Style="{ThemeResource RegistryNavigationIconStyle}" />
-                <PathIcon
+                <shared:PreparedIcon
+                    Glyph="&#xE0C3;"
                     Width="16"
                     Height="16"
                     HorizontalAlignment="Center"
@@ -40,9 +41,9 @@
                         VerticalAlignment="Center"
                         Text="{x:Bind local:RegistryUsagePage.RowStatusText(KeyCount)}"
                         TextTrimming="CharacterEllipsis" />
-                    <FontIcon
+                    <shared:PreparedIcon
                         AutomationProperties.AccessibilityView="Raw"
-                        FontSize="14"
+                        Size="14"
                         Foreground="{ThemeResource SystemFillColorCautionBrush}"
                         Glyph="&#xE946;" />
                 </StackPanel>
@@ -119,7 +120,7 @@
                         Click="OpenKey_Click"
                         Label="{loc:Localize Key=RegistryUsage_OpenInBrowser}">
                         <AppBarButton.Icon>
-                            <shared:CommandIcon IconSource="{StaticResource OpenInNewTabIcon}" />
+                            <shared:CommandIcon Glyph="&#xEE7A;" />
                         </AppBarButton.Icon>
                     </AppBarButton>
                     <AppBarSeparator />
@@ -230,9 +231,9 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{loc:Localize Key=RegistryUsage_PartialTotals}" />
-                    <FontIcon
+                    <shared:PreparedIcon
                         AutomationProperties.AccessibilityView="Raw"
-                        FontSize="14"
+                        Size="14"
                         Foreground="{ThemeResource SystemFillColorCautionBrush}"
                         Glyph="&#xE946;" />
                 </StackPanel>

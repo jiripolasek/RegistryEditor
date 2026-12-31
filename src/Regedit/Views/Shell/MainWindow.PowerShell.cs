@@ -3,6 +3,7 @@
 // ------------------------------------------------------------
 
 using System.Text;
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Core.Export;
 using JPSoftworks.Regedit.Core.Registry;
 using JPSoftworks.Regedit.Core.Snapshots;
@@ -37,7 +38,7 @@ public sealed partial class MainWindow
     {
         var shell = new MenuFlyoutItem
         {
-            Text = "PowerShell", Icon = new FontIcon { Glyph = PowerShellGlyph }, KeyboardAcceleratorTextOverride = "Ctrl+;"
+            Text = "PowerShell", Icon = new PreparedIcon { Glyph = PowerShellGlyph }, KeyboardAcceleratorTextOverride = "Ctrl+;"
         };
         shell.Click += async (_, _) => await this.OpenPowerShellAsync();
         return shell;

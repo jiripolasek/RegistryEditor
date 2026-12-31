@@ -73,6 +73,10 @@ public sealed partial class AppSettings
 
     public string Backdrop { get; set; } = "Mica";
 
+    private const IconColorMode DefaultIconColor = IconColorMode.SystemAccent;
+
+    public IconColorMode IconColor { get; set; } = DefaultIconColor;
+
     public string WebSearchUrl { get; set; } = RegistryWebSearch.Bing;
 
     // Retained for existing profiles.
@@ -374,6 +378,7 @@ public sealed partial class AppSettings
         this.Theme = saved.Theme is "Light" or "Dark" ? saved.Theme : "Default";
         this.Language = AppLanguages.Find(saved.Language)?.Name;
         this.Backdrop = saved.Backdrop == "Acrylic" ? "Acrylic" : "Mica";
+        this.IconColor = Enum.IsDefined(saved.IconColor) ? saved.IconColor : DefaultIconColor;
         this.WebSearchUrl = RegistryWebSearch.IsValidTemplate(saved.WebSearchUrl) ? saved.WebSearchUrl!.Trim() : RegistryWebSearch.Bing;
         this.FontFamily = string.IsNullOrWhiteSpace(saved.FontFamily) ? "Segoe UI Variable" : saved.FontFamily;
         this.FontSize = double.IsFinite(saved.FontSize) ? Math.Clamp(saved.FontSize, 8, 32) : 14;
@@ -499,5 +504,6 @@ public sealed partial class AppSettings
         bool CheckRemoteSubKeys = true,
         StartupMode StartupMode = StartupMode.RestorePreviousTabs,
         string? StartupWorkspace = null,
-        NewTabMode NewTabMode = NewTabMode.CurrentLocation);
+        NewTabMode NewTabMode = NewTabMode.CurrentLocation,
+        IconColorMode IconColor = DefaultIconColor);
 }

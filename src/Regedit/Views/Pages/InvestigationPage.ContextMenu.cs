@@ -21,7 +21,7 @@ public sealed partial class InvestigationPage
                 {
                     Text = AppStrings.SearchResults_OpenResult,
                     Command = search.OpenCommand,
-                    Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Forward) },
+                    Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Forward) },
                     KeyboardAcceleratorTextOverride = "Enter"
                 });
             menu.Items.Add(
@@ -29,7 +29,7 @@ public sealed partial class InvestigationPage
                 {
                     Text = AppStrings.Navigation_OpenInNewTab,
                     Command = search.OpenNewTabCommand,
-                    Icon = new IconSourceElement { IconSource = (IconSource)Application.Current.Resources["OpenInNewTabIcon"] }
+                    Icon = PreparedIcon.FromSource((IconSource)Application.Current.Resources["OpenInNewTabIcon"])
                 });
         }
 
@@ -53,7 +53,7 @@ public sealed partial class InvestigationPage
                 {
                     Text = InspectCurrentValueLabel,
                     Command = previewSearch.InspectCurrentValueCommand,
-                    Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.View) }
+                    Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.View) }
                 });
         }
 
@@ -66,14 +66,14 @@ public sealed partial class InvestigationPage
                     ? AppStrings.RegistryCommand_CopyDisplayedPath
                     : AppStrings.RegistryCommand_CopyPath,
                 Command = this.ViewModel.CopyPathsCommand,
-                Icon = new FontIcon { Glyph = "\uE62F" }
+                Icon = new PreparedIcon { Glyph = "\uE62F" }
             });
         menu.Items.Add(
             new MenuFlyoutItem
             {
                 Text = AppStrings.ResultCommand_CopyResults,
                 Command = this.ViewModel.CopyResultsCommand,
-                Icon = new FontIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
+                Icon = new PreparedIcon { Glyph = SymbolGlyphs.Get(Symbol.Copy) }
             });
         menu.Items.Add(new MenuFlyoutSeparator());
         ListContextMenu.Add(

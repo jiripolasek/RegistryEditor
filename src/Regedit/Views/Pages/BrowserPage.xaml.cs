@@ -770,7 +770,7 @@ public sealed partial class BrowserPage : Page
             : AppStrings.Favorites_AddToFavoritesEllipsis;
         this.EntryOpenMenu.Text = entry.IsParent ? AppStrings.Navigation_OpenParentKey :
             entry.IsKey ? AppStrings.RegistryCommand_Open : AppStrings.RegistryCommand_ModifyEllipsis;
-        this.EntryOpenMenu.Icon = new FontIcon
+        this.EntryOpenMenu.Icon = new PreparedIcon
         {
             Glyph = SymbolGlyphs.Get(entry.IsParent ? Symbol.Up : entry.IsKey ? Symbol.OpenFile : Symbol.Edit)
         };
@@ -1061,7 +1061,7 @@ public sealed partial class BrowserPage : Page
                  })
         {
             var path = location.FormatPath(format);
-            var item = new MenuFlyoutItem { Text = label, IsEnabled = path is not null, Icon = new FontIcon { Glyph = "\uE62F" } };
+            var item = new MenuFlyoutItem { Text = label, IsEnabled = path is not null, Icon = new PreparedIcon { Glyph = "\uE62F" } };
             item.Click += (_, _) =>
             {
                 if (path is not null)

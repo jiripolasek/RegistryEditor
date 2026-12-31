@@ -16,6 +16,7 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="FluentBlueIconBrush" Color="#4CC2FF" />
                     <StaticResource x:Key="WorkspaceBackgroundBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
                     <StaticResource x:Key="PanelBackgroundBrush" ResourceKey="LayerOnMicaBaseAltFillColorSecondaryBrush" />
                     <SolidColorBrush x:Key="RegistryProposalBlocksBrush" Color="#64D8D6" />
@@ -33,6 +34,7 @@
                     </Style>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="FluentBlueIconBrush" Color="#0078D4" />
                     <SolidColorBrush x:Key="WorkspaceBackgroundBrush" Color="#FFFFFF" />
                     <StaticResource x:Key="PanelBackgroundBrush" ResourceKey="LayerOnMicaBaseAltFillColorDefaultBrush" />
                     <SolidColorBrush x:Key="RegistryProposalBlocksBrush" Color="#00838A" />
@@ -50,6 +52,7 @@
                     </Style>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="FluentBlueIconBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
                     <SolidColorBrush x:Key="WorkspaceBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
                     <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
                     <StaticResource x:Key="RegistryProposalBlocksBrush" ResourceKey="TextFillColorPrimaryBrush" />
@@ -80,6 +83,9 @@
             <Style x:Key="DialogErrorTextStyle" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="FluentBlueIconAccentStyle" TargetType="IconElement">
+                <Setter Property="Foreground" Value="{ThemeResource FluentBlueIconBrush}" />
             </Style>
             <Style x:Key="CommandIconAccentStyle" TargetType="IconElement">
                 <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />

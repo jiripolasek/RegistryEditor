@@ -19,6 +19,8 @@ internal sealed record PreferenceSnapshot
 
     internal string Backdrop { get; init; }
 
+    internal IconColorMode IconColor { get; init; }
+
     internal string WebSearchUrl { get; init; }
 
     internal string FontFamily { get; init; }
@@ -98,6 +100,7 @@ internal sealed record PreferenceSnapshot
         this.Theme = settings.Theme;
         this.Language = settings.Language;
         this.Backdrop = settings.Backdrop;
+        this.IconColor = settings.IconColor;
         this.WebSearchUrl = settings.WebSearchUrl;
         this.FontFamily = settings.FontFamily;
         this.FontSize = settings.FontSize;
@@ -143,6 +146,7 @@ internal sealed record PreferenceSnapshot
         settings.Theme = this.Theme;
         settings.Language = this.Language;
         settings.Backdrop = this.Backdrop;
+        settings.IconColor = this.IconColor;
         settings.WebSearchUrl = this.WebSearchUrl;
         settings.FontFamily = this.FontFamily;
         settings.FontSize = this.FontSize;
@@ -192,6 +196,11 @@ internal sealed record PreferenceSnapshot
         if (this.Language is not null && AppLanguages.Find(this.Language)?.Name != this.Language)
         {
             throw new ArgumentException(AppStrings.Preferences_InvalidLanguage);
+        }
+
+        if (!Enum.IsDefined(this.IconColor))
+        {
+            throw new ArgumentException(AppStrings.Preferences_InvalidIconColor);
         }
 
         if (this.Backdrop is not ("Mica" or "Acrylic"))

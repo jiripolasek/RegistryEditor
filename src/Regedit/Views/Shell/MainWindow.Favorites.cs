@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.Regedit.Infrastructure;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.ViewModels.Shell;
@@ -96,13 +97,13 @@ public sealed partial class MainWindow
         var showBar = new ToggleMenuFlyoutItem
         {
             Text = AppStrings.Favorites_ShowFavoritesBar,
-            Icon = new SymbolIcon(Symbol.Favorite),
+            Icon = PreparedIcon.ForSymbol(Symbol.Favorite),
             KeyboardAcceleratorTextOverride = "Ctrl+Shift+B"
         };
         showBar.Click += (_, _) => this.ToggleFavoritesBar();
-        var manage = new MenuFlyoutItem { Text = AppStrings.Favorites_ManageFavoritesEllipsis, Icon = new FontIcon { Glyph = "\uE8A7" } };
+        var manage = new MenuFlyoutItem { Text = AppStrings.Favorites_ManageFavoritesEllipsis, Icon = new PreparedIcon { Glyph = "\uE8A7" } };
         manage.Click += (_, _) => this.OpenToolTab(ToolKind.Favorites, panel);
-        var popOut = new MenuFlyoutItem { Text = AppStrings.Favorites_OpenFavoritesInNewWindow, Icon = new FontIcon { Glyph = "\uE8A7" } };
+        var popOut = new MenuFlyoutItem { Text = AppStrings.Favorites_OpenFavoritesInNewWindow, Icon = new PreparedIcon { Glyph = "\uE8A7" } };
         popOut.Click += (_, _) => this.RunAfterMenuCloses(menu, () => this.MoveFavoritesToWindow(panel));
         menu.Items.Add(separator);
         menu.Items.Add(showBar);
@@ -162,7 +163,7 @@ public sealed partial class MainWindow
                 var sidebar = new MenuFlyoutItem
                 {
                     Text = AppStrings.Favorites_ShowFavorites,
-                    Icon = new SymbolIcon(Symbol.DockRight),
+                    Icon = PreparedIcon.ForSymbol(Symbol.DockRight),
                     KeyboardAcceleratorTextOverride = "Ctrl+Shift+O"
                 };
                 sidebar.Click += (_, _) => this.ShowFavorites();
@@ -178,7 +179,7 @@ public sealed partial class MainWindow
                         continue;
                     }
 
-                    var submenu = new MenuFlyoutSubItem { Text = folder.Name, Icon = new SymbolIcon(Symbol.Folder) };
+                    var submenu = new MenuFlyoutSubItem { Text = folder.Name, Icon = PreparedIcon.ForSymbol(Symbol.Folder) };
                     AutomationProperties.SetAutomationId(submenu, $"FavoriteMenuFolder_{folder.Id}");
                     Fill(submenu.Items, folder.Id);
                     items.Add(submenu);
@@ -191,7 +192,7 @@ public sealed partial class MainWindow
                         continue;
                     }
 
-                    var item = new MenuFlyoutItem { Text = favorite.Name, Icon = new SymbolIcon(Symbol.Favorite) };
+                    var item = new MenuFlyoutItem { Text = favorite.Name, Icon = PreparedIcon.ForSymbol(Symbol.Favorite) };
                     AutomationProperties.SetAutomationId(item, $"FavoriteMenuBookmark_{favorite.Id}");
                     AutomationProperties.SetHelpText(item, favorite.Address);
                     item.Click += async (_, _) => await this.OpenFavoriteAsync(favorite);

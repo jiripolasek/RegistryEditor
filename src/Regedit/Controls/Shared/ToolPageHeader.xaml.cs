@@ -41,7 +41,7 @@ public sealed partial class ToolPageHeader : UserControl
 
     internal void SetAction(string label, string automationId, Action<Button> action, Symbol icon)
     {
-        this.SetAction(label, automationId, action, new SymbolIcon(icon));
+        this.SetAction(label, automationId, action, PreparedIcon.ForSymbol(icon, 20));
     }
 
     internal void SetAction(string label, string automationId, Action<Button> action, IconElement icon)

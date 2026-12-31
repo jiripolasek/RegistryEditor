@@ -28,21 +28,21 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon
+                    <shared:PreparedIcon
                         x:Name="ComputerIcon"
                         x:Load="{x:Bind controls:RegistryTreePane.IsTreeComputer(Content), Mode=OneWay}"
-                        FontSize="15"
+                        Size="15"
                         Glyph="&#xE7F4;" />
-                    <FontIcon
-                        FontSize="15"
+                    <shared:PreparedIcon
+                        Size="15"
                         Glyph="&#xE8B7;"
                         Style="{ThemeResource RegistryNavigationIconStyle}"
                         Visibility="{x:Bind controls:RegistryTreePane.TreeKeyVisibility(Content), Mode=OneWay}" />
-                    <FontIcon
+                    <shared:PreparedIcon
                         x:Name="EmbeddedNulWarning"
                         x:Load="{x:Bind controls:RegistryTreePane.IsTreeKeyWithEmbeddedNul(Content), Mode=OneWay}"
                         AutomationProperties.AccessibilityView="Raw"
-                        FontSize="15"
+                        Size="15"
                         Foreground="{ThemeResource SystemFillColorCautionBrush}"
                         Glyph="&#xE7BA;" />
                     <TextBlock

@@ -11,6 +11,7 @@ internal enum SettingsTarget
     AppTheme,
     AppLanguage,
     WindowBackdrop,
+    IconColor,
     ListSpacing,
     StartupMode,
     StartupWorkspace,

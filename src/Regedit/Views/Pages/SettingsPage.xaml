@@ -1,6 +1,7 @@
 ﻿<Page
     x:Class="JPSoftworks.Regedit.Views.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:JPSoftworks.Regedit.Views.Pages"
     xmlns:resources="using:JPSoftworks.Regedit.Resources"
@@ -118,7 +119,7 @@
                 Click="PageBack_Click"
                 Style="{StaticResource NavigationButton}"
                 Visibility="Collapsed">
-                <SymbolIcon Symbol="Back" />
+                <shared:PreparedIcon Size="20" Glyph="&#xE72B;" />
             </Button>
             <TextBlock
                 x:Name="PageTitle"
@@ -159,7 +160,7 @@
                         AutomationProperties.AutomationId="SettingsSearchScope"
                         Style="{StaticResource SubtleButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="14" Glyph="&#xE721;" />
+                            <shared:PreparedIcon Size="14" Glyph="&#xE721;" />
                             <TextBlock
                                 x:Name="ModifiedScopeLabel"
                                 MaxWidth="120"
@@ -167,7 +168,7 @@
                                 Text="{resources:Localize Key=SettingsSearch_Modified}"
                                 TextTrimming="CharacterEllipsis"
                                 Visibility="Collapsed" />
-                            <FontIcon FontSize="10" Glyph="&#xE70D;" />
+                            <shared:PreparedIcon Size="10" Glyph="&#xE70D;" />
                         </StackPanel>
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
@@ -199,7 +200,7 @@
                 AutomationProperties.Name="{resources:Localize Key=Shell_ApplicationMenu}"
                 Style="{StaticResource NavigationButton}"
                 ToolTipService.ToolTip="{resources:Localize Key=Shell_ApplicationMenuAltF}">
-                <FontIcon FontSize="16" Glyph="&#xE700;" />
+                <shared:PreparedIcon Size="16" Glyph="&#xE700;" />
             </Button>
         </Grid>
         <InfoBar
@@ -328,6 +329,37 @@
                                                 AutomationProperties.Name="{resources:Localize Key=Settings_WindowBackdrop}"
                                                 ItemsSource="{x:Bind Options}"
                                                 SelectedIndex="{x:Bind ViewModel.BackdropIndex, Mode=TwoWay}" />
+                                        </DataTemplate>
+                                    </ContentPresenter.ContentTemplate>
+                                </ContentPresenter>
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="IconColorCard"
+                                AutomationProperties.AutomationId="IconColorCard"
+                                Description="{resources:Localize Key=Settings_IconColorDescription}"
+                                Header="{resources:Localize Key=Settings_IconColor}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.IconColor)}">
+                                <ContentPresenter>
+                                    <ContentPresenter.ContentTemplate>
+                                        <DataTemplate x:DataType="local:SettingsEditor">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <StackPanel
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    IsHitTestVisible="False"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8">
+                                                    <shared:PreparedIcon Size="20" Glyph="&#xE728;" />
+                                                    <shared:PreparedIcon Size="20" Glyph="&#xF386;" />
+                                                    <shared:PreparedIcon Size="20" Glyph="&#xF286;" />
+                                                </StackPanel>
+                                                <ComboBox
+                                                    Width="184"
+                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                    AutomationProperties.Name="{resources:Localize Key=Settings_IconColor}"
+                                                    ItemsSource="{x:Bind Options}"
+                                                    SelectedIndex="{x:Bind ViewModel.IconColorIndex, Mode=TwoWay}" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>

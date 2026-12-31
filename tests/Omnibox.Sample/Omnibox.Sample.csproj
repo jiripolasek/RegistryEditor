@@ -12,5 +12,6 @@
     <Compile Include="..\..\src\Regedit\Controls\Omnibox\OmniboxNavigationRequestedEventArgs.cs" Link="Controls\OmniboxNavigationRequestedEventArgs.cs" />
     <Compile Include="..\..\src\Regedit\Controls\Omnibox\OmniboxLayout.cs" Link="Controls\OmniboxLayout.cs" />
     <Compile Include="..\..\src\Regedit\Controls\Omnibox\OmniboxScope.cs" Link="Controls\OmniboxScope.cs" />
+    <Compile Include="..\..\src\Regedit\Controls\Shared\PreparedIcon*.cs" Link="Controls\Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

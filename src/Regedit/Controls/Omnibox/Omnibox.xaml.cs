@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using JPSoftworks.Regedit.Controls.Shared;
 using JPSoftworks.DesktopToolkit.Controls;
 using Microsoft.UI.Content;
 using Microsoft.UI.Input;
@@ -490,7 +491,7 @@ public sealed partial class Omnibox : UserControl
         ToolTipService.SetToolTip(this.ScopeToken, tokenLabel);
         this.Editor.PlaceholderText = scope?.Placeholder ?? this.AddressPlaceholder;
         AutomationProperties.SetName(this.Editor, scope?.Placeholder ?? AppStrings.AddressBar_Address);
-        this.Editor.QueryIcon = scope is null ? new SymbolIcon(Symbol.Forward) : null;
+        this.Editor.QueryIcon = scope is null ? PreparedIcon.ForSymbol(Symbol.Forward, 14) : null;
         this.ClearInputButton.Margin = new Thickness(0, 0, scope is null ? 36 : 2, 0);
         this.UpdateInputPadding();
     }
@@ -1425,7 +1426,7 @@ public sealed partial class Omnibox : UserControl
             label.Click += (_, _) => this.RequestNavigation(item);
             var children = new Button
             {
-                Content = new FontIcon { Glyph = "\uE76C", FontSize = 10 },
+                Content = new PreparedIcon { Glyph = "\uE76C", Size = 10 },
                 Style = label.Style,
                 Width = 28,
                 Height = 32,
@@ -1442,7 +1443,7 @@ public sealed partial class Omnibox : UserControl
             panel.Children.Add(children);
             if (this.ChildrenProvider is null && this._segments.Count > 0)
             {
-                panel.Children.Insert(0, new FontIcon { Glyph = "\uE76C", FontSize = 10, Margin = new Thickness(2, 0, 2, 0) });
+                panel.Children.Insert(0, new PreparedIcon { Glyph = "\uE76C", Size = 10, Margin = new Thickness(2, 0, 2, 0) });
             }
 
             this.Trail.Children.Add(panel);
@@ -1723,7 +1724,7 @@ public sealed partial class Omnibox : UserControl
     private void UpdateLocationIcon()
     {
         // Recreate the presenter so clearing and restoring an IconSource is safe.
-        var icon = this.LocationIconSource is { } source ? new IconSourceElement { IconSource = source } : null;
+        var icon = this.LocationIconSource is { } source ? PreparedIcon.FromSource(source) : null;
         if (icon is not null)
         {
             AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);

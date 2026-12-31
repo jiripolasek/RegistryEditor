@@ -142,7 +142,6 @@ public sealed partial class MainWindow
         if (!this.TabDragPreview.IsOpen)
         {
             this.TabDragPreviewTitle.Text = drag.Tab.Title;
-            this.TabDragPreviewIcon.FontFamily = new FontFamily(drag.Tab.IconFontFamily);
             this.TabDragPreviewIcon.Glyph = drag.Tab.Glyph;
             this.TabDragPreview.IsOpen = true;
             drag.Item.Opacity = 0.5 * drag.Opacity;

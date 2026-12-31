@@ -8,6 +8,7 @@
     xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     NavigationCacheMode="Enabled">
     <Page.Resources>
+        <x:String x:Key="NewItemGlyph">&#xE005;</x:String>
         <Style
             x:Key="ToolbarShortcutToggleStyle"
             BasedOn="{StaticResource DefaultToggleButtonStyle}"
@@ -41,10 +42,10 @@
                     x:Name="ActionContent"
                     Padding="{TemplateBinding Padding}"
                     ColumnDefinitions="28,28,*,Auto">
-                    <FontIcon
+                    <shared:PreparedIcon
                         x:Name="CheckGlyph"
                         HorizontalAlignment="Left"
-                        FontSize="12"
+                        Size="12"
                         Foreground="{TemplateBinding Foreground}"
                         Glyph="&#xE73E;"
                         Opacity="0" />
@@ -150,20 +151,20 @@
             <MenuFlyoutItem
                 x:Name="EntryOpenMenu"
                 Command="{x:Bind ViewModel.ActivateEntryCommand, Mode=OneWay}"
-                Icon="OpenFile"
+                Icon="{shared:MenuIcon Symbol=OpenFile}"
                 KeyboardAcceleratorTextOverride="Enter"
                 Text="{loc:Localize Key=RegistryCommand_Open}" />
             <MenuFlyoutItem
                 x:Name="EntryBinaryMenu"
                 Command="{x:Bind ViewModel.EditBinaryCommand, Mode=OneWay}"
-                Icon="Edit"
+                Icon="{shared:MenuIcon Symbol=Edit}"
                 Text="{loc:Localize Key=RegistryCommand_ModifyBinaryDataEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryNewTabMenu"
                 Click="EntryNewTab_Click"
                 Text="{loc:Localize Key=RegistryCommand_OpenKeyInNewTab}">
                 <MenuFlyoutItem.Icon>
-                    <IconSourceElement IconSource="{StaticResource OpenInNewTabIcon}" />
+                    <shared:PreparedIcon Glyph="&#xEE7A;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
@@ -180,20 +181,20 @@
                 Command="{x:Bind ViewModel.OpenLinkTargetCommand}"
                 Text="{loc:Localize Key=RegistryLink_OpenTarget}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE71B;" />
+                    <shared:PreparedIcon Glyph="&#xE71B;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="EntryCopyMenu"
                 Command="{x:Bind ViewModel.CopyCommand, Mode=OneWay}"
-                Icon="Copy"
+                Icon="{shared:MenuIcon Symbol=Copy}"
                 KeyboardAcceleratorTextOverride="Ctrl+C"
                 Text="{loc:Localize Key=RegistryCommand_Copy}" />
             <MenuFlyoutItem
                 x:Name="EntryDuplicateMenu"
                 AutomationProperties.AutomationId="DuplicateValue"
                 Command="{x:Bind ViewModel.DuplicateValueCommand}"
-                Icon="Copy"
+                Icon="{shared:MenuIcon Symbol=Copy}"
                 Text="{loc:Localize Key=RegistryCommand_DuplicateValueEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryCopyPathMenu"
@@ -201,17 +202,17 @@
                 KeyboardAcceleratorTextOverride="Ctrl+Shift+C"
                 Text="{loc:Localize Key=RegistryCommand_CopyKeyPath}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE62F;" />
+                    <shared:PreparedIcon Glyph="&#xE62F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="EntryCopyLinkMenu"
                 Command="{x:Bind ViewModel.CopyEntryLinkCommand}"
-                Icon="Link"
+                Icon="{shared:MenuIcon Symbol=Link}"
                 Text="{loc:Localize Key=RegistryCommand_CopyAsLink}" />
             <MenuFlyoutSubItem x:Name="EntryCopyPathAsMenu" Text="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">
                 <MenuFlyoutSubItem.Icon>
-                    <FontIcon Glyph="&#xE62F;" />
+                    <shared:PreparedIcon Glyph="&#xE62F;" />
                 </MenuFlyoutSubItem.Icon>
             </MenuFlyoutSubItem>
             <MenuFlyoutItem
@@ -220,46 +221,46 @@
                 Click="EntryWebSearch_Click"
                 Text="{loc:Localize Key=WebSearch_SearchTheWeb}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE774;" />
+                    <shared:PreparedIcon Glyph="&#xE774;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="EntryValueNoteMenu"
                 AutomationProperties.AutomationId="EntryValueNote"
                 Click="EntryValueNote_Click"
-                Icon="Edit"
+                Icon="{shared:MenuIcon Symbol=Edit}"
                 Text="{loc:Localize Key=RegistryCommand_AddNoteEllipsis}" />
             <MenuFlyoutSeparator x:Name="EntryCopySeparator" />
             <MenuFlyoutItem
                 x:Name="EntryFavoriteMenu"
                 Click="EntryFavorite_Click"
-                Icon="Favorite"
+                Icon="{shared:MenuIcon Symbol=Favorite}"
                 KeyboardAcceleratorTextOverride="Ctrl+D"
                 Text="{loc:Localize Key=Favorites_AddToFavoritesEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryInspectMenu"
                 Command="{x:Bind ViewModel.InspectCommand}"
-                Icon="View"
+                Icon="{shared:MenuIcon Symbol=View}"
                 KeyboardAcceleratorTextOverride="Ctrl+I"
                 Text="{loc:Localize Key=RegistryCommand_InspectValueEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryRevealMenu"
                 Command="{x:Bind ViewModel.RevealFileCommand}"
-                Icon="Folder"
+                Icon="{shared:MenuIcon Symbol=Folder}"
                 Text="{loc:Localize Key=FileExplorer_RevealInFileExplorer}" />
             <MenuFlyoutItem
                 x:Name="EntryWatchMenu"
                 Command="{x:Bind ViewModel.WatchValueCommand}"
                 Text="{loc:Localize Key=WatchCommand_WatchValue}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE7B3;" />
+                    <shared:PreparedIcon Glyph="&#xE7B3;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="EntryExportMenu"
                 Command="{x:Bind ViewModel.Branches.ExportCommand}"
                 CommandParameter="{x:Bind ViewModel.SelectedEntry.Key, Mode=OneWay}"
-                Icon="Save"
+                Icon="{shared:MenuIcon Symbol=Save}"
                 Text="{loc:Localize Key=RegistryCommand_ExportEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryUsageMenu"
@@ -267,44 +268,44 @@
                 Click="EntryUsage_Click"
                 Text="{loc:Localize Key=Tool_RegistryUsage}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xEB05;" />
+                    <shared:PreparedIcon Glyph="&#xEB05;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="EntryFindAnomaliesMenu"
                 AutomationProperties.AutomationId="EntryFindAnomalies"
                 Command="{x:Bind ViewModel.Search.FindAnomaliesCommand}"
-                Icon="Find"
+                Icon="{shared:MenuIcon Symbol=Find}"
                 Text="{loc:Localize Key=SearchCommand_FindAnomaliesEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryPermissionsMenu"
                 Command="{x:Bind ViewModel.Branches.PermissionsCommand}"
                 CommandParameter="{x:Bind ViewModel.SelectedEntry.Key, Mode=OneWay}"
-                Icon="Permissions"
+                Icon="{shared:MenuIcon Symbol=Permissions}"
                 Text="{loc:Localize Key=RegistryCommand_PermissionsEllipsis}" />
             <MenuFlyoutSeparator x:Name="EntryToolsSeparator" />
             <MenuFlyoutItem
                 x:Name="EntryRenameMenu"
                 Command="{x:Bind ViewModel.RenameCommand, Mode=OneWay}"
-                Icon="Rename"
+                Icon="{shared:MenuIcon Symbol=Rename}"
                 KeyboardAcceleratorTextOverride="F2"
                 Text="{loc:Localize Key=RegistryCommand_RenameEllipsis}" />
             <MenuFlyoutItem
                 x:Name="EntryDeleteMenu"
                 Command="{x:Bind ViewModel.DeleteCommand, Mode=OneWay}"
-                Icon="Delete"
+                Icon="{shared:MenuIcon Symbol=Delete}"
                 KeyboardAcceleratorTextOverride="Del"
                 Text="{loc:Localize Key=RegistryCommand_Delete}" />
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.UndoCommand}"
-                Icon="Undo"
+                Icon="{shared:MenuIcon Symbol=Undo}"
                 KeyboardAcceleratorTextOverride="Ctrl+Z"
                 Text="{x:Bind ViewModel.UndoLabel, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.UndoHelp, Mode=OneWay}" />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.RedoCommand}"
-                Icon="Redo"
+                Icon="{shared:MenuIcon Symbol=Redo}"
                 KeyboardAcceleratorTextOverride="Ctrl+Y"
                 Text="{x:Bind ViewModel.RedoLabel, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.RedoHelp, Mode=OneWay}" />
@@ -315,7 +316,7 @@
             Placement="BottomEdgeAlignedLeft">
             <MenuFlyoutItem Click="TreeNewTab_Click" Text="{loc:Localize Key=Navigation_OpenInNewTab}">
                 <MenuFlyoutItem.Icon>
-                    <IconSourceElement IconSource="{StaticResource OpenInNewTabIcon}" />
+                    <shared:PreparedIcon Glyph="&#xEE7A;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
@@ -325,7 +326,7 @@
                 Text="{loc:Localize Key=Terminal_OpenPowerShellHere}"
                 Visibility="Collapsed">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE756;" />
+                    <shared:PreparedIcon Glyph="&#xE756;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
@@ -335,7 +336,7 @@
                 Text="{loc:Localize Key=Terminal_UseThisKeyInPowerShell}"
                 Visibility="Collapsed">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE74B;" />
+                    <shared:PreparedIcon Glyph="&#xE74B;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
@@ -351,17 +352,17 @@
                 KeyboardAcceleratorTextOverride="Ctrl+Shift+C"
                 Text="{loc:Localize Key=RegistryCommand_CopyKeyPath}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE62F;" />
+                    <shared:PreparedIcon Glyph="&#xE62F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="TreeCopyLinkMenu"
                 Command="{x:Bind ViewModel.CopyKeyLinkCommand}"
-                Icon="Link"
+                Icon="{shared:MenuIcon Symbol=Link}"
                 Text="{loc:Localize Key=RegistryCommand_CopyAsLink}" />
             <MenuFlyoutSubItem x:Name="TreeCopyPathAsMenu" Text="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">
                 <MenuFlyoutSubItem.Icon>
-                    <FontIcon Glyph="&#xE62F;" />
+                    <shared:PreparedIcon Glyph="&#xE62F;" />
                 </MenuFlyoutSubItem.Icon>
             </MenuFlyoutSubItem>
             <MenuFlyoutItem
@@ -370,20 +371,20 @@
                 Click="TreeWebSearch_Click"
                 Text="{loc:Localize Key=WebSearch_SearchTheWeb}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE774;" />
+                    <shared:PreparedIcon Glyph="&#xE774;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 x:Name="TreeFavoriteMenu"
                 Click="TreeFavorite_Click"
-                Icon="Favorite"
+                Icon="{shared:MenuIcon Symbol=Favorite}"
                 KeyboardAcceleratorTextOverride="Ctrl+D"
                 Text="{loc:Localize Key=Favorites_AddToFavoritesEllipsis}" />
             <MenuFlyoutItem
                 x:Name="TreeExportMenu"
                 Command="{x:Bind ViewModel.Branches.ExportCommand}"
-                Icon="Save"
+                Icon="{shared:MenuIcon Symbol=Save}"
                 Text="{loc:Localize Key=RegistryCommand_ExportEllipsis}" />
             <MenuFlyoutItem
                 x:Name="TreeUsageMenu"
@@ -391,43 +392,43 @@
                 Click="TreeUsage_Click"
                 Text="{loc:Localize Key=Tool_RegistryUsage}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xEB05;" />
+                    <shared:PreparedIcon Glyph="&#xEB05;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 x:Name="TreeFindAnomaliesMenu"
                 AutomationProperties.AutomationId="TreeFindAnomalies"
                 Command="{x:Bind ViewModel.Search.FindAnomaliesCommand}"
-                Icon="Find"
+                Icon="{shared:MenuIcon Symbol=Find}"
                 Text="{loc:Localize Key=SearchCommand_FindAnomaliesEllipsis}" />
             <MenuFlyoutItem
                 x:Name="TreePermissionsMenu"
                 Command="{x:Bind ViewModel.Branches.PermissionsCommand}"
-                Icon="Permissions"
+                Icon="{shared:MenuIcon Symbol=Permissions}"
                 Text="{loc:Localize Key=RegistryCommand_PermissionsEllipsis}" />
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 x:Name="TreeRenameMenu"
                 Command="{x:Bind ViewModel.RenameTreeKeyCommand}"
-                Icon="Rename"
+                Icon="{shared:MenuIcon Symbol=Rename}"
                 KeyboardAcceleratorTextOverride="F2"
                 Text="{loc:Localize Key=RegistryCommand_RenameEllipsis}" />
             <MenuFlyoutItem
                 x:Name="TreeDeleteMenu"
                 Command="{x:Bind ViewModel.DeleteTreeKeyCommand}"
-                Icon="Delete"
+                Icon="{shared:MenuIcon Symbol=Delete}"
                 KeyboardAcceleratorTextOverride="Del"
                 Text="{loc:Localize Key=RegistryCommand_Delete}" />
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.UndoCommand}"
-                Icon="Undo"
+                Icon="{shared:MenuIcon Symbol=Undo}"
                 KeyboardAcceleratorTextOverride="Ctrl+Z"
                 Text="{x:Bind ViewModel.UndoLabel, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.UndoHelp, Mode=OneWay}" />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.RedoCommand}"
-                Icon="Redo"
+                Icon="{shared:MenuIcon Symbol=Redo}"
                 KeyboardAcceleratorTextOverride="Ctrl+Y"
                 Text="{x:Bind ViewModel.RedoLabel, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.RedoHelp, Mode=OneWay}" />
@@ -437,13 +438,15 @@
             Opening="RegistryListMenu_Opening"
             Placement="BottomEdgeAlignedLeft">
             <MenuFlyoutSubItem
-                Icon="Add"
                 IsEnabled="{x:Bind ViewModel.IsKeyLocation, Mode=OneWay}"
                 Text="{loc:Localize Key=RegistryCommand_New}"
                 ToolTipService.ToolTip="{loc:Localize Key=RegistryCommand_NewItemShortcut}">
+                <MenuFlyoutSubItem.Icon>
+                    <shared:PreparedIcon Glyph="{StaticResource NewItemGlyph}" />
+                </MenuFlyoutSubItem.Icon>
                 <MenuFlyoutItem
                     Command="{x:Bind ViewModel.CreateKeyCommand, Mode=OneWay}"
-                    Icon="Folder"
+                    Icon="{shared:MenuIcon Symbol=Folder}"
                     Text="{loc:Localize Key=RegistryCommand_NewKeyMenuItem}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
@@ -474,13 +477,13 @@
             <MenuFlyoutItem
                 x:Name="ListPasteMenu"
                 Command="{x:Bind ViewModel.PasteCommand, Mode=OneWay}"
-                Icon="Paste"
+                Icon="{shared:MenuIcon Symbol=Paste}"
                 KeyboardAcceleratorTextOverride="Ctrl+V"
                 Text="{loc:Localize Key=RegistryCommand_Paste}" />
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.RefreshCommand}"
-                Icon="Refresh"
+                Icon="{shared:MenuIcon Symbol=Refresh}"
                 KeyboardAcceleratorTextOverride="F5"
                 Text="{loc:Localize Key=RegistryCommand_Refresh}" />
             <MenuFlyoutItem
@@ -488,17 +491,17 @@
                 KeyboardAcceleratorTextOverride="Ctrl+Shift+C"
                 Text="{loc:Localize Key=RegistryCommand_CopyCurrentKeyPath}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE62F;" />
+                    <shared:PreparedIcon Glyph="&#xE62F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.CopyKeyLinkCommand}"
                 CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
-                Icon="Link"
+                Icon="{shared:MenuIcon Symbol=Link}"
                 Text="{loc:Localize Key=RegistryCommand_CopyCurrentKeyAsLink}" />
             <MenuFlyoutSubItem x:Name="ListCopyPathAsMenu" Text="{loc:Localize Key=RegistryCommand_CopyPathAsEllipsis}">
                 <MenuFlyoutSubItem.Icon>
-                    <FontIcon Glyph="&#xE62F;" />
+                    <shared:PreparedIcon Glyph="&#xE62F;" />
                 </MenuFlyoutSubItem.Icon>
             </MenuFlyoutSubItem>
             <MenuFlyoutItem
@@ -513,19 +516,19 @@
                 IsEnabled="{x:Bind ViewModel.IsKeyLocation, Mode=OneWay}"
                 Text="{loc:Localize Key=WebSearch_SearchTheWeb}">
                 <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE774;" />
+                    <shared:PreparedIcon Glyph="&#xE774;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.UndoCommand}"
-                Icon="Undo"
+                Icon="{shared:MenuIcon Symbol=Undo}"
                 KeyboardAcceleratorTextOverride="Ctrl+Z"
                 Text="{x:Bind ViewModel.UndoLabel, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.UndoHelp, Mode=OneWay}" />
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.RedoCommand}"
-                Icon="Redo"
+                Icon="{shared:MenuIcon Symbol=Redo}"
                 KeyboardAcceleratorTextOverride="Ctrl+Y"
                 Text="{x:Bind ViewModel.RedoLabel, Mode=OneWay}"
                 ToolTipService.ToolTip="{x:Bind ViewModel.RedoHelp, Mode=OneWay}" />
@@ -548,7 +551,7 @@
                 <ToggleMenuFlyoutItem IsChecked="{x:Bind Preferences.AutoSyncTree, Mode=TwoWay}" Text="{loc:Localize Key=RegistryBrowser_AutomaticallySyncTree}" />
                 <MenuFlyoutItem
                     Click="SyncTree_Click"
-                    Icon="Sync"
+                    Icon="{shared:MenuIcon Symbol=Sync}"
                     KeyboardAcceleratorTextOverride="Alt+Shift+L"
                     Text="{loc:Localize Key=RegistryBrowser_SyncTreeToCurrentKey}" />
                 <MenuFlyoutSeparator />
@@ -616,7 +619,7 @@
                     <Button.ContextFlyout>
                         <MenuFlyout Opening="HistoryMenu_Opening" Placement="BottomEdgeAlignedLeft" />
                     </Button.ContextFlyout>
-                    <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                    <shared:PreparedIcon Size="12" Glyph="&#xE72B;" />
                 </Button>
                 <Button
                     x:Name="ForwardButton"
@@ -628,7 +631,7 @@
                     <Button.ContextFlyout>
                         <MenuFlyout Opening="HistoryMenu_Opening" Placement="BottomEdgeAlignedLeft" />
                     </Button.ContextFlyout>
-                    <FontIcon FontSize="14" Glyph="&#xE72A;" />
+                    <shared:PreparedIcon Size="12" Glyph="&#xE72A;" />
                 </Button>
                 <Button
                     x:Name="UpButton"
@@ -637,7 +640,7 @@
                     Command="{x:Bind ViewModel.UpCommand}"
                     Style="{StaticResource NavigationButton}"
                     ToolTipService.ToolTip="{loc:Localize Key=Navigation_UpAltUp}">
-                    <FontIcon FontSize="14" Glyph="&#xE74A;" />
+                    <shared:PreparedIcon Size="12" Glyph="&#xE74A;" />
                 </Button>
                 <Button
                     x:Name="RefreshButton"
@@ -646,7 +649,7 @@
                     Command="{x:Bind ViewModel.RefreshCommand}"
                     Style="{StaticResource NavigationButton}"
                     ToolTipService.ToolTip="{loc:Localize Key=RegistryCommand_RefreshF5}">
-                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                    <shared:PreparedIcon Size="12" Glyph="&#xE72C;" />
                 </Button>
             </StackPanel>
             <controls:Omnibox
@@ -673,7 +676,7 @@
                             Command="{x:Bind ViewModel.ToggleFavoriteCommand}"
                             Style="{StaticResource NavigationButton}"
                             ToolTipService.ToolTip="{x:Bind ViewModel.FavoriteHelp, Mode=OneWay}">
-                            <FontIcon FontSize="14" Glyph="{x:Bind ViewModel.FavoriteGlyph, Mode=OneWay}" />
+                            <shared:PreparedIcon Size="14" Glyph="{x:Bind ViewModel.FavoriteGlyph, Mode=OneWay}" />
                         </Button>
                     </StackPanel>
                 </controls:Omnibox.TrailingContent>
@@ -714,7 +717,7 @@
                     Command="{x:Bind ViewModel.Search.QuickSearchCommand}"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{loc:Localize Key=SearchCommand_StartSearch}">
-                    <FontIcon FontSize="14" Glyph="&#xE721;" />
+                    <shared:PreparedIcon Size="14" Glyph="&#xE721;" />
                 </Button>
                 <AutoSuggestBox
                     x:Name="QuickSearch"
@@ -755,7 +758,7 @@
                     Command="{x:Bind ViewModel.Search.FindCommand}"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="{loc:Localize Key=SearchCommand_AdvancedShortcut}">
-                    <FontIcon FontSize="12" Glyph="&#xE70D;" />
+                    <shared:PreparedIcon Size="12" Glyph="&#xE70D;" />
                 </Button>
             </Grid>
             <StackPanel
@@ -821,12 +824,11 @@
                         <MenuFlyout Opening="ToolsMenu_Opening" Placement="BottomEdgeAlignedRight" />
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon
-                            FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"
-                            FontSize="16"
+                        <shared:PreparedIcon
+                            Size="16"
                             Glyph="&#xEE7F;" />
                         <TextBlock Text="{loc:Localize Key=Shell_Tools}" />
-                        <FontIcon FontSize="10" Glyph="&#xE70D;" />
+                        <shared:PreparedIcon Size="10" Glyph="&#xE70D;" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -836,7 +838,7 @@
                     AutomationProperties.Name="{loc:Localize Key=Shell_ApplicationMenu}"
                     Style="{StaticResource NavigationButton}"
                     ToolTipService.ToolTip="{loc:Localize Key=Shell_ApplicationMenuAltF}">
-                    <FontIcon FontSize="16" Glyph="&#xE700;" />
+                    <shared:PreparedIcon Size="16" Glyph="&#xE700;" />
                 </Button>
             </StackPanel>
         </Grid>
@@ -870,10 +872,9 @@
                     Style="{StaticResource FavoritesBarButtonStyle}"
                     ToolTipService.ToolTip="{loc:Localize Key=Favorites_MoreFavorites}"
                     Visibility="Collapsed">
-                    <FontIcon
-                        FontSize="12"
-                        Glyph="&#xE76C;"
-                        MirroredWhenRightToLeft="True" />
+                    <shared:PreparedIcon
+                        Size="12"
+                        Glyph="&#xE76C;" />
                 </Button>
             </Grid>
         </Border>
@@ -975,7 +976,7 @@
                                     AutomationProperties.AutomationId="ToggleValueInspector"
                                     Click="ToggleValueInspector_Click"
                                     Style="{StaticResource NavigationButton}">
-                                    <FontIcon x:Name="ValueInspectorButtonIcon" FontSize="16" />
+                                    <shared:PreparedIcon x:Name="ValueInspectorButtonIcon" Size="16" />
                                 </Button>
                             </shared:ListCommandBar.TrailingContent>
                             <AppBarButton
@@ -985,13 +986,13 @@
                                 Label="{loc:Localize Key=RegistryCommand_New}"
                                 ToolTipService.ToolTip="{loc:Localize Key=RegistryCommand_NewItemShortcut}">
                                 <AppBarButton.Icon>
-                                    <shared:CommandIcon Symbol="Add" />
+                                    <shared:CommandIcon Glyph="{StaticResource NewItemGlyph}" />
                                 </AppBarButton.Icon>
                                 <AppBarButton.Flyout>
                                     <MenuFlyout x:Name="NewItemMenu" Placement="BottomEdgeAlignedLeft">
                                         <MenuFlyoutItem
                                             Command="{x:Bind ViewModel.CreateKeyCommand, Mode=OneWay}"
-                                            Icon="Folder"
+                                            Icon="{shared:MenuIcon Symbol=Folder}"
                                             Text="{loc:Localize Key=RegistryCommand_NewKeyMenuItem}" />
                                         <MenuFlyoutSeparator />
                                         <MenuFlyoutItem
@@ -1091,7 +1092,7 @@
                                             Text="{loc:Localize Key=RegistryBrowser_AutomaticallySyncTree}" />
                                         <MenuFlyoutItem
                                             Click="SyncTree_Click"
-                                            Icon="Sync"
+                                            Icon="{shared:MenuIcon Symbol=Sync}"
                                             KeyboardAcceleratorTextOverride="Alt+Shift+L"
                                             Text="{loc:Localize Key=RegistryBrowser_SyncTreeToCurrentKey}" />
                                         <MenuFlyoutSeparator />
@@ -1146,18 +1147,18 @@
                                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                             <MenuFlyoutItem
                                                 Command="{x:Bind ViewModel.Search.FindCommand}"
-                                                Icon="Find"
+                                                Icon="{shared:MenuIcon Symbol=Find}"
                                                 KeyboardAcceleratorTextOverride="Ctrl+Shift+F"
                                                 Text="{loc:Localize Key=SearchCommand_AdvancedEllipsis}" />
                                             <MenuFlyoutItem
                                                 AutomationProperties.AutomationId="FindAnomalies"
                                                 Command="{x:Bind ViewModel.Search.FindAnomaliesCommand}"
-                                                Icon="Find"
+                                                Icon="{shared:MenuIcon Symbol=Find}"
                                                 Text="{loc:Localize Key=SearchCommand_FindAnomaliesEllipsis}" />
                                             <MenuFlyoutItem
                                                 x:Name="FindNextResultItem"
                                                 Command="{x:Bind _window.ViewModel.FindNextResultCommand}"
-                                                Icon="Forward"
+                                                Icon="{shared:MenuIcon Symbol=Forward}"
                                                 KeyboardAcceleratorTextOverride="F3"
                                                 Text="{loc:Localize Key=Shortcut_NextSearchResult}" />
                                         </MenuFlyout>
@@ -1176,11 +1177,7 @@
                                     IsEnabled="{x:Bind ViewModel.IsKeyLocation, Mode=OneWay}"
                                     Label="{loc:Localize Key=InspectorNote_NotesForThisKey}">
                                     <AppBarButton.Icon>
-                                        <shared:CommandIcon>
-                                            <shared:CommandIcon.IconSource>
-                                                <FontIconSource FontFamily="/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular" Glyph="&#xF56D;" />
-                                            </shared:CommandIcon.IconSource>
-                                        </shared:CommandIcon>
+                                        <shared:CommandIcon Glyph="&#xF56D;" />
                                     </AppBarButton.Icon>
                                 </AppBarButton>
                                 <AppBarButton
@@ -1196,23 +1193,23 @@
                                                 x:Name="CaptureSnapshotMenu"
                                                 Command="{x:Bind ViewModel.Snapshots.CaptureCommand}"
                                                 CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
-                                                Icon="Camera"
+                                                Icon="{shared:MenuIcon Symbol=Camera}"
                                                 Text="{loc:Localize Key=SnapshotCapture_CaptureBranchSnapshotEllipsis}" />
                                             <MenuFlyoutItem
                                                 x:Name="CompareLastSnapshotMenu"
                                                 Command="{x:Bind ViewModel.Snapshots.CompareLastCommand}"
-                                                Icon="Switch"
+                                                Icon="{shared:MenuIcon Symbol=Switch}"
                                                 Text="{loc:Localize Key=SnapshotComparison_CompareLastCaptureWithRegistry}" />
                                             <MenuFlyoutItem
                                                 x:Name="CompareSnapshotMenu"
                                                 Command="{x:Bind ViewModel.Snapshots.CompareFileCommand}"
-                                                Icon="Switch"
+                                                Icon="{shared:MenuIcon Symbol=Switch}"
                                                 Text="{loc:Localize Key=SnapshotComparison_CompareSavedEllipsis}" />
                                             <MenuFlyoutSeparator />
                                             <MenuFlyoutItem
                                                 x:Name="LastComparisonMenu"
                                                 Command="{x:Bind ViewModel.Snapshots.ShowComparisonCommand}"
-                                                Icon="OpenFile"
+                                                Icon="{shared:MenuIcon Symbol=OpenFile}"
                                                 Text="{loc:Localize Key=SnapshotComparison_ReopenLastComparison}" />
                                         </MenuFlyout>
                                     </AppBarButton.Flyout>
@@ -1270,19 +1267,19 @@
                                                 x:Name="SaveHiveMenu"
                                                 Command="{x:Bind ViewModel.Branches.SaveHiveCommand}"
                                                 CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
-                                                Icon="Save"
+                                                Icon="{shared:MenuIcon Symbol=Save}"
                                                 Text="{loc:Localize Key=RegistryCommand_SaveHiveEllipsis}" />
                                             <MenuFlyoutItem
                                                 x:Name="LoadHiveMenu"
                                                 Command="{x:Bind ViewModel.Branches.LoadHiveCommand}"
                                                 CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
-                                                Icon="OpenFile"
+                                                Icon="{shared:MenuIcon Symbol=OpenFile}"
                                                 Text="{loc:Localize Key=RegistryCommand_LoadHiveEllipsis}" />
                                             <MenuFlyoutItem
                                                 x:Name="UnloadHiveMenu"
                                                 Command="{x:Bind ViewModel.Branches.UnloadHiveCommand}"
                                                 CommandParameter="{x:Bind ViewModel.Location, Mode=OneWay}"
-                                                Icon="DisconnectDrive"
+                                                Icon="{shared:MenuIcon Symbol=DisconnectDrive}"
                                                 Text="{loc:Localize Key=RegistryCommand_UnloadHiveEllipsis}" />
                                         </MenuFlyout>
                                     </AppBarButton.Flyout>
@@ -1331,7 +1328,7 @@
                                 Click="ClearFilter_Click"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 ToolTipService.ToolTip="{loc:Localize Key=RegistryFilter_ClearAndCloseFilterEsc}">
-                                <FontIcon FontSize="12" Glyph="&#xE711;" />
+                                <shared:PreparedIcon Size="12" Glyph="&#xE711;" />
                             </Button>
                         </Grid>
                     </Grid>
@@ -1384,7 +1381,7 @@
                                         AutomationProperties.Name="{loc:Localize Key=ValueInspector_CloseValueInspector}"
                                         Click="CloseValueInspector_Click"
                                         Style="{StaticResource SubtleButtonStyle}">
-                                        <FontIcon FontSize="12" Glyph="&#xE711;" />
+                                        <shared:PreparedIcon Size="12" Glyph="&#xE711;" />
                                     </Button>
                                 </Grid>
                                 <ScrollViewer

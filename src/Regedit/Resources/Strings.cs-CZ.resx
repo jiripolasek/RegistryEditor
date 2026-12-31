@@ -3320,6 +3320,9 @@ Vybraná hodnota pravidlu nevyhovuje.</value>
   <data name="Preferences_InvalidForwardButton" xml:space="preserve">
     <value>Vyberte, kdy se má zobrazovat tlačítko Vpřed.</value>
   </data>
+  <data name="Preferences_InvalidIconColor" xml:space="preserve">
+    <value>Vyberte barvu ikon.</value>
+  </data>
   <data name="Preferences_InvalidJsonRoot" xml:space="preserve">
     <value>Nastavení musí mít podobu objektu JSON.</value>
   </data>
@@ -5186,6 +5189,12 @@ Náhled původních bajtů: {3}{4}</value>
   <data name="Settings_Homepage" xml:space="preserve">
     <value>Domovská stránka</value>
   </data>
+  <data name="Settings_IconColor" xml:space="preserve">
+    <value>Barva ikon</value>
+  </data>
+  <data name="Settings_IconColorDescription" xml:space="preserve">
+    <value>Vyberte barvu zvýraznění pro dvoubarevné ikony.</value>
+  </data>
   <data name="Settings_InitialFileLayout" xml:space="preserve">
     <value>Výchozí zobrazení</value>
   </data>
@@ -5446,6 +5455,15 @@ Náhled původních bajtů: {3}{4}</value>
   <data name="SettingsForwardButton_WhenAvailable" xml:space="preserve">
     <value>Pokud je k dispozici</value>
   </data>
+  <data name="SettingsIconColor_FluentBlue" xml:space="preserve">
+    <value>Modrá Fluent</value>
+  </data>
+  <data name="SettingsIconColor_Monochrome" xml:space="preserve">
+    <value>Jednobarevné</value>
+  </data>
+  <data name="SettingsIconColor_SystemAccent" xml:space="preserve">
+    <value>Systémová barva</value>
+  </data>
   <data name="SettingsNewTabs_Computer" xml:space="preserve">
     <value>Začít v zobrazení Počítač</value>
   </data>
@@ -5478,6 +5496,9 @@ Náhled původních bajtů: {3}{4}</value>
   </data>
   <data name="SettingsSearch_FavoritesKeywords" xml:space="preserve">
     <value>záložky oblíbené položky Ctrl+Shift+B</value>
+  </data>
+  <data name="SettingsSearch_IconColorKeywords" xml:space="preserve">
+    <value>Windows symboly zvýraznění vícebarevné</value>
   </data>
   <data name="SettingsSearch_InstructionsKeywords" xml:space="preserve">
     <value>pokyny instrukce zadání výzva prompt chat</value>

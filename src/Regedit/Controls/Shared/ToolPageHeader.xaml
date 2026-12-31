@@ -1,6 +1,7 @@
 <UserControl
     x:Class="JPSoftworks.Regedit.Controls.Shared.ToolPageHeader"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:shared="using:JPSoftworks.Regedit.Controls.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="using:JPSoftworks.Regedit.Resources">
     <Grid ColumnSpacing="16">
@@ -43,7 +44,7 @@
                 AutomationProperties.Name="{loc:Localize Key=Shell_ApplicationMenu}"
                 Style="{StaticResource NavigationButton}"
                 ToolTipService.ToolTip="{loc:Localize Key=Shell_ApplicationMenuAltF}">
-                <FontIcon FontSize="16" Glyph="&#xE700;" />
+                <shared:PreparedIcon Size="16" Glyph="&#xE700;" />
             </Button>
         </StackPanel>
     </Grid>
