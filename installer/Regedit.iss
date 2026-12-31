@@ -83,6 +83,8 @@ Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg"; ValueType:
 Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"",0"
 Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" --preview ""%1"""
 Root: HKA; Subkey: "Software\Classes\.reg\OpenWithProgids"; ValueType: string; ValueName: "JPSoftworks.RegistryEditor.reg"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\JPSoftworks"; ValueType: none; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor"; ValueType: none; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Modern Registry Editor"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Preview, edit, and import Windows registry files."
 Root: HKA; Subkey: "Software\JPSoftworks\RegistryEditor\Capabilities\FileAssociations"; ValueType: string; ValueName: ".reg"; ValueData: "JPSoftworks.RegistryEditor.reg"

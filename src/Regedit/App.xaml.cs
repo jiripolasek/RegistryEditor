@@ -132,15 +132,9 @@ public partial class App : Application
                 {
                     location = RegistryLaunch.ParseUri(protocol.Uri.OriginalString);
                 }
-                else if (arguments is ["--preview", var file])
-                {
-                    // File activation always targets the local registry, regardless of the saved workspace.
-                    location = new RegistryLocation();
-                    previewFile = file;
-                }
                 else
                 {
-                    location = RegistryLaunch.ParseArguments(arguments);
+                    location = RegistryLaunch.ParseArguments(arguments, out previewFile);
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or Win32Exception)

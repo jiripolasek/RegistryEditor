@@ -396,6 +396,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Windows 데스크톱 셸이 관리자 권한으로 실행 중이므로 표준 권한으로 열 수 없습니다.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>--preview에 .reg 파일을 하나만 지정하세요.</value>
+    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  </data>
   <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
     <value>레지스트리 경로 또는 regedit2:// 링크를 하나만 지정하세요. 공백이 포함된 경로는 큰따옴표로 묶으세요.</value>
     <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>

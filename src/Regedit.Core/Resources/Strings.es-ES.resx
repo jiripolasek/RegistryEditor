@@ -396,6 +396,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>El shell del escritorio de Windows se ejecuta con privilegios de administrador. El acceso estándar no está disponible.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Especifique un solo archivo .reg con --preview.</value>
+    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  </data>
   <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
     <value>Especifica una sola ruta del Registro o un único vínculo regedit2://. Escribe las rutas que contengan espacios entre comillas dobles.</value>
     <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>

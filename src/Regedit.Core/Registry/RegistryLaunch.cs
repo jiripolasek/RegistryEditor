@@ -25,6 +25,27 @@ public static partial class RegistryLaunch
         return start;
     }
 
+    public static RegistryLocation? ParseArguments(string[] arguments, out string? previewFile)
+    {
+        previewFile = null;
+        if (!arguments.Contains("--preview"))
+        {
+            return ParseArguments(arguments);
+        }
+
+        if (arguments is not ["--preview", var file]
+            || file.StartsWith("--", StringComparison.Ordinal)
+            || file.Contains('\0')
+            || !string.Equals(Path.GetExtension(file), ".reg", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(CoreStrings.RegistryLaunch_InvalidPreview);
+        }
+
+        // File activation always targets the local registry, regardless of the saved workspace.
+        previewFile = file;
+        return new RegistryLocation();
+    }
+
     public static RegistryLocation? ParseArguments(IEnumerable<string> arguments)
     {
         string? address = null;

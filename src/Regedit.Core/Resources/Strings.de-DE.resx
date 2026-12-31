@@ -396,6 +396,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Die Windows-Desktop-Shell wird mit Administratorrechten ausgeführt. Ein Start ohne Administratorrechte ist nicht möglich.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Geben Sie mit --preview genau eine .reg-Datei an.</value>
+    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  </data>
   <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
     <value>Geben Sie genau einen Registrierungspfad oder regedit2://-Link an. Setzen Sie Pfade mit Leerzeichen in doppelte Anführungszeichen.</value>
     <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>

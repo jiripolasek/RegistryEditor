@@ -396,6 +396,10 @@
   <data name="RegistryLaunch_ElevatedShell" xml:space="preserve">
     <value>Powłoka pulpitu systemu Windows działa z podwyższonymi uprawnieniami. Nie można otworzyć okna bez uprawnień administratora.</value>
   </data>
+  <data name="RegistryLaunch_InvalidPreview" xml:space="preserve">
+    <value>Podaj dokładnie jeden plik .reg z opcją --preview.</value>
+    <comment>Command-line error. Keep --preview and .reg unchanged. The option takes exactly one registry file.</comment>
+  </data>
   <data name="RegistryLaunch_MultiplePaths" xml:space="preserve">
     <value>Podaj jedną ścieżkę rejestru lub jedno łącze regedit2://. Ścieżki zawierające spacje ujmij w podwójny cudzysłów.</value>
     <comment>Command-line launch error. Supply a single target, either one registry path or one regedit2:// link. Keep the URI scheme and the instruction to use double quotes for paths containing spaces.</comment>

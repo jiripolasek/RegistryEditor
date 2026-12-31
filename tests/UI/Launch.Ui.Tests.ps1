@@ -22,7 +22,11 @@ function Get-Elements($Nodes) {
 }
 
 function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAddress, [switch] $Notice, [string[]] $ExpectedTabs,
-                     [string] $PreviewName) {
+                     [string] $PreviewName, [string] $ExpectedNotice) {
+    if ($PreviewName) {
+        $sessions = (Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json).WindowSessions
+    }
+
     $start = [Diagnostics.ProcessStartInfo]::new($Executable)
     $start.UseShellExecute = $false
     $start.Environment['REGEDIT_UI_TEST_DATA'] = $profilePath
@@ -69,6 +73,7 @@ function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAd
             if (($tabs -join ',') -ne ($ExpectedTabs -join ',')) { throw "Restored tab order was $tabs." }
         }
         if ($Notice) {
+            if ($ExpectedNotice -and $elements.name -notcontains $ExpectedNotice) { throw "Missing notice for $Case. Expected $ExpectedNotice" }
             $ok = @($elements | Where-Object { $_.type -eq 'Button' -and $_.name -eq 'OK' })
             if ($ok.Count -ne 1) { throw 'Expected one OK button on the startup notice.' }
             & winapp ui invoke $ok[0].selector --action invoke -w "$hwnd" --on local | Out-Null
@@ -78,7 +83,12 @@ function Test-Launch([string] $Case, [string[]] $Arguments, [string] $ExpectedAd
             throw "Window did not close cleanly for $Case."
         }
         $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-        if ($ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) { throw "Session for $Case is missing $ExpectedAddress." }
+        if ($PreviewName) {
+            if ((ConvertTo-Json -InputObject $saved.WindowSessions -Depth 20) -cne (ConvertTo-Json -InputObject $sessions -Depth 20)) {
+                throw "Preview changed the saved windows for $Case."
+            }
+        }
+        elseif ($ExpectedAddress -notin @($saved.Tabs | ForEach-Object { $_.Address })) { throw "Session for $Case is missing $ExpectedAddress." }
         $logFiles = Get-ChildItem -LiteralPath (Join-Path $profilePath 'Logs') -Filter '*.log'
         foreach ($event in 'started', 'stopped') {
             $entries = @($logFiles | Select-String -SimpleMatch "[$($process.Id)] JPSoftworks.Regedit.App: Registry Editor $event")
@@ -103,7 +113,7 @@ $key = 'Software\RegeditPreviewTest.' + [guid]::NewGuid().ToString('N')
     [Text.Encoding]::Unicode)
 Test-Launch 'Explorer previews a registry file without importing it' @('--preview', $file) 'Computer' -PreviewName ([IO.Path]::GetFileName($file))
 if (Test-Path -LiteralPath "HKCU:\$key") { throw 'Previewing a registry file modified the registry.' }
-Test-Launch 'Preview requires a single file' @('--preview', $file, $file) 'Computer' -Notice
+Test-Launch 'Preview requires a single file' @('--preview', $file, $file) 'Computer' -Notice -ExpectedNotice 'Use --preview with one .reg file.'
 Test-Launch 'Malformed activation presents a startup notice' @('invalid-hive\key') 'Computer' -Notice
 
 if ($ResultsFile) {
