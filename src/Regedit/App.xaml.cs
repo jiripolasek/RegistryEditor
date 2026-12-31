@@ -93,6 +93,7 @@ public partial class App : Application
 
             RegistryLocation? location = null;
             string? startupError = null;
+            string? previewFile = null;
             try
             {
                 var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
@@ -127,11 +128,19 @@ public partial class App : Application
                         location = RegistryLocation.Parse("Computer");
                     }
                 }
+                else if (activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol)
+                {
+                    location = RegistryLaunch.ParseUri(protocol.Uri.OriginalString);
+                }
+                else if (arguments is ["--preview", var file])
+                {
+                    // File activation always targets the local registry, regardless of the saved workspace.
+                    location = new RegistryLocation();
+                    previewFile = file;
+                }
                 else
                 {
-                    location = activation.Kind == ExtendedActivationKind.Protocol && activation.Data is IProtocolActivatedEventArgs protocol
-                        ? RegistryLaunch.ParseUri(protocol.Uri.OriginalString)
-                        : RegistryLaunch.ParseArguments(arguments);
+                    location = RegistryLaunch.ParseArguments(arguments);
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or Win32Exception)
@@ -157,7 +166,7 @@ public partial class App : Application
             }
 #endif
 
-            this.CreateMainWindow(location, startupError).Activate();
+            this.CreateMainWindow(location, startupError, previewFile: previewFile).Activate();
             var dispatcher = DispatcherQueue.GetForCurrentThread();
             this._services.GetRequiredService<SharedSettingsMonitor>()
                 .Start(reload => dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => reload()));
@@ -177,7 +186,8 @@ public partial class App : Application
         string? startupError = null,
         bool empty = false,
         WindowPlacement? placement = null,
-        PointInt32? position = null)
+        PointInt32? position = null,
+        string? previewFile = null)
     {
         this.AgentSources ??= new AgentSourceTabs(
             AppSettings.Folder, DispatcherQueue.GetForCurrentThread(), this.CheckSourceTab,
@@ -191,7 +201,7 @@ public partial class App : Application
                 services.GetRequiredService<ILogger<MainWindow>>(), services.GetRequiredService<RegistryService>(),
                 services.GetRequiredService<JournalViewModel>(), this._favorites, services.GetRequiredService<SettingsViewModel>(),
                 services.GetRequiredService<MainWindowViewModel>(), services.GetRequiredService<Func<WatchSurfaceViewModel>>(), location,
-                startupError, empty, placement, position);
+                startupError, previewFile, empty, placement, position);
             this._windows.Add(window);
             window.ViewModel.Tabs.CollectionChanged += this.BrowserTabs_Changed;
             window.ViewModel.FlushAgentChats = () =>

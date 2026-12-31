@@ -9,6 +9,8 @@ To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter
 
 ## Open a registry path or link
 
+After installation, press Win+R and type `regedit2` to open Modern Registry Editor. The `regedit` command still opens the Windows editor. If the Run dialog starts programs as administrator, it may only find an all-users installation. You can always launch the editor from the Start menu.
+
 Paste a path into the address bar, or pass one to `regedit2.exe` from its directory. A path argument opens a new window at that location, regardless of your startup setting.
 
 Under **Settings > General > Windows & tabs**, use **On startup** to choose what opens when you launch without a path.
@@ -328,6 +330,10 @@ Edits are written immediately with the permissions of your Windows account. Choo
 - To detach it, select the mounted key directly under `HKLM` or `HKU` and choose **Unload hive…**. Unloading requires administrator access and flushes changes to the backing file. Hive activity is recorded in the journal and has no automatic revert.
 
 ### Preview and import a registry file
+
+After installation, right-click a `.reg` file in File Explorer and choose **Preview in Modern Registry Editor**. On Windows 11, look under **Show more options**. To preview files on double-click, search for `.reg` in **Windows Settings > Apps > Default apps** and choose **Modern Registry Editor**. Setup leaves your current default in place.
+
+From the command line, run `regedit2.exe --preview "C:\My Files\example.reg"` from the editor's directory. This also works with the portable version. Opening a file this way starts a local window at **Computer** and opens the preview. Nothing is imported until you confirm.
 
 1. Choose **Import registry file…** to open a `.reg` file. In a standard window, you can also drop one file onto the main window. An administrator window uses the menu. The preview reads the file without applying it.
 2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.
