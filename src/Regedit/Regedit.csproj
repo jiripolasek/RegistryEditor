@@ -121,5 +121,33 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">False</PublishTrimmed>
   </PropertyGroup>
+
+  <!-- During Native AOT publish, let rc.exe allocate image IDs for both icon groups together. -->
+  <Target Name="PrepareNativeIcons" BeforeTargets="PrepareForBuild;CoreCompile"
+          Condition="'$(_IsPublishing)' == 'true' and '$(PublishAot)' == 'true'">
+    <PropertyGroup>
+      <ApplicationIcon />
+      <IlcGenerateWin32Resources>false</IlcGenerateWin32Resources>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Recompile when switching between regular builds and publishes that omit the managed icon. -->
+      <CoreCompileCache Include="Assets\Icons.rc" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CompileNativeIcons" BeforeTargets="SetupOSSpecificProps"
+          DependsOnTargets="PrepareNativeIcons" Condition="'$(_IsPublishing)' == 'true' and '$(PublishAot)' == 'true'"
+          Inputs="@(ManagedBinary);Assets\Icons.rc;Assets\AppIcon.ico;Assets\RegistryFile.ico;$(MSBuildProjectFullPath)"
+          Outputs="$(NativeIntermediateOutputPath)Application.res;$(NativeIntermediateOutputPath)Icons.res">
+    <MakeDir Directories="$(NativeIntermediateOutputPath)" />
+    <!-- Preserve the SDK-generated version information and merged Windows App SDK manifest. -->
+    <DumpNativeResources MainAssembly="@(ManagedBinary)" ResourceFile="$(NativeIntermediateOutputPath)Application.res" />
+    <Exec Command="&quot;$(RcExeFullPath)&quot; /nologo /fo &quot;$(NativeIntermediateOutputPath)Icons.res&quot; /i Assets Assets\Icons.rc" />
+    <ItemGroup>
+      <NativeLibrary Include="$(NativeIntermediateOutputPath)Application.res;$(NativeIntermediateOutputPath)Icons.res" />
+      <FileWrites Include="$(NativeIntermediateOutputPath)Application.res;$(NativeIntermediateOutputPath)Icons.res" />
+    </ItemGroup>
+  </Target>
+
   <Import Project="ConsoleLauncher\ConsoleLauncher.targets" />
 </Project>

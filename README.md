@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./art/logo.svg" alt="" width="96" height="96">
+<img src="./art/logo-compact.svg" alt="" width="96" height="96">
 <h1>Modern Registry Editor</h1>
 
 Browse the Windows registry in tabs, undo edits, and watch keys change in real time.

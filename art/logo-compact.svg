@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-labelledby="title description">
+    <title id="title">Modern Registry Editor</title>
+    <desc id="description">Compact teal cube stack with a dark diamond and two loose cubes.</desc>
+    <defs>
+        <linearGradient id="top" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#42BEBF"/>
+            <stop offset="1" stop-color="#22A2A4"/>
+        </linearGradient>
+        <linearGradient id="middleLeft" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#2F959F"/>
+            <stop offset="1" stop-color="#0E7882"/>
+        </linearGradient>
+        <linearGradient id="middleRight" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#42BABF"/>
+            <stop offset="1" stop-color="#229EA4"/>
+        </linearGradient>
+        <linearGradient id="bottomLeft" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#2B8A96"/>
+            <stop offset="1" stop-color="#0A6D79"/>
+        </linearGradient>
+        <linearGradient id="bottomCenter" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#339DA5"/>
+            <stop offset="1" stop-color="#128089"/>
+        </linearGradient>
+        <linearGradient id="bottomRight" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#40B1B8"/>
+            <stop offset="1" stop-color="#20949C"/>
+        </linearGradient>
+        <linearGradient id="diamond" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#2B919B"/>
+            <stop offset="1" stop-color="#0A737E"/>
+        </linearGradient>
+        <linearGradient id="upper" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#40BDBE"/>
+            <stop offset="1" stop-color="#20A1A2"/>
+        </linearGradient>
+        <linearGradient id="tilted" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#33AAB1"/>
+            <stop offset="1" stop-color="#128D94"/>
+        </linearGradient>
+    </defs>
+    <rect x="0" y="17" width="25" height="25" rx="2.1" fill="url(#top)"/>
+    <rect x="0" y="44" width="25" height="25" rx="2.1" fill="url(#middleLeft)"/>
+    <rect x="27" y="44" width="25" height="25" rx="2.1" fill="url(#middleRight)"/>
+    <rect x="0" y="71" width="25" height="25" rx="2.1" fill="url(#bottomLeft)"/>
+    <rect x="27" y="71" width="25" height="25" rx="2.1" fill="url(#bottomCenter)"/>
+    <rect x="54" y="71" width="25" height="25" rx="2.1" fill="url(#bottomRight)"/>
+    <rect transform="translate(49.02 20.1) rotate(-45) translate(-11.4 -11.4)" width="22.8" height="22.8" rx="2.4" fill="url(#diamond)"/>
+    <rect x="72" y="0" width="24" height="24" rx="2.4" fill="url(#upper)"/>
+    <rect transform="translate(82.2 46.2) rotate(-12) translate(-11.4 -11.4)" width="22.8" height="22.8" rx="2.4" fill="url(#tilted)"/>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="title description">
+    <title id="title">Registry File</title>
+    <desc id="description">A folded sheet of paper with the Modern Registry Editor logo over its lower right corner.</desc>
+    <defs>
+        <linearGradient id="paper" x1="25%" y1="0%" x2="65%" y2="100%">
+            <stop stop-color="#FFFFFF"/>
+            <stop offset="0.5" stop-color="#F6F9FC"/>
+            <stop offset="1" stop-color="#DDE6EE"/>
+        </linearGradient>
+        <linearGradient id="fold" x1="25%" y1="100%" x2="75%" y2="25%">
+            <stop stop-color="#BBCBD9"/>
+            <stop offset="1" stop-color="#E1EAF1"/>
+        </linearGradient>
+        <filter id="paperShadow" x="0" y="0" width="448" height="512" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#213F55" flood-opacity="0.2"/>
+        </filter>
+        <linearGradient id="top" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#42BEBF"/>
+            <stop offset="1" stop-color="#22A2A4"/>
+        </linearGradient>
+        <linearGradient id="middleLeft" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#2F959F"/>
+            <stop offset="1" stop-color="#0E7882"/>
+        </linearGradient>
+        <linearGradient id="middleRight" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#42BABF"/>
+            <stop offset="1" stop-color="#229EA4"/>
+        </linearGradient>
+        <linearGradient id="bottomLeft" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#2B8A96"/>
+            <stop offset="1" stop-color="#0A6D79"/>
+        </linearGradient>
+        <linearGradient id="bottomCenter" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#339DA5"/>
+            <stop offset="1" stop-color="#128089"/>
+        </linearGradient>
+        <linearGradient id="bottomRight" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#40B1B8"/>
+            <stop offset="1" stop-color="#20949C"/>
+        </linearGradient>
+        <linearGradient id="diamond" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#2B919B"/>
+            <stop offset="1" stop-color="#0A737E"/>
+        </linearGradient>
+        <linearGradient id="upper" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#40BDBE"/>
+            <stop offset="1" stop-color="#20A1A2"/>
+        </linearGradient>
+        <linearGradient id="tilted" x2="81.0811%" y2="113.5135%">
+            <stop stop-color="#33AAB1"/>
+            <stop offset="1" stop-color="#128D94"/>
+        </linearGradient>
+    </defs>
+    <g filter="url(#paperShadow)">
+        <path d="M92 20H248Q260 20 272 32L376 136Q388 148 388 160V396A40 40 0 0 1 348 436H92A40 40 0 0 1 52 396V60A40 40 0 0 1 92 20Z"
+              fill="url(#paper)" stroke="#94A6B7" stroke-width="8"/>
+        <path d="M256 20L388 152H288A32 32 0 0 1 256 120Z" fill="url(#fold)"/>
+    </g>
+    <path d="M108 100H220M108 148H188" stroke="#A3B4C4" stroke-width="16" stroke-linecap="round"/>
+    <rect x="168" y="228" width="84" height="84" rx="7" fill="url(#top)"/>
+    <rect x="168" y="316" width="84" height="84" rx="7" fill="url(#middleLeft)"/>
+    <rect x="256" y="316" width="84" height="84" rx="7" fill="url(#middleRight)"/>
+    <rect x="168" y="404" width="84" height="84" rx="7" fill="url(#bottomLeft)"/>
+    <rect x="256" y="404" width="84" height="84" rx="7" fill="url(#bottomCenter)"/>
+    <rect x="344" y="404" width="84" height="84" rx="7" fill="url(#bottomRight)"/>
+    <rect transform="translate(331.4 235) rotate(-45) translate(-38 -38)" width="76" height="76" rx="8" fill="url(#diamond)"/>
+    <rect x="408" y="168" width="80" height="80" rx="8" fill="url(#upper)"/>
+    <rect transform="translate(442 322) rotate(-12) translate(-38 -38)" width="76" height="76" rx="8" fill="url(#tilted)"/>
+</svg>
