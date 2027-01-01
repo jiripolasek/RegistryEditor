@@ -11,13 +11,11 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 
 ![Modern Registry Editor showing the selected BatchSize DWORD and its value in the preview pane](./art/screenshot_03.png)
 
-> This README describes the upcoming 0.4.0 release and the current source. The latest stable download is 0.3.0 and does not include all the features described below.
-
 ## Features
 
 ### Browse and edit
 
-- [*Choose an app language*](docs/user/Guide.md#choose-an-app-language) or follow the Windows display language. The upcoming 0.4.0 release adds 13 translations.
+- [*Choose an app language*](docs/user/Guide.md#choose-an-app-language) or follow the Windows display language. Version 0.4.0 adds 13 translations.
 - *Search Settings* and change preferences directly in the results. Filter by **Modified settings** to find and reset individual changes.
 - *Browse in tabs* and drag them between windows. Save tabs, searches, and watches as a workspace, and choose what opens at startup or in a new tab.
 - *Search* names, value data, and notes. Filter by value type or the date a key last changed, and move results to another window while browsing matches.
@@ -38,7 +36,7 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 - *Back up a branch* as a hive file that preserves permissions. Load it under a temporary key for inspection, then unload it.
 - *Script changes* by copying selected snapshot differences as PowerShell or `reg.exe` commands. Open the experimental PowerShell 7 terminal at a local key, or search from a terminal with `regedit2 find`.
 
-[User guide](docs/user/Guide.md) · [What’s coming in 0.4.0](CHANGELOG.md#040-upcoming) · [Review a translation](docs/user/Guide.md#review-a-translation) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
+[User guide](docs/user/Guide.md) · [What’s new in 0.4.0](CHANGELOG.md#040) · [Review a translation](docs/user/Guide.md#review-a-translation) · [Keyboard shortcuts](docs/user/Guide.md#keyboard)
 
 ## Installation
 

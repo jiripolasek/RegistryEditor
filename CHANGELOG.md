@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (upcoming)
+## 0.4.0
 
 The new translations are machine-assisted. Feedback on registry terminology, unclear commands, and text that gets cut off is welcome; see [review a translation](docs/user/Guide.md#review-a-translation).
 
