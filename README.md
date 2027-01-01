@@ -20,7 +20,7 @@ Browse the Windows registry in tabs, undo edits, and watch keys change in real t
 - [*Choose an app language*](docs/user/Guide.md#choose-an-app-language) or follow the Windows display language. The upcoming 0.4.0 release adds 13 translations.
 - *Search Settings* and change preferences directly in the results. Filter by **Modified settings** to find and reset individual changes.
 - *Browse in tabs* and drag them between windows. Save tabs, searches, and watches as a workspace, and choose what opens at startup or in a new tab.
-- *Search* names, value data, and notes. Filter by value type or the date a key last changed.
+- *Search* names, value data, and notes. Filter by value type or the date a key last changed, and move results to another window while browsing matches.
 - *Edit values* as text, numbers, or raw bytes. Preview `.reg` files from the app or File Explorer before importing them.
 - *Customize icons* with the Windows accent, Fluent blue, or a monochrome appearance.
 
