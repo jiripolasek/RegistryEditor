@@ -470,7 +470,7 @@ Choose **Restart now** to close the windows in this instance and reopen Registry
 
 ### Review a translation
 
-The 0.4.0 preview includes machine-assisted translations. Close other versions before trying it. The portable and installed versions share [settings](#journal-storage-and-diagnostics). Reopen your usual version after testing to restore its [`regedit2://` links](#links-from-other-apps).
+The 0.4.0 translations are machine-assisted. Close other versions before trying a preview. The portable and installed versions share [settings](#journal-storage-and-diagnostics). Reopen your usual version after testing to restore its [`regedit2://` links](#links-from-other-apps).
 
 You can check the following without editing the registry.
 

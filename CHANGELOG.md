@@ -1,25 +1,32 @@
 # Changelog
 
-## 0.4.0-preview.1 - 2026-12-21
+## 0.4.0 (upcoming)
 
-This preview is for [translation review](docs/user/Guide.md#review-a-translation). The new translations are machine-assisted. Feedback on registry terminology, unclear commands, and text that gets cut off is especially welcome.
+The new translations are machine-assisted. Feedback on registry terminology, unclear commands, and text that gets cut off is welcome; see [review a translation](docs/user/Guide.md#review-a-translation).
 
 ### Added
 
-- *App language* adds Czech, Dutch, French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil and Portugal), Spanish, and Chinese (Simplified and Traditional). Choose a language in **Settings > General > Appearance** and restart the app. By default, Registry Editor follows the Windows display language and falls back to English.
-- *Settings search* groups results by heading and lets you change common preferences directly in the results. It also checks for typos and abbreviations when there’s no direct match. Filter by **Modified settings** to find changes and reset one preference at a time.
+- *App language* adds Czech, Dutch, French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil and Portugal), Spanish, and Chinese (Simplified and Traditional). Choose a language in Settings > General > Appearance; the app offers to restart now or later. By default, Registry Editor follows the Windows display language and falls back to English.
+- *Settings search* groups results by heading and lets you change common preferences directly in the results. It also checks for typos and abbreviations when there’s no direct match. Filter by Modified settings to find changes and reset one preference at a time.
+- *Startup and new tabs* can open at Computer. Startup can also restore previous tabs or open a saved workspace. Saved searches and watches stay idle, and the app asks before connecting to remote computers.
+- *File Explorer integration* adds Preview in Modern Registry Editor to the `.reg` file context menu and offers the app in Windows Default apps. Setup leaves the existing default unchanged. After installation, use `regedit2` from the Run dialog without replacing Windows Registry Editor.
+- *Command-line launches* can open multiple tabs in a new or existing window, select or inspect values, open a copied location or saved workspace, preview `.reg` files, and start searches, watches, usage scans, or anomaly scans. Value-specific `regedit2://` links preserve the registry view.
+- *Terminal search* uses `regedit2 find` to search without opening a window and output text, JSON, or links. The `regedit2.com` launcher waits for help, version, and search output.
 
 ### Changed
 
-- *Settings* are organized into sections. Preferences stay in sync across windows, while each window keeps its own tabs and layout. Adjust **List spacing** from either **General** or **Registry browser**.
+- *Settings* are organized into sections. Preferences stay in sync across windows, while each window keeps its own tabs and layout. Adjust List spacing from either General or Registry browser.
 - *Tab dragging* shows where a tab will land and scrolls the tab strip near either edge. Move Settings between windows without losing your search, filter, or scroll position.
-- *Navigation pane* can be hidden entirely with Alt+L or by dragging the divider to the left edge. Each tab remembers its previous width. Restore the tree from the status bar or beside **Back** when the status bar is hidden.
-- *Registry tree* hides the arrow beside keys known to have no subkeys. You can turn off automatic checks for remote keys under **Settings > Registry browser > Navigation**.
+- *Navigation pane* can be hidden entirely with Alt+L or by dragging the divider to the left edge. Each tab remembers its previous width. Restore the tree from the status bar or beside Back when the status bar is hidden.
+- *Registry tree* hides the arrow beside keys known to have no subkeys. You can turn off automatic checks for remote keys under Settings > Registry browser > Navigation.
+- *Fluent icons* use theme-aware accents. Choose the Windows accent, Fluent blue, or monochrome under Settings > General > Appearance, with a live preview and updates across open windows.
+- *German translation* uses clearer registry terminology and shorter labels based on review feedback.
 
 ### Fixed
 
 - *Pinned sidebar* no longer slides the registry tree and list sideways when you open or close it.
 - *Agent registry access* shows the current policy in every Settings window and restores the previous selection if saving fails.
+- *Markdown dependency* was updated to address a security vulnerability in YamlDotNet.
 
 ## 0.3.0 - 2026-12-12
 
@@ -85,7 +92,7 @@ Initial release of Modern Registry Editor.
 
 - Native Windows registry editor with 32-bit and 64-bit registry views, a lazy-loading tree, breadcrumbs, address suggestions, and independent navigation history for each tab.
 - Tab reordering and duplication, tab context menus, reopening closed registry tabs, middle-click navigation, and session restoration.
-- Flexible registry path input and **Copy path as…** for PowerShell drive paths, provider paths, and `.reg` headers. Switch between matching local HKCU and HKLM paths or follow supported registry links.
+- Flexible registry path input and Copy path as… for PowerShell drive paths, provider paths, and `.reg` headers. Switch between matching local HKCU and HKLM paths or follow supported registry links.
 - Sortable, filterable lists with resizable, reorderable, and selectable columns, including key last-modified times, child counts, notes, and link targets. Remembered layouts, optional parent rows, and automatic or manual tree synchronization.
 - Create, copy, delete, and rename keys and values, including inline rename and value duplication that preserves the type and exact bytes.
 - String, multi-string, DWORD, QWORD, and raw-byte editors, including uncommon registry types. Hex and ASCII views, decimal and hexadecimal numeric readouts, optional input conversions, and explicit multiline string editing.
