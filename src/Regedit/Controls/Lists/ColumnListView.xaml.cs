@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using JPSoftworks.Regedit.Infrastructure.Collections;
 using JPSoftworks.Regedit.Models.Lists;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
@@ -131,6 +132,7 @@ public sealed partial class ColumnListView : UserControl
     internal bool KeepFocusOnItemsSourceChange { get; set; }
 
     private XamlRoot? _focusedListRoot;
+    private bool _detachedForReset;
 
     internal bool SelectFirstOnNextItemsSourceChange { get; set; }
 
@@ -878,16 +880,31 @@ public sealed partial class ColumnListView : UserControl
 
     private void SetItemsSource(object? source)
     {
-        this.CaptureFocusBeforeRowsChange();
+        this._focusedListRoot = this.GetFocusedListRoot();
         this.Items.ItemsSource = source;
         this.RestoreFocusAfterRowsChange();
     }
 
-    internal void CaptureFocusBeforeRowsChange()
+    private static bool IsWindowActive(XamlRoot root) =>
+        InputActivationListener.GetForWindowId(root.ContentIslandEnvironment.AppWindowId)?.State == InputActivationState.Activated;
+
+    private XamlRoot? GetFocusedListRoot()
     {
         var root = this.KeepFocusOnItemsSourceChange ? this.Items.XamlRoot : null;
         var previous = root is not null ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
-        this._focusedListRoot = previous == this.Items || this.IsFocusInRow(previous) ? root : null;
+        return previous == this.Items || this.IsFocusInRow(previous) ? root : null;
+    }
+
+    internal void CaptureFocusBeforeRowsChange()
+    {
+        this._focusedListRoot = this.GetFocusedListRoot();
+        if (this._focusedListRoot is { } root && !IsWindowActive(root))
+        {
+            // WinUI activates the window when a Reset recycles its last focused row.
+            // Rebind the inactive list after the collection has been updated.
+            this._detachedForReset = true;
+            this.Items.ItemsSource = null;
+        }
     }
 
     internal void RestoreFocusAfterRowsChange()
@@ -896,6 +913,13 @@ public sealed partial class ColumnListView : UserControl
         this._focusedListRoot = null;
         var selectFirst = this.SelectFirstOnNextItemsSourceChange;
         this.SelectFirstOnNextItemsSourceChange = false;
+        if (this._detachedForReset)
+        {
+            this._detachedForReset = false;
+            this.Items.ItemsSource = this.ItemsSource;
+            return;
+        }
+
         if (root is null || FocusManager.GetFocusedElement(root) is not UIElement fallback)
         {
             return;
@@ -915,7 +939,7 @@ public sealed partial class ColumnListView : UserControl
         if (!this.DispatcherQueue.TryEnqueue(() =>
             {
                 fallback.LosingFocus -= LosingFallbackFocus;
-                if (!focusMoved && this.Items.IsLoaded && this.Items.XamlRoot == root
+                if (!focusMoved && this.Items.IsLoaded && this.Items.XamlRoot == root && IsWindowActive(root)
                     && ReferenceEquals(FocusManager.GetFocusedElement(root), fallback))
                 {
                     if (selectFirst && this.Items.SelectedIndex < 0 && this.Items.Items.Count > 0)

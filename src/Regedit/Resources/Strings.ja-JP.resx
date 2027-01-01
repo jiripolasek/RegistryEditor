@@ -5995,6 +5995,9 @@ Windows を介してインポートすると、どのブランチも変更され
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>閉じたタブを再度開く</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>レジストリ ブラウザーのウィンドウに戻す</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>メインのタブ列の末尾に移動</value>
   </data>

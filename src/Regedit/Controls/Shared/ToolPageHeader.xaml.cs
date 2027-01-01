@@ -39,9 +39,15 @@ public sealed partial class ToolPageHeader : UserControl
         this.InitializeComponent();
     }
 
-    internal void SetAction(string label, string automationId, Action<Button> action, Symbol icon)
+    internal void SetAction(string label, string automationId, Action<Button> action, Symbol icon, Func<string>? getHint = null)
     {
         this.SetAction(label, automationId, action, PreparedIcon.ForSymbol(icon, 20));
+        if (getHint is not null)
+        {
+            var tip = new ToolTip { Content = getHint() };
+            tip.Opened += (_, _) => tip.Content = getHint();
+            ToolTipService.SetToolTip(this.PageAction, tip);
+        }
     }
 
     internal void SetAction(string label, string automationId, Action<Button> action, IconElement icon)

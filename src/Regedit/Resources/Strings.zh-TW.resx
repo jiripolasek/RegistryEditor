@@ -5995,6 +5995,9 @@
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>重新開啟已關閉的索引標籤</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>移回登錄瀏覽器視窗</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>移至主要索引標籤列末端</value>
   </data>

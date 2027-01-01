@@ -5995,6 +5995,9 @@ A leitura da ramificação leva algum tempo. Suspenda as restantes escritas dura
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Reabrir separador fechado</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Devolver à janela do navegador do Registo</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Mover para o fim da linha principal de separadores</value>
   </data>

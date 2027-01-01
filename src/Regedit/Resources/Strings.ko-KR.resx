@@ -5995,6 +5995,9 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>닫은 탭 다시 열기</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>레지스트리 브라우저 창으로 되돌리기</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>기본 탭 행의 끝으로 이동</value>
   </data>

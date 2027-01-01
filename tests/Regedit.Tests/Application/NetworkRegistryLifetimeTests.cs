@@ -135,9 +135,17 @@ internal static class NetworkRegistryLifetimeTests
                         "A closing search keeps all distinct computers until its worker finishes");
                     return new RegistrySearchResults([], 0, false);
                 }, (_, _) => { });
+            first.SelectTab(runningSearch);
             var run = runningSearch.RunCommand.ExecuteAsync(null);
             await started.Task;
-            runningSearch.Close();
+            check(first.TryMoveToolTabTo(runningSearch, second, _ => { })
+                  && RemoteRegistryCredentials.ConnectionCount(computer) == 2
+                  && RemoteRegistryCredentials.ConnectionCount(other.Machine!) == 2,
+                "Transferring a live search retains one connection per computer for the tab and one for the worker");
+            var moved = (SearchResultsViewModel)second.ActiveTab!;
+            var command = moved.RunCommand;
+            second.CloseTab(moved);
+            check(command.IsCancellationRequested, "Closing the new tab cancels the moved worker");
             finish.SetResult();
             await run;
             check(

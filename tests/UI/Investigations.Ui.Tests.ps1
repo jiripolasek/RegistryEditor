@@ -9065,6 +9065,128 @@ try {
         $viewer.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
     }
 
+    Test-Ui 'Moving a running search keeps Cancel available in the new window and after docking back' {
+        $source = $mainWindow
+        $destination = 0
+        try {
+            Browser
+            Go-ToKey 'Computer'
+            $query = 'NoMatch_' + [guid]::NewGuid().ToString('N')
+            Fill 'Search registry' $query
+            Press 'Start search'
+            Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled } }
+            Move-Tab (Pick 'TabItem' "Find: $query").selector
+            $destination = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $destination
+            foreach ($run in 1..2) {
+                if ($run -eq 2) { Press 'Run search' }
+                Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled } }
+                Press 'Cancel search'
+                Wait-Ui { param($items) $items.name -contains 'Search canceled' -and ($items | Where-Object { $_.name -eq 'Run search' -and $_.isEnabled }) }
+            }
+            if ((Read-Ui -All -Window $source).name -contains "Find: $query") { throw 'The source window kept the moved search.' }
+
+            Press 'Run search'
+            Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled } }
+            Press 'Show in panel'
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and $items.name -contains "Find: $query" -and
+                ($items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled }) -and @(Get-TestEditorWindows).Count -eq 1 }
+            $destination = 0
+            Press 'Cancel search'
+            Wait-Ui { param($items) $items.name -contains 'Search canceled' }
+            Close-MiddleTab (Pick 'TabItem' "Find: $query")
+        } finally {
+            Use-TestEditorWindow $source
+            if ($destination) { [UxTestWindow]::CloseWindow($destination) }
+            Go-ToKey $address
+        }
+    }
+
+    Test-Ui 'Moving search results and their browser keeps focus in results for Enter, F3 and double-click' {
+        $source = $mainWindow
+        $resultsWindow = $browserWindow = 0
+        $query = 'TransferNeedle'
+        try {
+            foreach ($name in 'LinkFirst', 'LinkSecond', 'Other') {
+                $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$subKey\TransferSearch\$name")
+                try { $key.SetValue('Shared name', $query) } finally { $key.Dispose() }
+            }
+            Browser
+            Open-Menu 'New tab'
+            Go-ToKey "$address\TransferSearch"
+            Fill 'Search registry' $query
+            Press 'Start search'
+            Wait-Ui { param($items) $items.name -contains "Find: $query" -and $items.automationId -contains 'BottomTabs' }
+            Fill 'Filter search results' 'Link'
+            Wait-Ui { param($items) @($items | Where-Object { $_.type -eq 'ListItem' -and $_.name -like 'Shared name,*' }).Count -eq 2 }
+            $rows = @(Elements (Pick 'List' 'Investigation results').children | Where-Object type -eq 'ListItem')
+            Ui @('invoke', $rows[0].selector, '--action', 'select') | Out-Null
+            Move-Tab (Pick 'TabItem' "Find: $query").selector
+            $resultsWindow = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $resultsWindow
+            Wait-Ui { param($items) ($items | Where-Object automationId -eq 'SearchResultFilter').value -eq 'Link' }
+            $rows = @(Read-Ui | Where-Object type -eq 'ListItem')
+            if ($rows.Count -ne 2 -or -not (Pick 'Button' 'Open selected result').isEnabled) {
+                throw 'Moving the filtered results lost the selection or selected both equally named rows.'
+            }
+            Ui @('wait-for', $rows[0].selector, '-p', 'IsSelected', '--value', 'True', '-t', '3000') | Out-Null
+            Ui @('send-keys', 'enter', '--via', 'send-input', '--target', $rows[0].selector) | Out-Null
+            Wait-Ui { param($items) $items.name -contains 'LinkFirst' -and $items.name -contains "Shared name, REG_SZ, $query" } -Window $source
+            if ([UxTestWindow]::GetForegroundWindow() -ne $resultsWindow) { throw 'Enter activated the linked browser window.' }
+
+            Use-TestEditorWindow $source
+            Move-Tab (Pick 'TabItem' 'LinkFirst' -All).selector
+            $browserWindow = Wait-TestEditorWindow @($source, $resultsWindow)
+            Wait-Ui { param($items) $items.name -contains 'LinkFirst' } -Window $browserWindow
+            Use-TestEditorWindow $resultsWindow
+            Ui @('send-keys', 'f3', '--via', 'send-input', '--target', $rows[0].selector) | Out-Null
+            Wait-Ui { param($items) $items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'LinkSecond' } } -Window $browserWindow
+            if ([UxTestWindow]::GetForegroundWindow() -ne $resultsWindow) { throw 'F3 activated the linked browser window.' }
+            Ui @('wait-for', $rows[1].selector, '-p', 'IsSelected', '--value', 'True', '-t', '3000') | Out-Null
+            if ((Read-Ui -All).automationId -contains 'EntriesList') { throw 'F3 opened a local browser in the results window.' }
+
+            # A focused browser row is recycled when the next match replaces the list.
+            $row = @(Read-Ui | Where-Object type -eq 'ListItem')[0]
+            $trace = [UxTestWindow+ForegroundTrace]::new()
+            try {
+                Use-TestEditorWindow $browserWindow
+                Set-TestWindowForeground
+                $entry = Select-Row 'Shared name, REG_SZ'
+                Ui @('focus', $entry.selector) | Out-Null
+                Use-TestEditorWindow $resultsWindow
+                Set-TestWindowForeground
+                $initial = $trace.ReadAndClear()
+                if ($initial -notcontains [IntPtr]$browserWindow -or $initial -notcontains [IntPtr]$resultsWindow) {
+                    throw 'The foreground trace missed a window switch during setup.'
+                }
+                [UxTestWindow]::DoubleClickAt([int]($row.x + $row.width / 3), [int]($row.y + $row.height / 2))
+                Wait-Ui { param($items) $items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'LinkFirst' } } -Window $browserWindow
+                $match = Pick 'ListItem' "Shared name, REG_SZ, $query" -Window $browserWindow
+                Ui @('wait-for', $match.selector, '-p', 'IsSelected', '--value', 'True', '-t', '3000') -Window $browserWindow | Out-Null
+                if ($trace.ReadAndClear() -contains [IntPtr]$browserWindow) { throw 'Double-click briefly activated the linked browser.' }
+                if ([UxTestWindow]::GetForegroundWindow() -ne $resultsWindow) { throw 'Double-click lost focus in the results window.' }
+            } finally { $trace.Dispose() }
+
+            $menu = Context-Menu (Pick 'TabItem' "Find: $query").selector -Keyboard
+            $return = $menu.Items | Where-Object name -eq 'Return to browser window'
+            if (-not $return.isEnabled) { throw 'The search cannot return to its moved browser.' }
+            Ui @('invoke', $return.selector) -Window $menu.Window | Out-Null
+            Use-TestEditorWindow $browserWindow
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and $items.name -contains "Find: $query" -and
+                $items.name -contains 'LinkFirst' -and ($items | Where-Object automationId -eq 'SearchResultFilter').value -eq 'Link' -and
+                @(Get-TestEditorWindows).Count -eq 2 }
+            $resultsWindow = 0
+            Close-MiddleTab (Pick 'TabItem' "Find: $query")
+        } finally {
+            Use-TestEditorWindow $source
+            if ($resultsWindow) { [UxTestWindow]::CloseWindow($resultsWindow) }
+            if ($browserWindow) { [UxTestWindow]::CloseWindow($browserWindow) }
+            $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($subKey, $true)
+            try { $parent.DeleteSubKeyTree('TransferSearch', $false) } finally { $parent.Dispose() }
+        }
+    }
+
     Test-Ui 'Moving Settings preserves section scroll and filtered search when replacing a tab' {
         $source = $mainWindow
         $other = 0
@@ -9454,6 +9576,48 @@ try {
         } finally {
             Use-TestEditorWindow $source
             Get-TestEditorWindows | Where-Object hwnd -ne $source | ForEach-Object { [UxTestWindow]::CloseWindow([long]$_.hwnd) }
+        }
+    }
+
+    Test-Ui 'Dragging search results out and back to the bottom row keeps the visible matches' {
+        $source = $mainWindow
+        $other = 0
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$subKey\DragSearch")
+        try {
+            foreach ($index in 1..160) { $key.SetValue(('BulkDragRow{0:D3}' -f $index), 'Match') }
+            Browser
+            Fill 'Search registry' 'DragRow'
+            Start-SearchInMainTab
+            Wait-Ui { param($items) $items.name -contains '160 items' -and $items.automationId -contains 'ShowInPanelButton' }
+            if (-not [UxTestWindow]::SetWindowPos($mainWindow, 0, 40, 80, 800, 630, 0x14)) { throw 'Could not position source.' }
+            $first = Select-Row 'BulkDragRow001'
+            Ui @('send-keys', 'ctrl+end', '--via', 'send-input', '--target', $first.selector) | Out-Null
+            Wait-Ui { param($items) $items.name -like 'BulkDragRow160,*' }
+            Ui @('send-keys', 'pageup pageup pageup', '--via', 'send-input') | Out-Null
+            Wait-Ui { param($items) $items.name -like 'BulkDragRow1*,*' -and -not ($items.name -like 'BulkDragRow160,*') }
+            $list = Pick 'List' 'Investigation results'
+            $row = @(Elements $list.children | Where-Object { $_.type -eq 'ListItem' -and $_.y -gt $list.y } | Sort-Object y)[0]
+            $viewport = @{ List = $list.name; Name = $row.name; Top = $row.y - $list.y }
+            $other = Split-ToolTab 'Find: DragRow'
+            Use-TestEditorWindow $other
+            Assert-ResultViewport $viewport
+            Use-TestEditorWindow $source
+            Open-Menu 'Watches' -Group 'Tools'
+            Use-TestEditorWindow $other
+            Invoke-ToolTabDrag 'Find: DragRow' $source 'Watches' -ExpectedAction 'Move to bottom panel'
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and $items.name -contains 'Find: DragRow' -and
+                @(Get-TestEditorWindows).Count -eq 1 }
+            Assert-ResultViewport $viewport
+            $other = 0
+            Close-MiddleTab (Pick 'TabItem' 'Find: DragRow')
+            Close-MiddleTab (Pick 'TabItem' 'Watches')
+        } finally {
+            Use-TestEditorWindow $source
+            if ($other) { [UxTestWindow]::CloseWindow($other) }
+            $key.Dispose()
+            $parent = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($subKey, $true)
+            try { $parent.DeleteSubKeyTree('DragSearch', $false) } finally { $parent.Dispose() }
         }
     }
 

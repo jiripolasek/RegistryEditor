@@ -5995,6 +5995,9 @@ Odczyt gałęzi podczas tworzenia migawki trwa pewien czas. Aby uzyskać miaroda
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Otwórz ponownie zamkniętą kartę</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Przenieś z powrotem do okna przeglądarki rejestru</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Przenieś na koniec głównego paska kart</value>
   </data>

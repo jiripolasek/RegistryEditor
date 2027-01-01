@@ -112,7 +112,7 @@ internal static class SearchLifecycleTests
                     new RegistrySearchMatch(root, name, new RegistryValue(name, RegistryValueType.String, []), "Name", "match")).Chunk(64)
                 .ToArray();
             var streamed = new SearchResultsViewModel(
-                query, store, (_, _) => throw new InvalidOperationException(), (_, _) => { }, findProgressively: (_, publish, _) =>
+                query, store, (_, _) => throw new InvalidOperationException(), (_, _) => { }, prepareScan: _ => (publish, _) =>
                 {
                     foreach (var batch in batches)
                     {
@@ -238,7 +238,7 @@ internal static class SearchLifecycleTests
             var finishScan = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var view = new SearchResultsViewModel(
                 query, store, (_, _) => throw new InvalidOperationException("Streaming required"), (_, _) => { },
-                findProgressively: (_, publish, token) => Task.Run(
+                prepareScan: _ => (publish, token) => Task.Run(
                     async () =>
                     {
                         publish([firstMatch]);
@@ -297,7 +297,7 @@ internal static class SearchLifecycleTests
         {
             var synchronous = new SearchResultsViewModel(
                 query, store, (_, _) => throw new InvalidOperationException("Streaming required"), (_, _) => { },
-                findProgressively: (_, publish, _) =>
+                prepareScan: _ => (publish, _) =>
                 {
                     for (var batch = 0; batch < 5; batch++)
                     {
