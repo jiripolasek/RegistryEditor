@@ -81,6 +81,11 @@ internal abstract class Preference(string name)
         nameof(PreferenceSnapshot.ConfirmCloseMultipleTabs), s => s.ConfirmCloseMultipleTabs,
         (s, v) => s with { ConfirmCloseMultipleTabs = v });
 
+    internal static readonly Preference<ImmutableArray<string>> DismissedRegeditOverrides = Define(
+        nameof(PreferenceSnapshot.DismissedRegeditOverrides), s => s.DismissedRegeditOverrides,
+        (s, v) => s with { DismissedRegeditOverrides = v },
+        (left, right) => left.AsSpan().SequenceEqual(right.AsSpan()));
+
     internal static readonly Preference<bool> AgentChatSendOnEnter = Define(
         nameof(PreferenceSnapshot.AgentChatSendOnEnter), s => s.AgentChatSendOnEnter, (s, v) => s with { AgentChatSendOnEnter = v });
 

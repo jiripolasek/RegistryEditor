@@ -5440,6 +5440,66 @@
   <data name="Settings_WindowsAndTabs" xml:space="preserve">
     <value>窗口和选项卡</value>
   </data>
+  <data name="Settings_WindowsIntegration" xml:space="preserve">
+    <value>Windows 集成</value>
+    <comment>Heading for settings that connect this app to Windows.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefault" xml:space="preserve">
+    <value>.reg 文件的默认应用</value>
+    <comment>Settings card title. Keep the .reg file extension unchanged.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefaultDescription" xml:space="preserve">
+    <value>为您的帐户选择用于打开 .reg 文件的应用。</value>
+    <comment>The file association applies to the current account. Keep .reg unchanged.</comment>
+  </data>
+  <data name="Settings_OpenDefaultApps" xml:space="preserve">
+    <value>打开“默认应用”</value>
+    <comment>Button that opens the Default apps page in Windows Settings.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsers" xml:space="preserve">
+    <value>为所有用户安装</value>
+    <comment>Settings card title for installing the app for everyone on this PC.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsersDescription" xml:space="preserve">
+    <value>让这台电脑上的所有用户都能使用 regedit2。需要管理员批准。</value>
+    <comment>An all-users installation requires administrator approval. Keep the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsers" xml:space="preserve">
+    <value>已为所有用户安装</value>
+    <comment>Status shown when this copy is installed for everyone on the PC.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsersDescription" xml:space="preserve">
+    <value>按 Win+R 并输入 regedit2 即可打开此应用。</value>
+    <comment>Keep the keyboard shortcut Win+R and the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_GetInstaller" xml:space="preserve">
+    <value>获取安装程序</value>
+    <comment>Link to the installer download page.</comment>
+  </data>
+  <data name="Settings_UserGuide" xml:space="preserve">
+    <value>用户指南</value>
+    <comment>Link to the user guide.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorTitle" xml:space="preserve">
+    <value>regedit.exe 可能会打开 Modern Registry Editor</value>
+    <comment>Compatibility warning title. Keep regedit.exe and Modern Registry Editor unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorMessage" xml:space="preserve">
+    <value>此设置影响所有用户。Modern Registry Editor 不支持通过 regedit /s 静默导入。移动或卸载此应用前，请检查重定向设置。</value>
+    <comment>Compatibility warning for this app. Keep Modern Registry Editor and regedit /s unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideOtherMessage" xml:space="preserve">
+    <value>Windows 已配置为对所有用户启动其他应用或调试器。</value>
+    <comment>Informational notice for a different application.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideTitle" xml:space="preserve">
+    <value>regedit.exe 可能会打开其他应用</value>
+    <comment>Warning title. Keep the executable name regedit.exe unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideMessage" xml:space="preserve">
+    <value>Windows 已为所有用户配置了启动重定向。静默导入可能会失败。移动或卸载目标应用前，请检查重定向设置。</value>
+    <comment>A machine-wide setting redirects launches. Silent imports run without prompts.</comment>
+  </data>
   <data name="SettingsBackdrop_Acrylic" xml:space="preserve">
     <value>Acrylic</value>
   </data>

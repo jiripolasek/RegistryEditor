@@ -5440,6 +5440,66 @@ Windows를 통해 가져오면 레지스트리의 어느 분기든 변경될 수
   <data name="Settings_WindowsAndTabs" xml:space="preserve">
     <value>창 및 탭</value>
   </data>
+  <data name="Settings_WindowsIntegration" xml:space="preserve">
+    <value>Windows 통합</value>
+    <comment>Heading for settings that connect this app to Windows.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefault" xml:space="preserve">
+    <value>.reg 파일의 기본 앱</value>
+    <comment>Settings card title. Keep the .reg file extension unchanged.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefaultDescription" xml:space="preserve">
+    <value>내 계정에서 .reg 파일을 열 앱을 선택하세요.</value>
+    <comment>The file association applies to the current account. Keep .reg unchanged.</comment>
+  </data>
+  <data name="Settings_OpenDefaultApps" xml:space="preserve">
+    <value>기본 앱 열기</value>
+    <comment>Button that opens the Default apps page in Windows Settings.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsers" xml:space="preserve">
+    <value>모든 사용자용으로 설치</value>
+    <comment>Settings card title for installing the app for everyone on this PC.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsersDescription" xml:space="preserve">
+    <value>이 PC의 모든 사용자가 regedit2를 사용할 수 있도록 합니다. 관리자의 승인이 필요합니다.</value>
+    <comment>An all-users installation requires administrator approval. Keep the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsers" xml:space="preserve">
+    <value>모든 사용자용으로 설치됨</value>
+    <comment>Status shown when this copy is installed for everyone on the PC.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsersDescription" xml:space="preserve">
+    <value>이 앱을 열려면 Win+R을 누르고 regedit2를 입력하세요.</value>
+    <comment>Keep the keyboard shortcut Win+R and the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_GetInstaller" xml:space="preserve">
+    <value>설치 프로그램 다운로드</value>
+    <comment>Link to the installer download page.</comment>
+  </data>
+  <data name="Settings_UserGuide" xml:space="preserve">
+    <value>사용자 가이드</value>
+    <comment>Link to the user guide.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorTitle" xml:space="preserve">
+    <value>regedit.exe를 실행하면 Modern Registry Editor가 열릴 수 있습니다</value>
+    <comment>Compatibility warning title. Keep regedit.exe and Modern Registry Editor unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorMessage" xml:space="preserve">
+    <value>이 설정은 모든 사용자에게 적용됩니다. Modern Registry Editor는 regedit /s를 사용한 자동 가져오기를 지원하지 않습니다. 이 앱을 이동하거나 제거하기 전에 실행 대상 설정을 확인하세요.</value>
+    <comment>Compatibility warning for this app. Keep Modern Registry Editor and regedit /s unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideOtherMessage" xml:space="preserve">
+    <value>모든 사용자에 대해 다른 앱이나 디버거를 실행하도록 Windows가 설정되어 있습니다.</value>
+    <comment>Informational notice for a different application.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideTitle" xml:space="preserve">
+    <value>regedit.exe를 실행하면 다른 앱이 열릴 수 있습니다</value>
+    <comment>Warning title. Keep the executable name regedit.exe unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideMessage" xml:space="preserve">
+    <value>Windows에서 모든 사용자에 대해 실행 대상이 변경되었습니다. 메시지 표시 없이 가져올 때 오류가 발생할 수 있습니다. 대상 앱을 이동하거나 제거하기 전에 이 설정을 확인하세요.</value>
+    <comment>A machine-wide setting redirects launches. Silent imports run without prompts.</comment>
+  </data>
   <data name="SettingsBackdrop_Acrylic" xml:space="preserve">
     <value>Acrylic</value>
   </data>

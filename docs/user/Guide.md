@@ -3,13 +3,40 @@
 To explore a key, press Ctrl+L, enter `HKCU\Software\Microsoft`, and press Enter. Select a value and press Ctrl+I to inspect its data. Edits take effect immediately. [Backups, imports, and permissions](#data-and-permissions)
 
 - [Open a path or link](#open-a-registry-path-or-link) · [Browse and edit](#browse-and-edit) · [Search the registry](#search-the-registry)
-- [Choose an app language](#choose-an-app-language) · [Review a translation](#review-a-translation) · [Search Settings](#search-settings)
+- [Windows integration](#windows-integration) · [Choose an app language](#choose-an-app-language) · [Review a translation](#review-a-translation) · [Search Settings](#search-settings)
 - [Investigate a branch](#investigation-tools) · [Agent chat](#agent-chat-preview) · [Compare snapshots](#snapshots-and-comparison) · [Organize your work](#organize-your-work)
 - [Manage files and access](#data-and-permissions) · [Use PowerShell at a key](#use-powershell-at-a-key) · [Keyboard shortcuts](#keyboard)
 
+## Windows integration
+
+Open **Settings > General > Windows integration** to choose how Windows opens registry files or to find the installer and this guide.
+
+**Open .reg files in Modern Registry Editor.** Select **Open Default apps** and choose **Modern Registry Editor** for `.reg`. If Windows opens the full list of default apps, search for `.reg`. Double-clicking a file now opens a [preview](#preview-and-import-a-registry-file). You still have to confirm an import. Each account chooses its own default, even on a shared installation.
+
+**Switch to an all-users installation.** The same installer supports both modes. To switch from a per-user installation without keeping two copies, follow these steps.
+
+1. Select **Get installer** and download the [x64 or ARM64 Setup executable](https://github.com/jiripolasek/RegistryEditor/releases/latest) for your PC.
+2. Close all editor windows and uninstall the current per-user copy from Windows Settings. Your preferences are retained. Skip this step if you run a portable copy.
+3. Run Setup, choose **Install for all users**, and approve the administrator prompt. For a command-line installation, use `/ALLUSERS`.
+4. Open Modern Registry Editor from Start. Under **Windows integration**, check for **Installed for all users**. Review the default for `.reg` if you previously changed it.
+
+### Compatibility with Windows Registry Editor
+
+Changing the default app for `.reg` files affects double-clicks for your account. Neither installation mode redirects `regedit.exe`.
+
+When you open **Settings > General**, Modern Registry Editor checks whether Windows redirects `regedit.exe` for all users. It leaves the setting unchanged.
+
+- If the target matches this copy of Modern Registry Editor or a registered installation, a compatibility warning appears at the top of General.
+- If the target points to another app or debugger, an informational notice appears under **Windows integration**.
+- If the target is unclear, a general warning appears at the top of General.
+
+Select **Dismiss** to move a warning to the bottom of **Windows integration**. Your account remembers each dismissal across restarts. A new or changed override is evaluated separately. If you switch back to a previously dismissed override, its warning stays at the bottom. Removing the override clears the notice the next time you open Settings.
+
+Modern Registry Editor does not support silent imports with `regedit /s`. A system-wide redirect to `regedit2.exe` can break unattended imports for other accounts. If you already use an external redirect, restore the original launch behavior with the tool that configured it before moving or uninstalling Modern Registry Editor. Otherwise, Windows may keep trying to launch a file that no longer exists.
+
 ## Open a registry path or link
 
-After installation, press Win+R and type `regedit2` to open Modern Registry Editor. The `regedit` command still opens the Windows editor. If the Run dialog starts programs as administrator, it may only find an all-users installation. You can always launch the editor from the Start menu.
+After installation, press Win+R and type `regedit2` to open Modern Registry Editor. By default, `regedit` opens the Windows editor. If the Run dialog starts programs as administrator, it may only find an all-users installation. You can always launch the editor from the Start menu.
 
 Paste a path into the address bar, or pass one or more paths to `regedit2.exe` from its directory. Explicit paths open in a new window regardless of your startup setting.
 
@@ -525,7 +552,7 @@ Edits are written immediately with the permissions of your Windows account. Choo
 
 ### Preview and import a registry file
 
-After installation, right-click a `.reg` file in File Explorer and choose **Preview in Modern Registry Editor**. On Windows 11, look under **Show more options**. To preview files on double-click, search for `.reg` in **Windows Settings > Apps > Default apps** and choose **Modern Registry Editor**. Setup leaves your current default in place.
+After installation, right-click a `.reg` file in File Explorer and choose **Preview in Modern Registry Editor**. On Windows 11, look under **Show more options**. To preview files on double-click, [choose Modern Registry Editor as the default app](#windows-integration). Setup leaves your current default in place.
 
 1. Choose **Import registry file…** or [use `--preview`](#preview-a-registry-file-from-the-command-line) to open a `.reg` file. In a standard window, you can also drop one file onto the main window. In an administrator window, use the menu. The preview reads the file without applying it.
 2. Review the source and its parsed keys and values side by side. The preview shows the file’s instructions in order, including deletions, resets, and repeated writes. Select an entry to jump to its line or choose **Open key in registry** to visit the live key. **Problems** (Alt+D) lists errors. Select one or click a gutter marker to jump to it. Resolve all errors before importing.

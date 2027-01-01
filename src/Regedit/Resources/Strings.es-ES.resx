@@ -5440,6 +5440,66 @@ Vista previa de los datos en bruto: {3}{4}</value>
   <data name="Settings_WindowsAndTabs" xml:space="preserve">
     <value>Ventanas y pestañas</value>
   </data>
+  <data name="Settings_WindowsIntegration" xml:space="preserve">
+    <value>Integración con Windows</value>
+    <comment>Heading for settings that connect this app to Windows.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefault" xml:space="preserve">
+    <value>Aplicación predeterminada para archivos .reg</value>
+    <comment>Settings card title. Keep the .reg file extension unchanged.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefaultDescription" xml:space="preserve">
+    <value>Elige qué aplicación abre los archivos .reg en tu cuenta.</value>
+    <comment>The file association applies to the current account. Keep .reg unchanged.</comment>
+  </data>
+  <data name="Settings_OpenDefaultApps" xml:space="preserve">
+    <value>Abrir Aplicaciones predeterminadas</value>
+    <comment>Button that opens the Default apps page in Windows Settings.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsers" xml:space="preserve">
+    <value>Instalar para todos los usuarios</value>
+    <comment>Settings card title for installing the app for everyone on this PC.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsersDescription" xml:space="preserve">
+    <value>Permite que todos los usuarios de este equipo usen regedit2. Se necesita la aprobación de un administrador.</value>
+    <comment>An all-users installation requires administrator approval. Keep the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsers" xml:space="preserve">
+    <value>Instalada para todos los usuarios</value>
+    <comment>Status shown when this copy is installed for everyone on the PC.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsersDescription" xml:space="preserve">
+    <value>Pulsa Win+R y escribe regedit2 para abrir esta aplicación.</value>
+    <comment>Keep the keyboard shortcut Win+R and the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_GetInstaller" xml:space="preserve">
+    <value>Descargar el instalador</value>
+    <comment>Link to the installer download page.</comment>
+  </data>
+  <data name="Settings_UserGuide" xml:space="preserve">
+    <value>Guía del usuario</value>
+    <comment>Link to the user guide.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorTitle" xml:space="preserve">
+    <value>regedit.exe puede abrir Modern Registry Editor</value>
+    <comment>Compatibility warning title. Keep regedit.exe and Modern Registry Editor unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorMessage" xml:space="preserve">
+    <value>Esto afecta a todos los usuarios. Modern Registry Editor no admite importaciones silenciosas con regedit /s. Revisa la redirección antes de mover o desinstalar esta aplicación.</value>
+    <comment>Compatibility warning for this app. Keep Modern Registry Editor and regedit /s unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideOtherMessage" xml:space="preserve">
+    <value>Windows está configurado para iniciar otra aplicación o un depurador para todos los usuarios.</value>
+    <comment>Informational notice for a different application.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideTitle" xml:space="preserve">
+    <value>regedit.exe puede abrir otra aplicación</value>
+    <comment>Warning title. Keep the executable name regedit.exe unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideMessage" xml:space="preserve">
+    <value>Windows tiene configurada una redirección de inicio para todos los usuarios. Las importaciones silenciosas pueden fallar. Revisa la redirección antes de mover o desinstalar la aplicación de destino.</value>
+    <comment>A machine-wide setting redirects launches. Silent imports run without prompts.</comment>
+  </data>
   <data name="SettingsBackdrop_Acrylic" xml:space="preserve">
     <value>Acrylic</value>
   </data>

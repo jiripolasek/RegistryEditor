@@ -7719,6 +7719,109 @@ try {
         Browser
     }
 
+    if ($SandboxRun -eq [guid]::Empty) {
+        Test-Ui 'Settings warns about a launch override only while one is present' {
+            Browser
+            Open-Menu 'Settings'
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsGeneralHeading' }
+            if ((Read-Ui -All).automationId -contains 'RegeditOverrideWarning') { throw 'Unexpected launch warning.' }
+            Close-MiddleTab (Pick 'TabItem' 'Settings')
+
+            # Simulate the warning in the UI test profile without redirecting a Windows application.
+            $marker = Join-Path $dataFolder 'regedit-override'
+            try {
+                $editorCommand = '"C:\Test App\regedit2.exe"'
+                Set-Content -LiteralPath $marker -Value $editorCommand
+                Open-Menu 'Settings'
+                Wait-Ui {
+                    param($items)
+                    $warning = $items | Where-Object automationId -eq 'RegeditOverrideWarning'
+                    $appearance = $items | Where-Object automationId -eq 'AppearanceHeading'
+                    $warning -and $appearance -and $warning.y -lt $appearance.y -and
+                        $items.automationId -contains 'DismissRegeditOverrideWarning' -and
+                        $items.name -contains 'regedit.exe may open Modern Registry Editor' -and $items.name -contains 'User guide'
+                }
+                Ui @('hover', 'SettingsGeneralHeading') | Out-Null
+                Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'regedit-override-warning.png')) | Out-Null
+                Ui @('invoke', 'DismissRegeditOverrideWarning', '--action', 'invoke') | Out-Null
+                $dismissed = {
+                    param($items)
+                    $warning = @($items | Where-Object automationId -eq 'RegeditOverrideWarning')
+                    $card = $items | Where-Object automationId -eq 'InstallationCard'
+                    $warning.Count -eq 1 -and $card -and $warning[0].y -ge $card.y + $card.height -and
+                        $items.automationId -notcontains 'DismissRegeditOverrideWarning'
+                }
+                Wait-Ui $dismissed -All
+                Restart-Editor
+                Open-Menu 'Settings'
+                Wait-Ui $dismissed -All
+                Ui @('scroll-into-view', 'RegeditOverrideGuideLink') | Out-Null
+                Wait-Ui $dismissed
+                Ui @('hover', 'WindowsIntegrationHeading') | Out-Null
+                Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'regedit-override-dismissed.png')) | Out-Null
+                Close-MiddleTab (Pick 'TabItem' 'Settings')
+
+                Set-Content -LiteralPath $marker -Value 'unresolved'
+                Open-Menu 'Settings'
+                Wait-Ui {
+                    param($items)
+                    $items.name -contains 'regedit.exe may open another app' -and
+                        $items.automationId -contains 'DismissRegeditOverrideWarning'
+                }
+                Ui @('invoke', 'DismissRegeditOverrideWarning', '--action', 'invoke') | Out-Null
+                Wait-Ui $dismissed -All
+                Close-MiddleTab (Pick 'TabItem' 'Settings')
+
+                Set-Content -LiteralPath $marker -Value '"C:\Other App\editor.exe"'
+                Open-Menu 'Settings'
+                Wait-Ui $dismissed -All
+                Ui @('scroll-into-view', 'RegeditOverrideGuideLink') | Out-Null
+                Wait-Ui {
+                    param($items)
+                    $items.name -contains 'Windows is configured to start a different app or debugger for all users.'
+                }
+                Ui @('hover', 'WindowsIntegrationHeading') | Out-Null
+                Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'regedit-override-other.png')) | Out-Null
+                Close-MiddleTab (Pick 'TabItem' 'Settings')
+
+                Set-Content -LiteralPath $marker -Value $editorCommand
+                Open-Menu 'Settings'
+                Wait-Ui $dismissed -All
+                Close-MiddleTab (Pick 'TabItem' 'Settings')
+            } finally {
+                Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
+            }
+
+            Open-Menu 'Settings'
+            Wait-Ui { param($items) $items.automationId -contains 'SettingsGeneralHeading' }
+            if ((Read-Ui -All).automationId -contains 'RegeditOverrideWarning') { throw 'Stale launch warning.' }
+            Browser
+        }
+    }
+
+    Test-Ui 'Windows integration links are searchable without changing preferences' {
+        Browser
+        Open-Menu 'Settings'
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsGeneralHeading' }
+        $before = [IO.File]::ReadAllText($settingsFile)
+        Ui @('set-value', 'SettingsSearchBox', 'default apps') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultRegistryFileDefaultCard' }
+        Ui @('invoke', 'SettingsResultRegistryFileDefaultCard', '--action', 'invoke') | Out-Null
+        Assert-FocusedPane 'Open Default apps'
+        Ui @('set-value', 'SettingsSearchBox', 'get installer') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultInstallationCard' }
+        Ui @('invoke', 'SettingsResultInstallationCard', '--action', 'invoke') | Out-Null
+        Assert-FocusedPane 'Get installer'
+        Wait-Ui { param($items) $items.automationId -contains 'WindowsIntegrationHeading' -and $items.name -contains 'User guide' }
+        Ui @('screenshot', '--output', (Join-Path $ArtifactDirectory 'settings-windows-integration.png')) | Out-Null
+        Ui @('set-value', 'SettingsSearchBox', 'user guide') | Out-Null
+        Wait-Ui { param($items) $items.automationId -contains 'SettingsResultUserGuideCard' }
+        Ui @('invoke', 'SettingsResultUserGuideCard', '--action', 'invoke') | Out-Null
+        Assert-FocusedPane 'User guide'
+        if ([IO.File]::ReadAllText($settingsFile) -cne $before) { throw 'Opening integration settings wrote to preferences.' }
+        Browser
+    }
+
     Test-Ui 'Settings search keeps section navigation available at both widths' {
         Browser
         Open-Menu 'Settings'

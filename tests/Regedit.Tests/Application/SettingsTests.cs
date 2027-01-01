@@ -9,14 +9,108 @@ using JPSoftworks.Regedit.Core.Workspaces;
 using JPSoftworks.Regedit.Models.Settings;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Persistence;
+using JPSoftworks.Regedit.Services;
 using Microsoft.Win32;
 
 namespace JPSoftworks.Regedit.Tests.Application;
 
 internal static class SettingsTests
 {
+    private static void CheckWindowsIntegration(Action<bool, string> check)
+    {
+        const string user = @"C:\Users\Jiří\AppData\Local\Programs\JPSoftworks\Modern Registry Editor\regedit2.exe";
+        const string machine = @"D:\Apps\Modern Registry Editor\regedit2.exe";
+        var current = WindowsIntegration.ForExecutable(user, user, machine);
+        check(
+            !current.InstalledForAllUsers
+            && current.DefaultAppsUri.AbsoluteUri == "ms-settings:defaultapps?registeredAppUser=Modern%20Registry%20Editor",
+            "A per-user copy opens its own Default apps registration even with an all-users copy installed");
+
+        var shared = WindowsIntegration.ForExecutable(machine.ToUpperInvariant(), user, machine);
+        check(
+            shared.InstalledForAllUsers
+            && shared.DefaultAppsUri.AbsoluteUri == "ms-settings:defaultapps?registeredAppMachine=Modern%20Registry%20Editor",
+            "An all-users installation in a custom folder matches the running path regardless of case");
+
+        var portable = WindowsIntegration.ForExecutable(@"C:\Portable\regedit2.exe", user, machine);
+        check(
+            !portable.InstalledForAllUsers && portable.DefaultAppsUri.AbsoluteUri == "ms-settings:defaultapps",
+            "A portable copy avoids linking to another copy's file association");
+        check(
+            WindowsIntegration.ForExecutable(null, null, null) == portable
+            && WindowsIntegration.ForExecutable(machine, null, null) == portable,
+            "Missing executable or registration information falls back to the general Default apps page");
+    }
+
+    private static void CheckRegeditWarning(Action<bool, string> check)
+    {
+        // Use an unrelated scratch key. Never change Windows launch settings.
+        var path = @"Software\RegeditModern.Tests\Warning_" + Guid.NewGuid().ToString("N");
+        const string app = @"C:\Test App\regedit2.exe";
+        const string other = @"C:\Tools\editor.exe";
+        RegeditOverride? Read() => WindowsIntegration.ReadRegeditOverride(Registry.CurrentUser, path, [app]);
+        bool Detected() => Read() is not null;
+
+        var own = RegeditOverride.FromCommand($"\"{app.ToUpperInvariant()}\" --preview", "", [app]);
+        check(own.Target == RegeditOverrideTarget.ModernRegistryEditor,
+            "The exact editor path matches case-insensitively with quoting and arguments");
+        check(RegeditOverride.FromCommand($"{other} \"{app}\"", "", [app]).Target == RegeditOverrideTarget.OtherApp,
+            "An editor path in another program's arguments does not identify it as Modern Registry Editor");
+        foreach (var ambiguous in new[] { app, "regedit2.exe", @"C:\Elsewhere\regedit2.exe", "\"unterminated", "%TOOLS%\\editor.exe" })
+        {
+            check(RegeditOverride.FromCommand(ambiguous, "", [app]).Target == RegeditOverrideTarget.Unknown,
+                $"Ambiguous or unverified command retains the generic warning: {ambiguous}");
+        }
+
+        var differentArgs = RegeditOverride.FromCommand($"\"{app.ToUpperInvariant()}\" --other", "", [app]);
+        var differentScope = RegeditOverride.FromCommand($"\"{app.ToUpperInvariant()}\" --preview", "scope", [app]);
+        check(own.Id != differentArgs.Id && own.Id != differentScope.Id,
+            "Different arguments and filter scopes get independent dismissal IDs");
+
+        check(!Detected(), "A missing entry does not trigger a launch warning");
+        try
+        {
+            using var fixture = Registry.CurrentUser.CreateSubKey(path);
+            fixture.SetValue("Debugger", 1);
+            check(!Detected(), "A non-string value does not trigger a launch warning");
+            fixture.SetValue("Debugger", "   ");
+            check(!Detected(), "A blank value does not trigger a launch warning");
+            fixture.SetValue("Debugger", "fixture only");
+            check(
+                Read()?.Target == RegeditOverrideTarget.Unknown && fixture.GetValue("Debugger") is "fixture only" && fixture.ValueCount == 1,
+                "A configured launch override raises a warning and is left unchanged");
+
+            fixture.DeleteValue("Debugger");
+            using var filter = fixture.CreateSubKey("Sample");
+            var editor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "regedit.exe");
+            filter.SetValue("FilterFullPath", editor.ToUpperInvariant());
+            filter.SetValue("Debugger", "fixture only");
+            check(!Detected(), "A disabled path filter does not trigger a warning");
+            fixture.SetValue("UseFilter", 1);
+            check(Detected(), "An enabled filter for Windows Registry Editor matches regardless of path casing");
+            filter.SetValue("Debugger", other);
+            var external = Read();
+            check(external?.Target == RegeditOverrideTarget.OtherApp, "A different app gets an informational notice");
+            fixture.SetValue("Debugger", $"\"{app}\"");
+            var combined = Read();
+            check(combined?.Target == RegeditOverrideTarget.ModernRegistryEditor && combined.Id != external?.Id,
+                "A matching editor takes priority over another app in a path filter");
+            filter.SetValue("Debugger", "unknown");
+            check(Read()?.Id != combined?.Id, "A changed filter invalidates a combined dismissal");
+            fixture.DeleteValue("Debugger");
+            filter.SetValue("FilterFullPath", Path.Combine(Path.GetTempPath(), "regedit.exe"));
+            check(!Detected(), "A filter targeting an unrelated executable with the same name is ignored");
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path, false);
+        }
+    }
+
     public static void Run(Action<bool, string> check)
     {
+        CheckWindowsIntegration(check);
+        CheckRegeditWarning(check);
         var folder = Path.Combine(Path.GetTempPath(), "RegeditSettingsTests." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, "settings.json");

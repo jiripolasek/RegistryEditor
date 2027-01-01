@@ -71,6 +71,7 @@ public sealed partial class SettingsPage
                 SettingsTarget.ConfirmCloseMultipleTabs, this.ConfirmCloseMultipleTabsCard, "ConfirmCloseMultipleTabsSwitch",
                 AppStrings.SettingsSearch_CloseKeywords),
             this.Editor(SettingsTarget.PanelTabsAtBottom, this.PanelTabsAtBottomCard, "PanelTabsAtBottomSwitch"));
+        this.AddWindowsIntegration(general);
 
         var toolbar = this.AddSection(SettingsTarget.Toolbar, AppStrings.Settings_Toolbar, this.ToolbarSection);
         toolbar.AddGroup(
@@ -201,6 +202,32 @@ public sealed partial class SettingsPage
             new(SettingsTarget.Homepage, AppStrings.Settings_Homepage, this.HomepageLink, Expander: this.AboutExpander));
 
         this.SelectSection(general);
+    }
+
+    private void AddWindowsIntegration(Section general)
+    {
+        var integration = WindowsIntegration.Read();
+        this.DefaultAppsLink.NavigateUri = integration.DefaultAppsUri;
+        var files = new Item(
+            SettingsTarget.RegistryFileDefault, AppStrings.Settings_RegistryFileDefault, this.DefaultAppsLink,
+            AppStrings.Settings_OpenDefaultApps, Description: AppStrings.Settings_RegistryFileDefaultDescription);
+        if (integration.InstalledForAllUsers)
+        {
+            this.InstallerLink.Visibility = Visibility.Collapsed;
+            this.InstallationCard.Header = AppStrings.Settings_InstalledForAllUsers;
+            this.InstallationCard.Description = AppStrings.Settings_InstalledForAllUsersDescription;
+            general.AddGroup(
+                SettingsTarget.WindowsIntegrationHeading, this.WindowsIntegrationHeading, files,
+                new(SettingsTarget.Installation, AppStrings.Settings_InstalledForAllUsers, this.UserGuideLink,
+                    AppStrings.Settings_UserGuide, Description: AppStrings.Settings_InstalledForAllUsersDescription));
+            return;
+        }
+
+        general.AddGroup(
+            SettingsTarget.WindowsIntegrationHeading, this.WindowsIntegrationHeading, files,
+            new(SettingsTarget.Installation, AppStrings.Settings_InstallForAllUsers, this.InstallerLink,
+                AppStrings.Settings_GetInstaller, Description: AppStrings.Settings_InstallForAllUsersDescription),
+            new(SettingsTarget.UserGuide, AppStrings.Settings_UserGuide, this.UserGuideLink, "regedit.exe"));
     }
 
     private Section AddSection(SettingsTarget target, string title, StackPanel panel)

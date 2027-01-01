@@ -264,6 +264,24 @@
                             x:Name="GeneralSection"
                             Spacing="4"
                             Visibility="Collapsed">
+                            <InfoBar
+                                x:Name="RegeditOverrideWarning"
+                                Margin="0,0,0,12"
+                                AutomationProperties.AutomationId="RegeditOverrideWarning"
+                                IsClosable="False"
+                                Visibility="{x:Bind RegeditOverrideWarning.IsOpen, Mode=OneWay}">
+                                <StackPanel Margin="0,0,0,12" Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        x:Name="DismissRegeditOverrideWarning"
+                                        AutomationProperties.AutomationId="DismissRegeditOverrideWarning"
+                                        Click="DismissRegeditOverrideWarning_Click"
+                                        Content="{resources:Localize Key=Notification_Dismiss}" />
+                                    <HyperlinkButton
+                                        x:Name="RegeditOverrideGuideLink"
+                                        Content="{resources:Localize Key=Settings_UserGuide}"
+                                        NavigateUri="https://github.com/jiripolasek/RegistryEditor/blob/master/docs/user/Guide.md#compatibility-with-windows-registry-editor" />
+                                </StackPanel>
+                            </InfoBar>
                             <TextBlock
                                 x:Name="AppearanceHeading"
                                 Margin="0,0,0,6"
@@ -474,6 +492,41 @@
                                         </DataTemplate>
                                     </ContentPresenter.ContentTemplate>
                                 </ContentPresenter>
+                            </toolkit:SettingsCard>
+
+                            <TextBlock
+                                x:Name="WindowsIntegrationHeading"
+                                Margin="0,20,0,6"
+                                AutomationProperties.AutomationId="WindowsIntegrationHeading"
+                                AutomationProperties.HeadingLevel="Level3"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{resources:Localize Key=Settings_WindowsIntegration}" />
+                            <toolkit:SettingsCard
+                                x:Name="RegistryFileDefaultCard"
+                                AutomationProperties.AutomationId="RegistryFileDefaultCard"
+                                Description="{resources:Localize Key=Settings_RegistryFileDefaultDescription}"
+                                Header="{resources:Localize Key=Settings_RegistryFileDefault}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.RegistryFileDefault)}">
+                                <HyperlinkButton
+                                    x:Name="DefaultAppsLink"
+                                    Content="{resources:Localize Key=Settings_OpenDefaultApps}" />
+                            </toolkit:SettingsCard>
+                            <toolkit:SettingsCard
+                                x:Name="InstallationCard"
+                                AutomationProperties.AutomationId="InstallationCard"
+                                Description="{resources:Localize Key=Settings_InstallForAllUsersDescription}"
+                                Header="{resources:Localize Key=Settings_InstallForAllUsers}"
+                                HeaderIcon="{x:Bind local:SettingsIcons.Create(settings:SettingsTarget.Installation)}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <HyperlinkButton
+                                        x:Name="InstallerLink"
+                                        Content="{resources:Localize Key=Settings_GetInstaller}"
+                                        NavigateUri="https://github.com/jiripolasek/RegistryEditor/releases/latest" />
+                                    <HyperlinkButton
+                                        x:Name="UserGuideLink"
+                                        Content="{resources:Localize Key=Settings_UserGuide}"
+                                        NavigateUri="https://github.com/jiripolasek/RegistryEditor/blob/master/docs/user/Guide.md#windows-integration" />
+                                </StackPanel>
                             </toolkit:SettingsCard>
                         </StackPanel>
                         <StackPanel

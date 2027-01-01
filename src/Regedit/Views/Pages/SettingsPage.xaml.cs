@@ -21,6 +21,7 @@ public sealed partial class SettingsPage : Page
     internal event Action? RestartRequested;
 
     private readonly Func<Task<bool>> _confirmExperimentalTerminal;
+    private RegeditOverride? _regeditOverride;
 
     internal SettingsViewModel ViewModel { get; }
 
@@ -50,12 +51,16 @@ public sealed partial class SettingsPage : Page
         this.InitializeNavigation(agentStore, dialogs);
         this.Loaded += (_, _) =>
         {
+            this._regeditOverride = WindowsIntegration.ReadRegeditOverride();
+            this.UpdateRegeditWarning();
+            this.ViewModel.PreferencesChanged += this.WarningPreferencesChanged;
             this.ViewModel.PropertyChanged += this.SearchPreferenceChanged;
             this.RefreshSearch(preferencesChanged: this.SearchResults.Visibility == Visibility.Visible);
             this.UpdatePreviews();
         };
         this.Unloaded += (_, _) =>
         {
+            this.ViewModel.PreferencesChanged -= this.WarningPreferencesChanged;
             this.ViewModel.PropertyChanged -= this.SearchPreferenceChanged;
             this._searchTimer.Stop();
             this._sliderPointerId = null;
@@ -132,6 +137,55 @@ public sealed partial class SettingsPage : Page
         foreach (var preset in this.WebSearchPresets.Items.OfType<MenuFlyoutItem>())
         {
             preset.Command = null;
+        }
+    }
+
+    private void DismissRegeditOverrideWarning_Click(object sender, RoutedEventArgs args)
+    {
+        if (this._regeditOverride is { } current)
+        {
+            this.ViewModel.DismissRegeditOverride(current.Id);
+        }
+    }
+
+    private void WarningPreferencesChanged(IReadOnlyList<string> properties)
+    {
+        if (properties.Contains(nameof(AppPreferences.DismissedRegeditOverrides)))
+        {
+            this.UpdateRegeditWarning();
+        }
+    }
+
+    private void UpdateRegeditWarning()
+    {
+        var notice = this.RegeditOverrideWarning;
+        if (this._regeditOverride is not { } current)
+        {
+            notice.IsOpen = false;
+            return;
+        }
+
+        var otherApp = current.Target == RegeditOverrideTarget.OtherApp;
+        notice.Severity = otherApp ? InfoBarSeverity.Informational : InfoBarSeverity.Warning;
+        notice.Title = current.Target == RegeditOverrideTarget.ModernRegistryEditor
+            ? AppStrings.Settings_RegeditOverrideEditorTitle
+            : AppStrings.Settings_RegeditOverrideTitle;
+        notice.Message = current.Target switch
+        {
+            RegeditOverrideTarget.ModernRegistryEditor => AppStrings.Settings_RegeditOverrideEditorMessage,
+            RegeditOverrideTarget.OtherApp => AppStrings.Settings_RegeditOverrideOtherMessage,
+            _ => AppStrings.Settings_RegeditOverrideMessage
+        };
+
+        var prominent = !otherApp && !this.ViewModel.IsRegeditOverrideDismissed(current.Id);
+        this.DismissRegeditOverrideWarning.Visibility = prominent ? Visibility.Visible : Visibility.Collapsed;
+        notice.IsOpen = true;
+        var children = this.GeneralSection.Children;
+        var index = prominent ? 0 : children.Count - 1;
+        if (children[index] != notice)
+        {
+            children.Remove(notice);
+            children.Insert(index, notice);
         }
     }
 

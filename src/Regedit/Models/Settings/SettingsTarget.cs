@@ -18,6 +18,9 @@ internal enum SettingsTarget
     NewTabMode,
     ConfirmCloseMultipleTabs,
     PanelTabsAtBottom,
+    RegistryFileDefault,
+    Installation,
+    UserGuide,
 
     Toolbar,
     AddressText,
@@ -85,6 +88,7 @@ internal enum SettingsTarget
 
     AppearanceHeading,
     WindowsAndTabsHeading,
+    WindowsIntegrationHeading,
     AddressAndSearchHeading,
     NavigationButtonsHeading,
     FavoritesHeading,

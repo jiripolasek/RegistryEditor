@@ -121,6 +121,8 @@ public sealed partial class AppSettings
 
     public bool ConfirmCloseMultipleTabs { get; set; }
 
+    internal string[] DismissedRegeditOverrides { get; set; } = [];
+
     internal bool AgentChatSendOnEnter { get; set; }
 
     internal AgentChatShortcut? AgentChatShortcut { get; set; }
@@ -405,6 +407,7 @@ public sealed partial class AppSettings
         this.StartupWorkspace = saved.StartupWorkspace;
         this.NewTabMode = Enum.IsDefined(saved.NewTabMode) ? saved.NewTabMode : NewTabMode.CurrentLocation;
         this.ConfirmCloseMultipleTabs = saved.ConfirmCloseMultipleTabs;
+        this.DismissedRegeditOverrides = saved.DismissedRegeditOverrides ?? [];
         this.AgentChatSendOnEnter = saved.AgentChatSendOnEnter;
         this.AgentChatShortcut = saved.AgentChatShortcut is { } shortcut && shortcut.ValidationError() is null ? shortcut : null;
         this.ToolbarButtons = saved.ToolbarButtons & ToolbarButtons.All;
@@ -505,5 +508,6 @@ public sealed partial class AppSettings
         StartupMode StartupMode = StartupMode.RestorePreviousTabs,
         string? StartupWorkspace = null,
         NewTabMode NewTabMode = NewTabMode.CurrentLocation,
-        IconColorMode IconColor = DefaultIconColor);
+        IconColorMode IconColor = DefaultIconColor,
+        string[]? DismissedRegeditOverrides = null);
 }
