@@ -138,9 +138,113 @@ internal static class SearchResultNavigationTests
             shell.WindowClosed();
         }
 
+        await CheckTransferAsync(check);
         if (registryTests)
         {
             await RunRegistryAsync(check);
+        }
+    }
+
+    private static async Task CheckTransferAsync(Action<bool, string> check)
+    {
+        static MainWindowViewModel CreateWindow()
+        {
+            var settings = new AppSettings();
+            var registry = new RegistryService();
+            return new MainWindowViewModel(
+                settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+                NotesStoreTests.CreateStore(settings));
+        }
+
+        var source = CreateWindow();
+        var results = CreateWindow();
+        var target = CreateWindow();
+        try
+        {
+            var computer = new RegistryLocation();
+            var otherView = computer with { View = RegistryView.Registry32 };
+            var browser = source.OpenBrowser(computer);
+            var query = new SavedSearch("Shared", [computer], new SearchOptions("Shared"));
+            var pending = new TaskCompletionSource<RegistrySearchResults>();
+            var search = new SearchResultsViewModel(
+                query, new InvestigationStore(new AppSettings(), () => { }), (_, token) => pending.Task.WaitAsync(token),
+                (_, _) => throw new InvalidOperationException("The moved tab used its original window"));
+            var first = new InvestigationRow(new RegistrySearchMatch(computer, "Shared", null, "Value name", "Shared"));
+            var second = new InvestigationRow(new RegistrySearchMatch(otherView, "Shared", null, "Value name", "Shared"));
+            search.Rows.ReplaceAll([first, new InvestigationRow(new RegistrySearchMatch(computer, "Other", null, "", "")), second]);
+            search.Filter = "Shared";
+            search.Selected = [first];
+            search.LinkTo(browser);
+            source.SelectBottomTab(search);
+            var run = search.RunCommand.ExecuteAsync(null);
+            check(!source.TryMoveToolTabTo(search, results, _ => { }), "A running scan stays in its own window");
+            search.RunCancelCommand.Execute(null);
+            await run;
+            try
+            {
+                source.TryMoveToolTabTo(search, results, _ => throw new IOException("Cannot prepare the destination"));
+                check(false, "A failed results transfer must report failure");
+            }
+            catch (IOException)
+            {
+                check(source.ActiveBottomTab == search && search.Destination == browser && results.OpenTabCount == 0,
+                    "A failed results transfer leaves the search and its browser link intact");
+            }
+
+            check(source.TryMoveToolTabTo(search, results, _ => { }) && !source.IsBottomPaneOpen,
+                "Canceled results can move from the bottom panel to a new window");
+            var moved = (SearchResultsViewModel)results.ActiveTab!;
+            check(
+                moved.Search == query && moved.Description == search.Description && moved.Filter == "Shared"
+                && moved.Rows.Count == 3 && moved.DisplayRows.SequenceEqual([first, second]) && moved.Selected.SequenceEqual([first]),
+                "The move keeps the result snapshot, filter and exact selection among duplicate titles");
+            var originalVersion = browser.Browser.NavigationVersion;
+            await moved.OpenCommand.ExecuteAsync(null);
+            check(browser.Browser.NavigationVersion == originalVersion + 1 && results.Tabs.Single() == moved,
+                "Opening a moved result still navigates the original browser without creating a local tab");
+
+            check(source.TryMoveBrowserTabTo(browser, target, _ => { }), "The linked browser can move to a third window");
+            var unrelated = target.OpenBrowser(computer);
+            target.TryBeginDialog();
+            await results.FindNextResultCommand.ExecuteAsync(null);
+            check(moved.Selected.Single() == first && target.ActiveTab == unrelated, "A remote dialog blocks F3 without skipping a result");
+            target.EndDialog();
+            await results.FindNextResultCommand.ExecuteAsync(null);
+            check(
+                target.ActiveTab == browser && browser.Browser.Location == otherView && moved.Selected.Single() == second
+                && results.Tabs.Single() == moved && browser.Browser.Status.EndsWith("2/2"),
+                "F3 follows the browser to its new window and leaves the detached result set visible");
+            await results.FindNextResultCommand.ExecuteAsync(null);
+            check(results.Tabs.Single() == moved && browser.Browser.Status.EndsWith("No more results."),
+                "The end of the filtered results does not open a local browser");
+            moved.OpenInBackgroundCommand.Execute(first);
+            check(results.Tabs.Count == 2 && results.ActiveTab == moved && moved.Destination == browser,
+                "Explicit background opens belong to the results window and keep its existing link");
+
+            check(results.TryMoveToolTabTo(moved, source, _ => { }, new TabPlacement(0, Bottom: true)),
+                "A detached result set can move back into a bottom panel");
+            var docked = (SearchResultsViewModel)source.ActiveBottomTab!;
+            docked.Selected = [first];
+            await docked.OpenCommand.ExecuteAsync(null);
+            check(browser.Browser.Location == computer && docked.Destination == browser,
+                "Ordinary activation follows the moved browser after another results transfer");
+            await browser.Browser.NavigateAsync(otherView);
+            await browser.Browser.NavigateAsync(computer);
+            await docked.OpenCommand.ExecuteAsync(null);
+            check(source.ActiveTab is BrowserTab replacement && replacement == docked.Destination && replacement != browser
+                  && source.Tabs.Count == 2, "Manual navigation away and back releases a cross-window destination");
+            var closed = docked.Destination!;
+            source.CloseTab(closed);
+            source.ReopenClosedTabCommand.Execute(null);
+            check(source.ActiveTab is BrowserTab reopened && reopened.Id == closed.Id && docked.Destination is null,
+                "Reopening a closed browser does not revive a stale search link");
+        }
+        finally
+        {
+            source.WindowClosed();
+            results.WindowClosed();
+            target.WindowClosed();
         }
     }
 

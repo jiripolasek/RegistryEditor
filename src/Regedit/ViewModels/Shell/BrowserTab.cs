@@ -14,6 +14,8 @@ internal sealed class BrowserTab : WindowTab
 
     internal BrowserViewModel? OpenBrowser { get; private set; }
 
+    internal MainWindowViewModel? Owner { get; set; }
+
     internal BrowserViewModel Browser => this.OpenBrowser ?? throw new ObjectDisposedException(nameof(BrowserTab));
 
     internal string? InitialValue { get; }
@@ -65,6 +67,7 @@ internal sealed class BrowserTab : WindowTab
         browser.CancelPending();
 
         // WinUI can keep a removed tab header alive for reuse.
+        this.Owner = null;
         this.OpenBrowser = null;
         foreach (var connection in this._connections.Values)
         {

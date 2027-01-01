@@ -48,7 +48,6 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private readonly HashSet<WatchSession> _reportedWatchFailures = [];
 
-    private readonly Dictionary<SearchResultsViewModel, (BrowserTab Tab, int Navigation)> _searchDestinations = [];
     private readonly SearchHistoryStore? _searchHistory;
     private readonly AppSettings _settings;
     private readonly SettingsViewModel _preferences;
@@ -409,6 +408,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private void AttachBrowser(BrowserTab tab, bool select, int? index = null)
     {
+        tab.Owner = this;
         tab.Browser.Search.ResultsRequested += this.StartSearch;
         tab.Browser.WatchRequested += this.ProposeWatch;
         this.Tabs.Insert(index ?? this.Tabs.Count, tab);
@@ -569,20 +569,15 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
     private void CancelTab(WindowTab tab)
     {
-        if (tab is SearchResultsViewModel results)
+        if (tab is SearchResultsViewModel results && this._activeSearch == results)
         {
-            this._searchDestinations.Remove(results);
-            if (this._activeSearch == results)
-            {
-                this._activeSearch = this.ActiveTab as SearchResultsViewModel
-                                     ?? this.ActiveBottomTab as SearchResultsViewModel
-                                     ?? this.BottomTabs.Concat(this.Tabs).OfType<SearchResultsViewModel>().LastOrDefault();
-            }
+            this._activeSearch = this.ActiveTab as SearchResultsViewModel
+                                 ?? this.ActiveBottomTab as SearchResultsViewModel
+                                 ?? this.BottomTabs.Concat(this.Tabs).OfType<SearchResultsViewModel>().LastOrDefault();
         }
 
         if (tab is BrowserTab { OpenBrowser: { } model } browser)
         {
-            this.RemoveSearchDestinations(browser);
             this.DetachBrowser(model);
             browser.Close();
         }
@@ -596,17 +591,6 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         }
 
         this.TabClosed?.Invoke(tab);
-    }
-
-    private void RemoveSearchDestinations(BrowserTab tab)
-    {
-        foreach (var (search, destination) in this._searchDestinations)
-        {
-            if (destination.Tab == tab)
-            {
-                this._searchDestinations.Remove(search);
-            }
-        }
     }
 
     private void DetachBrowser(BrowserViewModel browser)
@@ -766,7 +750,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         this.SelectBottomTab(tab);
         if (this._contextTab is { } browser)
         {
-            this._searchDestinations[tab] = (browser, browser.Browser.NavigationVersion);
+            tab.LinkTo(browser);
         }
 
         _ = tab.RunCommand.ExecuteAsync(null);
@@ -793,25 +777,40 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (!this._searchDestinations.TryGetValue(source, out var destination)
-            || !this.Tabs.Contains(destination.Tab)
-            || destination.Tab.Browser.NavigationVersion != destination.Navigation)
+        if (source.Destination is not { Owner: { } owner } destination)
         {
-            var opened = this.OpenBrowser(match.Location, match.ValueName);
-            this._searchDestinations[source] = (opened, opened.Browser.NavigationVersion);
+            source.LinkTo(this.OpenBrowser(match.Location, match.ValueName));
             return;
         }
 
-        this.SelectTab(destination.Tab);
-        var browser = destination.Tab.Browser;
+        if (owner.CanReceiveTab)
+        {
+            await owner.NavigateToMatchAsync(source, destination, match, token);
+        }
+    }
+
+    private async Task<bool> NavigateToMatchAsync(
+        SearchResultsViewModel source, BrowserTab destination, RegistrySearchMatch match, CancellationToken token)
+    {
+        // Select the browser inside its own window without activating that window.
+        this.SelectTab(destination);
+        var browser = destination.Browser;
         var navigation = browser.NavigateToMatchAsync(new SearchHit(match.Location, match.ValueName), token);
         var version = browser.NavigationVersion;
-        this._searchDestinations[source] = (destination.Tab, version);
+        source.LinkTo(destination);
         await navigation;
-        if (browser.NavigationVersion == version && browser.Error is { } error)
+        token.ThrowIfCancellationRequested();
+        if (browser.NavigationVersion != version || destination.OpenBrowser != browser)
+        {
+            return false;
+        }
+
+        if (browser.Error is { } error)
         {
             throw new IOException(error);
         }
+
+        return true;
     }
 
     [RelayCommand]

@@ -89,7 +89,7 @@ public sealed partial class MainWindow
                     FontFamily = new("/Assets/Fonts/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"), Glyph = "\uEBE9"
                 });
         }
-        else if (inMainTabs && tab is (SearchResultsViewModel or ToolTab { Tool: ToolKind.Journal or ToolKind.Watches }))
+        else if (inMainTabs && MainWindowViewModel.CanDockToolTab(tab))
         {
             ListContextMenu.Add(menu, AppStrings.TabCommand_MoveToBottomPanel, () => this.ViewModel.DockTab(tab), icon: Symbol.DockBottom);
         }

@@ -251,7 +251,8 @@ Right-click the taskbar icon to open a **New window**, request a **New administr
 - As you drag a tab, the preview beside the pointer shows what will happen when you release it. Press Esc to cancel.
 - Drop inside another window’s highlighted area to add the tab at the end of the main tab row. On a tab row, the vertical marker shows where the tab will land. Hold the pointer near either end of the row to scroll to hidden tabs.
 - Drop anywhere else, including over another app, to give the tab its own window. You can also right-click the tab and choose **Move tab to**.
-- You can move registry tabs, Settings, Favorites, Notes, Change journal, Watches, Saved searches, Workspaces, and Registry Usage. Change journal and Watches can also move to or from a visible bottom tab row.
+- You can move registry tabs, Settings, Favorites, Notes, Change journal, Watches, search results, Saved searches, Workspaces, and Registry Usage. Change journal, Watches, and search results can also move to or from a visible bottom tab row.
+- Once a search finishes or you cancel it, you can move its results without running the search again. The tab keeps its filter, selection, and scroll position.
 - Settings keeps your section, search text, filter, and scroll position. If the destination already has Settings open, the incoming tab replaces it.
 - In **Settings > General > Windows & tabs**, enable **Ask before closing a window with multiple tabs** if you want confirmation. Bottom-panel tabs count toward the total.
 
@@ -301,6 +302,8 @@ Press Ctrl+F and enter a query to search the current key and its subkeys. Use Ct
 Each search opens a results tab in the bottom panel. Matches appear as the scan progresses. The result tab’s filter searches the names, paths, and displayed data already found. Its count shows visible and total matches. **Search scope** shows what was scanned, and the search reports skipped keys. A scan stops at 100,000 matches.
 
 Press Enter or double-click to visit a match. **Open in new tab** opens it in the foreground, and middle-click opens it in the background. F3 advances through the active result set in its displayed filter order. Searches keep up to 16 MiB of full value data alongside compact previews. **Inspect current value** reads the latest value from the registry.
+
+To keep the results visible while you browse matches, drag either the results tab or its registry tab into another window. Press Enter or F3 in the results window to update the linked registry tab without moving keyboard focus. If you close that registry tab or browse elsewhere in it, opening a match creates a new registry tab in the results window.
 
 **Cancel search** keeps the matches found so far. **Run search** starts a fresh scan. **Save search** keeps the scope, registry view, query, and filters. Reopen it from **Tools > Saved searches**. Hiding the panel lets scans continue. Closing a search tab cancels its scan.
 

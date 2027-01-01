@@ -219,8 +219,13 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this._detailsExpanded = source._detailsExpanded;
         this._detailsCollapsed = source._detailsCollapsed;
         this.LocalControls.ShowColumns = source.LocalControls.ShowColumns;
-        this.ViewModel.Query = source.ViewModel.Query;
-        var names = source.ViewModel.Selected.Select(row => row.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var offset = this.IsSearch ? ResultListViewport.FindScrollViewer(source.Results)?.VerticalOffset : null;
+        var selection = source.ViewModel.Selected;
+        if (!this.IsSearch)
+        {
+            this.ViewModel.Query = source.ViewModel.Query;
+        }
+
         if (this.Results.IsLoaded)
         {
             Restore();
@@ -238,7 +243,14 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
         void Restore()
         {
-            var selected = this.ViewModel.DisplayRows.Where(row => names.Contains(row.Title)).ToArray();
+            // The same search row can be reused. Its title alone cannot distinguish matches in different keys.
+            var selected = selection;
+            if (!this.IsSearch)
+            {
+                var names = selection.Select(row => row.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                selected = this.ViewModel.DisplayRows.Where(row => names.Contains(row.Title)).ToArray();
+            }
+
             this._restoringSelection = true;
             try
             {
@@ -251,6 +263,18 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
             this.ViewModel.Selected = selected;
             this.ShowSelection(selected);
+            if (offset.HasValue)
+            {
+                // Allow the new list to measure and finish bringing the selection into view first.
+                this.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (this.Results.IsLoaded && this.ViewModel.Selected == selected)
+                    {
+                        this.Results.UpdateLayout();
+                        ResultListViewport.FindScrollViewer(this.Results)?.ChangeView(null, offset, null, true);
+                    }
+                });
+            }
         }
     }
 

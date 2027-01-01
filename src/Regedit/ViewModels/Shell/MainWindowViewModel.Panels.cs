@@ -44,14 +44,27 @@ internal sealed partial class MainWindowViewModel
             return;
         }
 
-        this.EnsureBrowserVisible();
         if (this._activeSearch is not { } search)
         {
+            this.EnsureBrowserVisible();
             this.SearchFocusRequested?.Invoke();
             return;
         }
 
-        var destination = (BrowserTab)this.ActiveTab!;
+        // A detached result set drives its linked browser without switching away from the results.
+        // Within one window F3 continues to follow the current browser.
+        var destination = search.Destination;
+        if (destination?.Owner is null || destination.Owner == this)
+        {
+            this.EnsureBrowserVisible();
+            destination = (BrowserTab)this.ActiveTab!;
+        }
+
+        if (destination.Owner is not { CanReceiveTab: true } owner)
+        {
+            return;
+        }
+
         var browser = destination.Browser;
         if (search.SelectNext() is not { } match)
         {
@@ -70,22 +83,12 @@ internal sealed partial class MainWindowViewModel
         try
         {
             var selected = search.Selected;
-            var navigation = browser.NavigateToMatchAsync(new(match.Location, match.ValueName), token);
-            var version = browser.NavigationVersion;
-            this._searchDestinations[search] = (destination, version);
-            await navigation;
-            token.ThrowIfCancellationRequested();
-            if (this._activeSearch != search
-                || this.VisibleBrowser != browser
-                || !ReferenceEquals(search.Selected, selected)
-                || browser.NavigationVersion != version)
+            if (!await owner.NavigateToMatchAsync(search, destination, match, token)
+                || this._activeSearch != search
+                || owner.VisibleBrowser != browser
+                || !ReferenceEquals(search.Selected, selected))
             {
                 return;
-            }
-
-            if (browser.Error is { } error)
-            {
-                throw new IOException(error);
             }
 
             browser.Search.ReportStatus(
@@ -96,7 +99,7 @@ internal sealed partial class MainWindowViewModel
         }
         catch (Exception error)
         {
-            if (this._activeSearch == search && this.VisibleBrowser == browser)
+            if (this._activeSearch == search && owner.VisibleBrowser == browser)
             {
                 browser.Search.ReportFailure(error);
             }

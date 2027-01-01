@@ -12,6 +12,7 @@ using JPSoftworks.Regedit.Infrastructure.Collections;
 using JPSoftworks.Regedit.Models.Registry;
 using JPSoftworks.Regedit.Models.Tools;
 using JPSoftworks.Regedit.Services;
+using JPSoftworks.Regedit.ViewModels.Shell;
 
 namespace JPSoftworks.Regedit.ViewModels.Tools;
 
@@ -35,6 +36,8 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     private readonly InspectionHistoryStore? _inspectionHistory;
     private readonly HashSet<InvestigationRow> _inspecting = [];
     private readonly BulkObservableCollection<InvestigationRow> _filteredRows = [];
+    private WeakReference<BrowserTab>? _destination;
+    private int _destinationVersion;
     private int _run;
     private int _navigation;
     private string _filterText = string.Empty;
@@ -61,6 +64,36 @@ internal sealed partial class SearchResultsViewModel : InvestigationViewModel
     public override bool IsBusy => this.RunCommand.IsRunning;
 
     internal SavedSearch Search { get; }
+
+    internal bool CanMoveTab => !this.IsClosed && !this.IsBusy && !this.OpenCommand.IsRunning
+                                && this._inspecting.Count == 0 && !this.SaveCommand.IsRunning;
+
+    // A move keeps the tab but replaces its browser. A closed and reopened tab can reuse the same saved ID.
+    internal BrowserTab? Destination =>
+        this._destination is not null && this._destination.TryGetTarget(out var tab)
+        && tab.OpenBrowser?.NavigationVersion == this._destinationVersion ? tab : null;
+
+    internal void LinkTo(BrowserTab tab)
+    {
+        if (this._destination is null || !this._destination.TryGetTarget(out var current) || current != tab)
+        {
+            this._destination = new WeakReference<BrowserTab>(tab);
+        }
+
+        this._destinationVersion = tab.Browser.NavigationVersion;
+    }
+
+    internal void CopyResultsFrom(SearchResultsViewModel source)
+    {
+        this._destination = source._destination;
+        this._destinationVersion = source._destinationVersion;
+        this.Description = source.Description;
+        this.EmptyTitle = source.EmptyTitle;
+        this.EmptyDescription = source.EmptyDescription;
+        this.Rows.ReplaceAll(source.Rows);
+        this.Filter = source.Filter;
+        this.Selected = source.Selected;
+    }
 
     public string ScopeDescription => Scope(this.Search);
 
