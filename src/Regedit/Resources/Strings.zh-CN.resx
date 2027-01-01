@@ -5995,6 +5995,9 @@
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>重新打开已关闭的选项卡</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>移回注册表浏览器窗口</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>移至主选项卡栏末尾</value>
   </data>

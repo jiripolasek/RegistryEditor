@@ -91,7 +91,11 @@ public sealed partial class MainWindow
         }
         else if (inMainTabs && MainWindowViewModel.CanDockToolTab(tab))
         {
-            ListContextMenu.Add(menu, AppStrings.TabCommand_MoveToBottomPanel, () => this.ViewModel.DockTab(tab), icon: Symbol.DockBottom);
+            var target = this.GetDockWindow(tab);
+            ListContextMenu.Add(
+                menu, target is null ? AppStrings.TabCommand_MoveToBottomPanel : AppStrings.TabCommand_ReturnToBrowserWindow,
+                () => this.RunAfterMenuCloses(menu, () => this.DockTab(tab)),
+                target is null || this.CanMoveTab(tab) && target.CanReceiveTab(tab), icon: Symbol.DockBottom);
         }
 
         if (menu.Items.Count > 0)
@@ -126,6 +130,33 @@ public sealed partial class MainWindow
         }
 
         args.Handled = true;
+    }
+
+    private MainWindow? GetDockWindow(WindowTab tab) =>
+        this.ViewModel.GetDockTarget(tab)?.Owner is { } owner
+            ? ((App)Application.Current).MainWindows.FirstOrDefault(window => !window.IsClosed && window.ViewModel == owner)
+            : null;
+
+    private void DockTab(WindowTab tab)
+    {
+        if (!this.ViewModel.Tabs.Contains(tab))
+        {
+            return;
+        }
+
+        if (this.GetDockWindow(tab) is not { } target)
+        {
+            this.ViewModel.DockTab(tab);
+            return;
+        }
+
+        if (!this.CanMoveTab(tab) || !target.CanReceiveTab(tab))
+        {
+            this.ShowApplicationNotice(AppStrings.TabCommand_MoveFailed, AppStrings.ToolPanel_MoveUnavailable, NoticeKind.Warning);
+            return;
+        }
+
+        _ = this.MoveTabToWindowAsync(tab, target, new TabPlacement(target.ViewModel.BottomTabs.Count, Bottom: true));
     }
 
     private MenuFlyoutSubItem CreateMoveTabMenu(MenuFlyout menu, WindowTab tab)

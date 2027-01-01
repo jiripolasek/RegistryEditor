@@ -5995,6 +5995,9 @@ Het lezen van de vertakking kost tijd. Onderbreek andere schrijfbewerkingen tijd
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Gesloten tabblad opnieuw openen</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Terug naar het venster van de registerbrowser</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Naar het einde van de hoofdtabbalk verplaatsen</value>
   </data>

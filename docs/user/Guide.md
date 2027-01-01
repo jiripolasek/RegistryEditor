@@ -305,6 +305,8 @@ Press Enter or double-click to visit a match. **Open in new tab** opens it in th
 
 To keep the results visible while you browse matches, drag either the results tab or its registry tab into another window. Press Enter or F3 in the results window to update the linked registry tab without moving keyboard focus. If you close that registry tab or browse elsewhere in it, opening a match creates a new registry tab in the results window.
 
+When search results are the only tab in a window, choose **Show in panel** or right-click the tab and choose **Return to browser window**. The results appear below the linked registry tab, even if you moved it to another window. The empty results window closes. If the link is gone or the window has other tabs, **Show in panel** docks the results in the current window.
+
 **Cancel search** keeps the matches found so far. **Run search** starts a fresh scan. **Save search** keeps the scope, registry view, query, and filters. Reopen it from **Tools > Saved searches**. Hiding the panel lets scans continue. Closing a search tab cancels its scan.
 
 ### Filter by activity or date

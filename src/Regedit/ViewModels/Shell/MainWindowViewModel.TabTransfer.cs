@@ -117,6 +117,10 @@ internal sealed partial class MainWindowViewModel
     internal static bool CanDockToolTab(WindowTab tab) =>
         tab is SearchResultsViewModel or ToolTab { Tool: ToolKind.Journal or ToolKind.Watches };
 
+    internal BrowserTab? GetDockTarget(WindowTab tab) =>
+        this.Tabs is [SearchResultsViewModel search] && search == tab && this.BottomTabs.Count == 0
+            ? search.Destination : null;
+
     internal void PlaceTab(WindowTab tab, TabPlacement placement)
     {
         var tabs = placement.Bottom ? this.BottomTabs : this.Tabs;
@@ -211,6 +215,11 @@ internal sealed partial class MainWindowViewModel
             if (placement is { } move)
             {
                 destination.PlaceTab(replacement, move);
+                if (move.Bottom && this.GetDockTarget(tab) is { } browser && browser.Owner == destination)
+                {
+                    // Once docked, F3 follows the visible browser.
+                    destination.SelectTab(browser);
+                }
             }
 
             destination.SelectTab(replacement);

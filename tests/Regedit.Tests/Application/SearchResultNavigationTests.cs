@@ -138,6 +138,7 @@ internal static class SearchResultNavigationTests
             shell.WindowClosed();
         }
 
+        CheckReturnToBrowser(check, Create("Dock"));
         await CheckTransferAsync(check);
         await CheckStreamingTransferAsync(check);
         await CheckTransferFailuresAsync(check);
@@ -155,6 +156,56 @@ internal static class SearchResultNavigationTests
             settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
             location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
             NotesStoreTests.CreateStore(settings));
+    }
+
+    private static void CheckReturnToBrowser(Action<bool, string> check, SearchResultsViewModel search)
+    {
+        var results = CreateWindow();
+        var target = CreateWindow();
+        try
+        {
+            results.SelectTab(search);
+            var browser = target.OpenBrowser(new RegistryLocation());
+            var other = target.OpenBrowser(RegistryLocation.Parse("HKCU"));
+            search.LinkTo(browser);
+            results.OpenBottomTool(ToolKind.Journal);
+            results.CloseOtherTabs(search);
+            results.IsBottomPaneOpen = false;
+            check(results.GetDockTarget(search) is null, "A hidden bottom tab keeps docking local");
+            results.CloseBottomTab(results.BottomTabs.Single());
+            check(results.GetDockTarget(search) == browser, "A lone results tab can return to its linked browser");
+
+            target.OpenBottomTool(ToolKind.Journal);
+            var panel = target.ActiveBottomTab;
+            var placement = new TabPlacement(target.BottomTabs.Count, Bottom: true);
+            try
+            {
+                results.TryMoveToolTabTo(search, target, _ => throw new IOException("Cannot prepare the panel"), placement);
+                check(false, "A failed return must report failure");
+            }
+            catch (IOException)
+            {
+                check(results.ActiveTab == search && results.GetDockTarget(search) == browser
+                      && target.ActiveTab == other && target.ActiveBottomTab == panel && target.BottomTabs.Count == 1,
+                    "A failed return keeps the results window intact and restores the previous browser and panel");
+            }
+
+            check(results.TryMoveToolTabTo(search, target, _ => { }, placement) && results.OpenTabCount == 0
+                  && target.ActiveTab == browser && target.IsBottomPaneOpen && target.BottomTabs[0] == panel
+                  && target.ActiveBottomTab is SearchResultsViewModel docked && docked.Destination == browser,
+                "Returning results reveals the linked browser above the new panel and empties the source window");
+
+            check(target.TryMoveToolTabTo(target.ActiveBottomTab!, results, _ => { })
+                  && results.GetDockTarget(results.ActiveTab!) == browser,
+                "Detaching the returned results keeps the same browser link");
+            target.CloseTab(browser);
+            check(results.GetDockTarget(results.ActiveTab!) is null, "Closing the linked browser restores local docking");
+        }
+        finally
+        {
+            results.WindowClosed();
+            target.WindowClosed();
+        }
     }
 
     private static async Task CheckStreamingTransferAsync(Action<bool, string> check)
@@ -327,6 +378,7 @@ internal static class SearchResultNavigationTests
                 "Opening a moved result still navigates the original browser without creating a local tab");
 
             check(source.TryMoveBrowserTabTo(browser, target, _ => { }), "The linked browser can move to a third window");
+            check(results.GetDockTarget(moved)?.Owner == target, "The return destination follows the moved browser");
             var unrelated = target.OpenBrowser(computer);
             target.TryBeginDialog();
             await results.FindNextResultCommand.ExecuteAsync(null);
@@ -341,6 +393,7 @@ internal static class SearchResultNavigationTests
             check(results.Tabs.Single() == moved && browser.Browser.Status.EndsWith("Searching for more matches…"),
                 "F3 waits for more matches in the linked browser while the moved scan is still running");
             moved.OpenInBackgroundCommand.Execute(first);
+            check(results.GetDockTarget(moved) is null, "A second main tab keeps docking local");
             check(results.Tabs.Count == 2 && results.ActiveTab == moved && moved.Destination == browser,
                 "Explicit background opens belong to the results window and keep its existing link");
 

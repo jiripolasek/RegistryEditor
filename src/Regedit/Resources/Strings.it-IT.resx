@@ -5995,6 +5995,9 @@ La lettura del ramo richiede tempo. Sospendi le altre scritture durante l’acqu
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Riapri scheda chiusa</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Riporta nella finestra del browser del Registro di sistema</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Sposta alla fine della riga principale</value>
   </data>

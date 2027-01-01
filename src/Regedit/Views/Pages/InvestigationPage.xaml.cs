@@ -484,9 +484,11 @@ public sealed partial class InvestigationPage : Page, IPanelView
             });
     }
 
-    internal void SetDockAction(Action action)
+    internal void SetDockAction(Action action, Func<bool> returnsToBrowser)
     {
-        this.PageHeader.SetAction(AppStrings.ToolPanel_ShowInPanel, "ShowInPanelButton", _ => action(), Symbol.DockBottom);
+        this.PageHeader.SetAction(
+            AppStrings.ToolPanel_ShowInPanel, "ShowInPanelButton", _ => action(), Symbol.DockBottom,
+            () => returnsToBrowser() ? AppStrings.TabCommand_ReturnToBrowserWindow : AppStrings.ToolPanel_ShowInPanel);
     }
 
     internal void ApplyListSpacing(double spacing)

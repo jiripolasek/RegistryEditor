@@ -9065,7 +9065,7 @@ try {
         $viewer.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
     }
 
-    Test-Ui 'Moving a running search keeps Cancel available in the new window' {
+    Test-Ui 'Moving a running search keeps Cancel available in the new window and after docking back' {
         $source = $mainWindow
         $destination = 0
         try {
@@ -9085,6 +9085,17 @@ try {
                 Wait-Ui { param($items) $items.name -contains 'Search canceled' -and ($items | Where-Object { $_.name -eq 'Run search' -and $_.isEnabled }) }
             }
             if ((Read-Ui -All -Window $source).name -contains "Find: $query") { throw 'The source window kept the moved search.' }
+
+            Press 'Run search'
+            Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled } }
+            Press 'Show in panel'
+            Use-TestEditorWindow $source
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and $items.name -contains "Find: $query" -and
+                ($items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled }) -and @(Get-TestEditorWindows).Count -eq 1 }
+            $destination = 0
+            Press 'Cancel search'
+            Wait-Ui { param($items) $items.name -contains 'Search canceled' }
+            Close-MiddleTab (Pick 'TabItem' "Find: $query")
         } finally {
             Use-TestEditorWindow $source
             if ($destination) { [UxTestWindow]::CloseWindow($destination) }
@@ -9156,6 +9167,17 @@ try {
                 if ($trace.ReadAndClear() -contains [IntPtr]$browserWindow) { throw 'Double-click briefly activated the linked browser.' }
                 if ([UxTestWindow]::GetForegroundWindow() -ne $resultsWindow) { throw 'Double-click lost focus in the results window.' }
             } finally { $trace.Dispose() }
+
+            $menu = Context-Menu (Pick 'TabItem' "Find: $query").selector -Keyboard
+            $return = $menu.Items | Where-Object name -eq 'Return to browser window'
+            if (-not $return.isEnabled) { throw 'The search cannot return to its moved browser.' }
+            Ui @('invoke', $return.selector) -Window $menu.Window | Out-Null
+            Use-TestEditorWindow $browserWindow
+            Wait-Ui { param($items) $items.automationId -contains 'BottomTabs' -and $items.name -contains "Find: $query" -and
+                $items.name -contains 'LinkFirst' -and ($items | Where-Object automationId -eq 'SearchResultFilter').value -eq 'Link' -and
+                @(Get-TestEditorWindows).Count -eq 2 }
+            $resultsWindow = 0
+            Close-MiddleTab (Pick 'TabItem' "Find: $query")
         } finally {
             Use-TestEditorWindow $source
             if ($resultsWindow) { [UxTestWindow]::CloseWindow($resultsWindow) }

@@ -7510,6 +7510,10 @@
     <value>Reopen closed tab</value>
     <comment>Restore a previously closed tab. Also used in the keyboard shortcut reference.</comment>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Return to browser window</value>
+    <comment>Dock search results in the window containing the linked registry tab and close the empty results window.</comment>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Move to end of main row</value>
     <comment>Drag preview. The tab will become the last tab in the main tab row.</comment>
