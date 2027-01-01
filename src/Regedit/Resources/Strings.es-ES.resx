@@ -5995,6 +5995,9 @@ La lectura de la rama lleva tiempo. Pausa las demás escrituras durante la captu
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Reabrir pestaña cerrada</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Devolver a la ventana del explorador del Registro</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Mover al final de la fila principal</value>
   </data>

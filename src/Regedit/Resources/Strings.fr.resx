@@ -5995,6 +5995,9 @@ La lecture de la branche prend du temps. Suspendez les autres écritures pendant
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Rouvrir l’onglet fermé</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Renvoyer dans la fenêtre du navigateur du Registre</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Déplacer à la fin de la rangée principale</value>
   </data>

@@ -575,7 +575,7 @@ public sealed partial class MainWindow : Window
 
             if (tab is SearchResultsViewModel)
             {
-                page.SetDockAction(() => this.ViewModel.DockTab(tab));
+                page.SetDockAction(() => this.DockTab(tab), () => this.GetDockWindow(tab) is not null);
             }
             else
             {
@@ -619,7 +619,7 @@ public sealed partial class MainWindow : Window
                 usage.StopTrackingBindings();
                 break;
             case InvestigationPage investigation:
-                investigation.DismissNotification();
+                investigation.Close();
                 break;
             case PowerShellView terminal:
                 terminal.Dispose();

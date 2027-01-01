@@ -17,6 +17,41 @@ public static class UxTestWindow {
     [DllImport("user32.dll")]
     public static extern nint GetForegroundWindow();
 
+    // Record foreground events, including changes too brief to observe by polling.
+    public sealed class ForegroundTrace : System.IDisposable {
+        private delegate void WinEventProc(nint hook, uint type, nint hwnd, int obj, int child, uint thread, uint time);
+        [DllImport("user32.dll")]
+        private static extern nint SetWinEventHook(uint first, uint last, nint module, WinEventProc callback, uint process, uint thread, uint flags);
+        [DllImport("user32.dll")]
+        private static extern bool UnhookWinEvent(nint hook);
+        [DllImport("user32.dll", EntryPoint = "PeekMessageW")]
+        private static extern bool PeekMessage(out Message message, nint window, uint first, uint last, uint flags);
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Message { public nint Window; public uint Id; public nuint Key; public nint Value; public uint Time; public int X, Y; public uint Private; }
+        private readonly WinEventProc callback;
+        private readonly nint hook;
+        private readonly System.Collections.Generic.List<nint> windows = new();
+        public ForegroundTrace() {
+            if (GetWindowThreadProcessId(TargetWindow, out var process) == 0)
+                throw new System.InvalidOperationException("The test window is unavailable.");
+            callback = (_, _, window, _, _, _, _) => windows.Add(window);
+            const uint foreground = 3;
+            hook = SetWinEventHook(foreground, foreground, 0, callback, process, 0, 0);
+            if (hook == 0) throw new System.InvalidOperationException("Could not observe foreground changes.");
+        }
+        public nint[] ReadAndClear() {
+            // Deliver out-of-context WinEvents on the installing thread without consuming its messages.
+            PeekMessage(out _, 0, 0, 0, 0);
+            var events = windows.ToArray();
+            windows.Clear();
+            return events;
+        }
+        public void Dispose() {
+            UnhookWinEvent(hook);
+            System.GC.KeepAlive(callback);
+        }
+    }
+
     [DllImport("user32.dll")]
     public static extern nint GetShellWindow();
 

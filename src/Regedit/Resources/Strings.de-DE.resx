@@ -5995,6 +5995,9 @@ Das Einlesen des Zweigs dauert einige Zeit. Unterbrechen Sie für einen zuverlä
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Geschlossene Registerkarte erneut öffnen</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Zurück ins Fenster des Registrierungsbrowsers</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Ans Ende der Hauptleiste verschieben</value>
   </data>

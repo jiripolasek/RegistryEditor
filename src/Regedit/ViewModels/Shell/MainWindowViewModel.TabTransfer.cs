@@ -89,19 +89,19 @@ internal sealed partial class MainWindowViewModel
         }
 
         previous.CancelPending();
-        this.RemoveSearchDestinations(tab);
 
         return true;
     }
 
     internal static bool IsMovableToolTab(WindowTab tab) =>
         tab is ToolTab { Tool: ToolKind.Notes or ToolKind.Journal or ToolKind.Watches } or SavedSearchesViewModel or WorkspacesViewModel
-            or RegistryUsageTab or SettingsTab;
+            or RegistryUsageTab or SettingsTab or SearchResultsViewModel;
 
     internal bool CanMoveToolTab(WindowTab tab) =>
         IsMovableToolTab(tab)
-        && !tab.IsBusy
+        && (tab is SearchResultsViewModel search ? search.CanMoveTab : !tab.IsBusy)
         && tab is not WorkspacesViewModel { OpenCommand.IsRunning: true }
+        && (tab != this._activeSearch || !this.FindNextResultCommand.IsRunning)
         && this.CanReceiveTab
         && (this.Tabs.Contains(tab) || this.BottomTabs.Contains(tab));
 
@@ -114,7 +114,12 @@ internal sealed partial class MainWindowViewModel
         _ => null
     };
 
-    internal static bool CanDockToolTab(WindowTab tab) => tab is ToolTab { Tool: ToolKind.Journal or ToolKind.Watches };
+    internal static bool CanDockToolTab(WindowTab tab) =>
+        tab is SearchResultsViewModel or ToolTab { Tool: ToolKind.Journal or ToolKind.Watches };
+
+    internal BrowserTab? GetDockTarget(WindowTab tab) =>
+        this.Tabs is [SearchResultsViewModel search] && search == tab && this.BottomTabs.Count == 0
+            ? search.Destination : null;
 
     internal void PlaceTab(WindowTab tab, TabPlacement placement)
     {
@@ -175,6 +180,7 @@ internal sealed partial class MainWindowViewModel
                                 ?? (tab switch
                                 {
                                     ToolTab tool => new ToolTab(tool.Tool),
+                                    SearchResultsViewModel search => destination.CopySearch(search),
                                     SavedSearchesViewModel => destination.CreateSavedSearches(),
                                     WorkspacesViewModel => destination.CreateWorkspaces(),
                                     RegistryUsageTab usage => usage.CopyForWindow(destination._registry),
@@ -182,6 +188,7 @@ internal sealed partial class MainWindowViewModel
                                 });
         var destinationActive = destination.ActiveTab;
         var destinationContext = destination._contextTab;
+        var destinationSearch = destination._activeSearch;
         var destinationBottomTab = destination.ActiveBottomTab;
         var destinationBottomOpen = destination.IsBottomPaneOpen;
         var wasDocked = destination.BottomTabs.Contains(replacement);
@@ -208,14 +215,21 @@ internal sealed partial class MainWindowViewModel
             if (placement is { } move)
             {
                 destination.PlaceTab(replacement, move);
+                if (move.Bottom && this.GetDockTarget(tab) is { } browser && browser.Owner == destination)
+                {
+                    // Once docked, F3 follows the visible browser.
+                    destination.SelectTab(browser);
+                }
             }
 
             destination.SelectTab(replacement);
             prepare(replacement);
+            (replacement as SearchResultsViewModel)?.TakeSessionOwnership();
             this.RemoveMovedToolTab(tab);
         }
         catch
         {
+            (tab as SearchResultsViewModel)?.TakeSessionOwnership();
             foreach (var watch in watches)
             {
                 destination.DetachWatch(watch);
@@ -251,10 +265,18 @@ internal sealed partial class MainWindowViewModel
                 destination.PlaceTabAtIndex(existing, originalIndex, wasDocked);
             }
 
+            // Selecting a bottom tab can create a browser. Undo that without recording a closed tab.
+            if (destinationContext is null && destination._contextTab is { } temporaryBrowser)
+            {
+                destination.RemoveTopTab(temporaryBrowser, destination.Tabs.IndexOf(temporaryBrowser));
+                destination.CancelTab(temporaryBrowser);
+            }
+
             destination.ActiveTab = destinationActive;
             destination.SetContextTab(destinationContext);
             destination.ActiveBottomTab = destinationBottomTab;
             destination.IsBottomPaneOpen = destinationBottomOpen;
+            destination._activeSearch = destinationSearch;
             throw;
         }
 
@@ -269,6 +291,13 @@ internal sealed partial class MainWindowViewModel
         }
 
         return true;
+    }
+
+    private SearchResultsViewModel CopySearch(SearchResultsViewModel source)
+    {
+        var tab = this.CreateSearch(source.Search);
+        tab.CopyResultsFrom(source);
+        return tab;
     }
 
     internal void RemoveMovedToolTab(WindowTab tab)

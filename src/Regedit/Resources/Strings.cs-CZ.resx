@@ -5995,6 +5995,9 @@ Při pořizování snímku se větev čte postupně. Pro spolehlivé porovnání
   <data name="TabCommand_ReopenClosedTab" xml:space="preserve">
     <value>Znovu otevřít zavřenou kartu</value>
   </data>
+  <data name="TabCommand_ReturnToBrowserWindow" xml:space="preserve">
+    <value>Vrátit do okna prohlížeče registru</value>
+  </data>
   <data name="TabDrop_Append" xml:space="preserve">
     <value>Přesunout na konec hlavní řady karet</value>
   </data>
