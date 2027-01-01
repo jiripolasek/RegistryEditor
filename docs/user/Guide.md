@@ -252,7 +252,7 @@ Right-click the taskbar icon to open a **New window**, request a **New administr
 - Drop inside another window’s highlighted area to add the tab at the end of the main tab row. On a tab row, the vertical marker shows where the tab will land. Hold the pointer near either end of the row to scroll to hidden tabs.
 - Drop anywhere else, including over another app, to give the tab its own window. You can also right-click the tab and choose **Move tab to**.
 - You can move registry tabs, Settings, Favorites, Notes, Change journal, Watches, search results, Saved searches, Workspaces, and Registry Usage. Change journal, Watches, and search results can also move to or from a visible bottom tab row.
-- Once a search finishes or you cancel it, you can move its results without running the search again. The tab keeps its filter, selection, and scroll position.
+- Moving a results tab keeps its filter, selection, and scroll position. A running search continues in the new window, where you can see new matches and cancel the search.
 - Settings keeps your section, search text, filter, and scroll position. If the destination already has Settings open, the incoming tab replaces it.
 - In **Settings > General > Windows & tabs**, enable **Ask before closing a window with multiple tabs** if you want confirmation. Bottom-panel tabs count toward the total.
 

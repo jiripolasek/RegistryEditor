@@ -99,9 +99,8 @@ internal sealed partial class MainWindowViewModel
 
     internal bool CanMoveToolTab(WindowTab tab) =>
         IsMovableToolTab(tab)
-        && !tab.IsBusy
+        && (tab is SearchResultsViewModel search ? search.CanMoveTab : !tab.IsBusy)
         && tab is not WorkspacesViewModel { OpenCommand.IsRunning: true }
-        && tab is not SearchResultsViewModel { CanMoveTab: false }
         && (tab != this._activeSearch || !this.FindNextResultCommand.IsRunning)
         && this.CanReceiveTab
         && (this.Tabs.Contains(tab) || this.BottomTabs.Contains(tab));
@@ -216,10 +215,12 @@ internal sealed partial class MainWindowViewModel
 
             destination.SelectTab(replacement);
             prepare(replacement);
+            (replacement as SearchResultsViewModel)?.TakeSessionOwnership();
             this.RemoveMovedToolTab(tab);
         }
         catch
         {
+            (tab as SearchResultsViewModel)?.TakeSessionOwnership();
             foreach (var watch in watches)
             {
                 destination.DetachWatch(watch);
@@ -253,6 +254,13 @@ internal sealed partial class MainWindowViewModel
             else if (placement is not null)
             {
                 destination.PlaceTabAtIndex(existing, originalIndex, wasDocked);
+            }
+
+            // Selecting a bottom tab can create a browser. Undo that without recording a closed tab.
+            if (destinationContext is null && destination._contextTab is { } temporaryBrowser)
+            {
+                destination.RemoveTopTab(temporaryBrowser, destination.Tabs.IndexOf(temporaryBrowser));
+                destination.CancelTab(temporaryBrowser);
             }
 
             destination.ActiveTab = destinationActive;

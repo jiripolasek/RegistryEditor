@@ -619,7 +619,7 @@ public sealed partial class MainWindow : Window
                 usage.StopTrackingBindings();
                 break;
             case InvestigationPage investigation:
-                investigation.DismissNotification();
+                investigation.Close();
                 break;
             case PowerShellView terminal:
                 terminal.Dispose();

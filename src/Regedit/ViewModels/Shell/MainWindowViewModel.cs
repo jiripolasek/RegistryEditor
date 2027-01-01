@@ -590,7 +590,15 @@ internal sealed partial class MainWindowViewModel : ObservableObject
             usage.Close();
         }
 
-        this.TabClosed?.Invoke(tab);
+        try
+        {
+            this.TabClosed?.Invoke(tab);
+        }
+        catch (Exception error)
+        {
+            // The tab is already closed. A failure releasing its view must not undo a completed move.
+            this._logger.LogFailure(LogLevel.Warning, "Release tab view", error);
+        }
     }
 
     private void DetachBrowser(BrowserViewModel browser)
@@ -762,10 +770,10 @@ internal sealed partial class MainWindowViewModel : ObservableObject
         var runner = new RegistrySearchRunner(this._registry, this.InspectionHistory, this.NoteStore);
         SearchResultsViewModel? tab = null;
         tab = new SearchResultsViewModel(
-            search, this._investigations, (query, token) => Task.Run(() => runner.FindAsync(query, null, token), token),
+            search, this._investigations, runner.FindAsync,
             (match, select) => this.OpenBrowser(match.Location, match.ValueName, select),
             (match, token) => this.NavigateSearchResultAsync(tab!, match, token),
-            runner.FindAsync, this._registry.ReadValue, this.InspectionHistory);
+            runner.Prepare, this._registry.ReadValue, this.InspectionHistory);
         return tab;
     }
 

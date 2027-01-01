@@ -83,7 +83,7 @@ internal sealed record CommandLineFind(RegistryLaunchTarget Target, string Forma
             }
         }
 
-        var result = await runner.FindAsync(this.Search, null, token).ConfigureAwait(false);
+        var result = await runner.FindAsync(this.Search, token).ConfigureAwait(false);
         return this.WriteResults(result, output, error, token);
     }
 

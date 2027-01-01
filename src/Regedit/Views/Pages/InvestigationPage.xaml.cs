@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using JPSoftworks.Notifications;
@@ -37,6 +38,7 @@ public sealed partial class InvestigationPage : Page, IPanelView
     private readonly Button? _inspectCurrentValue;
     private readonly List<ToolCommand> _itemCommands = [];
     private NotificationHandle? _notification;
+    private Action? _detachRunCommands;
     private bool _detailsExpanded, _detailsCollapsed;
     private bool _docked;
     private bool _restoringSelection;
@@ -219,10 +221,12 @@ public sealed partial class InvestigationPage : Page, IPanelView
         this._detailsExpanded = source._detailsExpanded;
         this._detailsCollapsed = source._detailsCollapsed;
         this.LocalControls.ShowColumns = source.LocalControls.ShowColumns;
-        var offset = this.IsSearch ? ResultListViewport.FindScrollViewer(source.Results)?.VerticalOffset : null;
-        var selection = source.ViewModel.Selected;
+        var firstRow = this.IsSearch ? source.ViewModel.DisplayRows.FirstOrDefault() : null;
+        var offset = firstRow is null ? null : ResultListViewport.FindScrollViewer(source.Results)?.VerticalOffset;
+        HashSet<string>? names = null;
         if (!this.IsSearch)
         {
+            names = source.ViewModel.Selected.Select(row => row.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
             this.ViewModel.Query = source.ViewModel.Query;
         }
 
@@ -243,11 +247,10 @@ public sealed partial class InvestigationPage : Page, IPanelView
 
         void Restore()
         {
-            // The same search row can be reused. Its title alone cannot distinguish matches in different keys.
-            var selected = selection;
-            if (!this.IsSearch)
+            // A rerun can replace the copied search rows before the new list loads.
+            var selected = this.ViewModel.Selected;
+            if (names is not null)
             {
-                var names = selection.Select(row => row.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 selected = this.ViewModel.DisplayRows.Where(row => names.Contains(row.Title)).ToArray();
             }
 
@@ -268,7 +271,8 @@ public sealed partial class InvestigationPage : Page, IPanelView
                 // Allow the new list to measure and finish bringing the selection into view first.
                 this.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
                 {
-                    if (this.Results.IsLoaded && this.ViewModel.Selected == selected)
+                    if (this.Results.IsLoaded && this.ViewModel.Selected == selected
+                        && this.ViewModel.DisplayRows.FirstOrDefault() == firstRow)
                     {
                         this.Results.UpdateLayout();
                         ResultListViewport.FindScrollViewer(this.Results)?.ChangeView(null, offset, null, true);
@@ -393,7 +397,14 @@ public sealed partial class InvestigationPage : Page, IPanelView
         }
 
         UpdateRunState();
-        runCommand.PropertyChanged += (_, _) => UpdateRunState();
+        PropertyChangedEventHandler handler = (_, _) => UpdateRunState();
+        runCommand.PropertyChanged += handler;
+        this._detachRunCommands = () =>
+        {
+            runCommand.PropertyChanged -= handler;
+            run.Command = null;
+            cancel.Command = null;
+        };
         this._itemCommands.Add(run);
         this._itemCommands.Add(cancel);
     }
@@ -483,7 +494,13 @@ public sealed partial class InvestigationPage : Page, IPanelView
         ListDensity.SetSpacing(this.Results, spacing);
     }
 
-    internal void DismissNotification()
+    internal void Close()
+    {
+        this._detachRunCommands?.Invoke();
+        this.DismissNotification();
+    }
+
+    private void DismissNotification()
     {
         this._notification?.Dismiss();
         this._notification = null;

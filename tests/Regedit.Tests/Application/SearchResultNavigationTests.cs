@@ -139,24 +139,147 @@ internal static class SearchResultNavigationTests
         }
 
         await CheckTransferAsync(check);
+        await CheckStreamingTransferAsync(check);
+        await CheckTransferFailuresAsync(check);
         if (registryTests)
         {
             await RunRegistryAsync(check);
         }
     }
 
+    private static MainWindowViewModel CreateWindow()
+    {
+        var settings = new AppSettings();
+        var registry = new RegistryService();
+        return new MainWindowViewModel(
+            settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
+            location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
+            NotesStoreTests.CreateStore(settings));
+    }
+
+    private static async Task CheckStreamingTransferAsync(Action<bool, string> check)
+    {
+        var root = RegistryLocation.Parse("HKCU");
+        var first = new RegistrySearchMatch(root.Child("First"), "Visible", null, "Value name", "One");
+        var hidden = new RegistrySearchMatch(root.Child("Second"), "Hidden", null, "Value name", "Two");
+        var last = new RegistrySearchMatch(root.Child("Third"), "Visible", null, "Value name", "Three");
+        foreach (var fail in new[] { false, true })
+        {
+            var source = CreateWindow();
+            var destination = CreateWindow();
+            var firstBatch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var scans = 0;
+            var search = new SearchResultsViewModel(
+                new SavedSearch("Streaming", [root], new SearchOptions("Test")), new InvestigationStore(new AppSettings(), () => { }),
+                (_, _) => throw new InvalidOperationException(), (_, _) => { }, prepareScan: _ => async (publish, token) =>
+                {
+                    scans++;
+                    publish([first]);
+                    await resume.Task.WaitAsync(token);
+                    publish([hidden, last]);
+                    if (fail)
+                    {
+                        throw new IOException("Scan interrupted");
+                    }
+
+                    return new RegistrySearchResults([first, hidden, last], 0, false);
+                });
+            search.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(search.Description) && search.Rows.Count == 1)
+                {
+                    firstBatch.TrySetResult();
+                }
+            };
+            try
+            {
+                source.SelectTab(search);
+                var run = search.RunCommand.ExecuteAsync(null);
+                await firstBatch.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                search.Filter = "Visible";
+                var selected = search.Rows.Single();
+                search.Selected = [selected];
+                check(source.TryMoveToolTabTo(search, destination, _ => { }) && source.OpenTabCount == 0,
+                    "A streaming results tab can leave its window after the first batch");
+                var moved = (SearchResultsViewModel)destination.ActiveTab!;
+                string? error = null;
+                moved.Notice += (_, message, _) => error = message;
+                var oldStatus = search.Description;
+                source.WindowClosed();
+                resume.SetResult();
+                await run.WaitAsync(TimeSpan.FromSeconds(5));
+                check(scans == 1 && search.Rows.Count == 1 && search.Description == oldStatus
+                      && moved.Rows.Select(row => row.Source).SequenceEqual([first, hidden, last])
+                      && moved.DisplayRows.SequenceEqual([selected, moved.Rows[2]]) && moved.Selected.SequenceEqual([selected]),
+                    "Only the new window receives later batches, preserving selection, order and filtering after the source closes");
+                check(!moved.IsBusy && (fail
+                        ? error == "Scan interrupted" && moved.Description.StartsWith("Search failed")
+                        : error is null && moved.Description.StartsWith("Matches: 3")),
+                    "The moved tab receives the scan's " + (fail ? "failure" : "completion") + " and stops progress");
+            }
+            finally
+            {
+                resume.TrySetResult();
+                source.WindowClosed();
+                destination.WindowClosed();
+            }
+        }
+    }
+
+    private static async Task CheckTransferFailuresAsync(Action<bool, string> check)
+    {
+        var source = CreateWindow();
+        var destination = CreateWindow();
+        var pending = new TaskCompletionSource<RegistrySearchResults>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var search = new SearchResultsViewModel(
+                new SavedSearch("Move", [new RegistryLocation()], new SearchOptions("Test")),
+                new InvestigationStore(new AppSettings(), () => { }), (_, token) => pending.Task.WaitAsync(token), (_, _) => { });
+            source.SelectTab(search);
+            var run = search.RunCommand.ExecuteAsync(null);
+            destination.OpenBottomTool(ToolKind.Journal);
+            var browser = (BrowserTab)destination.ActiveTab!;
+            var journal = destination.ActiveBottomTab;
+            var settings = new SettingsTab();
+            destination.SelectTab(settings);
+            destination.CloseTab(browser);
+            var bottom = new TabPlacement(0, Bottom: true);
+            var failure = new IOException("Unable to prepare the page");
+            try
+            {
+                source.TryMoveToolTabTo(search, destination, _ => throw failure, bottom);
+                check(false, "A failed bottom-row move must report failure");
+            }
+            catch (IOException error) when (error == failure)
+            {
+                check(search.IsBusy && destination.Tabs.SequenceEqual([settings]) && destination.ActiveTab == settings
+                      && destination.ActiveBottomTab == journal && destination.ContextBrowser is null,
+                    "Rolling back a bottom-row move removes the temporary browser and preserves the scan");
+            }
+
+            destination.ReopenClosedTabCommand.Execute(null);
+            check(destination.ActiveTab is BrowserTab reopened && reopened.Id == browser.Id,
+                "The temporary browser does not enter closed-tab history");
+            source.TabClosed += _ => throw new IOException("Unable to release the old page");
+            check(source.TryMoveToolTabTo(search, destination, _ => { }, bottom) && source.OpenTabCount == 0,
+                "An error releasing the old page cannot undo a completed transfer");
+            var moved = (SearchResultsViewModel)destination.ActiveBottomTab!;
+            pending.SetResult(new RegistrySearchResults([], 0, false));
+            await run.WaitAsync(TimeSpan.FromSeconds(5));
+            check(moved.RunCommand.ExecutionTask == run && moved.Description.StartsWith("Matches: 0"),
+                "The destination completes the original scan after a source cleanup error");
+        }
+        finally
+        {
+            source.WindowClosed();
+            destination.WindowClosed();
+        }
+    }
+
     private static async Task CheckTransferAsync(Action<bool, string> check)
     {
-        static MainWindowViewModel CreateWindow()
-        {
-            var settings = new AppSettings();
-            var registry = new RegistryService();
-            return new MainWindowViewModel(
-                settings, SettingsViewModelTests.CreateForWindow(settings), new InvestigationStore(settings, () => { }), registry,
-                location => new BrowserViewModel(registry, location), NullLogger<MainWindowViewModel>.Instance,
-                NotesStoreTests.CreateStore(settings));
-        }
-
         var source = CreateWindow();
         var results = CreateWindow();
         var target = CreateWindow();
@@ -178,9 +301,6 @@ internal static class SearchResultNavigationTests
             search.LinkTo(browser);
             source.SelectBottomTab(search);
             var run = search.RunCommand.ExecuteAsync(null);
-            check(!source.TryMoveToolTabTo(search, results, _ => { }), "A running scan stays in its own window");
-            search.RunCancelCommand.Execute(null);
-            await run;
             try
             {
                 source.TryMoveToolTabTo(search, results, _ => throw new IOException("Cannot prepare the destination"));
@@ -188,15 +308,17 @@ internal static class SearchResultNavigationTests
             }
             catch (IOException)
             {
-                check(source.ActiveBottomTab == search && search.Destination == browser && results.OpenTabCount == 0,
-                    "A failed results transfer leaves the search and its browser link intact");
+                check(source.ActiveBottomTab == search && search.Destination == browser && results.OpenTabCount == 0
+                      && search.IsBusy && search.RunCancelCommand.CanExecute(null),
+                    "A failed results transfer leaves the scan and its browser link intact");
             }
 
             check(source.TryMoveToolTabTo(search, results, _ => { }) && !source.IsBottomPaneOpen,
-                "Canceled results can move from the bottom panel to a new window");
+                "A running scan can move from the bottom panel to a new window");
             var moved = (SearchResultsViewModel)results.ActiveTab!;
             check(
-                moved.Search == query && moved.Description == search.Description && moved.Filter == "Shared"
+                moved.IsBusy && moved.RunCommand.ExecutionTask == run && moved.RunCancelCommand.CanExecute(null)
+                && moved.Search == query && moved.Description == search.Description && moved.Filter == "Shared"
                 && moved.Rows.Count == 3 && moved.DisplayRows.SequenceEqual([first, second]) && moved.Selected.SequenceEqual([first]),
                 "The move keeps the result snapshot, filter and exact selection among duplicate titles");
             var originalVersion = browser.Browser.NavigationVersion;
@@ -216,15 +338,22 @@ internal static class SearchResultNavigationTests
                 && results.Tabs.Single() == moved && browser.Browser.Status.EndsWith("2/2"),
                 "F3 follows the browser to its new window and leaves the detached result set visible");
             await results.FindNextResultCommand.ExecuteAsync(null);
-            check(results.Tabs.Single() == moved && browser.Browser.Status.EndsWith("No more results."),
-                "The end of the filtered results does not open a local browser");
+            check(results.Tabs.Single() == moved && browser.Browser.Status.EndsWith("Searching for more matches…"),
+                "F3 waits for more matches in the linked browser while the moved scan is still running");
             moved.OpenInBackgroundCommand.Execute(first);
             check(results.Tabs.Count == 2 && results.ActiveTab == moved && moved.Destination == browser,
                 "Explicit background opens belong to the results window and keep its existing link");
 
             check(results.TryMoveToolTabTo(moved, source, _ => { }, new TabPlacement(0, Bottom: true)),
-                "A detached result set can move back into a bottom panel");
+                "A detached scan can move back into a bottom panel");
             var docked = (SearchResultsViewModel)source.ActiveBottomTab!;
+            docked.RunCancelCommand.Execute(null);
+            await run.WaitAsync(TimeSpan.FromSeconds(5));
+            check(!docked.IsBusy && docked.Description.StartsWith("Search canceled") && docked.Rows.Count == 3,
+                "Canceling in the final window stops the original scan and keeps its rows");
+            await source.FindNextResultCommand.ExecuteAsync(null);
+            check(browser.Browser.Status.EndsWith("No more results."),
+                "F3 reports the end of the filtered results in the linked browser after cancellation");
             docked.Selected = [first];
             await docked.OpenCommand.ExecuteAsync(null);
             check(browser.Browser.Location == computer && docked.Destination == browser,

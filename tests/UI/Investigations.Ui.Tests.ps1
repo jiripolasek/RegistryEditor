@@ -9065,6 +9065,33 @@ try {
         $viewer.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
     }
 
+    Test-Ui 'Moving a running search keeps Cancel available in the new window' {
+        $source = $mainWindow
+        $destination = 0
+        try {
+            Browser
+            Go-ToKey 'Computer'
+            $query = 'NoMatch_' + [guid]::NewGuid().ToString('N')
+            Fill 'Search registry' $query
+            Press 'Start search'
+            Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled } }
+            Move-Tab (Pick 'TabItem' "Find: $query").selector
+            $destination = Wait-TestEditorWindow @($source)
+            Use-TestEditorWindow $destination
+            foreach ($run in 1..2) {
+                if ($run -eq 2) { Press 'Run search' }
+                Wait-Ui { param($items) $items | Where-Object { $_.name -eq 'Cancel search' -and $_.isEnabled } }
+                Press 'Cancel search'
+                Wait-Ui { param($items) $items.name -contains 'Search canceled' -and ($items | Where-Object { $_.name -eq 'Run search' -and $_.isEnabled }) }
+            }
+            if ((Read-Ui -All -Window $source).name -contains "Find: $query") { throw 'The source window kept the moved search.' }
+        } finally {
+            Use-TestEditorWindow $source
+            if ($destination) { [UxTestWindow]::CloseWindow($destination) }
+            Go-ToKey $address
+        }
+    }
+
     Test-Ui 'Moving search results and their browser keeps Enter and F3 in the results window' {
         $source = $mainWindow
         $resultsWindow = $browserWindow = 0
