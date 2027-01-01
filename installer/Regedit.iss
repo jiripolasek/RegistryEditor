@@ -80,7 +80,7 @@ Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\regedit2
 
 ; Offer a handler without changing the existing .reg association or Merge command.
 Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg"; ValueType: string; ValueName: ""; ValueData: "Registry File"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"",0"
+Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"",-32513"
 Root: HKA; Subkey: "Software\Classes\JPSoftworks.RegistryEditor.reg\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\regedit2.exe"" --preview ""%1"""
 Root: HKA; Subkey: "Software\Classes\.reg\OpenWithProgids"; ValueType: string; ValueName: "JPSoftworks.RegistryEditor.reg"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\JPSoftworks"; ValueType: none; Flags: uninsdeletekeyifempty
