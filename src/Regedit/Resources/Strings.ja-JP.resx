@@ -5440,6 +5440,66 @@ Windows を介してインポートすると、どのブランチも変更され
   <data name="Settings_WindowsAndTabs" xml:space="preserve">
     <value>ウィンドウとタブ</value>
   </data>
+  <data name="Settings_WindowsIntegration" xml:space="preserve">
+    <value>Windows との連携</value>
+    <comment>Heading for settings that connect this app to Windows.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefault" xml:space="preserve">
+    <value>.reg ファイルの既定のアプリ</value>
+    <comment>Settings card title. Keep the .reg file extension unchanged.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefaultDescription" xml:space="preserve">
+    <value>自分のアカウントで .reg ファイルを開くアプリを選択します。</value>
+    <comment>The file association applies to the current account. Keep .reg unchanged.</comment>
+  </data>
+  <data name="Settings_OpenDefaultApps" xml:space="preserve">
+    <value>［既定のアプリ］を開く</value>
+    <comment>Button that opens the Default apps page in Windows Settings.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsers" xml:space="preserve">
+    <value>すべてのユーザー用にインストール</value>
+    <comment>Settings card title for installing the app for everyone on this PC.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsersDescription" xml:space="preserve">
+    <value>この PC のすべてのユーザーが regedit2 を使えるようにします。管理者の承認が必要です。</value>
+    <comment>An all-users installation requires administrator approval. Keep the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsers" xml:space="preserve">
+    <value>すべてのユーザー用にインストール済み</value>
+    <comment>Status shown when this copy is installed for everyone on the PC.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsersDescription" xml:space="preserve">
+    <value>このアプリを開くには、Win+R を押して regedit2 と入力します。</value>
+    <comment>Keep the keyboard shortcut Win+R and the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_GetInstaller" xml:space="preserve">
+    <value>インストーラーを入手</value>
+    <comment>Link to the installer download page.</comment>
+  </data>
+  <data name="Settings_UserGuide" xml:space="preserve">
+    <value>ユーザー ガイド</value>
+    <comment>Link to the user guide.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorTitle" xml:space="preserve">
+    <value>regedit.exe で Modern Registry Editor が開く場合があります</value>
+    <comment>Compatibility warning title. Keep regedit.exe and Modern Registry Editor unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorMessage" xml:space="preserve">
+    <value>この設定はすべてのユーザーに適用されます。Modern Registry Editor は regedit /s によるサイレント インポートをサポートしていません。このアプリを移動またはアンインストールする前に、起動先の設定を確認してください。</value>
+    <comment>Compatibility warning for this app. Keep Modern Registry Editor and regedit /s unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideOtherMessage" xml:space="preserve">
+    <value>すべてのユーザーに対して、別のアプリまたはデバッガーを起動するように Windows が設定されています。</value>
+    <comment>Informational notice for a different application.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideTitle" xml:space="preserve">
+    <value>regedit.exe で別のアプリが開く可能性があります</value>
+    <comment>Warning title. Keep the executable name regedit.exe unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideMessage" xml:space="preserve">
+    <value>Windows で、すべてのユーザーを対象に起動先の変更が設定されています。サイレント インポートが失敗する可能性があります。起動先のアプリを移動またはアンインストールする前に、この設定を確認してください。</value>
+    <comment>A machine-wide setting redirects launches. Silent imports run without prompts.</comment>
+  </data>
   <data name="SettingsBackdrop_Acrylic" xml:space="preserve">
     <value>Acrylic</value>
   </data>

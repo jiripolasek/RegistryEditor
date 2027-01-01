@@ -64,7 +64,7 @@ public sealed partial class AppSettings
                 this.RecentSearches.ToArray(), this.ShowSearchBox, this.ShowFavoritesBar, this.OpenFavoritesMenu, this.PowerShellPath,
                 this.OfferWindowsPowerShellFallback, this.TerminalFontFamily, this.TerminalFontSize, this.ExperimentalTerminalEnabled,
                 this.ConfirmCloseMultipleTabs, this.AgentChatSendOnEnter, this.AgentChatShortcut, this.Language, this.CheckRemoteSubKeys,
-                this.StartupMode, this.StartupWorkspace, this.NewTabMode, this.IconColor),
+                this.StartupMode, this.StartupWorkspace, this.NewTabMode, this.IconColor, this.DismissedRegeditOverrides),
             SettingsJsonContext.Default.SavedSettings)!.AsObject();
     }
 
@@ -383,7 +383,7 @@ public sealed partial class AppSettings
             return name switch
             {
                 "Favorites" or "FavoriteFolders" or "WindowSessions" => item["Id"]!.GetValue<string>(),
-                "HiddenJumpListFavorites" => item.GetValue<string>(),
+                "HiddenJumpListFavorites" or "DismissedRegeditOverrides" => item.GetValue<string>(),
                 "Searches" or "Workspaces" => item["Name"]!.GetValue<string>().ToUpperInvariant(),
                 "Notes" => JsonSerializer.Serialize(
                     new[]

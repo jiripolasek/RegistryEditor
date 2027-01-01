@@ -36,6 +36,7 @@ internal static class SettingsViewModelTests
         await CheckForwardButtonModeAsync(check);
         await CheckAgentChatControlsAsync(check);
         await CheckSharedPreferencesAsync(check);
+        await CheckRegeditWarningDismissalAsync(check);
         var directory = Directory.CreateTempSubdirectory("RegeditPreferences.");
         try
         {
@@ -277,6 +278,51 @@ internal static class SettingsViewModelTests
             check(
                 AppSettings.Load(legacy).ToolbarButtons == ToolbarButtons.Favorites,
                 "Unsupported toolbar buttons are ignored while valid choices survive");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static async Task CheckRegeditWarningDismissalAsync(Action<bool, string> check)
+    {
+        var directory = Directory.CreateTempSubdirectory("RegeditWarning.");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "settings.json");
+            File.WriteAllText(path, "{}");
+            var settings = AppSettings.Load(path);
+            using var writer = new PreferenceWriter(settings, path);
+            var preferences = new AppPreferences(writer);
+            using var source = new SettingsViewModel(preferences, settings);
+            using var peer = new SettingsViewModel(preferences, AppSettings.Load(path));
+            var first = RegeditOverride.FromCommand("first command", "", []).Id;
+            var second = RegeditOverride.FromCommand("second command", "", []).Id;
+            check(!source.IsRegeditOverrideDismissed(first), "Existing profiles initially show the override warning at the top");
+
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                source.DismissRegeditOverride(first);
+                await preferences.FlushAsync();
+                check(
+                    source.IsSaveErrorOpen && !source.IsRegeditOverrideDismissed(first) && !peer.IsRegeditOverrideDismissed(first),
+                    "A failed dismissal restores the prominent warning in both windows");
+            }
+
+            source.DismissRegeditOverride(first);
+            await preferences.FlushAsync();
+            check(
+                !source.IsSaveErrorOpen && peer.IsRegeditOverrideDismissed(first) && !peer.IsRegeditOverrideDismissed(second)
+                && AppSettings.Load(path).DismissedRegeditOverrides.SequenceEqual([first]),
+                "Dismissing a warning updates other windows and survives a profile reload for only that override");
+            peer.DismissRegeditOverride(second);
+            source.DismissRegeditOverride(first);
+            await preferences.FlushAsync();
+            check(
+                source.IsRegeditOverrideDismissed(second) && AppSettings.Load(path).DismissedRegeditOverrides.SequenceEqual([first, second])
+                && !File.ReadAllText(path).Contains("command", StringComparison.Ordinal),
+                "Returning to an earlier override remembers both dismissals without storing commands or duplicate entries");
         }
         finally
         {

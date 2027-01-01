@@ -5440,6 +5440,66 @@ Pré-visualização dos dados em bruto: {3}{4}</value>
   <data name="Settings_WindowsAndTabs" xml:space="preserve">
     <value>Janelas e separadores</value>
   </data>
+  <data name="Settings_WindowsIntegration" xml:space="preserve">
+    <value>Integração com o Windows</value>
+    <comment>Heading for settings that connect this app to Windows.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefault" xml:space="preserve">
+    <value>Aplicação predefinida para ficheiros .reg</value>
+    <comment>Settings card title. Keep the .reg file extension unchanged.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefaultDescription" xml:space="preserve">
+    <value>Escolha a aplicação que abre os ficheiros .reg na sua conta.</value>
+    <comment>The file association applies to the current account. Keep .reg unchanged.</comment>
+  </data>
+  <data name="Settings_OpenDefaultApps" xml:space="preserve">
+    <value>Abrir Aplicações predefinidas</value>
+    <comment>Button that opens the Default apps page in Windows Settings.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsers" xml:space="preserve">
+    <value>Instalar para todos os utilizadores</value>
+    <comment>Settings card title for installing the app for everyone on this PC.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsersDescription" xml:space="preserve">
+    <value>Disponibilize o regedit2 a todos os utilizadores deste computador. É necessária a aprovação de um administrador.</value>
+    <comment>An all-users installation requires administrator approval. Keep the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsers" xml:space="preserve">
+    <value>Instalada para todos os utilizadores</value>
+    <comment>Status shown when this copy is installed for everyone on the PC.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsersDescription" xml:space="preserve">
+    <value>Prima Win+R e escreva regedit2 para abrir esta aplicação.</value>
+    <comment>Keep the keyboard shortcut Win+R and the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_GetInstaller" xml:space="preserve">
+    <value>Obter o instalador</value>
+    <comment>Link to the installer download page.</comment>
+  </data>
+  <data name="Settings_UserGuide" xml:space="preserve">
+    <value>Guia do utilizador</value>
+    <comment>Link to the user guide.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorTitle" xml:space="preserve">
+    <value>O regedit.exe pode abrir o Modern Registry Editor</value>
+    <comment>Compatibility warning title. Keep regedit.exe and Modern Registry Editor unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorMessage" xml:space="preserve">
+    <value>Esta definição afeta todos os utilizadores. O Modern Registry Editor não suporta importações silenciosas com regedit /s. Verifique o redirecionamento antes de mover ou desinstalar esta aplicação.</value>
+    <comment>Compatibility warning for this app. Keep Modern Registry Editor and regedit /s unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideOtherMessage" xml:space="preserve">
+    <value>O Windows está configurado para iniciar outra aplicação ou um depurador para todos os utilizadores.</value>
+    <comment>Informational notice for a different application.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideTitle" xml:space="preserve">
+    <value>O comando regedit.exe pode abrir outra aplicação</value>
+    <comment>Warning title. Keep the executable name regedit.exe unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideMessage" xml:space="preserve">
+    <value>O Windows tem um redirecionamento de execução configurado para todos os utilizadores. As importações em modo silencioso podem falhar. Verifique o redirecionamento antes de mover ou desinstalar a aplicação de destino.</value>
+    <comment>A machine-wide setting redirects launches. Silent imports run without prompts.</comment>
+  </data>
   <data name="SettingsBackdrop_Acrylic" xml:space="preserve">
     <value>Acrylic</value>
   </data>

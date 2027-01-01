@@ -57,6 +57,8 @@ internal sealed record PreferenceSnapshot
 
     internal bool ConfirmCloseMultipleTabs { get; init; }
 
+    internal ImmutableArray<string> DismissedRegeditOverrides { get; init; }
+
     internal bool AgentChatSendOnEnter { get; init; }
 
     internal AgentChatShortcut? AgentChatShortcut { get; init; }
@@ -119,6 +121,7 @@ internal sealed record PreferenceSnapshot
         this.StartupWorkspace = settings.StartupWorkspace;
         this.NewTabMode = settings.NewTabMode;
         this.ConfirmCloseMultipleTabs = settings.ConfirmCloseMultipleTabs;
+        this.DismissedRegeditOverrides = settings.DismissedRegeditOverrides.ToImmutableArray();
         this.AgentChatSendOnEnter = settings.AgentChatSendOnEnter;
         this.AgentChatShortcut = settings.AgentChatShortcut;
         this.ShowBackButton = settings.ShowBackButton;
@@ -165,6 +168,7 @@ internal sealed record PreferenceSnapshot
         settings.StartupWorkspace = this.StartupWorkspace;
         settings.NewTabMode = this.NewTabMode;
         settings.ConfirmCloseMultipleTabs = this.ConfirmCloseMultipleTabs;
+        settings.DismissedRegeditOverrides = this.DismissedRegeditOverrides.ToArray();
         settings.AgentChatSendOnEnter = this.AgentChatSendOnEnter;
         settings.AgentChatShortcut = this.AgentChatShortcut;
         settings.ShowBackButton = this.ShowBackButton;

@@ -345,6 +345,16 @@ internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
         set => this.Update(Preference.ConfirmCloseMultipleTabs.Set(value));
     }
 
+    internal bool IsRegeditOverrideDismissed(string id) => this.Model.DismissedRegeditOverrides.Contains(id);
+
+    internal void DismissRegeditOverride(string id)
+    {
+        if (!this.IsRegeditOverrideDismissed(id))
+        {
+            this.Update(Preference.DismissedRegeditOverrides.Set(this.Model.DismissedRegeditOverrides.Add(id)));
+        }
+    }
+
     public int AgentChatEnterBehaviorIndex
     {
         get => this.Model.AgentChatSendOnEnter ? 1 : 0;

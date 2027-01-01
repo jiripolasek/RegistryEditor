@@ -496,6 +496,7 @@ public sealed partial class MainWindow : Window
                 case nameof(AppPreferences.Language) or nameof(AppPreferences.RegistryFileLayout)
                     or nameof(AppPreferences.StartupMode) or nameof(AppPreferences.StartupWorkspace) or nameof(AppPreferences.NewTabMode)
                     or nameof(AppPreferences.ConfirmCloseMultipleTabs) or nameof(AppPreferences.WebSearchUrl)
+                    or nameof(AppPreferences.DismissedRegeditOverrides)
                     or nameof(AppPreferences.PowerShellPath) or nameof(AppPreferences.ExperimentalTerminalEnabled)
                     or nameof(AppPreferences.TerminalFontFamily) or nameof(AppPreferences.TerminalFontSize):
                     break;

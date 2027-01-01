@@ -2,6 +2,7 @@
 // Copyright (c) Jiri Polasek. All rights reserved.
 // ------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using JPSoftworks.Regedit.Models.Registry;
@@ -70,6 +71,8 @@ internal sealed class AppPreferences : INotifyPropertyChanged
     public NewTabMode NewTabMode => this._values.NewTabMode;
 
     public bool ConfirmCloseMultipleTabs => this._values.ConfirmCloseMultipleTabs;
+
+    public ImmutableArray<string> DismissedRegeditOverrides => this._values.DismissedRegeditOverrides;
 
     public bool AgentChatSendOnEnter => this._values.AgentChatSendOnEnter;
 

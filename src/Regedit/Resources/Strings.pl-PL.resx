@@ -5440,6 +5440,66 @@ Podgląd danych surowych: {3}{4}</value>
   <data name="Settings_WindowsAndTabs" xml:space="preserve">
     <value>Okna i karty</value>
   </data>
+  <data name="Settings_WindowsIntegration" xml:space="preserve">
+    <value>Integracja z systemem Windows</value>
+    <comment>Heading for settings that connect this app to Windows.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefault" xml:space="preserve">
+    <value>Domyślna aplikacja dla plików .reg</value>
+    <comment>Settings card title. Keep the .reg file extension unchanged.</comment>
+  </data>
+  <data name="Settings_RegistryFileDefaultDescription" xml:space="preserve">
+    <value>Wybierz aplikację, która będzie otwierać pliki .reg na Twoim koncie.</value>
+    <comment>The file association applies to the current account. Keep .reg unchanged.</comment>
+  </data>
+  <data name="Settings_OpenDefaultApps" xml:space="preserve">
+    <value>Otwórz ustawienia aplikacji domyślnych</value>
+    <comment>Button that opens the Default apps page in Windows Settings.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsers" xml:space="preserve">
+    <value>Zainstaluj dla wszystkich użytkowników</value>
+    <comment>Settings card title for installing the app for everyone on this PC.</comment>
+  </data>
+  <data name="Settings_InstallForAllUsersDescription" xml:space="preserve">
+    <value>Udostępnij polecenie regedit2 wszystkim użytkownikom tego komputera. Wymagana jest zgoda administratora.</value>
+    <comment>An all-users installation requires administrator approval. Keep the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsers" xml:space="preserve">
+    <value>Zainstalowano dla wszystkich użytkowników</value>
+    <comment>Status shown when this copy is installed for everyone on the PC.</comment>
+  </data>
+  <data name="Settings_InstalledForAllUsersDescription" xml:space="preserve">
+    <value>Aby otworzyć tę aplikację, naciśnij Win+R i wpisz regedit2.</value>
+    <comment>Keep the keyboard shortcut Win+R and the command regedit2 unchanged.</comment>
+  </data>
+  <data name="Settings_GetInstaller" xml:space="preserve">
+    <value>Pobierz instalator</value>
+    <comment>Link to the installer download page.</comment>
+  </data>
+  <data name="Settings_UserGuide" xml:space="preserve">
+    <value>Podręcznik użytkownika</value>
+    <comment>Link to the user guide.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorTitle" xml:space="preserve">
+    <value>Polecenie regedit.exe może otworzyć Modern Registry Editor</value>
+    <comment>Compatibility warning title. Keep regedit.exe and Modern Registry Editor unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideEditorMessage" xml:space="preserve">
+    <value>To ustawienie dotyczy wszystkich użytkowników. Modern Registry Editor nie obsługuje importowania w trybie cichym za pomocą polecenia regedit /s. Przed przeniesieniem lub odinstalowaniem tej aplikacji sprawdź przekierowanie.</value>
+    <comment>Compatibility warning for this app. Keep Modern Registry Editor and regedit /s unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideOtherMessage" xml:space="preserve">
+    <value>System Windows skonfigurowano tak, aby dla wszystkich użytkowników uruchamiał inną aplikację lub debuger.</value>
+    <comment>Informational notice for a different application.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideTitle" xml:space="preserve">
+    <value>Polecenie regedit.exe może otworzyć inną aplikację</value>
+    <comment>Warning title. Keep the executable name regedit.exe unchanged.</comment>
+  </data>
+  <data name="Settings_RegeditOverrideMessage" xml:space="preserve">
+    <value>W systemie Windows skonfigurowano przekierowanie uruchamiania dla wszystkich użytkowników. Importowanie w trybie cichym może się nie powieść. Sprawdź przekierowanie przed przeniesieniem lub odinstalowaniem aplikacji docelowej.</value>
+    <comment>A machine-wide setting redirects launches. Silent imports run without prompts.</comment>
+  </data>
   <data name="SettingsBackdrop_Acrylic" xml:space="preserve">
     <value>Acrylic</value>
   </data>
