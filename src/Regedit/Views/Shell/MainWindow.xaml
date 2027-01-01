@@ -219,13 +219,13 @@
                             Source="ms-appx:///Assets/TitleBarIcon.png"
                             ToolTipService.ToolTip="{loc:Localize Key=AppTitle_ModernRegistryEditor}" />
                     </Border>
-                    <shared:PreparedIcon
+                    <FontIcon
                         x:Name="AdministratorShield"
                         Width="24"
                         VerticalAlignment="Center"
                         AutomationProperties.AccessibilityView="Content"
                         AutomationProperties.Name="{loc:Localize Key=WindowAccess_RunningAsAdministrator}"
-                        Size="16"
+                        FontSize="16"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Glyph="&#xEA18;"
                         ToolTipService.ToolTip="{loc:Localize Key=WindowAccess_RunningAsAdministrator}"
