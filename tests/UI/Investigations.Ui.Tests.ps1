@@ -9092,7 +9092,7 @@ try {
         }
     }
 
-    Test-Ui 'Moving search results and their browser keeps Enter and F3 in the results window' {
+    Test-Ui 'Moving search results and their browser keeps focus in results for Enter, F3 and double-click' {
         $source = $mainWindow
         $resultsWindow = $browserWindow = 0
         $query = 'TransferNeedle'
@@ -9134,6 +9134,28 @@ try {
             if ([UxTestWindow]::GetForegroundWindow() -ne $resultsWindow) { throw 'F3 activated the linked browser window.' }
             Ui @('wait-for', $rows[1].selector, '-p', 'IsSelected', '--value', 'True', '-t', '3000') | Out-Null
             if ((Read-Ui -All).automationId -contains 'EntriesList') { throw 'F3 opened a local browser in the results window.' }
+
+            # A focused browser row is recycled when the next match replaces the list.
+            $row = @(Read-Ui | Where-Object type -eq 'ListItem')[0]
+            $trace = [UxTestWindow+ForegroundTrace]::new()
+            try {
+                Use-TestEditorWindow $browserWindow
+                Set-TestWindowForeground
+                $entry = Select-Row 'Shared name, REG_SZ'
+                Ui @('focus', $entry.selector) | Out-Null
+                Use-TestEditorWindow $resultsWindow
+                Set-TestWindowForeground
+                $initial = $trace.ReadAndClear()
+                if ($initial -notcontains [IntPtr]$browserWindow -or $initial -notcontains [IntPtr]$resultsWindow) {
+                    throw 'The foreground trace missed a window switch during setup.'
+                }
+                [UxTestWindow]::DoubleClickAt([int]($row.x + $row.width / 3), [int]($row.y + $row.height / 2))
+                Wait-Ui { param($items) $items | Where-Object { $_.type -eq 'TabItem' -and $_.name -eq 'LinkFirst' } } -Window $browserWindow
+                $match = Pick 'ListItem' "Shared name, REG_SZ, $query" -Window $browserWindow
+                Ui @('wait-for', $match.selector, '-p', 'IsSelected', '--value', 'True', '-t', '3000') -Window $browserWindow | Out-Null
+                if ($trace.ReadAndClear() -contains [IntPtr]$browserWindow) { throw 'Double-click briefly activated the linked browser.' }
+                if ([UxTestWindow]::GetForegroundWindow() -ne $resultsWindow) { throw 'Double-click lost focus in the results window.' }
+            } finally { $trace.Dispose() }
         } finally {
             Use-TestEditorWindow $source
             if ($resultsWindow) { [UxTestWindow]::CloseWindow($resultsWindow) }
